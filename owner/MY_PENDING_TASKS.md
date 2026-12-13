@@ -2,10 +2,9 @@
 
 > Things only I can do. Tick them as I go and tell Claude Code "O<n> done".
 > The same list is kept in `docs/PROGRESS.md` → "Waiting for the owner".
-> Last updated: 14 Nov 2026 — **Phase 08 is closed on our side and merged into `main` (`1caf675`) → staging.**
-> Do first: **O59** (Atlas roles — Phase 08 screens on staging need it), then **O53** (grievance key pair). Then the
-> Phase 08 checks, in any order: O51, O54, O56, O57, O58. Older checks still open: O45 → O50 + O28 (Phase 05), O49
-> (Phase 06), O29 (Phase 07), O25 rest → O26 (Phase 03), O38 (Phase 04). Phase 9 waits until you say "start Phase 9".
+> Last updated: 13 Dec 2026. **New split (my rule, DECISIONS #183):** **A — Setup** I do now, one by one, in the
+> order below (starting with **O59**). **B — Checks, testing and reviews** are moved to one verification pass after
+> Phase 9 / post-launch; Claude Code doesn't ask for them before then. Phase 9 waits until I say "start Phase 9".
 >
 > **Safety rules for every step:** never paste a private key or password into chat or send one to anyone.
 > Public keys (they start with `ssh-ed25519`, `age1…` or a WireGuard *public* key) are fine to share.
@@ -47,94 +46,97 @@
 
 ## Still to do
 
-> Nothing here blocks Claude Code's work right now. **Owner rule (12 Nov 2026, DECISIONS #162):** Claude Code closes
-> each phase when its own work is done and moves on; every check that needs me is listed here, and I do them in one go
-> later. Do them whenever you have time — the "When" column says by when each one is needed. Tell Claude Code
-> "O<n> done" and it checks.
+> **Owner rule (13 Dec 2026, DECISIONS #183):** two lists.
+> **A — Setup** = accounts, keys, server env files, GitHub, Cloudflare, Cloudinary, Sentry, Atlas. I do these **now**,
+> one by one, in this order. **B — Checks, testing and reviews** = "does each module work", real-phone checks, usability,
+> translations, legal review, pen test. They move to **one verification pass after Phase 9 / post-launch**; Claude Code
+> doesn't ask for them before then. Tell Claude Code "O<n> done" and it checks.
 
-### Now — staging has Phases 03 + 04 (9 Nov 2026)
+### A — Setup (now, in this order)
 
-| # | What | Time | When |
-|---|---|---|---|
-| ~~O39~~ | ✅ **Done 10 Nov 2026 — PASS.** **Database privilege check** — connect the WireGuard tunnel, `ssh talha@10.66.0.1`, then run `sudo /usr/local/lib/masjid-connect/deploy.sh staging --verify-roles` and send Claude Code the whole output (no secrets in it). It must PASS now that the new collections exist | 5 min | now, before testing |
+| # | What | Time |
+|---|---|---|
+| O59 | **Atlas roles for Phase 08** (DECISIONS #180 M2): update the server scripts, re-apply `infra/mongo/atlas-roles.json` with `atlas-users.sh staging`, restart, and run `--verify-roles` (must PASS). Steps: **"O59 — steps"** below. Phase 08 screens on staging may fail until this is done. Later the same for production | 20 min |
+| O53 | **Grievance sealing key pair (staging, later production)** (DECISIONS #173). On your PC: `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out grievance.key` then `openssl pkey -in grievance.key -pubout -out grievance.pub`. Put `GRIEVANCE_SEAL_PUBLIC_KEY=<base64 of grievance.pub>` and `GRIEVANCE_SEAL_KEY_ID=g1` in `/etc/masjid-connect/staging/api-public.env`. Put `GRIEVANCE_SEAL_PRIVATE_KEY=<base64 of grievance.key>` and `GRIEVANCE_SEAL_KEY_ID=g1` in `api-admin.env` only. Then `deploy.sh staging --restart`. Keep `grievance.key` in your password manager and never paste it into chat. Use 4096 bits exactly as written: the server refuses keys smaller than 3072 bits (DECISIONS #180). Ask Claude Code for the click-by-click steps | 15 min |
+| O8 | **Turnstile switch-over**: set the GitHub `staging` environment variable `VITE_PUBLIC_TURNSTILE_SITE_KEY` = `0x4AAAAAAFch5ViHreqwA9Mu`, **and** put the secret into `TURNSTILE_SECRET` of the staging API env files. Do both together, never via chat | 10 min |
+| O25 | **Cloudinary for staging (keys are done)**. In the Cloudinary console (Image → Studio), create the 7 transformation **templates** `mc_480_avif`, `mc_480_webp`, `mc_960_avif`, `mc_960_webp`, `mc_1440_avif`, `mc_1440_webp` (text `c_limit,w_<size>,f_<avif or webp>,q_auto`) and `audio_m4a` (text `ac_aac,br_48k`). Mark each one **allowed for strict transformations**. Then Settings → Security → turn **Strict transformations** on. Check the **`media-staging`** DNS record in Cloudflare (A, Proxied, same IP as `app-staging`). While you are in the account settings, note which **region** your Cloudinary data is stored in (the privacy notice needs it — part of O55) | 20 min |
+| O23 | **Cloudflare cache rule "App API (origin)"**: compare it field by field. Hostname **equals** `app-staging.almasjids.com`, URI Path **starts with** `/api/v1/`, Method `GET`, action **Eligible for cache**, Edge TTL "Use cache-control header if present", rule **Deployed**. Staging still answers `DYNAMIC` (since 25 Oct). Then ask Claude Code to check again | 5 min |
+| O6 | **Sentry error reporting (0.18)** — steps in the "O6" section below. Required before the pilot. Also note Sentry's data **region** (part of O55) | 15 min |
+| O52 | **Sentry e-mail alert**: Sentry → Settings → your project → Alerts. Keep (or add) the rule that e-mails you about **new issues**. A report past its deadline is sent there as "SLA deadline passed" (DECISIONS #172) | 5 min |
+| O48 | **Cloudflare purge token for the worker**: `CF_API_TOKEN_PURGE` in `/etc/masjid-connect/staging/worker.env` must be a real token (Cloudflare → My Profile → API Tokens → Create → permission **Zone · Cache Purge · Purge**, zone almasjids.com). `CF_ZONE_ID` must be the zone's id (almasjids.com → Overview, right side). Never paste the token into chat (DECISIONS #164) | 10 min |
+| O45 | **Open the admin app once on each phone that should get alerts.** This links the phone to the new alert setup (F65) | 1 min |
+| O40 | **GitHub repository is public**: decide whether to make it private, or keep it public and let Claude Code move the `owner/` notes (host names, SSH user name) out. Check first what going private changes on your GitHub plan (deploy approvals) | 10 min |
+| O41 | **Second Super Admin passkey** on another phone (Account → Add device), and **a backup person for grievances** | 15 min |
+| O33 | **Grievance Officer details**: name, email and address in Super Admin → Settings (the app hides the contact link while the "NOT SET" placeholders are there) | 5 min |
 
-### Phase 05 — closing on staging (in this order; Claude Code closed its side 13 Nov 2026)
+### B — Checks, testing and reviews (later: one pass after Phase 9 / post-launch — DECISIONS #183)
 
-| # | What | Time | When |
-|---|---|---|---|
-| ~~O43~~ | ✅ **Done by you and verified 13 Nov 2026** — staging runs `402e7f8`; the needy-people endpoint answers from the new view with your Atlas roles | – | – |
-| – | ✅ **Phases 05 + 06 are on staging** (13 Nov 2026, release `402e7f8`) | – | – |
-| O45 | **Open the admin app once on each phone that should get alerts** (older alert settings stop with that update) | 1 min | **now** |
-| O50 | **Phase 05 checks on staging** — `owner/PHASE_TESTING_GUIDE.md` → Phase 05, rows **5.1–5.22** (UPI change-lock, drives, chanda, needy people, My zakat, owners only). Includes **O28** below (₹1 test) | 60 min | **now** |
-| O28 | **₹1 UPI test** from Donate Now and from a saved QR, on Android and iPhone, to **your own** UPI ID (never to the fake `@okexample` ones) | 10 min | with O50 |
+> ⚠ Two of these still gate a real launch by design: **O55** (production builds refuse draft legal texts) and the
+> launch-legal items in **O34**. They are listed here because they are reviews, but they must be finished before
+> production goes live.
 
-### Needed for photos and voice notes on staging
+**Staging checks (does each module work)** — steps in `owner/PHASE_TESTING_GUIDE.md`
 
-| # | What | Time | When |
-|---|---|---|---|
-| O25 | **Cloudinary for staging — rest (keys are done)** — in the Cloudinary console (Image → Studio): create the 7 transformation **templates** `mc_480_avif`, `mc_480_webp`, `mc_960_avif`, `mc_960_webp`, `mc_1440_avif`, `mc_1440_webp` (text `c_limit,w_<size>,f_<avif or webp>,q_auto`) and `audio_m4a` (text `ac_aac,br_48k`), each **allowed for strict transformations**; then Settings → Security → **Strict transformations** on; check the **`media-staging`** DNS record in Cloudflare (A, Proxied, same IP as `app-staging`). The app's keys may not create them (Cloudinary answered 403 "missing permissions (create)"), so this is done by hand. Ask Claude Code for the click-by-click steps again | 15 min | now — before checks 3.7 (photos) and 3.14 (voice notes) |
-| O23 | **Cloudflare cache rule for the app API** — open rule "App API (origin)" and compare it field by field: Hostname **equals** `app-staging.almasjids.com`, URI Path **starts with** `/api/v1/`, Method `GET`, action **Eligible for cache**, Edge TTL "Use cache-control header if present", rule **Deployed**. Staging still answers `DYNAMIC` (25 Oct 2026). Then tell Claude Code to check again | 5 min | any time (open since 25 Oct) |
-| O8 | **Turnstile switch-over** — GitHub `staging` environment variable `VITE_PUBLIC_TURNSTILE_SITE_KEY` = your site key **and** the secret into `TURNSTILE_SECRET` of the staging API env files — both together, never via chat | 5 min | any time |
+| # | What | Time |
+|---|---|---|
+| O51 | Phase 08 takedown: report a test post, then remove it in Super Admin → Reports. Within a minute the old link says "no longer available" (also in a private window) and the photo stops loading (#171, F76) | 15 min |
+| O54 | Legal order document: Record an order → Attach a PDF → Download it, and the same file opens. In Cloudinary, the `legal/` file is *authenticated* / raw, and its public link shows an error (#174) | 10 min |
+| O56 | QR poster: print A4 + A5 (headers/footers off, scale 100%). Scan from 1.5 m with an Android phone and an iPhone, and check the Hindi, Urdu and Telugu lines on paper (#177) | 20 min |
+| O57 | Kill switches: turn admin read-only mode on and off. Show maintenance + incident banners and check them on musalli/admin Home, then take them down (#178) | 10 min |
+| O58 | Super Admin → Stats: numbers, Cloudinary % ("Not available" = tell Claude Code), and job counts (#179) | 5 min |
+| O50 + O28 | Phase 05 checks 5.1–5.22, plus a ₹1 UPI test to **your own** UPI ID on Android and iPhone | 70 min |
+| O49 | Phase 06 bayans: one Unlisted video for Sisters only and one Public video for Everyone. A brothers phone sees only the Public one. Also play on a weak network | 20 min |
+| O29 | Qibla arrow compared with a mihrab, on one Android phone and one iPhone | 10 min |
+| O38 | Real-phone notifications (Phase 04 4.1–4.4, 4.12) on the Poco F7 and the installed iPhone app | 20 min |
+| O26 | Usability check (T3.12): a real imam or mutawalli does the 5-task script without help | 30 min |
+| – | Photos (3.7) and voice notes (3.14) on staging, after O25 | 10 min |
 
-### At the end of Phase 03
+**Reviews and content**
 
-| # | What | Time | When |
-|---|---|---|---|
-| O26 | **Usability check (T3.12)** — sit with a real masjid person (imam / mutawalli) and let them do the 5 tasks without help. The script is ready: `owner/PHASE_TESTING_GUIDE.md` → Phase 03 → "The 5-task usability script" (each task 3–6 taps, no typing). Tell Claude Code where they hesitated | 30 min | end of Phase 03, on staging |
-| ~~O27~~ | ✅ **Done 10 Nov 2026 — OK** (photos 3.7 / voice 3.14 come with O25). **Phase 03 checks on staging** — `owner/PHASE_TESTING_GUIDE.md` → Phase 03, on your phones | 45 min | **now — Phase 03 is ready (9 Nov 2026)** |
+| # | What |
+|---|---|
+| O55 | Lawyer review of the five drafts in `packages/i18n/legal/en/`, plus human Hindi, Urdu and Telugu translations. **Production can't be built until this is done** |
+| O34 | Legal checklist `owner/LEGAL_THINGS_I_NEED_TO_DO_MYSELF.md` |
+| O31 | Translators review `packages/i18n/review/{hi,ur,te}.csv` (≈ 1,758 strings each; Claude Code first runs a consistency check at the start of Phase 09 — DECISIONS #150) |
+| O30 | Notice templates: Add starter templates → review in 4 languages → **Translations reviewed** → **Activate** |
+| O32 | Verified Content Library file (licensed, scholar-checked; `docs/content-library-format.md`) |
+| O42 | Independent penetration test, by a person or firm that didn't build the app |
+| O35 | Hadith/Ayah topic chips: show the tags as written, or translate them (F51) — optional |
+| O7 | Design notes (minor improvements) — optional |
+| O16 | Low-end phone measured check — optional (you said it looks good, 27 Oct 2026) |
 
-### Phase 04 — notifications
+## O59 — steps (Atlas roles for Phase 08, about 20 min)
 
-| # | What | Time | When |
-|---|---|---|---|
-| O37 | ✅ **Done 9 Nov 2026** (keys match on the server and in GitHub) — **Notification keys on staging** — on the server, compare `VAPID_PUBLIC_KEY` in `/etc/masjid-connect/staging/worker.env` with the GitHub `staging` environment variable `VITE_PUBLIC_VAPID_PUBLIC_KEY` (they must be the same text — both are public keys, fine to compare on screen). Then **back up the VAPID private key** (`VAPID_PRIVATE_KEY` in the same file) into your password manager — never into chat. If it is ever lost, every phone must turn notifications on again | 10 min | before the Phase 04 staging deploy |
-| O38 | **Real-phone notification checks** — on the Poco F7 (any browser mode) and on the iPhone (only in the installed Home Screen app): Settings → Notifications → Turn on; publish a notice from the admin app; the notification arrives in the phone's language and opens the notice. Also the admin "Alerts on this phone" switch (Masjid Profile → My account) and the Super Admin's test alert. Steps: `owner/PHASE_TESTING_GUIDE.md` → Phase 04 (4.1–4.4, 4.12) | 20 min | **now — Phase 04 is ready (9 Nov 2026)** |
+**1. Atlas (browser)** — project `mc-staging`, the same as for O36 / O43:
+- Project Settings → copy the **Project ID** (24 characters). Cluster `mc-staging` → Connect → copy the **host**
+  (`mc-staging.xxxxx.mongodb.net`).
+- Access Manager (Project Identity & Access) → **Service Accounts / Applications** → create a **temporary** service
+  account with the **Project Owner** role on this project only. Copy the **client id** and **secret** into your password
+  manager, never into chat. In its **API Access List**, add the server's public IP.
 
-### Later phases (Claude Code reminds you)
+**2. On the server** (turn on the WireGuard tunnel, then `ssh talha@10.66.0.1`):
 
-| # | What | Time | When |
-|---|---|---|---|
-| O29 | **Qibla check** — compare the arrow with a masjid's mihrab direction on one Android and one iPhone (`owner/PHASE_TESTING_GUIDE.md` → Phase 07). Staging has Phase 07 since 13 Nov 2026 | 10 min | **now** |
-| O51 | **Phase 08 takedown check on staging** (after Phase 08 reaches staging) — report a test post from a phone, remove it in Super Admin → Reports; within a minute the post's old link says "no longer available" (also when opened in a private window), and its photo's address no longer loads. Steps will be in `owner/PHASE_TESTING_GUIDE.md` → Phase 08 (DECISIONS #171, F76) | 15 min | Phase 08 |
-| O52 | **Sentry e-mail for passed deadlines** — in Sentry → Settings → your project → Alerts, keep (or add) the rule that e-mails you about **new issues**; a report past its deadline is sent there as "SLA deadline passed" in case a phone alert is missed (DECISIONS #172) | 5 min | before launch |
-| O53 | **Grievance sealing key pair (staging, later production)** — needed before grievance contacts work on staging (DECISIONS #173). On your PC: `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out grievance.key` then `openssl pkey -in grievance.key -pubout -out grievance.pub`. Put `GRIEVANCE_SEAL_PUBLIC_KEY=<base64 of grievance.pub>` and `GRIEVANCE_SEAL_KEY_ID=g1` in `/etc/masjid-connect/staging/api-public.env`; `GRIEVANCE_SEAL_PRIVATE_KEY=<base64 of grievance.key>` and `GRIEVANCE_SEAL_KEY_ID=g1` in `api-admin.env` only. Keep `grievance.key` in your password manager; never paste it into chat. Use the 4096 command exactly as written — the server refuses to start with a key smaller than 3072 bits (DECISIONS #180) | 15 min | before Phase 08 reaches staging |
-| O54 | **Legal order document check on staging** (DECISIONS #174) — after Phase 08 is on staging: Super Admin → Legal orders → Record an order (fake text) → Attach document (any small PDF) → Download document: the same file opens. Then in the Cloudinary console → Media Library → the `legal/` folder: the file is listed as *authenticated* / raw, and opening its public link shows an error (not the file). Tell me if any step fails | 10 min | after Phase 08 reaches staging |
-| O55 | **Legal texts review** (DECISIONS #175): give your lawyer the five drafts in `packages/i18n/legal/en/` (privacy, terms, content-policy, grievance, undertaking). Also find out from your Cloudinary and Sentry account settings which region (country) your data is stored in — the privacy notice says "region to be confirmed" for both. Get human Hindi, Urdu and Telugu translations of the final English text. Send me the final texts; I mark them reviewed. **Production cannot be built until this is done** (the build refuses drafts) | lawyer + translator time | before launch (Phase 09) |
-| O56 | **Print and scan a QR poster** (DECISIONS #177): on staging, Super Admin → Masjids → open a masjid → **QR poster** → **Print or save as PDF** (in the print window: headers/footers off, scale 100%). Print it on A4 (and once on A5). Stand 1.5 m away and scan it with an Android phone camera and an iPhone camera — the app should open that masjid. Check the Hindi, Urdu and Telugu lines look right on paper. Tell me anything that looks off | 20 min | after Phase 08 reaches staging |
-| O57 | **Kill switches and banners** (DECISIONS #178): on staging, Super Admin → Settings. (1) Turn on **Admin read-only mode ★** (confirm + screen lock). On a masjid admin's phone: Home shows "Changes are paused…", and saving anything shows a polite message. Turn it off again — within a minute the notice goes. (2) Under **Banners**, write a short test maintenance banner in all four languages → **Show banner**; write a test incident banner → **Show banner**. Within a minute the musalli app's Home shows both (incident on top), and the admin app's Home shows the maintenance one. (3) **Take down** both. Tell me anything that looks off | 10 min | after Phase 08 reaches staging |
-| O58 | **Stats check** (DECISIONS #179): a few hours after Phase 08 reaches staging, open Super Admin → **Stats**. You should see numbers for masjids, phones and notifications; **Media storage (Cloudinary)** should show a percentage (if it says "Not available", the Cloudinary key cannot read usage — tell me); **Background jobs** should show counts. The 30-day lines fill in day by day. You will also get a phone alert if Cloudinary use passes 70% or 90% in a month | 5 min | a few hours after Phase 08 reaches staging |
-| O59 | **Atlas roles for Phase 08** (DECISIONS #180 M2): the musalli app's database user may no longer write the audit log. Apply the new `infra/mongo/atlas-roles.json` in Atlas (same steps as O36 / O43), then on the server `sudo /usr/local/lib/masjid-connect/deploy.sh staging --verify-roles` → must PASS; send me the output (no secrets in it). Later the same for production | 15 min | **now** — Phase 08 was merged into `main` on 14 Nov 2026 (`1caf675`, your choice to do O59 after); until then Phase 08 screens on staging may fail |
+```bash
+cd /tmp
+curl -fsSLO https://raw.githubusercontent.com/syedtalha88/Al-Masjid/69094fdf78203291eabf1ae0200b557a3f561401/infra/vps/provision.sh
+sha256sum provision.sh
+#   must print: 805c175c64055f69fc2c74b10b63619734a04068df7ac2ef3e035aa992a76b96  provision.sh
+#   if it prints anything else: stop and tell Claude Code
+sudo bash provision.sh host 69094fdf78203291eabf1ae0200b557a3f561401   # installs the new atlas-roles.json
+sudo bash /usr/local/lib/masjid-connect/atlas-users.sh staging          # asks: project id, cluster name, host, client id, secret
+sudo /usr/local/lib/masjid-connect/deploy.sh staging --restart          # the four DB passwords were rotated → restart
+sudo /usr/local/lib/masjid-connect/deploy.sh staging --verify-roles     # must PASS — send Claude Code the whole output
+```
 
-### Before the pilot launch
+**3. Atlas again:** **delete the temporary service account.**
 
-| # | What | Time | When |
-|---|---|---|---|
-| O30 | **Notice templates** — Super Admin → Notice templates → **Add starter templates**; have someone check each one in all 4 languages (or send `packages/i18n/review/*.csv` to translators), tick **Translations reviewed**, **Activate** | 1–2 h | before pilot |
-| O31 | **All app translations reviewed** (how — DECISIONS #150: Claude Code first checks every draft for consistency at the start of Phase 09; then one native speaker per language, volunteers fine, legal + money texts first, then admin, then the app) — send the review files `packages/i18n/review/hi.csv`, `ur.csv`, `te.csv` (about 1,758 strings each, all drafts — updated 12 Nov 2026 with needy people and My zakat) to translators; Claude Code puts their answers back | depends on translators | before pilot |
-| O32 | **Verified Content Library file** — hadith / ayah / duas / adhkar (kind `dhikr` with `repeat` and `occasions: ["after_salah"]` — masjids pick them in "Adhkar after salah" since T3.14) / ruqyah from licensed, scholar-checked sources in the format of `docs/content-library-format.md` | — | before pilot |
-| O33 | **Grievance Officer details** — name, email and address in Super Admin → Settings (the app hides the contact link while the "NOT SET" placeholders are there) | 5 min | before launch |
-| O34 | **Legal checklist** — `owner/LEGAL_THINGS_I_NEED_TO_DO_MYSELF.md` (lawyer review of the privacy policy and terms, etc.) | — | before pilot |
-| O35 | **Hadith/Ayah topic chips** — when you try B6 ("Choose another"), say whether the topic chips may show the library's tag words as written (e.g. `patience`, `after fajr`) in every language, or should be translated (then the library file gets a label per language — F51) | — | optional, before pilot |
+**4. Check:** <https://app-staging.almasjids.com/api/v1/health> shows `"db":"ok"`, `"redis":"ok"`. Tell Claude Code
+"O59 done" and paste the `--verify-roles` output (it has no secrets).
 
-### Whenever you like
+## Done since the last update
 
-| # | What | Time | When |
-|---|---|---|---|
-| O7 | **Design notes** — the minor improvements you noticed (list or screenshots) | — | when ready |
-| O16 | **Low-end Android phone** (≈ ₹8,000) for a measured check — optional; you said it looks good (27 Oct 2026) | — | optional |
-| ~~O6~~ | ~~GitHub checks 0.15 + 0.16~~ — **skipped by me 10 Nov 2026** (DECISIONS #150: no branch ruleset while I work alone; revisit if a second developer joins) | – | – |
-| O6 | 0.18 Sentry error reporting (steps below) — **required before the pilot** (audit 11 Nov 2026) | 15 min | before pilot |
-| O40 | **GitHub repository is public** — decide: make it private, or keep it public and let Claude Code move the `owner/` notes (host names, SSH user name) out. Check first what private changes on your GitHub plan (deploy approvals) | 10 min | before pilot |
-| O41 | **Second Super Admin passkey** on another phone (Account → Add device) and **a backup person for grievances** | 15 min | before pilot |
-| ~~O44~~ | ✅ **Answered 12 Nov 2026** (DECISIONS #168): (a) Super Admin alerts never stop on their own — only signing out or revoking that phone's session stops them; (b) "Log this in My zakat?" stays as built (asked only for zakat-eligible people) | – | – |
-| ~~O47~~ | ✅ **Solved 12 Nov 2026** — billing was fine (public repository: CI is free, $0 billed). GitHub had left jobs queued; Claude Code started a fresh run with an empty commit and every job got a machine. | – | – |
-| ~~O46~~ | ✅ **Answered 12 Nov 2026: yes to (a)–(d)** (DECISIONS #161). (a) built the same day; (b) comes with Phase 8 moderation; (c) Phase 9 | – | – |
-| O48 | **Cloudflare purge token for the worker (staging, later production)** — deleted posts' photos and bayan thumbnails are now removed 180 days later and purged from Cloudflare (DECISIONS #164). Check that `CF_API_TOKEN_PURGE` in `/etc/masjid-connect/staging/worker.env` is a real token (Cloudflare → My Profile → API Tokens → Create → permission **Zone · Cache Purge · Purge**, zone almasjids.com) and `CF_ZONE_ID` is the zone's id (Cloudflare → almasjids.com → Overview, right side). Never paste the token into chat. Nothing is due for purging before May 2027, so no rush | 10 min | before May 2027 |
-| O49 | **Phase 06 checks (bayans) on staging** — after Phases 05 + 06 reach staging: from your phone paste a real link of an **Unlisted** video on a channel you control and publish it as **Sisters only**, and a Public one as **Everyone**; a brothers phone must see only the second; play it on a weak network. Steps: `owner/PHASE_TESTING_GUIDE.md` → Phase 06 | 20 min | after Phase 06 is on staging |
-| O42 | **Independent penetration test** — hire a person or firm that did not build the app; send Claude Code the findings | depends | before pilot |
-
-### Done since the last update
-
+- **9–13 Nov 2026:** ~~O37~~ VAPID keys match · ~~O39~~ PASS · ~~O27~~ Phase 03 OK · ~~O43~~ Atlas roles (Phase 05) ·
+  ~~O44, O46, O47~~ answered · ~~O6 0.15/0.16~~ skipped (#150)
 - ~~O21, O22~~ (22 Oct 2026) · ~~O24 bundle sizes~~ (24 Oct: a few kB is fine) · ~~Cloudinary keys on this PC~~ (1 Nov 2026)
 - **T3.0 accepted with a small tolerance** (3 Nov 2026, DECISIONS #116) · **Simple Qibla page** (3 Nov 2026, DECISIONS #118)
 - **10 Nov 2026:** #79 re-confirmed (≈ 9 ms is fine) · **Phase 00 DONE** (0.15/0.16 skipped) · O39 PASS · O27 OK · O28 later (#150)

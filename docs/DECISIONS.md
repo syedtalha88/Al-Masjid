@@ -3389,3 +3389,14 @@ Phase 08; everything optional moves to Phase 9. No second verifier run was made 
   English after choosing اردو; the check was removed, the English template-text check stays); illustrated empty states on C5 / C6 / C7; C1 / A5 screen baselines; legal gate vs
   `translation: draft`; dry-run counts for beneficiaries / alert subscriptions; admin yearly re-accept e2e; a test for
   the VPS 200-day log check; a re-review of the #181 fixes.
+
+### #183 — Owner tasks split: setup now, checks / testing / reviews later — ACCEPTED (owner, 13 Dec 2026)
+The owner splits every open owner item into two groups (`owner/MY_PENDING_TASKS.md` → "Still to do"):
+- **A — Setup, done now one by one:** O59 (Atlas roles), O53 (grievance keys), O8 (Turnstile), O25 (Cloudinary
+  templates + strict + DNS), O23 (Cloudflare cache rule), O6 0.18 + O52 (Sentry), O48 (purge token), O45, O40, O41, O33.
+- **B — Checks, testing and reviews, moved to one verification pass after Phase 9 / post-launch:** staging checks O51,
+  O54, O56, O57, O58, O50 + O28, O49, O29, O38, O26, photos/voice 3.7/3.14; reviews and content O55, O34, O31, O30, O32,
+  O42; optional O35, O7, O16.
+- Claude Code reminds the owner only about group A after each task (replaces the "ask after every task" scope for B).
+- **Unchanged by design:** production builds still refuse draft legal texts (O55, #175), so O55 and the launch-legal
+  part of O34 must be done before production goes live, even though they sit in group B.

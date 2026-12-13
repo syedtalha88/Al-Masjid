@@ -26,7 +26,9 @@ commit). `ci/phase-08` run 43621150271 all green. `main` run 43626323798 failed 
 `5435674` (run 43628709629) **all green + "Release to staging" done** — `/health` on both origins shows `5435674…`, db +
 redis ok (15 Nov 2026).
 
-**Owner next:** O59 (Atlas roles — the owner chose to merge first), O53 (grievance keys), then O51, O54, O56, O57, O58.
+**Owner next (13 Dec 2026, DECISIONS #183):** group A — setup only, in order: O59 → O53 → O8 → O25 → O23 → O6 (0.18) +
+O52 → O48 → O45 → O40 → O41 → O33. All checks / testing / reviews (O51, O54, O56–O58, O50 + O28, O49, O29, O38, O26,
+O55, O34, O31, O30, O32, O42, …) wait for one verification pass after Phase 9 / post-launch.
 **Do not start Phase 9** until the owner says so; its list of carried-over items is DECISIONS #182 + F57.
 
 ## ▶ Previous hand-off (14 Nov 2026, night — Phase 08: verifier fixes in progress; usage limit hit)
@@ -863,6 +865,10 @@ changes) → `eslint e2e playwright.config.ts` → build the app → `pnpm size`
 > Owner-friendly checklist with steps: `owner/MY_PENDING_TASKS.md` (keep both in sync).
 > The owner deferred these on purpose and wants to be **asked after each completed task** whether they are available
 > for them or whether one is needed to move forward. Not "at the very end" — roughly within the next phase.
+>
+> **13 Dec 2026 (DECISIONS #183):** only **setup** items are asked for now (O59, O53, O8, O25, O23, O6 0.18, O52, O48,
+> O45, O40, O41, O33). Every **check / test / review** below waits for one verification pass after Phase 9 / post-launch.
+> The grouped list with steps is in `owner/MY_PENDING_TASKS.md` → "Still to do".
 
 | # | What the owner does | Why / what it unblocks | Time | Status |
 |---|---|---|---|---|
@@ -914,11 +920,12 @@ changes) → `eslint e2e playwright.config.ts` → build the app → `pnpm size`
 | O31 | **Translation review** of `packages/i18n/review/{hi,ur,te}.csv` (≈ 920 draft strings each) | pilot | translators | before pilot |
 | O32 | **Verified Content Library file** (`docs/content-library-format.md`) | pilot | — | before pilot |
 | O33 | **Grievance Officer details** in Super Admin → Settings | launch (#101) | 5 min | before launch |
-| O36 | **Atlas roles update** — re-run `atlas-users.sh staging` (it updates the four custom roles from the new `infra/mongo/atlas-roles.json`; same steps as 16 Oct 2026), then `deploy.sh staging --verify-roles` and send Claude Code the output | New collections `ruqyah_entries` (T3.15) and `masjid_contacts` (T3.16): without it api-admin cannot read/write them on staging | 15 min | **due now** (both collections are in the file since T3.16) — before Phase 03 is deployed |
+| O36 | **Atlas roles update** — re-run `atlas-users.sh staging` (it updates the four custom roles from the new `infra/mongo/atlas-roles.json`; same steps as 16 Oct 2026), then `deploy.sh staging --verify-roles` and send Claude Code the output | New collections `ruqyah_entries` (T3.15) and `masjid_contacts` (T3.16): without it api-admin cannot read/write them on staging | 15 min | **done 6 Nov 2026** |
 | O34 | **Legal checklist** `owner/LEGAL_THINGS_I_NEED_TO_DO_MYSELF.md` | pilot | — | before pilot |
 | O37 | ✅ **Done 9 Nov 2026** (owner: the keys match) — **VAPID keys on staging** — `VAPID_PUBLIC_KEY` in `/etc/masjid-connect/staging/worker.env` must equal the GitHub `staging` variable `VITE_PUBLIC_VAPID_PUBLIC_KEY`; back up `VAPID_PRIVATE_KEY` (password manager; F31) | Phase 04 staging deploy — a mismatch means no push reaches any phone | 10 min | before the Phase 04 deploy |
 | O38 | **Real-device push checks** — Android + installed iPhone: turn on, receive a notice in the phone's language, tap opens it; admin "Alerts on this phone" + Super Admin test alert | Real subscription + push-service delivery (headless e2e cannot cover them — DECISIONS #139); T4.6 owner check | 20 min | Phase 04 owner verification |
 | O39 | **Database privilege check after the Phase 03 + 04 deploy** — on the server: `sudo /usr/local/lib/masjid-connect/deploy.sh staging --verify-roles`; send Claude Code the whole output (no secrets in it) | The new collections / views of migrations 0013–0017 must now PASS (O36 showed only the expected `extra` lines on the old release) | 5 min | **PASS — owner, 10 Nov 2026** |
+| O59 | **Atlas roles for Phase 08** — `provision.sh host 69094fd`, `atlas-users.sh staging`, `--restart`, `--verify-roles` (steps in MY_PENDING_TASKS → "O59 — steps") | #180 M2: api-public may no longer write the audit log; Phase 08 screens on staging may fail until applied | 20 min | **setup — now (#183)** |
 
 ## Current phase task checklist
 
