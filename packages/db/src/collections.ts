@@ -28,6 +28,8 @@ export const COLLECTIONS = [
   'notice_templates',
   // payments
   'payment_profiles',
+  // the UPI details donors see — written only by the worker at activation (F70, DECISIONS #188)
+  'payment_live',
   // needy people (DECISIONS #104, Phase 5)
   'beneficiaries',
   'beneficiary_amount_history',
@@ -101,7 +103,7 @@ export const VIEW_SOURCES: Readonly<Record<ViewName, CollectionName>> = {
   v_pub_special_timings: 'special_timings',
   v_pub_items: 'items',
   v_pub_chanda_weeks: 'chanda_weeks',
-  v_pub_payment_profiles: 'payment_profiles',
+  v_pub_payment_profiles: 'payment_live',
   v_pub_library: 'content_library',
   v_pub_templates: 'notice_templates',
   v_pub_settings: 'app_settings',

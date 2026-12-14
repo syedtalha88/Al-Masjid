@@ -713,6 +713,10 @@
               },
               {
                 "db": "masjid_connect",
+                "collection": "payment_live"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "reports"
               },
               {
@@ -847,6 +851,10 @@
               {
                 "db": "masjid_connect",
                 "collection": "app_settings"
+              },
+              {
+                "db": "masjid_connect",
+                "collection": "payment_live"
               },
               {
                 "db": "masjid_connect",
@@ -987,6 +995,10 @@
               },
               {
                 "db": "masjid_connect",
+                "collection": "payment_live"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "reports"
               },
               {
@@ -1124,6 +1136,10 @@
               },
               {
                 "db": "masjid_connect",
+                "collection": "payment_live"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "reports"
               },
               {
@@ -1256,6 +1272,10 @@
               {
                 "db": "masjid_connect",
                 "collection": "app_settings"
+              },
+              {
+                "db": "masjid_connect",
+                "collection": "payment_live"
               },
               {
                 "db": "masjid_connect",
@@ -1456,6 +1476,10 @@
               },
               {
                 "db": "masjid_connect",
+                "collection": "payment_live"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "reports"
               },
               {
@@ -1650,6 +1674,10 @@
               {
                 "db": "masjid_connect",
                 "collection": "app_settings"
+              },
+              {
+                "db": "masjid_connect",
+                "collection": "payment_live"
               },
               {
                 "db": "masjid_connect",
@@ -1850,6 +1878,10 @@
               },
               {
                 "db": "masjid_connect",
+                "collection": "payment_live"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "reports"
               },
               {
@@ -2047,6 +2079,10 @@
               },
               {
                 "db": "masjid_connect",
+                "collection": "payment_live"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "reports"
               },
               {
@@ -2160,7 +2196,15 @@
             "resources": [
               {
                 "db": "masjid_connect",
+                "collection": "payment_profiles"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "app_settings"
+              },
+              {
+                "db": "masjid_connect",
+                "collection": "payment_live"
               },
               {
                 "db": "masjid_connect",
@@ -2174,6 +2218,10 @@
               {
                 "db": "masjid_connect",
                 "collection": "app_settings"
+              },
+              {
+                "db": "masjid_connect",
+                "collection": "payment_live"
               },
               {
                 "db": "masjid_connect",
@@ -2276,6 +2324,10 @@
               {
                 "db": "masjid_connect",
                 "collection": "app_settings"
+              },
+              {
+                "db": "masjid_connect",
+                "collection": "payment_live"
               },
               {
                 "db": "masjid_connect",

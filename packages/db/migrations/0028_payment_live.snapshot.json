@@ -1,0 +1,115 @@
+{
+  "collections": [
+    {
+      "name": "payment_live",
+      "jsonSchema": {
+        "bsonType": "object",
+        "required": ["_id", "masjid_id", "profile_id", "vpa", "payee_name", "effective_at", "updated_at"],
+        "additionalProperties": false,
+        "properties": {
+          "_id": {
+            "bsonType": "binData"
+          },
+          "masjid_id": {
+            "bsonType": "binData"
+          },
+          "profile_id": {
+            "bsonType": "binData"
+          },
+          "vpa": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "100"
+            },
+            "pattern": "^[a-zA-Z0-9.\\-_]{2,256}@[a-zA-Z][a-zA-Z0-9.\\-]{1,64}$"
+          },
+          "payee_name": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "100"
+            },
+            "minLength": {
+              "$numberInt": "1"
+            }
+          },
+          "effective_at": {
+            "bsonType": "date"
+          },
+          "updated_at": {
+            "bsonType": "date"
+          }
+        }
+      },
+      "indexes": [
+        {
+          "name": "one_per_masjid",
+          "key": {
+            "masjid_id": {
+              "$numberInt": "1"
+            }
+          },
+          "unique": true
+        }
+      ]
+    }
+  ],
+  "views": [
+    {
+      "name": "v_pub_payment_profiles",
+      "viewOn": "payment_live",
+      "pipeline": [
+        {
+          "$lookup": {
+            "from": "masjids",
+            "localField": "masjid_id",
+            "foreignField": "_id",
+            "as": "public_masjid",
+            "pipeline": [
+              {
+                "$match": {
+                  "status": "active",
+                  "deleted_at": {
+                    "$exists": false
+                  }
+                }
+              },
+              {
+                "$project": {
+                  "_id": {
+                    "$numberInt": "1"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "$match": {
+            "public_masjid.0": {
+              "$exists": true
+            }
+          }
+        },
+        {
+          "$project": {
+            "_id": {
+              "$numberInt": "0"
+            },
+            "masjid_id": {
+              "$numberInt": "1"
+            },
+            "vpa": {
+              "$numberInt": "1"
+            },
+            "payee_name": {
+              "$numberInt": "1"
+            },
+            "effective_at": {
+              "$numberInt": "1"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

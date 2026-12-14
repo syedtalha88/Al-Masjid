@@ -166,6 +166,8 @@ Indexes: `{public_id:1}` unique · `{masjid_id:1, status:1, published_at:-1, _id
 **beneficiaries** (needy people, Phase 5 — DECISIONS #104): `_id`, `public_id string(12)` unique, `masjid_id`, `display_name ≤40` (first name or initials — the admin UI says so), `category beneficiary_category`, `reason ≤300`, `reason_locale locale`, `vpa ≤100` (payment_profiles pattern), `payee_name ≤100`, `cap_paise long 100..10^9`, `received_paise long ≥ 0 default 0`, `received_updated_at` optional, `funded_permille int 0..1000` (= min(1000, received × 1000 ÷ cap), maintained by the data layer for ordering), `zakat_eligible bool default false`, `consent_confirmed true` (required; a guardian's for minors), `private_enc` optional (AES-256-GCM like `phone_enc`: `{phone?, note?}` — admin-only, never in a view), `status beneficiary_status`, `fulfilled_at` / `closed_at` optional, `purge_after` optional (fulfilled/closed + 90 days → document and history deleted by `retention`), `masjid_visible bool`, `created_by`, timestamps. Reaching `cap_paise` sets `fulfilled` in the same transaction. **No change-lock** on `vpa` (owner, #104) — every change is audited. ≤ 100 active per masjid. Indexes: `{public_id:1}` unique · `{masjid_id:1, status:1, funded_permille:1, created_at:1}` · `{purge_after:1}` partial.
 **beneficiary_amount_history**: `_id`, `beneficiary_id`, `masjid_id`, `received_paise long`, `updated_by`, `created_at`. Append-only like `campaign_amount_history`. Index `{beneficiary_id:1, created_at:-1}`.
 **payment_profiles**: `_id`, `masjid_id`, `vpa ≤100` (pattern `^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9.\-]{1,64}$`), `payee_name ≤100`, `status payment_status`, `open bool` (true while `pending|approved_on_hold`), `requested_by`, `requested_session` optional (the admin session that asked — #161), `request_note ≤300`, `reviewed_by` optional, `reviewed_at` optional, `effective_at Date` optional (approved + hold), `reject_reason ≤300` optional, `reject_code payment_reject_code` optional (`requester_removed` — closed without a decision because the requesting admin was removed from the masjid or had their sessions / passkeys revoked, DECISIONS #161), `masjid_visible bool`, timestamps. Only a masjid **owner** may request (#161).
+
+**payment_live** (F70, DECISIONS #188): the UPI details donors see, one per masjid — `_id`, `masjid_id` (unique), `profile_id` (the profile it came from), `vpa`, `payee_name`, `effective_at`, `updated_at`. Written **only** by the worker (`mc_system`) when `payment-activate` makes a profile active, in the same transaction; the admin API can record requests and approvals in `payment_profiles` but has no privilege here, so a compromised api-admin cannot put a VPA in front of donors. Migration 0029 copied the details already live once.
 Indexes: unique partial `{masjid_id:1}` where `{status:'active'}` (one active per masjid) · unique partial `{masjid_id:1, open:1}` where `{open:true}` (one pending/on-hold per masjid) · `{status:1, effective_at:1}` (activation job).
 State machine (enforced **only** by `packages/db/src/state/payment.ts` — §3): `pending → approved_on_hold (super admin) → active (system job at effective_at; previous active → superseded)`; `pending → rejected`; `approved_on_hold → rejected` (the Super Admin stops a change during the hold — DECISIONS #146). First-ever profile for a masjid: same flow (no shortcut). There is no generic update method for this collection.
 
@@ -218,7 +220,8 @@ S = find, I = insert, U = update, D = delete. "own" = scope's device / scope's m
 | chanda_weeks | S via `v_pub_chanda_weeks` (`visible` and masjid visible) | – | S/I/U own | all |
 | content_library | S via `v_pub_library` (`verified`) | – | S verified | all |
 | notice_templates | S via `v_pub_templates` (active) | – | S active non-system | all |
-| payment_profiles | S via `v_pub_payment_profiles` (`active`; `vpa`, `payee_name`, `effective_at` only) | – | S own; I own via `requestPaymentChange` only (owners — #161) | S all; U via state functions only |
+| payment_profiles | – (donors read `payment_live` — F70) | – | S own; I own via `requestPaymentChange` only (owners — #161) | S all; U via state functions only |
+| payment_live (F70, #188) | S via `v_pub_payment_profiles` (`vpa`, `payee_name`, `effective_at` only, masjid public) | – | – | – (only the worker's activation writes it) |
 | devices | – | S/U/D own (`_id = scope.deviceId`); I via registration | – | S aggregate only via `stats_snapshots` (never endpoints) |
 | device_follows | – | S/I/U/D own device | count only via `v_admin_follow_audience` (no device ids) | count only via `v_admin_follow_audience` + `stats_snapshots` |
 | notification_jobs, push_quota_usage | – | – | S own masjid | S |
@@ -243,7 +246,7 @@ Every cell (allowed **and** denied) has a test (10 §1, "Policy matrix"). A gene
 | `v_pub_special_timings` | special_timings | `masjid_visible:true`, not deleted | public fields |
 | `v_pub_items` | items | `status:'published', masjid_visible:true` | everything except `created_by, notify, rights_confirmed, deleted_at, removed_*, purge_after`; `dua.person_name` removed when `dua.name_private` is true |
 | `v_pub_chanda_weeks` | chanda_weeks | `visible:true, masjid_visible:true` | `masjid_id, week_start, amount_paise, note` |
-| `v_pub_payment_profiles` | payment_profiles | `status:'active', masjid_visible:true` | `masjid_id, vpa, payee_name, effective_at` |
+| `v_pub_payment_profiles` | payment_live (F70, #188) | joined masjid `status:'active'`, not deleted (`$lookup`; the reader's `masjid_id` match runs first) | `masjid_id, vpa, payee_name, effective_at` |
 | `v_pub_library` | content_library | `status:'verified'` | content + attribution fields |
 | `v_pub_templates` | notice_templates | `status` active or retired — retired ones still render published notices (DECISIONS #111); never `draft` (system templates included — musallis need them to render system items such as "Payment details updated"; the admin picker excludes `system:true`) | template fields |
 | `v_pub_settings` | app_settings | `_id:'global'` | public fields only |
@@ -264,6 +267,7 @@ Tests assert (via `explain`) that the hot view queries (feed page, bundle parts,
 | reports | insert | find, update | all | ″ |
 | grievances | insert | find, update | all | ″ |
 | grievance_seq | find, insert, update | – | all | ″ |
+| payment_live (F70, #188) | – (view only) | – | all | ″ + find, insert (0029 one-time copy) and find on payment_profiles |
 | devices, device_follows | find, insert, update, remove | – | all | ″ |
 | ameens | insert, remove | – | all | ″ |
 | ameen_counters | find, insert, update | find | all | ″ |

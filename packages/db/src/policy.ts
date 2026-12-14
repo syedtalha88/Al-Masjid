@@ -382,6 +382,8 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
     admin: { find: { filter: own('masjid_id') } },
     super: { find: S },
   },
+  // F70 (DECISIONS #188): the worker only (system scope has every cell); donors read it through the public view.
+  payment_live: {},
   // `private_enc` (the person's phone / note) is hidden from every generic read: the masjid's own admins get it only
   // through `readBeneficiaryPrivate` (audited); the Super Admin never.
   beneficiaries: {

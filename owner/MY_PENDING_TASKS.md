@@ -68,6 +68,7 @@
 | O40 | **GitHub repository is public**: decide whether to make it private, or keep it public and let Claude Code move the `owner/` notes (host names, SSH user name) out. Check first what going private changes on your GitHub plan (deploy approvals) | 10 min |
 | O41 | **Second Super Admin passkey** on another phone (Account → Add device), and **a backup person for grievances** | 15 min |
 | O33 | **Grievance Officer details**: name, email and address in Super Admin → Settings (the app hides the contact link while the "NOT SET" placeholders are there) | 5 min |
+| O60 | **Atlas roles for Phase 9 (F70, DECISIONS #188)** — the live UPI details move to a new collection only the worker may write. Same steps as **"O59 — step by step"** below, with the newest `main` commit (Claude Code gives you the commit and its fingerprint when Phase 9 is merged). **Due before Phase 9 reaches staging**: without it the new database migration is refused and staging simply stays on the old release. Later the same for production | 20 min |
 
 ### B — Checks, testing and reviews (later: one pass after Phase 9 / post-launch — DECISIONS #183)
 

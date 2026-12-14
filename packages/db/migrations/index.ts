@@ -3,7 +3,7 @@
 // Data seeds are separate migrations ("no data in schema migrations").
 import { createHash } from 'node:crypto';
 
-import { BSON, type Db, type Document } from 'mongodb';
+import { BSON, type Db, type Document, UUID } from 'mongodb';
 
 import type { Migration } from '../src/migrate/runner.ts';
 import { applySnapshot, type SchemaSnapshot, snapshotChecksum } from '../src/migrate/snapshot.ts';
@@ -33,6 +33,7 @@ import s0024 from './0024_removed_note.snapshot.json' with { type: 'json' };
 import s0025 from './0025_report_sla_alerted.snapshot.json' with { type: 'json' };
 import s0026 from './0026_grievance_seal.snapshot.json' with { type: 'json' };
 import s0027 from './0027_legal_orders.snapshot.json' with { type: 'json' };
+import s0028 from './0028_payment_live.snapshot.json' with { type: 'json' };
 
 /** A schema migration from its snapshot file (canonical EJSON → exact BSON types). */
 function schema(id: string, file: unknown): Migration {
@@ -73,6 +74,40 @@ const seedAppSettings: Migration = {
   },
 };
 
+/**
+ * F70 (DECISIONS #188): UPI details that went live before `payment_live` existed are copied there once — the active
+ * profile of each masjid that has no live record yet. Insert-only (the migrator may find and insert, nothing else), so
+ * a re-run or a record the worker already wrote is left alone.
+ */
+const paymentLiveBackfill: Migration = {
+  id: '0029_payment_live_backfill',
+  checksum: createHash('sha256').update('0029_payment_live_backfill:v1').digest('hex'),
+  up: async (db) => {
+    type Doc = { _id: unknown } & Document;
+    const live = db.collection<Doc>('payment_live');
+    const active = await db
+      .collection<Doc>('payment_profiles')
+      .find(
+        { status: 'active' },
+        { projection: { masjid_id: 1, vpa: 1, payee_name: 1, effective_at: 1, updated_at: 1 } },
+      )
+      .toArray();
+    for (const profile of active) {
+      if ((await live.countDocuments({ masjid_id: profile['masjid_id'] }, { limit: 1 })) > 0) continue;
+      const effectiveAt: unknown = profile['effective_at'] ?? profile['updated_at'];
+      await live.insertOne({
+        _id: new UUID(),
+        masjid_id: profile['masjid_id'],
+        profile_id: profile._id,
+        vpa: profile['vpa'],
+        payee_name: profile['payee_name'],
+        effective_at: effectiveAt instanceof Date ? effectiveAt : new Date(),
+        updated_at: new Date(),
+      });
+    }
+  },
+};
+
 export const MIGRATIONS: readonly Migration[] = [
   schema('0001_masjids_admins', s0001),
   schema('0002_timings_content', s0002),
@@ -101,4 +136,6 @@ export const MIGRATIONS: readonly Migration[] = [
   schema('0025_report_sla_alerted', s0025),
   schema('0026_grievance_seal', s0026),
   schema('0027_legal_orders', s0027),
+  schema('0028_payment_live', s0028),
+  paymentLiveBackfill,
 ];

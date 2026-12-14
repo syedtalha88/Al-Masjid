@@ -97,6 +97,16 @@ beforeAll(async () => {
       created_at: NOW,
       updated_at: NOW,
     });
+    // What donors see is the worker's live copy (F70, #188).
+    await raw('payment_live').insertOne({
+      _id: newId(),
+      masjid_id: masjid,
+      profile_id: id,
+      vpa: 'test.masjid@okbank',
+      payee_name: 'Test Masjid Committee',
+      effective_at: NOW,
+      updated_at: NOW,
+    });
   }
 });
 

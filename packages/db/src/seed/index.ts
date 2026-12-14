@@ -1105,7 +1105,24 @@ export async function writeDevSeed(handle: DbHandle, scope: Scope, seed: DevSeed
     const live = await db
       .collection<SeedDoc>('payment_profiles')
       .countDocuments({ masjid_id: masjid, status: 'active', _id: { $ne: idOf(payment) } });
-    if (live === 0) await put('payment_profiles', [payment]);
+    if (live === 0) {
+      await put('payment_profiles', [payment]);
+      // F70: what donors see is the live copy (the seed acts as the worker would at activation).
+      await db.collection<SeedDoc>('payment_live').updateOne(
+        { masjid_id: masjid },
+        {
+          $set: {
+            profile_id: payment['_id'],
+            vpa: payment['vpa'],
+            payee_name: payment['payee_name'],
+            effective_at: payment['effective_at'],
+            updated_at: payment['updated_at'],
+          },
+          $setOnInsert: { _id: seedId('payment-live-delta') },
+        },
+        { upsert: true },
+      );
+    }
   }
   // Chanda weeks: one per masjid and week (unique index) — a week somebody entered by hand on staging stays theirs,
   // and the seed's feed item for that week is taken out again.

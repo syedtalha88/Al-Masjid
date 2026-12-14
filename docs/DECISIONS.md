@@ -3450,3 +3450,23 @@ exponential backoff, so a throttled push service could be hit again too early at
 429 for ever cannot keep a job alive; jobs already queued with `exponential` keep working. Other jobs are unchanged.
 **Tests:** `job-runtime.test.ts` (+3), `push-pipeline.int` "F63: a 429 with Retry-After makes the batch wait …" (the
 shared test workers now run the push strategy, so every existing retry test exercises it too).
+
+### #188 — Live UPI details only the worker writes (F70 part 1, security review #160 L5, PHASE_09 T9.1) — ACCEPTED (Claude Code, 14 Dec 2026; owner yes to (c) in #161)
+**Context:** `mc_admin` must write `payment_profiles` (requests, approvals), so a remote-code bug in api-admin could set
+a profile `active` and swap the VPA donors see without the 24 h hold.
+**Decision:** new collection **`payment_live`** (one per masjid: `masjid_id` unique, `profile_id`, `vpa`, `payee_name`,
+`effective_at`, `updated_at`; strict validator). Only `mc_system` may write it (in `SYSTEM_ALL`); `activateDuePaymentProfiles`
+upserts it in the activation transaction. `v_pub_payment_profiles` now reads `payment_live` and **joins its masjid**
+(`$lookup`, `status: active`, not deleted) instead of a `masjid_visible` mirror — the mirror is written by the admin
+API, which must not touch this collection. Proven locally: a view's `$lookup` needs no privilege on `masjids` for
+`mc_public`; the bundle query's `masjid_id` match is pushed ahead of the join (perf.int: IXSCAN, examined ≤ 2×).
+Policy layer: no cell for any scope but system. Migration **0028** (collection + view), **0029** one-time copy of the
+details live before (the migrator gets find on `payment_profiles` and find/insert on `payment_live` — the one, tested
+exception to "the migrator reads no application data"). The dev seed writes the live copy like the worker would.
+**Owner (setup, #183): O60** — re-apply `infra/mongo/atlas-roles.json` in Atlas before this release reaches staging
+(otherwise migration 0028 is refused, the deploy stops and staging keeps the old release), later production.
+**Still open in F70:** L7 (needy ciphertext bound to the person) and L9 (lint rule against raw `.collection(` in
+`repos/`).
+**Tests:** db payment.int (+4: live copy at activation, forged active profile never shown + `Unauthorized` for
+mc_admin + policy denied, suspended masjid hidden by the view, 0029 once/idempotent), perf.int (payment view indexed),
+roles / schema / policy count updates, campaigns setup; db int 449, api int 548.
