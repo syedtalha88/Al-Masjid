@@ -11,6 +11,7 @@ import { type AdminAlertPayload, adminAlertPayloadSchema } from '@mc/shared/cont
 import type { createLogger } from '../../logger.ts';
 import type { PushSender } from '../../push/sender.ts';
 import type { JobPayload } from '../../queue/jobs.ts';
+import { abortReason } from '../abort.ts';
 import { PushRetryError } from '../push/send-batch.ts';
 
 type Logger = ReturnType<typeof createLogger>;
@@ -45,6 +46,8 @@ export interface AlertDeps {
   readonly sender: PushSender;
   readonly clock: Clock;
   readonly logger: Logger;
+  /** Aborted when the run's deadline passes (F62): no further phone is sent to; deliveries so far are recorded. */
+  readonly signal?: AbortSignal | undefined;
 }
 
 /**
@@ -73,6 +76,7 @@ export async function processAlertSend(
   const gone: AlertTarget['id'][] = [];
   let retry = 0;
   for (const target of targets) {
+    if (deps.signal?.aborted === true) break;
     const words = alertText(payload.alert.type, target.locale);
     const message: AdminAlertPayload = adminAlertPayloadSchema.parse({
       v: 1,
@@ -90,6 +94,7 @@ export async function processAlertSend(
     else if (outcome.kind === 'retry') retry += 1;
   }
   await recordAlertDelivery(deps.db, scope, { delivered, gone }, deps.clock.now());
+  if (deps.signal?.aborted === true) throw abortReason(deps.signal);
   deps.logger.info(
     { alertId: payload.alertId, type: payload.alert.type, phones: targets.length, delivered: delivered.length },
     'alert sent',

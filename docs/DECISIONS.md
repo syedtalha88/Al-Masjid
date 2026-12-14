@@ -3430,3 +3430,13 @@ without a usable `CF-Connecting-IP` (container healthchecks, Caddy's preview sub
 share the existing fail-closed `ip:unknown` key, still 1,200 / min per route.
 **Tests:** `packages/api/test/rate-limit.test.ts` (+5: per IP and per route, health covered, no default on top of
 explicit rules, boot refusal, unit apps). API unit 261, API int 61 files green, server 30.
+
+### #186 — Job deadlines cancel the run (F62, review L2 #142, PHASE_09 T9.1) — ACCEPTED (Claude Code, 14 Dec 2026)
+**Context:** `withTimeout` raced a job against its deadline but the timed-out run kept going; for a push batch that
+could mean a retry and the old run sending to the same phones at once (one duplicate buzz).
+**Decision:** `withTimeout(name, start, ms)` hands the run an `AbortSignal` and aborts it with the `JobTimeoutError` when
+the deadline passes. `push-send-batch` starts no new send once aborted (sends in flight finish and land in the sent
+ledger, dead subscriptions found so far are pruned) and throws the reason; `push-fanout` stops between pages (the
+retry resumes at the stored cursor); `alert-send` stops between phones after recording what was delivered. The other
+jobs are short database passes and keep the plain race. Helper `jobs/abort.ts` (`abortReason`).
+**Tests:** `job-timeout.test.ts` (3), `push-pipeline.int` + "F62: … its retry sends only the rest, never twice".

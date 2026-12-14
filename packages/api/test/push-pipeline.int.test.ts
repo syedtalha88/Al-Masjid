@@ -21,7 +21,7 @@ import { PushPausedError } from '../src/jobs/push/fanout.ts';
 import { processSendBatch } from '../src/jobs/push/send-batch.ts';
 import { processOutboxSweep } from '../src/jobs/push/sweeper.ts';
 import { runDevSeed } from '../src/jobs/seed.ts';
-import { type RunningJobWorkers, startJobWorkers } from '../src/jobs/worker.ts';
+import { JobTimeoutError, type RunningJobWorkers, startJobWorkers } from '../src/jobs/worker.ts';
 import { redisSendLedger } from '../src/push/ledger.ts';
 import { createPushSender } from '../src/push/sender.ts';
 import { sendBatchJobId } from '../src/queue/jobs.ts';
@@ -565,6 +565,43 @@ describe('push pipeline', () => {
     } finally {
       await raw('app_settings').updateOne({ _id: 'global' }, { $set: { push_paused: false } });
     }
+    expect(await processSendBatch(deps, payload, { final: false })).toMatchObject({ sent: 3, counted: true });
+    for (const device of devices) expect(deliveredTo([device])).toHaveLength(1);
+  });
+
+  it('F62: a batch whose deadline passes stops between sends; its retry sends only the rest, never twice', async () => {
+    const id = await masjid();
+    const devices = [await follower(id), await follower(id), await follower(id)];
+    const jobId = await published(id);
+    await raw('notification_jobs').updateOne(
+      { _id: idOf(jobId) },
+      { $set: { status: 'running', pending_batches: 1, fanout_page: 1, fanout_done: true } },
+    );
+    const real = createPushSender({ vapid: VAPID, transport: service.transport });
+    const controller = new AbortController();
+    let sends = 0;
+    const deps = {
+      db: sys(),
+      ledger: redisSendLedger(testRedis().redis),
+      // The run's deadline passes right after the first send.
+      sender: {
+        send: async (...args: Parameters<typeof real.send>) => {
+          const outcome = await real.send(...args);
+          sends += 1;
+          if (sends === 1) controller.abort(new JobTimeoutError('push-send-batch', 1));
+          return outcome;
+        },
+      },
+      clock: { now: () => NOW },
+      logger: silentLogger(),
+      pauseCheckEvery: 1,
+    };
+    const payload = { jobId, page: 0, locale: 'en' as const, deviceIds: devices.map((device) => idText(device)) };
+    await expect(processSendBatch(deps, payload, { final: false, signal: controller.signal })).rejects.toBeInstanceOf(
+      JobTimeoutError,
+    );
+    expect(deliveredTo(devices)).toHaveLength(1);
+    expect(await job(jobId)).toMatchObject({ pending_batches: 1 }); // not counted yet
     expect(await processSendBatch(deps, payload, { final: false })).toMatchObject({ sent: 3, counted: true });
     for (const device of devices) expect(deliveredTo([device])).toHaveLength(1);
   });
