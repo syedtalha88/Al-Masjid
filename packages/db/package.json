@@ -32,7 +32,7 @@
   "dependencies": {
     "@mc/domain": "workspace:*",
     "@mc/i18n": "workspace:*",
-    "mongodb": "7.6.0",
+    "mongodb": "7.9.1",
     "zod": "4.6.6"
   }
 }

@@ -3481,3 +3481,16 @@ these documents have a hidden field" (`private_enc`, `phone_enc`) — is `idsWhe
 which returns `_id`s only. Both former raw reads use it.
 **Tests:** api beneficiary-routes.int (+1: swap refused, own value reads, legacy value reads), config lint-rules (+2).
 F70 is closed.
+
+### #190 — T9.1 dependency audit: MongoDB driver 7.9.1, cross-spawn override, moderates accepted — ACCEPTED (Claude Code, 14 Dec 2026)
+**Found (`pnpm audit --prod`, 14 Dec 2026):** `mongodb` 7.6.0 — **critical** GHSA SRV validation can redirect database
+traffic, **high** a timeout can expose another user's replies, moderate OIDC host confusion; `cross-spawn` 7.0.6 under
+ESLint — critical/high Windows command / argument injection; moderates in `glob` 13.0.6 (Sentry bundler plugin) and
+`minimatch` 10.2.6 (typescript-eslint).
+**Decision:** `mongodb` **7.9.1** (19 Nov 2026 — patched for all three, a minor within 7.x, older than the 3-day release
+age; 7.10.0 skipped as the larger change); `pnpm.overrides` `cross-spawn@>=7.0.0 <7.1.1 → 7.1.1` (same major).
+**Accepted (moderate, build-time only — never run with user input):** the `glob` advisories (the patch is a new major
+under `@sentry/bundler-plugins`, which reads our own build output) and the `minimatch` ones (typescript-eslint parses
+our own sources). Renovate proposes the fixes when the parents update; re-checked at T9.9.
+**Result:** `pnpm audit --prod` 0 critical / 0 high / 5 moderate. db int 449 / api int 549 green on the new driver (the
+local Windows worker crash `0xC0000409` on two api files re-ran green — a known local flake, not CI).
