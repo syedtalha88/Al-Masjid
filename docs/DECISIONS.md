@@ -3400,3 +3400,33 @@ The owner splits every open owner item into two groups (`owner/MY_PENDING_TASKS.
 - Claude Code reminds the owner only about group A after each task (replaces the "ask after every task" scope for B).
 - **Unchanged by design:** production builds still refuse draft legal texts (O55, #175), so O55 and the launch-legal
   part of O34 must be done before production goes live, even though they sit in group B.
+
+### #184 — Phase 09 start: task order and what waits for the owner — ACCEPTED (Claude Code, 14 Dec 2026; owner go-ahead)
+**Context:** the owner said "continue" (14 Dec 2026) after asking whether anything blocks further work. No OPEN
+decisions. Phases 03–08 are closed on Claude Code's side with owner checks pending (#162, #183).
+**Decision:** work in an order that never waits on the owner:
+1. **T9.1 code hardening carry-overs:** F66 (default per-IP rate limit in `defineRoute`), F62 (abortable push jobs),
+   F70 (live UPI details written only by the worker, needy ciphertext bound to the person, raw-collection lint rule),
+   F68 (refuse photos with a QR code), F77 (confirm before restoring a legal-order removal), F60 (`web-push` 4.x),
+   F72 (iframe sandbox — real-device check by the owner later), then the ASVS L2 checklist and the abuse-test document.
+2. T9.8 pilot readiness, T9.4 accessibility, T9.5 runbooks + monitoring config, T9.2 k6 scripts (run locally and at
+   staging-safe rates; the 2,000 rps / origin runs need production and the owner's go-ahead), T9.3 budgets on the
+   production build.
+3. T9.7 TWA scaffold (package name = owner), T9.6 production and T9.9 — they need the owner's production accounts
+   (Atlas M10 + backup, production VPS, Cloudflare/Cloudinary/Turnstile/Sentry production, Google Play account). These
+   are added to the owner's **setup** list (#183) when their task starts, not before.
+Real-device, pen-test, legal and translation items stay in the owner's later verification pass (#183); the phase can
+reach "done on Claude Code's side" without them, and production launch (T9.6 / T9.9) cannot.
+
+### #185 — Default per-IP, per-route rate limit on every route (F66, audit H1, PHASE_09 T9.1) — ACCEPTED (Claude Code, 14 Dec 2026)
+**Context:** audit H1 (#153): 44 GET routes (plus `/health` and the link-preview fragment) had no limit of their own
+and relied on the Cloudflare cache, which still misses on staging (O23).
+**Decision:** `defineRoute` gives every route that declares no `rateLimit` the bucket `routeDefault` = 1,200 / min per
+client IP (the same size as `publicReads`, CGNAT-friendly), counted **per route** (`scope = "<METHOD> <path>"`), so
+one busy page cannot starve another and e2e suites stay far below it. Routes with explicit rules keep exactly those
+(no default on top). The rule is skipped only in apps without a limiter (unit tests); `assemble` refuses to build an
+app in `trustedProxyMode: 'cloudflare'` (staging, production) without one, so it always applies there. Requests
+without a usable `CF-Connecting-IP` (container healthchecks, Caddy's preview sub-request if it ever drops the header)
+share the existing fail-closed `ip:unknown` key, still 1,200 / min per route.
+**Tests:** `packages/api/test/rate-limit.test.ts` (+5: per IP and per route, health covered, no default on top of
+explicit rules, boot refusal, unit apps). API unit 261, API int 61 files green, server 30.

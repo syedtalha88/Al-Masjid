@@ -31,6 +31,7 @@ Server timeouts: `requestTimeout` 15 s (uploads 120 s), `headersTimeout` 10 s, `
 | admin writes | 120 / hour / session |
 | admin uploads / video links (image upload, video create) | 30 / hour / masjid |
 | super admin writes | 600 / hour / session |
+| **default** — every route that declares no bucket above (cached reads, `/health`, link previews, …) | 1200 / min / IP, counted **per route** (F66, audit H1, DECISIONS #185); an app behind Cloudflare refuses to start without a limiter |
 Exceeded → 429 with `Retry-After`.
 
 ## 3. Public API — `app.<domain>/api/v1` (process: `api-public`, DB user `mc_public`)

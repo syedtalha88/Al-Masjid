@@ -93,6 +93,10 @@ function assemble(
   }: AppDependencies,
   noindex: boolean,
 ): CreatedApp {
+  // F66: behind Cloudflare (staging, production) every route is rate limited, so the limiter is mandatory there.
+  if (trustedProxyMode === 'cloudflare' && rateLimiter === undefined) {
+    throw new Error(`${service}: a rate limiter is required behind Cloudflare`);
+  }
   const app = createBaseApp();
   app.locals['clock'] = clock; // services read it from Phase 1 on
   installRateLimiter(app.locals, rateLimiter, trustedProxyMode);

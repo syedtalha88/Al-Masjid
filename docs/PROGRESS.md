@@ -16,7 +16,7 @@
 | 06 | Bayan videos | **DONE — owner checks pending** (12 Nov 2026, DECISIONS #162): CI green on `main` `402e7f8` (run 43237107240), on staging; security review #165, phase-verifier fixes #167 (reach `main` with Phase 07). Waiting: O49 (real YouTube links), O48 (purge token, before May 2027) | [final](reports/PHASE_06_REPORT.md) | – |
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
-| 09 | Hardening, Play Store & pilot launch | NOT STARTED | – | – |
+| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — started 14 Dec 2026 (owner: "continue" after the Phase 9 question; branch `feat/phase-09`; DECISIONS #184) | – | – |
 
 ## ▶ Next session — start here (15 Nov 2026 — Phase 08 DONE, owner checks pending; Phase 9 NOT started)
 
@@ -1234,6 +1234,21 @@ changes) → `eslint e2e playwright.config.ts` → build the app → `pnpm size`
   review run (0 H / 7 M / 12 L) — M1, M2, M4 fixed (#180); M3, M5, M6, M7, LOWs, Semgrep, CI, full e2e, phase-verifier
   and the report remain (see "Next session").
 
+### Phase 09 — started 14 Dec 2026 (owner's go-ahead; branch `feat/phase-09` on top of `feat/phase-08`; DECISIONS #184)
+
+Order (#184): T9.1 code hardening carry-overs → T9.1 ASVS L2 + abuse tests → T9.8 → T9.4 → T9.5 runbooks/monitoring →
+T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T9.9 (need the owner's production accounts).
+
+- [ ] T9.1 — Security hardening & verification
+- [ ] T9.2 — Load & resilience tests
+- [ ] T9.3 — Performance & motion pass
+- [ ] T9.4 — Accessibility pass
+- [ ] T9.5 — Backups, runbooks, monitoring
+- [ ] T9.6 — Production setup
+- [ ] T9.7 — Google Play (TWA)
+- [ ] T9.8 — Pilot readiness
+- [ ] T9.9 — Launch checklist
+
 ## Open follow-ups (must be empty before a phase can be DONE, unless explicitly deferred with a DECISIONS entry)
 
 | # | Found in | Description | Planned fix (phase/task) |
@@ -1295,7 +1310,7 @@ changes) → `eslint e2e playwright.config.ts` → build the app → `pnpm size`
 | F63 | Review L3 (DECISIONS #142) | Honour the push service `Retry-After` (move the batch to delayed by the largest value) instead of only BullMQ backoff | Before pilot (peak traffic) |
 | F64 | Review L4 (DECISIONS #142) | ~~Kill switch takes effect per batch (up to ~4,000 sends after pause): re-check every send round~~ — **closed 13 Nov 2026 (#180 L12)**: re-checked every 100 sends | Phase 8 (moderation incidents) |
 | F65 | Review M2 rest (DECISIONS #142, #144) | ~~Admin alerts keep arriving after a session ends~~ — **closed 12 Nov 2026 (#159)**: every subscription hangs on the session that saved it (`session_id`, migration 0020); `getAlertTargets` skips phones whose session is revoked or expired (Super Admin: not used for 30 days); ending one session deletes its subscriptions; `retention` prunes the rest. Original text: Link each admin push subscription to its session (or have `getAlertTargets` require a live session), so revoking one session (another device) **or a session expiring** stops that phone's alerts too | **Before Phase 5's first alert to masjid admins** ("UPI change approved"); today masjid admins receive only test alerts (#144) |
-| F66 | Audit 11 Nov 2026 H1 (DECISIONS #153) | `defineRoute`: a default per-IP rate limit for routes that declare none (44 GET routes today rely on the CDN cache or the session alone); keep explicit rules as they are | Phase 9 T9.1 |
+| ~~F66~~ | Audit 11 Nov 2026 H1 (DECISIONS #153) | `defineRoute`: a default per-IP rate limit for routes that declare none | ✅ **Done 14 Dec 2026 (#185)** — `routeDefault` 1,200/min per IP per route; boot refusal without a limiter behind Cloudflare |
 | F67 | Security review M4 (DECISIONS #160) | Purge the CDN tag `m-<masjidId>` when a needy person is closed, removed or purged (the list is cached one day until then) | **Closed** 13 Nov 2026 (#180 M7) |
 | F68 | Security review M2, image part (#160) — **accepted by the owner (#161)** | Refuse drive covers / notice photos that contain a QR code (maintained server-side decoder, e.g. `zxing-wasm`, own DECISIONS entry with size + CVE check) | **Phase 9** (re-targeted 13 Nov 2026, #180 L12: new server dependency → own DECISIONS entry) |
 | ~~F69~~ | Security review L2, L3 (#160) | ✅ **Done 12 Nov 2026 (#161)** — owners only (`PAYMENT_OWNER_ONLY`), every owner alerted (`payment_request_owner` + decisions + activation), removal / revocation closes the open request (`reject_code`, migration 0022) | – |

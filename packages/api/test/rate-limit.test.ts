@@ -51,6 +51,7 @@ describe('rate limits (03 §2)', () => {
       adminWrites: { points: 120, durationSec: 3600 },
       adminUploads: { points: 30, durationSec: 3600 },
       superWrites: { points: 600, durationSec: 3600 },
+      routeDefault: { points: 1200, durationSec: 60 },
     });
   });
 
@@ -196,6 +197,76 @@ describe('rate limits (03 §2)', () => {
     const response = await send(appWith());
     expect(response.status).toBe(500);
     expect(JSON.parse(response.text)).toMatchObject({ code: 'INTERNAL_ERROR' });
+  });
+});
+
+// F66 / audit H1 (#153): routes without limits of their own get a default per-IP limit, counted per route.
+describe('default per-route IP limit (F66)', () => {
+  const open = (path: string) =>
+    defineRoute({
+      method: 'get',
+      path,
+      summary: 'test route without its own limit',
+      auth: 'none',
+      responses: { 200: z.object({ ok: z.literal(true) }) },
+      handler: ({ reply }) => reply(200, { ok: true }),
+    });
+  const behindCloudflare = (rateLimiter: RateLimiter) =>
+    createPublicApp({
+      logger: silentLogger(),
+      release: 't',
+      trustedProxyMode: 'cloudflare',
+      routes: [open('/a'), open('/b')],
+      rateLimiter,
+    }).app;
+  const get = (app: ReturnType<typeof behindCloudflare>, path: string, ip: string) =>
+    request(app).get(`/api/v1${path}`).set('CF-Connecting-IP', ip);
+
+  it('limits a route that declares none, per IP and per route', async () => {
+    const app = behindCloudflare(memoryRateLimiter({ routeDefault: { points: 2, durationSec: 60 } }));
+    expect((await get(app, '/a', '203.0.113.7')).status).toBe(200);
+    expect((await get(app, '/a', '203.0.113.7')).status).toBe(200);
+    const limited = await get(app, '/a', '203.0.113.7');
+    expect(limited.status).toBe(429);
+    expect(JSON.parse(limited.text)).toMatchObject({ code: 'RATE_LIMITED' });
+    expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
+    expect((await get(app, '/b', '203.0.113.7')).status).toBe(200); // its own count per route
+    expect((await get(app, '/a', '203.0.113.8')).status).toBe(200); // other clients unaffected
+  });
+
+  it('also covers the health route', async () => {
+    const app = behindCloudflare(memoryRateLimiter({ routeDefault: { points: 1, durationSec: 60 } }));
+    const health = () => request(app).get('/api/v1/health').set('CF-Connecting-IP', '198.51.100.4');
+    expect((await health()).status).not.toBe(429);
+    expect((await health()).status).toBe(429);
+  });
+
+  it('a route with its own rules keeps only those (no default on top)', async () => {
+    const app = createPublicApp({
+      logger: silentLogger(),
+      release: 't',
+      trustedProxyMode: 'none',
+      routes: [ping],
+      rateLimiter: memoryRateLimiter({ routeDefault: { points: 1, durationSec: 60 } }),
+    }).app;
+    expect((await send(app, 'device-a')).status).toBe(200);
+    expect((await send(app, 'device-a')).status).toBe(200);
+  });
+
+  it('an app behind Cloudflare refuses to start without a limiter', () => {
+    expect(() =>
+      createPublicApp({ logger: silentLogger(), release: 't', trustedProxyMode: 'cloudflare', routes: [open('/a')] }),
+    ).toThrow(/rate limiter is required/);
+  });
+
+  it('unit-test apps without a limiter still serve routes that declare none', async () => {
+    const app = createPublicApp({
+      logger: silentLogger(),
+      release: 't',
+      trustedProxyMode: 'none',
+      routes: [open('/a')],
+    }).app;
+    expect((await request(app).get('/api/v1/a')).status).toBe(200);
   });
 });
 
