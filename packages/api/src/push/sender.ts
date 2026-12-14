@@ -3,7 +3,7 @@
 // push service host, never follows a redirect, times out, and its answer is classified in one place. Only the worker
 // constructs a sender: it is the only process with the VAPID private key.
 import { isAllowedPushEndpoint } from '@mc/shared/contracts/push';
-import webpush from 'web-push';
+import { generateRequestDetails } from 'web-push';
 
 /** A stored subscription (02 devices `push_endpoint`, `push_p256dh`, `push_auth`; admin_push_subscriptions). */
 export interface PushTarget {
@@ -97,7 +97,7 @@ export function buildPushRequest(
   options: PushOptions,
   vapid: VapidKeys,
 ): PushRequest {
-  const details = webpush.generateRequestDetails(
+  const details = generateRequestDetails(
     { endpoint: target.endpoint, keys: { p256dh: target.p256dh, auth: target.auth } },
     payload,
     {

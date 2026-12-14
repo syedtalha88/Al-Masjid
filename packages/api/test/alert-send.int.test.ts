@@ -10,7 +10,7 @@ import { MIGRATIONS } from '@mc/db/migrations';
 import { createTestDatabase, processUserHandle, type TestDatabase } from '@mc/db/testing';
 import { adminAlertPayloadSchema } from '@mc/shared/contracts/push';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import webpush from 'web-push';
+import { generateVAPIDKeys } from 'web-push';
 
 import { processAlertSend } from '../src/jobs/alerts/send.ts';
 import { PushRetryError } from '../src/jobs/push/send-batch.ts';
@@ -20,7 +20,7 @@ import { silentLogger } from './helpers.ts';
 
 const NOW = new Date('2026-11-08T06:30:00Z');
 const service = createMockPushService();
-const VAPID = { subject: 'mailto:alerts@example.test', ...webpush.generateVAPIDKeys() };
+const VAPID = { subject: 'mailto:alerts@example.test', ...generateVAPIDKeys() };
 const browser = createECDH('prime256v1');
 browser.generateKeys();
 const KEYS = { p256dh: browser.getPublicKey().toString('base64url'), auth: randomBytes(16).toString('base64url') };

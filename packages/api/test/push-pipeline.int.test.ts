@@ -15,7 +15,7 @@ import { followCodeFromBytes } from '@mc/domain/follow-code';
 import { type PushPayload, pushPayloadSchema } from '@mc/shared/contracts/push';
 import { Redis } from 'ioredis';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import webpush from 'web-push';
+import { generateVAPIDKeys } from 'web-push';
 
 import { PushPausedError } from '../src/jobs/push/fanout.ts';
 import { processSendBatch } from '../src/jobs/push/send-batch.ts';
@@ -35,7 +35,7 @@ const NOW = new Date('2026-11-08T06:30:00Z');
 const ALPHA = seedId('masjid-alpha');
 const testRedis = useTestRedis(import.meta.url);
 const service = createMockPushService();
-const VAPID = { subject: 'mailto:alerts@example.test', ...webpush.generateVAPIDKeys() };
+const VAPID = { subject: 'mailto:alerts@example.test', ...generateVAPIDKeys() };
 // One real browser key pair for every test device (the payload must encrypt; the mock service never decrypts).
 const browser = createECDH('prime256v1');
 browser.generateKeys();

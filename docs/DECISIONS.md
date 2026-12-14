@@ -3502,3 +3502,12 @@ other restores are unchanged. The rule is `restoreNeedsLegalWarning()` (admin `f
 test); copy `reports.restoreLegalTitle` / `restoreLegalBody` ×4 (hi / ur / te are drafts → review CSVs regenerated,
 2166 strings each, O31). The dialog itself is covered when the C5 e2e next runs a legal-order removal (Phase 9 T9.4 a11y
 pass walks C5).
+
+### #192 — `web-push` 4.0.0 (F60, #138) — ACCEPTED (Claude Code, 14 Dec 2026)
+4.0.0 (GitHub release 10 Nov 2026, past the 3-day release age) migrates the package to **ESM with named exports only**
+(no default export), rewrites it with classes and drops `mkdirp` / `del`; the release notes list no other breaking
+change and one lockfile refresh of vulnerable transitive dependencies. Our only call, `generateRequestDetails`, keeps
+its options (`vapidDetails`, `TTL`, `urgency`, `contentEncoding: 'aes128gcm'`) and return shape (headers `TTL` still a
+number — `buildPushRequest` already stringifies). Change: `import { generateRequestDetails } from 'web-push'` (tests:
+`generateVAPIDKeys`); `@types/web-push` 3.6.4 still describes these. The server bundle keeps `web-push` external and
+imports it by name. Tests: api push-sender 19, push-pipeline + alert-send int 25, server 30, Node ESM smoke check.

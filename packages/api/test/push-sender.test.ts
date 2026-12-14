@@ -5,14 +5,14 @@ import { createDecipheriv, createECDH, hkdfSync, randomBytes } from 'node:crypto
 
 import { Redis } from 'ioredis';
 import { describe, expect, it } from 'vitest';
-import webpush from 'web-push';
+import { generateVAPIDKeys } from 'web-push';
 
 import { buildPushRequest, classifyPushResponse, createPushSender, type PushTransport } from '../src/push/sender.ts';
 import { InvalidJobPayloadError, parseJobPayload, sendBatchJobId } from '../src/queue/jobs.ts';
 import { createJobQueues } from '../src/queue/queues.ts';
 import { createMockPushService } from '../src/testing/mock-push.ts';
 
-const VAPID = { subject: 'mailto:alerts@example.test', ...webpush.generateVAPIDKeys() };
+const VAPID = { subject: 'mailto:alerts@example.test', ...generateVAPIDKeys() };
 const NOW = new Date('2026-11-08T06:30:00Z');
 
 /** A browser-side subscription: its P-256 key pair and auth secret. */
