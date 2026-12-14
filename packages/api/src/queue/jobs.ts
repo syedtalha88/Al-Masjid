@@ -75,17 +75,23 @@ const DAY_S = 24 * 60 * 60;
 /** Completed jobs stay a day (BullMQ job-id dedup covers duplicate enqueues meanwhile); failed ones a week. */
 const REMOVAL = { removeOnComplete: { age: DAY_S }, removeOnFail: { age: 7 * DAY_S } } as const;
 
+/**
+ * Backoff type of the push jobs (F63): exponential like BullMQ's own, but never shorter than the largest `Retry-After`
+ * the push services gave in the failed run — computed by the worker's `backoffStrategy` (jobs/worker.ts).
+ */
+export const PUSH_BACKOFF = 'push-retry-after';
+
 /** Defaults per job (attempts, exponential backoff in ms — BullMQ waits `delay × 2^(attempt−1)`). */
 export const JOB_DEFAULTS: Readonly<Record<JobName, JobsOptions>> = {
   'push-fanout': { attempts: 5, backoff: { type: 'exponential', delay: 5_000 }, ...REMOVAL },
   // A send batch lists device ids of one masjid's followers: failed ones go after a day too (security review L10, #142).
   'push-send-batch': {
     attempts: 5,
-    backoff: { type: 'exponential', delay: 10_000 },
+    backoff: { type: PUSH_BACKOFF, delay: 10_000 },
     ...REMOVAL,
     removeOnFail: { age: DAY_S },
   },
-  'alert-send': { attempts: 5, backoff: { type: 'exponential', delay: 30_000 }, ...REMOVAL },
+  'alert-send': { attempts: 5, backoff: { type: PUSH_BACKOFF, delay: 30_000 }, ...REMOVAL },
   'outbox-sweeper': { attempts: 1, removeOnComplete: { count: 10 }, removeOnFail: { count: 100 } },
   // Cloudflare Free allows 5 tag purges a minute: back off over minutes; purging twice is harmless.
   'cdn-purge': { attempts: 8, backoff: { type: 'exponential', delay: 15_000 }, ...REMOVAL },

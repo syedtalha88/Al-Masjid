@@ -12,7 +12,7 @@ import type { createLogger } from '../../logger.ts';
 import type { PushSender } from '../../push/sender.ts';
 import type { JobPayload } from '../../queue/jobs.ts';
 import { abortReason } from '../abort.ts';
-import { PushRetryError } from '../push/send-batch.ts';
+import { largestRetryAfter, PushRetryError } from '../push/send-batch.ts';
 
 type Logger = ReturnType<typeof createLogger>;
 
@@ -75,6 +75,7 @@ export async function processAlertSend(
   const delivered: AlertTarget['id'][] = [];
   const gone: AlertTarget['id'][] = [];
   let retry = 0;
+  const retryHints: { retryAfterS?: number | undefined }[] = [];
   for (const target of targets) {
     if (deps.signal?.aborted === true) break;
     const words = alertText(payload.alert.type, target.locale);
@@ -91,7 +92,10 @@ export async function processAlertSend(
     const outcome = await deps.sender.send(target, JSON.stringify(message), { ttlS: ALERT_TTL_S, urgency: 'high' });
     if (outcome.kind === 'sent') delivered.push(target.id);
     else if (outcome.kind === 'gone') gone.push(target.id);
-    else if (outcome.kind === 'retry') retry += 1;
+    else if (outcome.kind === 'retry') {
+      retry += 1;
+      retryHints.push({ retryAfterS: outcome.retryAfterS });
+    }
   }
   await recordAlertDelivery(deps.db, scope, { delivered, gone }, deps.clock.now());
   if (deps.signal?.aborted === true) throw abortReason(deps.signal);
@@ -99,6 +103,8 @@ export async function processAlertSend(
     { alertId: payload.alertId, type: payload.alert.type, phones: targets.length, delivered: delivered.length },
     'alert sent',
   );
-  if (retry > 0 && delivered.length === 0 && !attempt.final) throw new PushRetryError(retry);
+  if (retry > 0 && delivered.length === 0 && !attempt.final) {
+    throw new PushRetryError(retry, largestRetryAfter(retryHints));
+  }
   return { delivered: delivered.length, pruned: gone.length };
 }

@@ -24,7 +24,7 @@ import { runDevSeed } from '../src/jobs/seed.ts';
 import { JobTimeoutError, type RunningJobWorkers, startJobWorkers } from '../src/jobs/worker.ts';
 import { redisSendLedger } from '../src/push/ledger.ts';
 import { createPushSender } from '../src/push/sender.ts';
-import { sendBatchJobId } from '../src/queue/jobs.ts';
+import { PUSH_BACKOFF, sendBatchJobId } from '../src/queue/jobs.ts';
 import { pushNotifier } from '../src/queue/queues.ts';
 import { createMockPushService } from '../src/testing/mock-push.ts';
 import { testRedisUrl } from '../src/testing/redis.ts';
@@ -190,7 +190,7 @@ beforeAll(async () => {
     pauseRecheckMs: 200,
     jobOptions: {
       'push-fanout': { backoff: { type: 'fixed', delay: 50 } },
-      'push-send-batch': { backoff: { type: 'fixed', delay: 50 } },
+      'push-send-batch': { backoff: { type: PUSH_BACKOFF, delay: 50 } }, // the worker's own strategy (F63)
     },
   });
   await workers.ready();
@@ -302,6 +302,22 @@ describe('push pipeline', () => {
     await enqueue(jobId);
     await new Promise((resolve) => setTimeout(resolve, 500));
     expect(service.requests.length).toBe(before);
+  });
+
+  it('F63: a 429 with Retry-After makes the batch wait at least that long before its retry', async () => {
+    const id = await masjid();
+    const throttled = await follower(id);
+    const at: number[] = [];
+    service.answerAll((endpoint, attempt) => {
+      if (endpoint !== endpointOf(throttled)) return 201;
+      at.push(Date.now());
+      return attempt === 1 ? { status: 429, retryAfter: '2' } : 201;
+    });
+    const jobId = await published(id);
+    await enqueue(jobId);
+    expect(await finished(jobId)).toMatchObject({ status: 'completed', targeted: 1, sent: 1, failed: 0 });
+    expect(at).toHaveLength(2);
+    expect((at[1] ?? 0) - (at[0] ?? 0)).toBeGreaterThanOrEqual(1_900); // not the 50 ms base backoff
   });
 
   it('retries that run out count as failed, and the job still completes', async () => {

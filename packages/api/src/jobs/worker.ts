@@ -19,6 +19,7 @@ import {
   JOB_TIMEOUT_MS,
   type JobName,
   parseJobPayload,
+  PUSH_BACKOFF,
   QUEUE_PREFIX,
 } from '../queue/jobs.ts';
 import { createJobQueues, type JobQueues } from '../queue/queues.ts';
@@ -28,7 +29,7 @@ import { processMediaAccess } from './cdn/media-access.ts';
 import { processCdnPurge } from './cdn/purge.ts';
 import { processPaymentActivate } from './payments/activate.ts';
 import { processFanout, PushPausedError } from './push/fanout.ts';
-import { processSendBatch } from './push/send-batch.ts';
+import { processSendBatch, PushRetryError } from './push/send-batch.ts';
 import { processOutboxSweep } from './push/sweeper.ts';
 import { processSlaAlerts } from './reports/sla-alerts.ts';
 import { processReportTriage } from './reports/triage.ts';
@@ -139,6 +140,27 @@ export async function withTimeout<T>(
   }
 }
 
+/**
+ * BullMQ `backoffStrategy` for {@link PUSH_BACKOFF} (F63): `delay × 2^(attempt−1)` like `exponential`, but at least the
+ * push service's `Retry-After` carried by a {@link PushRetryError}. Attempts still count, so a service that keeps
+ * answering 429 cannot keep a job alive forever.
+ *
+ * @param baseDelayMs - the job's `backoff.delay`.
+ * @returns the wait in ms before the next attempt.
+ */
+export function pushBackoffMs(attemptsMade: number, baseDelayMs: number, err?: Error): number {
+  const exponential = Math.round(2 ** Math.max(0, attemptsMade - 1) * baseDelayMs);
+  const hinted = err instanceof PushRetryError && err.retryAfterS !== undefined ? err.retryAfterS * 1000 : 0;
+  return Math.max(exponential, hinted);
+}
+
+/** The job's `backoff.delay` (a number backoff is the delay itself). */
+function backoffDelayOf(job: { readonly opts: JobsOptions } | undefined): number {
+  const backoff = job?.opts.backoff;
+  if (typeof backoff === 'number') return backoff;
+  return backoff?.delay ?? 0;
+}
+
 export interface RunningJobWorkers {
   readonly queues: JobQueues;
   /** Waits until every worker is connected. */
@@ -238,6 +260,13 @@ export async function startJobWorkers(deps: JobWorkerDeps): Promise<RunningJobWo
       prefix,
       concurrency: deps.concurrency?.[name] ?? DEFAULT_CONCURRENCY[name],
       ...limiterOf(name),
+      settings: {
+        // Only asked for non-built-in backoff types, i.e. PUSH_BACKOFF.
+        backoffStrategy: (attemptsMade, type, err, job) => {
+          if (type !== PUSH_BACKOFF) throw new Error(`unknown backoff type ${String(type)}`);
+          return pushBackoffMs(attemptsMade, backoffDelayOf(job), err);
+        },
+      },
     });
     worker.on('failed', (job, error) => {
       const attempts = job?.opts.attempts ?? 1;

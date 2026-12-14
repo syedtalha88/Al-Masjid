@@ -40,14 +40,32 @@ export interface SendBatchDeps {
   readonly pauseCheckEvery?: number;
 }
 
-/** Some sends should be tried again later; BullMQ retries the batch (only the unsent devices are sent then). */
+/**
+ * Some sends should be tried again later; BullMQ retries the batch (only the unsent devices are sent then), waiting at
+ * least `retryAfterS` — the largest `Retry-After` a push service gave in this run (F63), when one did.
+ */
 export class PushRetryError extends Error {
   readonly pending: number;
-  constructor(pending: number) {
+  readonly retryAfterS: number | undefined;
+  constructor(pending: number, retryAfterS?: number) {
     super(`push batch: ${String(pending)} sends to retry`);
     this.name = 'PushRetryError';
     this.pending = pending;
+    this.retryAfterS = retryAfterS;
   }
+}
+
+/** The largest `Retry-After` among retry outcomes, or undefined when no push service gave one. */
+export function largestRetryAfter(
+  outcomes: readonly { readonly retryAfterS?: number | undefined }[],
+): number | undefined {
+  let largest: number | undefined;
+  for (const outcome of outcomes) {
+    if (outcome.retryAfterS !== undefined && (largest === undefined || outcome.retryAfterS > largest)) {
+      largest = outcome.retryAfterS;
+    }
+  }
+  return largest;
 }
 
 export interface SendBatchResult {
@@ -151,6 +169,7 @@ export async function processSendBatch(
   let sentNow = 0;
   let rejected = 0;
   const retry: PushSubscriptionRow[] = [];
+  const retryHints: { retryAfterS?: number | undefined }[] = [];
   const gone: { deviceId: PushSubscriptionRow['deviceId']; endpoint: string }[] = [];
   const round = Math.max(1, deps.pauseCheckEvery ?? PAUSE_CHECK_EVERY);
   const sendOne = async (row: PushSubscriptionRow) => {
@@ -165,6 +184,7 @@ export async function processSendBatch(
         break;
       case 'retry':
         retry.push(row);
+        retryHints.push({ retryAfterS: outcome.retryAfterS });
         break;
       case 'rejected':
         rejected += 1;
@@ -200,7 +220,7 @@ export async function processSendBatch(
   const pruned = await markSubscriptionsDead(deps.db, scope, gone, deps.clock.now(), jobId);
   if (rejected > 0) deps.logger.warn({ jobId: payload.jobId, rejected }, 'push service refused some sends');
 
-  if (retry.length > 0 && !attempt.final) throw new PushRetryError(retry.length);
+  if (retry.length > 0 && !attempt.final) throw new PushRetryError(retry.length, largestRetryAfter(retryHints));
 
   // The batch's last run: count it once. Sent = every device of the batch in the sent-set (earlier runs included).
   const sent = already.size + sentNow;

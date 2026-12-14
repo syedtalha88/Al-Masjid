@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { abortReason } from '../src/jobs/abort.ts';
-import { JobTimeoutError, withTimeout } from '../src/jobs/worker.ts';
+import { largestRetryAfter, PushRetryError } from '../src/jobs/push/send-batch.ts';
+import { JobTimeoutError, pushBackoffMs, withTimeout } from '../src/jobs/worker.ts';
 
 // F62 (review L2, #142): a run's deadline aborts its signal, so processors stop instead of racing their retry.
 describe('job deadline (F62)', () => {
@@ -39,5 +40,26 @@ describe('job deadline (F62)', () => {
     const controller = new AbortController();
     controller.abort('stop');
     expect(abortReason(controller.signal).message).toBe('job aborted');
+  });
+});
+
+// F63 (review L3, #142): a push service's Retry-After sets the earliest retry; attempts still count.
+describe('push backoff (F63)', () => {
+  it('is exponential like BullMQ without a hint', () => {
+    expect(pushBackoffMs(1, 10_000)).toBe(10_000);
+    expect(pushBackoffMs(2, 10_000)).toBe(20_000);
+    expect(pushBackoffMs(3, 10_000, new Error('other'))).toBe(40_000);
+  });
+
+  it('waits at least the largest Retry-After the push services gave', () => {
+    expect(pushBackoffMs(1, 10_000, new PushRetryError(3, 120))).toBe(120_000);
+    expect(pushBackoffMs(4, 10_000, new PushRetryError(3, 5))).toBe(80_000); // the longer wait wins
+    expect(pushBackoffMs(1, 10_000, new PushRetryError(3))).toBe(10_000);
+  });
+
+  it('largestRetryAfter picks the largest hint, or none', () => {
+    expect(largestRetryAfter([])).toBeUndefined();
+    expect(largestRetryAfter([{}, { retryAfterS: undefined }])).toBeUndefined();
+    expect(largestRetryAfter([{ retryAfterS: 3 }, {}, { retryAfterS: 30 }, { retryAfterS: 0 }])).toBe(30);
   });
 });

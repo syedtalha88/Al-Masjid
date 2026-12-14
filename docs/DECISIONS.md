@@ -3440,3 +3440,13 @@ ledger, dead subscriptions found so far are pruned) and throws the reason; `push
 retry resumes at the stored cursor); `alert-send` stops between phones after recording what was delivered. The other
 jobs are short database passes and keep the plain race. Helper `jobs/abort.ts` (`abortReason`).
 **Tests:** `job-timeout.test.ts` (3), `push-pipeline.int` + "F62: … its retry sends only the rest, never twice".
+
+### #187 — Push retries honour the push service's Retry-After (F63, review L3 #142, PHASE_09 T9.1) — ACCEPTED (Claude Code, 14 Dec 2026)
+**Context:** the sender already parsed `Retry-After` (capped at 1 h) but the batch retried on BullMQ's fixed
+exponential backoff, so a throttled push service could be hit again too early at peak time.
+**Decision:** `push-send-batch` and `alert-send` use the backoff type `PUSH_BACKOFF` (`push-retry-after`). The worker's
+`backoffStrategy` (`pushBackoffMs`) returns `max(delay × 2^(attempt−1), largest Retry-After of the failed run)`;
+`PushRetryError` carries that largest hint (`largestRetryAfter`). Attempts still count (5), so a service that answers
+429 for ever cannot keep a job alive; jobs already queued with `exponential` keep working. Other jobs are unchanged.
+**Tests:** `job-runtime.test.ts` (+3), `push-pipeline.int` "F63: a 429 with Retry-After makes the batch wait …" (the
+shared test workers now run the push strategy, so every existing retry test exercises it too).
