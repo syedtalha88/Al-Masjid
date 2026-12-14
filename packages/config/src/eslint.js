@@ -129,8 +129,21 @@ const asyncWaitForFunctionSyntax = [
 ];
 
 /**
- * @param {{ systemScope: boolean, hookScope: boolean, mongodb: boolean, server?: boolean, noJobs?: boolean }} allowed
- *   `server`: server code (literal imports only); `noJobs`: API code that may not import from jobs/.
+ * Repositories read through `scoped()` only (F70 / security review #160 L9, DECISIONS #189); the one raw read — ids of
+ * documents with a hidden field — is `idsWhere()` in packages/db/src/presence.ts.
+ */
+const rawCollectionSyntax = [
+  {
+    selector: "CallExpression[callee.type='MemberExpression'][callee.property.name='collection']",
+    message:
+      'Repositories read through scoped() (the policy layer). For "which documents have a hidden field" use idsWhere() from ../presence.ts.',
+  },
+];
+
+/**
+ * @param {{ systemScope: boolean, hookScope: boolean, mongodb: boolean, server?: boolean, noJobs?: boolean, noRawCollection?: boolean }} allowed
+ *   `server`: server code (literal imports only); `noJobs`: API code that may not import from jobs/;
+ *   `noRawCollection`: repositories (no `.collection(` calls).
  * @returns {import('eslint').Linter.RulesRecord}
  */
 function importRestrictions(allowed) {
@@ -149,6 +162,7 @@ function importRestrictions(allowed) {
       ...(allowed.systemScope && allowed.hookScope ? [] : namedDbImportsSyntax),
       ...(allowed.server ? serverLiteralImportsSyntax : []),
       ...(allowed.noJobs ? jobsDynamicImportSyntax : []),
+      ...(allowed.noRawCollection ? rawCollectionSyntax : []),
       ...asyncWaitForFunctionSyntax,
     ],
   };
@@ -324,6 +338,11 @@ export function createConfig({ tsconfigRootDir, typeAware = true }) {
       name: 'mc/imports-db',
       files: ['packages/db/**'],
       rules: importRestrictions({ mongodb: true, systemScope: true, hookScope: true }),
+    },
+    {
+      name: 'mc/db-repos',
+      files: ['packages/db/src/repos/**'],
+      rules: importRestrictions({ mongodb: true, systemScope: true, hookScope: true, noRawCollection: true }),
     },
 
     // Tests may use non-null assertions on fixtures they just created.

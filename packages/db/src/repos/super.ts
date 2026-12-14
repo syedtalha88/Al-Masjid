@@ -18,6 +18,7 @@ function actorTypeOf(value: unknown): (typeof ACTOR_TYPE)[number] {
   if (!known) throw new Error('audit_log.actor_type outside ACTOR_TYPE (schema drift)');
   return known;
 }
+import { idsWhere } from '../presence.ts';
 import { isId } from '../values.ts';
 
 const MAX_PAGE = 100;
@@ -154,12 +155,9 @@ export async function getMasjidDetail(
   const admins = adminIds.length > 0 ? await scoped(ctx, 'admin_users').find({ _id: { $in: adminIds } }) : [];
   // `phone_enc` is hidden from the Super Admin's reads (02 §4.1) — presence is checked separately, never the value.
   const withPhone = new Set(
-    (
-      await db
-        .collection<{ _id: UUID; phone_enc?: string }>('admin_users')
-        .find({ _id: { $in: adminIds }, phone_enc: { $exists: true } }, { projection: { _id: 1 } })
-        .toArray()
-    ).map((a) => a._id.toHexString()),
+    (await idsWhere(db, 'admin_users', { _id: { $in: adminIds }, phone_enc: { $exists: true } })).map((id) =>
+      id.toHexString(),
+    ),
   );
   const byId = new Map(
     admins.flatMap((a) => {

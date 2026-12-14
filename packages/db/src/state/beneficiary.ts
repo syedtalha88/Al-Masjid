@@ -141,8 +141,10 @@ async function ownPerson(
 /**
  * Adds a person to the masjid's "Help the needy" list (B19 → Save).
  *
+ * @param input.id - the new person's id when the caller needs it first (the API binds the private part's ciphertext
+ *   to it — #189); a fresh one otherwise.
  * @param input.privateEnc - phone / note already encrypted by the API (`encryptField`, context
- *   `beneficiaries.private_enc`) — never plain text here.
+ *   `beneficiaries.private_enc:<id>`) — never plain text here.
  * @returns the new person's id and public id.
  * @throws StateError MASJID_NOT_FOUND (outside the scope), BENEFICIARY_INVALID (no consent, a name / reason / payee
  *   outside its length, an invalid UPI ID, a cap outside ₹1 … ₹1 crore, a malformed ciphertext),
@@ -151,7 +153,11 @@ async function ownPerson(
 export async function createBeneficiary(
   handle: DbHandle,
   scope: Scope,
-  input: WriteOptions & { readonly person: BeneficiaryInput; readonly privateEnc?: string | undefined },
+  input: WriteOptions & {
+    readonly id?: UUID | undefined;
+    readonly person: BeneficiaryInput;
+    readonly privateEnc?: string | undefined;
+  },
 ): Promise<{ id: string; publicId: string }> {
   const adminId = adminOf(scope, input.masjidId);
   const fields = fieldsOf(input.person);
@@ -159,7 +165,7 @@ export async function createBeneficiary(
   const now = input.now ?? new Date();
   return withTransaction(handle, scope, async (ctx) => {
     const masjid = await ownMasjid(ctx, input.masjidId);
-    const id = newId();
+    const id = input.id ?? newId();
     const publicId = newPublicId();
     await contentWrite(ctx, input.masjidId, async (content) => {
       const store = scoped(content, 'beneficiaries');

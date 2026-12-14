@@ -14,6 +14,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createPublicApp } from '../src/app.ts';
 import { deviceAuthenticator } from '../src/auth/device.ts';
+import { encryptField } from '../src/crypto/field.ts';
 import { memoryRateLimiter } from '../src/http/rate-limit.ts';
 import { processRetention } from '../src/jobs/retention/run.ts';
 import { createLogger } from '../src/logger.ts';
@@ -35,9 +36,13 @@ const cdn: CdnPurgeService = {
   },
   mediaAccess: () => Promise.resolve(true),
 };
-const { app, asSuper, register, db, testDatabase, clock, stepUp } = superHarness('beneficiary_routes', undefined, {
-  cdn,
-});
+const { app, asSuper, register, db, testDatabase, clock, stepUp, keyRing } = superHarness(
+  'beneficiary_routes',
+  undefined,
+  {
+    cdn,
+  },
+);
 
 /** A BSON UUID for raw database reads (this package cannot import the driver). */
 const uuid = (text: string = randomUUID()) => {
@@ -314,6 +319,29 @@ describe('admin: /beneficiaries', () => {
     await mine.call('patch', `/${id}`).send(personBody({ displayName: 'Test Kept', private: null }));
     expect((await mine.call('get', `/${id}/private`)).body).toEqual({ private: null });
     expect(await rawPeople().findOne({ _id: uuid(id) })).not.toHaveProperty('private_enc');
+  });
+
+  it('the private part is bound to its person: copied onto another person, it does not decrypt (F70 L7, #189)', async () => {
+    const mine = await activeMasjid('Test Masjid Needy Bound');
+    const first = (await mine.call('post').send(personBody({ private: { phone: PHONE, note: NOTE } }))).body as {
+      id: string;
+    };
+    const second = (await mine.call('post').send(personBody({ displayName: 'Test Second', private: { note: 'x' } })))
+      .body as { id: string };
+    // A database-level writer moves the first person's ciphertext onto the second person.
+    const copied = (await rawPeople().findOne({ _id: uuid(first.id) }))?.['private_enc'];
+    expect(copied).toMatch(/^v1:k1:/);
+    await rawPeople().updateOne({ _id: uuid(second.id) }, { $set: { private_enc: copied } });
+    const swapped = await mine.call('get', `/${second.id}/private`);
+    expect(swapped.status).toBe(500);
+    expect(JSON.stringify(swapped.body)).not.toContain(PHONE);
+    // The first person still reads their own.
+    expect((await mine.call('get', `/${first.id}/private`)).body).toEqual({ private: { phone: PHONE, note: NOTE } });
+
+    // A value written before #189 (bound to the field only) still reads — the one-way fallback.
+    const legacy = encryptField(keyRing, JSON.stringify({ note: 'Legacy note' }), 'beneficiaries.private_enc');
+    await rawPeople().updateOne({ _id: uuid(second.id) }, { $set: { private_enc: legacy } });
+    expect((await mine.call('get', `/${second.id}/private`)).body).toEqual({ private: { note: 'Legacy note' } });
   });
 
   it('another masjid’s admin gets 404 on every route', async () => {

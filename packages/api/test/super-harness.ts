@@ -177,5 +177,7 @@ export function superHarness(
     testDatabase: t,
     clock,
     activatePaymentNotice,
+    /** The field-key ring the routes use (tests that write a ciphertext themselves — #189). */
+    keyRing,
   };
 }

@@ -3470,3 +3470,14 @@ exception to "the migrator reads no application data"). The dev seed writes the 
 **Tests:** db payment.int (+4: live copy at activation, forged active profile never shown + `Unauthorized` for
 mc_admin + policy denied, suspended masjid hidden by the view, 0029 once/idempotent), perf.int (payment view indexed),
 roles / schema / policy count updates, campaigns setup; db int 449, api int 548.
+
+### #189 — Needy ciphertext bound to the person; repositories read only through the policy layer (F70 part 2, review #160 L7 + L9) — ACCEPTED (Claude Code, 14 Dec 2026)
+**L7:** a needy person's private phone / note is encrypted with associated data `beneficiaries.private_enc:<personId>`
+(the API now picks the person's id before the insert — `createBeneficiary({ id })`), so a ciphertext copied onto
+another person's record does not decrypt (500, nothing returned). Values written before #189 (field-only context)
+still read through a one-way fallback; production never wrote any, and a person-bound value never decrypts under it.
+**L9:** ESLint `mc/db-repos` refuses `.collection(` in `packages/db/src/repos/**`; the one raw read left — "which of
+these documents have a hidden field" (`private_enc`, `phone_enc`) — is `idsWhere()` in `packages/db/src/presence.ts`,
+which returns `_id`s only. Both former raw reads use it.
+**Tests:** api beneficiary-routes.int (+1: swap refused, own value reads, legacy value reads), config lint-rules (+2).
+F70 is closed.

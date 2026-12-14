@@ -5,6 +5,7 @@
 import type { Document, UUID } from 'mongodb';
 
 import type { DbHandle } from '../client.ts';
+import { idsWhere } from '../presence.ts';
 import { BENEFICIARIES_ACTIVE_MAX } from '../schema/beneficiaries.ts';
 import { BENEFICIARY_CATEGORY, BENEFICIARY_STATUS, LOCALE } from '../schema/enums.ts';
 import { publicScope, type Scope } from '../scope.ts';
@@ -78,11 +79,8 @@ export async function listBeneficiariesForAdmin(handle: DbHandle, scope: Scope, 
     { sort: { funded_permille: 1, created_at: 1 }, limit: 500 },
   );
   // `private_enc` is hidden from the read above (02 §4.1) — presence is checked separately, never the value.
-  const withPrivate = await db
-    .collection<{ _id: UUID }>('beneficiaries')
-    .find({ masjid_id: masjidId, private_enc: { $exists: true } }, { projection: { _id: 1 } })
-    .toArray();
-  const hasPrivate = new Set(withPrivate.map((doc) => idText(doc._id)));
+  const withPrivate = await idsWhere(db, 'beneficiaries', { masjid_id: masjidId, private_enc: { $exists: true } });
+  const hasPrivate = new Set(withPrivate.map((id) => idText(id)));
   const people = docs.map((doc) => ({
     id: idOf(doc),
     ...personOf(doc),
