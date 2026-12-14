@@ -1971,6 +1971,8 @@ super,reports.clearCache,Clear the cache again,कैश फिर से सा
 super,reports.cacheCleared,The cache is being cleared.,कैश साफ़ किया जा रहा है।,no
 super,reports.restore,Restore,वापस लाएँ,no
 super,reports.restored,Restored. It is shown again.,वापस आ गई। अब फिर से दिख रही है।,no
+super,reports.restoreLegalTitle,Restore a post removed for a legal order?,कानूनी आदेश से हटाई गई पोस्ट वापस लाएँ?,no
+super,reports.restoreLegalBody,It was taken down because of a court or government order. Restore it only if that order was withdrawn or set aside — the restore is logged with the order.,यह अदालत या सरकारी आदेश की वजह से हटाई गई थी। इसे तभी वापस लाएँ जब वह आदेश वापस लिया गया हो या रद्द हो गया हो — वापस लाना आदेश के साथ दर्ज होता है।,no
 super,reports.dismiss,Dismiss,ख़ारिज करें,no
 super,reports.dismissed,Report dismissed.,रिपोर्ट ख़ारिज की गई।,no
 super,reports.openMasjid,Open masjid,मस्जिद खोलें,no

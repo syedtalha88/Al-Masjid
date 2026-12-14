@@ -397,6 +397,8 @@
     "cacheCleared": "The cache is being cleared.",
     "restore": "Restore",
     "restored": "Restored. It is shown again.",
+    "restoreLegalTitle": "Restore a post removed for a legal order?",
+    "restoreLegalBody": "It was taken down because of a court or government order. Restore it only if that order was withdrawn or set aside — the restore is logged with the order.",
     "dismiss": "Dismiss",
     "dismissed": "Report dismissed.",
     "openMasjid": "Open masjid",

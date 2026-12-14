@@ -3494,3 +3494,11 @@ under `@sentry/bundler-plugins`, which reads our own build output) and the `mini
 our own sources). Renovate proposes the fixes when the parents update; re-checked at T9.9.
 **Result:** `pnpm audit --prod` 0 critical / 0 high / 5 moderate. db int 449 / api int 549 green on the new driver (the
 local Windows worker crash `0xC0000409` on two api files re-ran green — a known local flake, not CI).
+
+### #191 — Restoring a legal-order removal asks first (F77, security review #180 L4) — ACCEPTED (Claude Code, 14 Dec 2026)
+C5 → ★ Restore on a post removed with category `legal_order` first opens a destructive dialog ("Restore a post removed
+for a legal order?" — restore only if the order was withdrawn or set aside; the restore is logged with the order);
+other restores are unchanged. The rule is `restoreNeedsLegalWarning()` (admin `features/super/lib/restore.ts`, unit
+test); copy `reports.restoreLegalTitle` / `restoreLegalBody` ×4 (hi / ur / te are drafts → review CSVs regenerated,
+2166 strings each, O31). The dialog itself is covered when the C5 e2e next runs a legal-order removal (Phase 9 T9.4 a11y
+pass walks C5).

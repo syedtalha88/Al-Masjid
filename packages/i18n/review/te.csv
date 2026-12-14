@@ -1971,6 +1971,8 @@ super,reports.clearCache,Clear the cache again,కాష్‌ను మళ్�
 super,reports.cacheCleared,The cache is being cleared.,కాష్ తీసివేయబడుతోంది.,no
 super,reports.restore,Restore,పునరుద్ధరించు,no
 super,reports.restored,Restored. It is shown again.,పునరుద్ధరించబడింది. మళ్లీ కనిపిస్తోంది.,no
+super,reports.restoreLegalTitle,Restore a post removed for a legal order?,చట్టపరమైన ఆదేశంతో తొలగించిన పోస్ట్‌ను పునరుద్ధరించాలా?,no
+super,reports.restoreLegalBody,It was taken down because of a court or government order. Restore it only if that order was withdrawn or set aside — the restore is logged with the order.,కోర్టు లేదా ప్రభుత్వ ఆదేశం వల్ల ఇది తొలగించబడింది. ఆ ఆదేశం ఉపసంహరించబడినా లేదా రద్దయినా మాత్రమే పునరుద్ధరించండి — పునరుద్ధరణ ఆదేశంతో పాటు నమోదవుతుంది.,no
 super,reports.dismiss,Dismiss,తిరస్కరించు,no
 super,reports.dismissed,Report dismissed.,రిపోర్ట్ తిరస్కరించబడింది.,no
 super,reports.openMasjid,Open masjid,మస్జిద్ తెరవండి,no
