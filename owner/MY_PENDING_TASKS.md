@@ -2,7 +2,8 @@
 
 > Things only I can do. Tick them as I go and tell Claude Code "O<n> done".
 > The same list is kept in `docs/PROGRESS.md` → "Waiting for the owner".
-> Last updated: 13 Dec 2026. **New split (my rule, DECISIONS #183):** **A — Setup** I do now, one by one, in the
+> Last updated: 14 Dec 2026 — **O59 done (17/17 PASS). Phase 9 started; T9.1 (security hardening) done on Claude Code's side.
+> New setup task O60 (Atlas roles for Phase 9) — needed before Phase 9 reaches staging.** Earlier, 13 Dec 2026: **New split (my rule, DECISIONS #183):** **A — Setup** I do now, one by one, in the
 > order below (starting with **O59**). **B — Checks, testing and reviews** are moved to one verification pass after
 > Phase 9 / post-launch; Claude Code doesn't ask for them before then. Phase 9 waits until I say "start Phase 9".
 >

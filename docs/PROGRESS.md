@@ -16,9 +16,30 @@
 | 06 | Bayan videos | **DONE — owner checks pending** (12 Nov 2026, DECISIONS #162): CI green on `main` `402e7f8` (run 43237107240), on staging; security review #165, phase-verifier fixes #167 (reach `main` with Phase 07). Waiting: O49 (real YouTube links), O48 (purge token, before May 2027) | [final](reports/PHASE_06_REPORT.md) | – |
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
-| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — started 14 Dec 2026 (owner: "continue" after the Phase 9 question; branch `feat/phase-09`; DECISIONS #184) | – | – |
+| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — started 14 Dec 2026 (#184); T9.1 done (#185 – #193); next T9.8; owner O60 before staging | – | – |
 
-## ▶ Next session — start here (15 Nov 2026 — Phase 08 DONE, owner checks pending; Phase 9 NOT started)
+## ▶ Next session — start here (14 Dec 2026 — Phase 09 IN PROGRESS: T9.1 done; next T9.8)
+
+**State:** branch `feat/phase-09` (pushed; on top of `feat/phase-08`, which equals `main` + docs). Phase 9 started
+14 Dec 2026 (#184). **T9.1 done on Claude Code's side** — see the Phase 09 checklist below and DECISIONS #185 – #193.
+Not merged to `main` yet (merge at phase end, or earlier if the owner asks).
+
+**Before Phase 9 can reach staging:** owner **O60** (re-apply `infra/mongo/atlas-roles.json`: new `payment_live`
+collection + migrator copy grant, #188). Without it migration 0028 is refused and the deploy stops (staging keeps the
+old release). Give the owner the `main` commit + `provision.sh` checksum when merging (steps = "O59 — step by step").
+
+**Next task: T9.8** (pilot readiness: admin quick-start guide ×4, "What's new" sheet, feedback category in the
+grievance form, Super Admin pilot filter), then T9.4 (a11y pass), T9.5 (runbooks, monitoring, secrets-rotation dry run),
+T9.2 (k6 scripts), T9.3, T9.7 scaffold (package name = owner), T9.6 + T9.9 (owner production accounts) — order #184.
+
+**Owner rule (#183):** only **setup** items are asked for now (`owner/MY_PENDING_TASKS.md` → "A — Setup", next O53 →
+O8 → O25 → O23 → O6 + O52 → O48 → O45 → O40 → O41 → O33 → O60). All checks / tests / reviews wait for one pass after
+Phase 9 / post-launch. Done on 14 Dec 2026: O59 (17/17 PASS).
+
+**Local notes:** Windows sometimes kills a Vitest worker with `0xC0000409` (re-run the file — green); the local dev DB
+was rebuilt with `pnpm db:reset` for migrations 0028/0029.
+
+## ▶ Previous hand-off (15 Nov 2026 — Phase 08 DONE, owner checks pending; Phase 9 NOT started)
 
 **State:** Phase 08 closed with the bare minimum (#182); `main` = Phases 07 + 08 (merge `1caf675`, then this docs
 commit). `ci/phase-08` run 43621150271 all green. `main` run 43626323798 failed once on a midnight date flake
@@ -1240,7 +1261,13 @@ changes) → `eslint e2e playwright.config.ts` → build the app → `pnpm size`
 Order (#184): T9.1 code hardening carry-overs → T9.1 ASVS L2 + abuse tests → T9.8 → T9.4 → T9.5 runbooks/monitoring →
 T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T9.9 (need the owner's production accounts).
 
-- [ ] T9.1 — Security hardening & verification
+- [x] T9.1 — Security hardening & verification — **done on Claude Code's side 14 Dec 2026** (#185 – #193):
+  F66 default per-route IP limit · F62 job deadlines abort · F63 `Retry-After` · F70 `payment_live` worker-only +
+  person-bound needy ciphertext + `mc/db-repos` lint · F77 legal-restore warning · F60 web-push 4.0.0 · F68 QR photos
+  refused (zxing-wasm) · dependency audit (mongodb 7.9.1, cross-spawn) · `docs/security/ASVS_L2_CHECKLIST.md` +
+  `docs/security/ABUSE_TESTS.md`. **Carried (checklist §18):** ZAP full scan on staging after O60; A+ headers,
+  `check.sh`, `--verify-roles`, Atlas IP list on production (T9.6); secrets-rotation dry run (T9.5); owner MFA; pen test
+  O42; F72 (owner device check); F76. Tests at close: db int 449, api int 549, api unit 264, server 30, shared 211.
 - [ ] T9.2 — Load & resilience tests
 - [ ] T9.3 — Performance & motion pass
 - [ ] T9.4 — Accessibility pass
@@ -1318,10 +1345,10 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | ~~F70~~ | Security review L5, L7, L9 (#160) — accepted by the owner (#161) | Live UPI details worker-only; needy ciphertext bound to the person; lint rule against raw `.collection(` in `repos/` | ✅ **Done 14 Dec 2026** — #188 (`payment_live`, owner O60 for Atlas) + #189 (person-bound ciphertext, `mc/db-repos` + `idsWhere`) |
 | F71 | PHASE_06 T6.3 — shared-element thumbnail → player (08 §3.5, "progressive") | The player opens with the standard push; the thumbnail does not morph into the facade | Phase 9 polish (motion), with F44 — DECISIONS #167 |
 | F74 | Phase 06 verifier (#164, #167) | Musalli-facing takedown text for a removed bayan ("may still be on the masjid's YouTube channel") | Phase 8 T8.2 (line added to PHASE_08) |
-| F76 | T8.2 (#171) | Automated staging check that a removed post's cached detail URL answers "gone" within a minute (needs a staging-only Super Admin check account) — owner check meanwhile | Phase 9 hardening |
+| F76 | T8.2 (#171) | Automated staging check that a removed post's cached detail URL answers "gone" within a minute (needs a staging-only Super Admin check account) — owner check meanwhile | Phase 9 hardening — **re-targeted 14 Dec 2026:** with the staging ZAP full scan after O60 (needs a staging-only Super Admin check account) |
 | ~~F77~~ | #180 L4 | Warn (confirm step) before restoring a post that was removed for a legal order — new copy ×4 | ✅ **Done 14 Dec 2026 (#191)** |
 | F75 | Phase 06 verifier (#167) | Admin B10 visual baselines (visual suite is musalli-only; admin screens use per-locale attachments + axe); LOW polish: oEmbed read through Zod, `Intl.ListFormat` for the missing-fields list (Urdu "،"), focus after Play, play-glyph size from tokens, pin the 31st lookup in the 30/hour test | Phase 9 polish |
-| F72 | #165 L12 — `sandbox` on the bayan iframe | Add `allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox` once real-device checks show playback, fullscreen and "Watch on YouTube" still work | Phase 9 hardening |
+| F72 | #165 L12 — `sandbox` on the bayan iframe | Add `allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox` once real-device checks show playback, fullscreen and "Watch on YouTube" still work | Phase 9 hardening — **re-targeted 14 Dec 2026:** enable after the owner's real-device playback check (owner verification pass, #183) |
 | F73 | ~~#165 L13 — removed posts' media deliverable during preservation~~ — **closed 13 Nov 2026 (#171)** | Make removed items' media undeliverable at removal (Cloudinary access control or private type) and purge the CDN then, keeping the copy for 180 days | Phase 8 T8.2 |
 | F48 | CI (1 Nov 2026) | osv-scanner: **glob** < 14.0.2 (GHSA-3g3m-2fjr-6pw4; 13.0.6 in the server image via @sentry/node, 11.1.0 via workbox-build) and **minimatch** < 11.0.1 (GHSA-g3hv-75wg-m249; eslint / typescript-eslint / workbox — dev and build only, not in any server or client) — fixes exist only in new majors the parents do not allow yet; no untrusted patterns or abort-bounded walks here → time-boxed ignores until 1 Dec 2026. seroval updated to 1.7.3 (GHSA-9wx9-5pv9-3349, GHSA-f86p-h4j2-7qgj) | On expiry or a parent bump (Sentry / workbox / eslint on glob 14 / minimatch 11): update and delete the entries |
 
@@ -1329,6 +1356,7 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 
 | Date | Phase/Task | Summary |
 |---|---|---|
+| 2026-12-14 | 09 / start + T9.1 | Owner tasks split setup-now / checks-later (#183); O59 PASS 17/17; Phase 9 started (#184). T9.1: F66 default per-route IP limit (#185), F62 abortable jobs (#186), F63 Retry-After (#187), F70 `payment_live` + migrations 0028/0029 (#188, owner O60) + person-bound needy ciphertext + `mc/db-repos` (#189), audit: mongodb 7.9.1 + cross-spawn (#190), F77 (#191), web-push 4.0.0 (#192), F68 QR photos refused with zxing-wasm 3.1.8 (#193), ASVS L2 checklist + abuse tests docs. db int 449, api int 549. |
 | 2026-11-13 | 08 / T8.9–T8.11 | T8.9 kill switches & banners (#178), T8.10 stats snapshot + C12 + C11 filters (#179), retention test time bomb fixed. T8.11 started: contract tests (coverage gate), new visual baselines, security review 0 H / 7 M / 12 L — M1 / M2 / M4 fixed (#180), rest listed in the hand-off. Docker stopped at the end — int suites to re-run. |
 | 2026-11-13 | 08 / T8.2–T8.4 | Takedown + C5 + tag purge + F73 / F74 (#171), SLA engine + C1 card (#172), grievances with RSA-sealed contacts + C6 (#173). Journey 11 and grievance e2e green; app fix: removed posts vanish after the next poll. Paused at the owner's request — T8.5 next. |
 | 2026-11-13 | 08 / T8.1 | Reporting done (#170): reports API + `report-triage` job (urgent alert / auto-hide exactly once), migration 0023, 05 §1 allow-list test, "…" → Report sheet on every post + Masjid Detail (× 4 locales), shared Sheet scroll fix. `main` fast-forwarded to `30a268b` (Phases 06 + 07) after green CI — staging release running. |

@@ -93,7 +93,7 @@ export async function applySnapshot(db: Db, snapshot: SchemaSnapshot): Promise<v
       const have = current.get(spec.name);
       if (have && !sameIndex(have, spec)) await collection.dropIndex(spec.name);
       if (!have || !sameIndex(have, spec)) {
-        await collection.createIndex({ ...spec.key }, { name: spec.name, ...indexOptions(spec) });
+        await collection.createIndex({ ...spec.key }, { name: spec.name, ...indexOptions(spec) }, undefined);
       }
     }
   }

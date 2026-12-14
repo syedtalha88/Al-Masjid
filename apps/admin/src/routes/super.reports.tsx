@@ -312,7 +312,7 @@ function TargetCard({ target, open }: { readonly target: QueueTargetView; readon
             size="lg"
             loading={restore.isPending}
             onPress={() => {
-              // F77 (#180 L4): a post taken down for a legal order is restored only after a warning.
+              // F77 (security review 180 L4): a post taken down for a legal order is restored only after a warning.
               if (restoreNeedsLegalWarning(target.removedReason)) setRestoringLegal(true);
               else restore.mutate();
             }}

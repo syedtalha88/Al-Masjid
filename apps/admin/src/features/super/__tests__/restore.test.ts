@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { restoreNeedsLegalWarning } from '../lib/restore.ts';
 
-// F77 (#180 L4, DECISIONS #191): only a post removed for a legal order is restored behind a warning.
+// F77 (security review 180 L4, DECISIONS entry 191): only a post removed for a legal order is restored behind a warning.
 describe('restoreNeedsLegalWarning', () => {
   it('is true for a legal-order removal only', () => {
     expect(restoreNeedsLegalWarning('legal_order')).toBe(true);
