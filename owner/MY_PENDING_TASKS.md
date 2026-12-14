@@ -56,8 +56,8 @@
 
 | # | What | Time |
 |---|---|---|
-| O59 | **Atlas roles for Phase 08** (DECISIONS #180 M2): update the server scripts, re-apply `infra/mongo/atlas-roles.json` with `atlas-users.sh staging`, restart, and run `--verify-roles` (must PASS). Steps: **"O59 — step by step"** below. Phase 08 screens on staging may fail until this is done. Later the same for production | 20 min |
-| O53 | **Grievance sealing key pair (staging, later production)** (DECISIONS #173). On your PC: `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out grievance.key` then `openssl pkey -in grievance.key -pubout -out grievance.pub`. Put `GRIEVANCE_SEAL_PUBLIC_KEY=<base64 of grievance.pub>` and `GRIEVANCE_SEAL_KEY_ID=g1` in `/etc/masjid-connect/staging/api-public.env`. Put `GRIEVANCE_SEAL_PRIVATE_KEY=<base64 of grievance.key>` and `GRIEVANCE_SEAL_KEY_ID=g1` in `api-admin.env` only. Then `deploy.sh staging --restart`. Keep `grievance.key` in your password manager and never paste it into chat. Use 4096 bits exactly as written: the server refuses keys smaller than 3072 bits (DECISIONS #180). Ask Claude Code for the click-by-click steps | 15 min |
+| ~~O59~~ | ✅ **Done 14 Dec 2026 — 17/17 PASS** (evidence `docs/reports/evidence/PHASE_08_O59_verify-roles_2026-12-14.txt`). Atlas roles for Phase 08 re-applied, staging restarted on `69094fd`. Production: the same steps later | – |
+| O53 | **Grievance sealing key pair (staging, later production)** (DECISIONS #173): an RSA 4096 key pair. The public half goes in `api-public.env`, the private half only in `api-admin.env`, plus a backup in your password manager. Steps: **"O53 — step by step"** below. Never paste the private key into chat | 15 min |
 | O8 | **Turnstile switch-over**: set the GitHub `staging` environment variable `VITE_PUBLIC_TURNSTILE_SITE_KEY` = `0x4AAAAAAFch5ViHreqwA9Mu`, **and** put the secret into `TURNSTILE_SECRET` of the staging API env files. Do both together, never via chat | 10 min |
 | O25 | **Cloudinary for staging (keys are done)**. In the Cloudinary console (Image → Studio), create the 7 transformation **templates** `mc_480_avif`, `mc_480_webp`, `mc_960_avif`, `mc_960_webp`, `mc_1440_avif`, `mc_1440_webp` (text `c_limit,w_<size>,f_<avif or webp>,q_auto`) and `audio_m4a` (text `ac_aac,br_48k`). Mark each one **allowed for strict transformations**. Then Settings → Security → turn **Strict transformations** on. Check the **`media-staging`** DNS record in Cloudflare (A, Proxied, same IP as `app-staging`). While you are in the account settings, note which **region** your Cloudinary data is stored in (the privacy notice needs it — part of O55) | 20 min |
 | O23 | **Cloudflare cache rule "App API (origin)"**: compare it field by field. Hostname **equals** `app-staging.almasjids.com`, URI Path **starts with** `/api/v1/`, Method `GET`, action **Eligible for cache**, Edge TTL "Use cache-control header if present", rule **Deployed**. Staging still answers `DYNAMIC` (since 25 Oct). Then ask Claude Code to check again | 5 min |
@@ -171,6 +171,73 @@ sha256sum provision.sh
 21. Open <https://app-staging.almasjids.com/api/v1/health> → must show `"db":"ok"` and `"redis":"ok"`.
 
 **Part 8 —** tell Claude Code **"O59 done"** and paste the `--verify-roles` output.
+
+## O53 — step by step (grievance sealing key pair, staging, about 15 min)
+
+The key pair is made **on the server**, so the private key never travels from your PC. Grievance contact details are
+locked with the public key (musalli app) and can only be opened with the private key (Super Admin ★ "Show contact").
+
+**Part 1 — Connect (2 min)**
+
+1. WireGuard → activate **`masjid-server`** → PowerShell → `ssh talha@10.66.0.1`
+2. `sudo -i` → type your server password. The prompt ends with `#` now (root). Type `exit` at the end.
+
+**Part 2 — Make the key pair (2 min)** — one line at a time:
+
+```bash
+umask 077
+mkdir -p /root/o53 && cd /root/o53
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out grievance.key
+openssl pkey -in grievance.key -pubout -out grievance.pub
+head -n 1 grievance.key grievance.pub
+```
+
+3. The last line must show the words `BEGIN PRIVATE KEY` and `BEGIN PUBLIC KEY` (between dashes). Anything else → stop and
+   tell Claude Code.
+
+**Part 3 — Back up the private key (3 min)**
+
+4. `cat grievance.key` → select **all** the lines, from the `BEGIN PRIVATE KEY` line to the `END PRIVATE KEY` line (dashes included).
+5. Save them in your password manager as a secure note named **"Grievance seal key g1 — staging"**. **Never paste it into
+   chat**, and never send it to anyone. If it is lost, contacts sent before can never be opened again.
+6. `clear` (removes the key from the screen).
+
+**Part 4 — Put the keys into the env files (3 min)** — one line at a time:
+
+```bash
+E=/etc/masjid-connect/staging
+cp -p $E/api-public.env $E/api-public.env.bak-o53 && cp -p $E/api-admin.env $E/api-admin.env.bak-o53
+sed -i -e '/^GRIEVANCE_SEAL_/d' -e '$a\' $E/api-public.env $E/api-admin.env
+printf 'GRIEVANCE_SEAL_PUBLIC_KEY=%s\nGRIEVANCE_SEAL_KEY_ID=g1\n' "$(base64 -w0 grievance.pub)" >> $E/api-public.env
+printf 'GRIEVANCE_SEAL_PRIVATE_KEY=%s\nGRIEVANCE_SEAL_KEY_ID=g1\n' "$(base64 -w0 grievance.key)" >> $E/api-admin.env
+grep -o '^GRIEVANCE_SEAL_[A-Z_]*' $E/api-public.env $E/api-admin.env
+ls -l $E/api-public.env $E/api-admin.env
+```
+
+7. The `grep` line must show exactly 4 lines: `api-public.env:GRIEVANCE_SEAL_PUBLIC_KEY`,
+   `api-public.env:GRIEVANCE_SEAL_KEY_ID`, `api-admin.env:GRIEVANCE_SEAL_PRIVATE_KEY`, `api-admin.env:GRIEVANCE_SEAL_KEY_ID`
+   (only names, no keys). **No** `PRIVATE_KEY` under `api-public.env`.
+8. `ls -l` must show `-rw-------` and `root root` for both files.
+
+**Part 5 — Restart (3 min)**
+
+```bash
+/usr/local/lib/masjid-connect/deploy.sh staging --restart
+```
+
+9. **Press no keys** (no Ctrl+Z, no Ctrl+C) until a line ends with **`deployed 69094fdf…`** and the `#` prompt returns.
+   If it says `unhealthy` or `failed`: the old containers keep running. Copy those lines (no secrets in them) to Claude
+   Code.
+
+**Part 6 — Clean up (1 min)**
+
+```bash
+shred -u /root/o53/grievance.key /root/o53/grievance.pub && cd / && rmdir /root/o53
+rm $E/api-public.env.bak-o53 $E/api-admin.env.bak-o53
+exit
+```
+
+10. Tell Claude Code **"O53 done"** and paste the last lines of the restart and the 4 `grep` lines from step 7.
 
 ## Done since the last update
 

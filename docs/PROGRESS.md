@@ -26,7 +26,7 @@ commit). `ci/phase-08` run 43621150271 all green. `main` run 43626323798 failed 
 `5435674` (run 43628709629) **all green + "Release to staging" done** — `/health` on both origins shows `5435674…`, db +
 redis ok (15 Nov 2026).
 
-**Owner next (13 Dec 2026, DECISIONS #183):** group A — setup only, in order: O59 → O53 → O8 → O25 → O23 → O6 (0.18) +
+**Owner next (13 Dec 2026, DECISIONS #183):** group A — setup only, in order: ~~O59~~ (done 14 Dec, PASS) → O53 → O8 → O25 → O23 → O6 (0.18) +
 O52 → O48 → O45 → O40 → O41 → O33. All checks / testing / reviews (O51, O54, O56–O58, O50 + O28, O49, O29, O38, O26,
 O55, O34, O31, O30, O32, O42, …) wait for one verification pass after Phase 9 / post-launch.
 **Do not start Phase 9** until the owner says so; its list of carried-over items is DECISIONS #182 + F57.
@@ -925,7 +925,7 @@ changes) → `eslint e2e playwright.config.ts` → build the app → `pnpm size`
 | O37 | ✅ **Done 9 Nov 2026** (owner: the keys match) — **VAPID keys on staging** — `VAPID_PUBLIC_KEY` in `/etc/masjid-connect/staging/worker.env` must equal the GitHub `staging` variable `VITE_PUBLIC_VAPID_PUBLIC_KEY`; back up `VAPID_PRIVATE_KEY` (password manager; F31) | Phase 04 staging deploy — a mismatch means no push reaches any phone | 10 min | before the Phase 04 deploy |
 | O38 | **Real-device push checks** — Android + installed iPhone: turn on, receive a notice in the phone's language, tap opens it; admin "Alerts on this phone" + Super Admin test alert | Real subscription + push-service delivery (headless e2e cannot cover them — DECISIONS #139); T4.6 owner check | 20 min | Phase 04 owner verification |
 | O39 | **Database privilege check after the Phase 03 + 04 deploy** — on the server: `sudo /usr/local/lib/masjid-connect/deploy.sh staging --verify-roles`; send Claude Code the whole output (no secrets in it) | The new collections / views of migrations 0013–0017 must now PASS (O36 showed only the expected `extra` lines on the old release) | 5 min | **PASS — owner, 10 Nov 2026** |
-| O59 | **Atlas roles for Phase 08** — `provision.sh host 69094fd`, `atlas-users.sh staging`, `--restart`, `--verify-roles` (steps in MY_PENDING_TASKS → "O59 — step by step") | #180 M2: api-public may no longer write the audit log; Phase 08 screens on staging may fail until applied | 20 min | **setup — now (#183)** |
+| O59 | **Atlas roles for Phase 08** — `provision.sh host 69094fd`, `atlas-users.sh staging`, `--restart`, `--verify-roles` (steps in MY_PENDING_TASKS → "O59 — step by step") | #180 M2: api-public may no longer write the audit log; Phase 08 screens on staging may fail until applied | 20 min | **done 14 Dec 2026 — 17/17 PASS** (`docs/reports/evidence/PHASE_08_O59_verify-roles_2026-12-14.txt`) |
 
 ## Current phase task checklist
 
