@@ -2,9 +2,12 @@
 // magic bytes (never the claimed name or type), checked for its pixel count before anything is decoded, decoded once
 // with sharp under a pixel limit, rotated upright and re-encoded as one JPEG master of at most 1440 px — no metadata
 // survives (EXIF incl. GPS, XMP, IPTC, ICC, comments), nor anything a polyglot file carried after or inside the image.
-// A ThumbHash of the result is the blurred placeholder. Everything happens in memory.
+// A ThumbHash of the result is the blurred placeholder; a photo showing a QR code is refused (F68, #193). Everything
+// happens in memory.
 import { rgbaToThumbHash } from '@mc/domain/thumbhash';
 import sharp, { type Metadata } from 'sharp';
+
+import { containsQrCode } from './qr.ts';
 
 /** 01 §5.5: uploads up to 10 MB. */
 export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
@@ -23,7 +26,7 @@ export type SniffedImage = 'jpeg' | 'png' | 'webp' | 'avif';
 
 /** Why a file is refused (the route maps every reason to one friendly message). */
 export class ImageRejected extends Error {
-  readonly reason: 'not_an_image' | 'unsupported' | 'too_many_pixels' | 'undecodable';
+  readonly reason: 'not_an_image' | 'unsupported' | 'too_many_pixels' | 'undecodable' | 'contains_qr';
   constructor(reason: ImageRejected['reason']) {
     super(reason);
     this.reason = reason;
@@ -82,7 +85,7 @@ const decoder = (bytes: Buffer) =>
  * @returns the master and its ThumbHash.
  * @throws ImageRejected `not_an_image` (no accepted magic bytes), `unsupported` (HEIC), `too_many_pixels` (over
  *   40 MP, checked from the header before decoding), `undecodable` (corrupt, truncated, or the content does not match
- *   its magic bytes).
+ *   its magic bytes), `contains_qr` (a readable QR code anywhere in the photo — 04 R1, F68).
  */
 export async function sanitizeImage(bytes: Buffer): Promise<SanitizedImage> {
   const type = sniffImage(bytes);
@@ -112,6 +115,9 @@ export async function sanitizeImage(bytes: Buffer): Promise<SanitizedImage> {
       .raw()
       .toBuffer({ resolveWithObject: true });
     const thumbhash = Buffer.from(rgbaToThumbHash(small.width, small.height, rgba)).toString('base64');
+    // 04 R1 / F68: checked on the master's own pixels (what would be published), after every decoding step above.
+    const { data: pixels, info: full } = await sharp(master).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    if (await containsQrCode(pixels, full.width, full.height)) throw new ImageRejected('contains_qr');
     return { master, width: info.width, height: info.height, thumbhash };
   } catch (error) {
     if (error instanceof ImageRejected) throw error;

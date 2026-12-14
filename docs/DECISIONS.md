@@ -3511,3 +3511,18 @@ its options (`vapidDetails`, `TTL`, `urgency`, `contentEncoding: 'aes128gcm'`) a
 number — `buildPushRequest` already stringifies). Change: `import { generateRequestDetails } from 'web-push'` (tests:
 `generateVAPIDKeys`); `@types/web-push` 3.6.4 still describes these. The server bundle keeps `web-push` external and
 imports it by name. Tests: api push-sender 19, push-pipeline + alert-send int 25, server 30, Node ESM smoke check.
+
+### #193 — Admin photos showing a QR code are refused (F68, 04 R1, security review #160 M2, owner yes #161 (b)) — ACCEPTED (Claude Code, 14 Dec 2026)
+**Decision:** `sanitizeImage` checks the sanitized master's pixels (what would be published, ≤ 1440 px) with
+**`zxing-wasm` 3.1.8** (`zxing-wasm/reader`, ZXing-C++; MIT, bundled zxing-cpp Apache-2.0; released 24 Nov 2026 —
+3.1.9 of 11 Dec is younger than the 3-day release age; Renovate proposes it). Options: QR only, `tryHarder`, rotate,
+invert, downscale, one symbol. Any valid QR (not only `upi://`) → `ImageRejected('contains_qr')` → **422
+`IMAGE_CONTAINS_QR`** ("This photo shows a QR code, so it can't be posted. Donations use the masjid's UPI details …",
+×4; hi / ur / te drafts → review CSVs). Applies to every admin photo (notices, drive covers, masjid photo) and to bayan
+thumbnails fetched from YouTube (same 422 instead of "lookup failed").
+**Supply chain:** the reader `.wasm` (~1 MB) is loaded from `node_modules` via `import.meta.resolve` (never jsDelivr,
+the package default), checked against the package's own `ZXING_WASM_SHA256` before use; a failed load fails the upload
+(never skips the check) and is retried on the next one. Server-side only (packages/api + apps/server dependencies — no
+client bundle change); +3.5 MB unpacked in the server image. `pnpm audit --prod` unchanged (0 high / 0 critical).
+**Tests:** api media (+2: UPI and https QR refused in JPEG / PNG; plain and text-only photos accepted), admin-masjid.int
+(+1: route → 422, nothing stored or audited); writer wasm also from node_modules.

@@ -52,6 +52,7 @@
     "rate-limiter-flexible": "11.2.1",
     "sharp": "0.35.5",
     "web-push": "4.0.0",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "zxing-wasm": "3.1.8"
   }
 }

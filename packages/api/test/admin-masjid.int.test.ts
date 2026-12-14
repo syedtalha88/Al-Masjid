@@ -7,6 +7,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { type DbHandle, publicScope } from '@mc/db';
 import { runMigrations } from '@mc/db/migrate';
@@ -35,6 +36,7 @@ import {
 import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { prepareZXingModule, writeBarcode } from 'zxing-wasm/writer';
 
 import { createAdminApp } from '../src/app.ts';
 import { sessionAuthenticator } from '../src/auth/session.ts';
@@ -458,6 +460,26 @@ describe('photo upload (T3.6)', () => {
       target_id: body.imageKey.split('/').at(-1),
     });
     expect(audit).toMatchObject({ meta: { purpose: 'announcement', rights_confirmed: true } });
+  });
+
+  it('refuses a photo showing a QR code with IMAGE_CONTAINS_QR; nothing is stored (F68, 04 R1)', async () => {
+    const wasm = await readFile(fileURLToPath(import.meta.resolve('zxing-wasm/writer/zxing_writer.wasm')));
+    await prepareZXingModule({
+      overrides: { wasmBinary: wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) },
+      fireImmediately: true,
+    });
+    const { svg } = await writeBarcode('upi://pay?pa=test@okexample&pn=Test', {
+      format: 'QRCode',
+      withQuietZones: true,
+    });
+    const qr = await sharp(Buffer.from(svg)).resize(240).flatten({ background: '#ffffff' }).png().toBuffer();
+    const poster = await sharp(await photo())
+      .composite([{ input: qr, left: 1500, top: 600 }])
+      .jpeg()
+      .toBuffer();
+    const before = await test?.db.collection('audit_log').countDocuments({ action: 'image.upload' });
+    expect((await upload(poster)).body).toMatchObject({ status: 422, code: 'IMAGE_CONTAINS_QR' });
+    expect(await test?.db.collection('audit_log').countDocuments({ action: 'image.upload' })).toBe(before);
   });
 
   it('refuses: no rights tick or bad purpose (400), not a photo / HEIC (422), over 10 MB (413), another masjid (404)', async () => {
