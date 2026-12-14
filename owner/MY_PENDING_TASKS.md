@@ -56,7 +56,7 @@
 
 | # | What | Time |
 |---|---|---|
-| O59 | **Atlas roles for Phase 08** (DECISIONS #180 M2): update the server scripts, re-apply `infra/mongo/atlas-roles.json` with `atlas-users.sh staging`, restart, and run `--verify-roles` (must PASS). Steps: **"O59 — steps"** below. Phase 08 screens on staging may fail until this is done. Later the same for production | 20 min |
+| O59 | **Atlas roles for Phase 08** (DECISIONS #180 M2): update the server scripts, re-apply `infra/mongo/atlas-roles.json` with `atlas-users.sh staging`, restart, and run `--verify-roles` (must PASS). Steps: **"O59 — step by step"** below. Phase 08 screens on staging may fail until this is done. Later the same for production | 20 min |
 | O53 | **Grievance sealing key pair (staging, later production)** (DECISIONS #173). On your PC: `openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out grievance.key` then `openssl pkey -in grievance.key -pubout -out grievance.pub`. Put `GRIEVANCE_SEAL_PUBLIC_KEY=<base64 of grievance.pub>` and `GRIEVANCE_SEAL_KEY_ID=g1` in `/etc/masjid-connect/staging/api-public.env`. Put `GRIEVANCE_SEAL_PRIVATE_KEY=<base64 of grievance.key>` and `GRIEVANCE_SEAL_KEY_ID=g1` in `api-admin.env` only. Then `deploy.sh staging --restart`. Keep `grievance.key` in your password manager and never paste it into chat. Use 4096 bits exactly as written: the server refuses keys smaller than 3072 bits (DECISIONS #180). Ask Claude Code for the click-by-click steps | 15 min |
 | O8 | **Turnstile switch-over**: set the GitHub `staging` environment variable `VITE_PUBLIC_TURNSTILE_SITE_KEY` = `0x4AAAAAAFch5ViHreqwA9Mu`, **and** put the secret into `TURNSTILE_SECRET` of the staging API env files. Do both together, never via chat | 10 min |
 | O25 | **Cloudinary for staging (keys are done)**. In the Cloudinary console (Image → Studio), create the 7 transformation **templates** `mc_480_avif`, `mc_480_webp`, `mc_960_avif`, `mc_960_webp`, `mc_1440_avif`, `mc_1440_webp` (text `c_limit,w_<size>,f_<avif or webp>,q_auto`) and `audio_m4a` (text `ac_aac,br_48k`). Mark each one **allowed for strict transformations**. Then Settings → Security → turn **Strict transformations** on. Check the **`media-staging`** DNS record in Cloudflare (A, Proxied, same IP as `app-staging`). While you are in the account settings, note which **region** your Cloudinary data is stored in (the privacy notice needs it — part of O55) | 20 min |
@@ -105,33 +105,72 @@
 | O7 | Design notes (minor improvements) — optional |
 | O16 | Low-end phone measured check — optional (you said it looks good, 27 Oct 2026) |
 
-## O59 — steps (Atlas roles for Phase 08, about 20 min)
+## O59 — step by step (Atlas roles for Phase 08, about 20 min)
 
-**1. Atlas (browser)** — project `mc-staging`, the same as for O36 / O43:
-- Project Settings → copy the **Project ID** (24 characters). Cluster `mc-staging` → Connect → copy the **host**
-  (`mc-staging.xxxxx.mongodb.net`).
-- Access Manager (Project Identity & Access) → **Service Accounts / Applications** → create a **temporary** service
-  account with the **Project Owner** role on this project only. Copy the **client id** and **secret** into your password
-  manager, never into chat. In its **API Access List**, add the server's public IP.
+Before you start, open: your password manager, the WireGuard app, Notepad, and <https://cloud.mongodb.com>.
 
-**2. On the server** (turn on the WireGuard tunnel, then `ssh talha@10.66.0.1`):
+**Part 1 — Copy 3 things from Atlas into Notepad (5 min)**
+
+1. Log in to Atlas and choose project **`mc-staging`** (top left).
+2. **Project ID:** ⚙ **Project Settings** → copy **Project ID** (24 characters: digits and a–f).
+3. **Cluster host:** **Database → Clusters** → `mc-staging` → **Connect** → **Drivers**. From the connection string
+   `mongodb+srv://<user>:<password>@mc-staging.xxxxx.mongodb.net/?…` copy only `mc-staging.xxxxx.mongodb.net` (after
+   `@`, before `/`). Close the dialog and don't create anything there.
+4. **Server IP:** **Security → Network Access** → copy the one IP listed (without `/32`).
+
+**Part 2 — Temporary service account (5 min)**
+
+5. **Project Identity & Access** (older name: *Access Manager*) → **Applications** → **Service Accounts** →
+   **Create Service Account**. (If it isn't there, use Organization → Access Manager → Applications → Service Accounts →
+   Create, and give it access to project `mc-staging`.)
+6. Name `o59-temp`, description `temporary — delete today`, the shortest secret expiry offered.
+7. Permission: **Project Owner** on `mc-staging` only → **Create**.
+8. Atlas shows the **Client ID** and **Client Secret** only once. Copy both into your **password manager** (not
+   Notepad, never chat).
+9. On the same page → **Add Access List Entry** → paste the server IP from step 4 → **Save**.
+
+**Part 3 — Connect to the server (2 min)**
+
+10. WireGuard → activate **`masjid-server`**.
+11. PowerShell → `ssh talha@10.66.0.1`
+
+**Part 4 — Update the server scripts (3 min)** — one line at a time:
 
 ```bash
 cd /tmp
 curl -fsSLO https://raw.githubusercontent.com/syedtalha88/Al-Masjid/69094fdf78203291eabf1ae0200b557a3f561401/infra/vps/provision.sh
 sha256sum provision.sh
-#   must print: 805c175c64055f69fc2c74b10b63619734a04068df7ac2ef3e035aa992a76b96  provision.sh
-#   if it prints anything else: stop and tell Claude Code
-sudo bash provision.sh host 69094fdf78203291eabf1ae0200b557a3f561401   # installs the new atlas-roles.json
-sudo bash /usr/local/lib/masjid-connect/atlas-users.sh staging          # asks: project id, cluster name, host, client id, secret
-sudo /usr/local/lib/masjid-connect/deploy.sh staging --restart          # the four DB passwords were rotated → restart
-sudo /usr/local/lib/masjid-connect/deploy.sh staging --verify-roles     # must PASS — send Claude Code the whole output
 ```
 
-**3. Atlas again:** **delete the temporary service account.**
+12. The output must be exactly
+    `805c175c64055f69fc2c74b10b63619734a04068df7ac2ef3e035aa992a76b96  provision.sh`. Different? **Stop** and tell
+    Claude Code.
+13. `sudo bash provision.sh host 69094fdf78203291eabf1ae0200b557a3f561401` → wait until it ends without an error.
 
-**4. Check:** <https://app-staging.almasjids.com/api/v1/health> shows `"db":"ok"`, `"redis":"ok"`. Tell Claude Code
-"O59 done" and paste the `--verify-roles` output (it has no secrets).
+**Part 5 — Apply the roles (3 min)**
+
+14. `sudo bash /usr/local/lib/masjid-connect/atlas-users.sh staging` — it asks 5 things:
+    - *Atlas project id* → step 2 · *Cluster name* → `mc-staging` · *Cluster host* → step 3
+    - *Service account client id* → from the password manager
+    - *client secret (not shown)* → paste (right-click in PowerShell) and press Enter. **Nothing appears on screen.
+      That's normal.**
+15. You see lines `== role …`, `== user …`, `connection string written to … (not shown)` and finally `== done — now delete
+    the service account…`. If it says `Atlas API error` or `could not get an Atlas token`: stop and send Claude Code
+    that line (it contains no secret).
+
+**Part 6 — Restart and verify (3 min)**
+
+16. `sudo /usr/local/lib/masjid-connect/deploy.sh staging --restart` → wait until it ends.
+17. `sudo /usr/local/lib/masjid-connect/deploy.sh staging --verify-roles` → **copy the whole output**.
+18. `exit`, then turn the tunnel off.
+
+**Part 7 — Clean up (2 min)**
+
+19. Atlas → Project Identity & Access → Applications → Service Accounts → `o59-temp` → **Delete**.
+20. Delete the client secret from your password manager (it's useless now).
+21. Open <https://app-staging.almasjids.com/api/v1/health> → must show `"db":"ok"` and `"redis":"ok"`.
+
+**Part 8 —** tell Claude Code **"O59 done"** and paste the `--verify-roles` output.
 
 ## Done since the last update
 
