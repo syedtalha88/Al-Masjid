@@ -24,6 +24,32 @@
 14 Dec 2026 (#184). **T9.1 done on Claude Code's side** — see the Phase 09 checklist below and DECISIONS #185 – #193.
 Not merged to `main` yet (merge at phase end, or earlier if the owner asks).
 
+**CHECKPOINT 15 Dec 2026 (owner setup session — START HERE next session):**
+1. **Blocker — `main` CI is red (new advisories), so staging can't get a new build.** Push `0df3942` (O8 trigger, docs
+   only) failed: osv-scanner + Trivy. `main`'s lockfile: mongodb 7.6.0 (2 critical/high, fixed 7.8/7.9), cross-spawn
+   7.0.6 (critical), ws 7.5.13/8.22.0 (high, fixed 7.5.14/8.23.0), glob 11.1.0/13.0.6, minimatch 10.2.6, terser 5.51.2
+   (medium). `feat/phase-09` already fixes mongodb + cross-spawn (#190, `31fb4e8`) but still has ws/glob/minimatch/terser.
+   Nightly on `69094fd` fails the same way since 14 Dec. **Next:** bump ws/glob/minimatch/terser (overrides if
+   transitive) on `feat/phase-09`; bring the dependency fixes to `main` WITHOUT Phase 9 code (migration 0028 needs O60):
+   cherry-pick `31fb4e8` (+ the new deps commit) onto `main`, check `docker run osv-scanner` locally (image pinned in
+   ci.yml) and Trivy on both images, push → CI green → "Release to staging".
+2. **O8 (Turnstile):** Parts 1–2 done by the owner (widget hostname `app-staging.almasjids.com`, Managed; GitHub
+   `staging` var `VITE_PUBLIC_TURNSTILE_SITE_KEY` = real key). Waiting for Part 3 (green `main` build; check the live app
+   bundle contains `0x4AAAAAAFch5ViHreqwA9Mu` instead of `1x00000000000000000000AA`), then give the owner the "go" +
+   new commit id for **Part 4** (secret into api-public/api-admin env; steps in MY_PENDING_TASKS). Never secret first.
+3. **One server session for Part 4 should also do:** **O48** — token `mc-staging-cache-purge` already exists (Zone ·
+   Cache Purge, in the owner's password manager), zone id `fe908978882e1ec48be043c88a38038b`; first check only whether
+   `worker.env` still has the placeholders (`grep -c '^CF_API_TOKEN_PURGE=PHASE3-not-set'`, `grep -c '^CF_ZONE_ID=0\{32\}'`)
+   and write them with `read -rsp` if so. **O25 templates** — write a server command (keys stay in api-admin.env, read
+   via grep, never `source`) that creates the 7 named transformations with the Admin API and sets
+   `allowed_for_strict=true`; only then the owner turns Strict transformations on. Cloudinary data region still unknown.
+4. Done this session: **O53** (seal key g1), **O23** (cache rule had a leading space in the path; admin rule now Bypass
+   cache; app API MISS → HIT). O45 explained (1 min, not confirmed). **O6 Sentry deferred by the owner** (steps written;
+   before the owner sets DSNs: add the Sentry ingest host to `CSP_CONNECT_EXTRA` and make `make-env.sh` keep
+   `SENTRY_DSN`).
+5. Small bug: the commit-msg hook fails in a git worktree because the repo path has a space ("C:\AL") —
+   `scripts/check-commit-msg.mjs` / lefthook `{1}` quoting. Fix in Phase 9.
+
 **Before Phase 9 can reach staging:** owner **O60** (re-apply `infra/mongo/atlas-roles.json`: new `payment_live`
 collection + migrator copy grant, #188). Without it migration 0028 is refused and the deploy stops (staging keeps the
 old release). Give the owner the `main` commit + `provision.sh` checksum when merging (steps = "O59 — step by step").
