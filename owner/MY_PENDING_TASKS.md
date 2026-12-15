@@ -464,16 +464,45 @@ Do these **after** Claude Code has merged the T0.14 work into `main`.
 3. **Deployment branches and tags** → **Selected branches and tags** → **Add deployment branch or tag rule** → `main` → **Add rule**.
 4. ✅ Any production release will wait for my click.
 
-**0.18 — Error reporting (optional, free)**
-1. Create a free account at **sentry.io** and turn on 2-factor login.
-2. Create 2 projects: `mc-web` (Browser JavaScript) and `mc-server` (Node.js).
-3. In **each** project → **Settings** → **Security & Privacy**: turn ON *Prevent Storing of IP Addresses*,
-   *Data Scrubber* and *Use Default Scrubbers*.
-4. Give Claude Code the **org slug** and the **two DSNs** (not secret).
-5. **Settings** → **Auth Tokens** → create a token with scope *project:releases* → paste it **only** into
-   GitHub → Settings → Secrets and variables → Actions → **New repository secret** `SENTRY_AUTH_TOKEN`.
+**0.18 — Error reporting (Sentry, free) — step by step (checked against Sentry's docs 15 Dec 2026)**
 
-Tell Claude Code "**O6 done**" (and whether I did 0.18).
+*Part A — Account (5 min)*
+1. sentry.io → **Get started** → sign up (email + strong password from your password manager, or "Sign in with
+   Google").
+2. **Create a New Organization**: name `Masjid Connect` (any). **Data Storage Location** → **EU (Frankfurt,
+   Germany)**. ⚠ This can never be changed later. Note it for the privacy notice (O55). Sentry keeps a little account
+   data (logins, DSN keys, tokens, project names) in the US whatever you choose.
+3. 2-factor login: your name/org (top left) → **User settings** → **Security** (or open
+   sentry.io/settings/account/security/) → set up an **authenticator app** → save the **recovery codes** in your
+   password manager.
+
+*Part B — Two projects (4 min)*
+4. **Projects** → **Create Project** → platform **Browser JavaScript** → alert frequency: **Alert me on every new
+   issue** (if it isn't offered, take any — O52 adds it) → project name **`mc-web`** → **Create Project**. Skip the
+   setup / install instructions it shows (Claude Code has done that part).
+5. Again: **Create Project** → **Node.js** → same alert choice → name **`mc-server`** → **Create Project**.
+
+*Part C — Privacy (2 min)*
+6. **Settings** (left menu) → **Organization** → **Security & Privacy** → scroll to **Data Scrubbing**. Turn ON the
+   data scrubber, the **default scrubbers**, and **prevent storing of IP addresses** (the switch names may differ
+   slightly) → they save by themselves. Also here: **Require Two-Factor Authentication** → on (after step 3).
+
+*Part D — Values for Claude Code (2 min)* — these are **not secret**, paste them in chat
+7. The **organization slug**: in the address bar, `https://<slug>.sentry.io/…` (or `sentry.io/organizations/<slug>/`).
+8. Each project's **DSN**: open the project → **Settings** → **SDK Setup** → **Client Keys (DSN)** → copy the `https://…`
+   line. One for `mc-web`, one for `mc-server`.
+
+*Part E — CI token (3 min)* — **secret**, never in chat
+9. **Settings** → **Developer Settings** → **Organization Tokens** → **Create New Token** → name `github-ci` → create.
+   It is shown **only once** → copy it.
+10. GitHub → Al-Masjid → **Settings** → **Secrets and variables** → **Actions** → tab **Secrets** → **New repository
+    secret** → name `SENTRY_AUTH_TOKEN`, value = the token → **Add secret**. Then delete it from your clipboard.
+11. Same page, tab **Variables** → **New repository variable**, three times:
+    `SENTRY_ORG` = your org slug · `SENTRY_PROJECT_WEB` = `mc-web` · `SENTRY_PROJECT_SERVER` = `mc-server`.
+12. **Don't** set `VITE_PUBLIC_SENTRY_DSN` or the server's `SENTRY_DSN` yet — Claude Code first opens the browser's
+    security policy (CSP) for Sentry and keeps the DSN safe in the server env files, then gives you those steps.
+
+Tell Claude Code "**O6 done**" and paste the org slug and the two DSNs.
 
 ---
 
