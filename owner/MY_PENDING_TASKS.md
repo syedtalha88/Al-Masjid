@@ -175,6 +175,90 @@ sha256sum provision.sh
 
 **Part 8 —** tell Claude Code **"O59 done"** and paste the `--verify-roles` output.
 
+## O8 — step by step (Turnstile switch-over, staging, about 15 min + one CI run)
+
+**Order matters:** first the apps get the real *site key* (Parts 1–3), only then the servers get the real *secret*
+(Part 4). The other way round, every phone on staging is refused ("could not check that this is a real phone").
+
+**Part 1 — Cloudflare: check the widget's hostnames (2 min)**
+
+1. dash.cloudflare.com → **Turnstile** (left menu) → your widget (site key `0x4AAAAAAFch5ViHreqwA9Mu`) → **Settings**.
+2. **Hostnames** must include `almasjids.com` (that covers `app-staging.` and `admin-staging.`). If it's missing → add
+   it → **Save**.
+
+**Part 2 — GitHub: the site key (2 min)** — the site key is public; it's fine in chat
+
+3. github.com/syedtalha88/Al-Masjid → **Settings** → **Environments** → **`staging`**.
+4. **Environment variables** → `VITE_PUBLIC_TURNSTILE_SITE_KEY` → ✏ (edit). It shows the test key
+   `1x00000000000000000000AA` now. If it's missing: **Add environment variable** with that name.
+5. Value: `0x4AAAAAAFch5ViHreqwA9Mu` → **Update** (or **Add**). It must be the **staging environment's** variable, not a
+   repository variable.
+6. Tell Claude Code **"O8 part 2 done"**.
+
+**Part 3 — Claude Code rebuilds the apps (wait 30–45 min)**
+
+7. Claude Code pushes a small commit to `main`. CI runs, builds the apps with the real site key, and staging installs
+   it by itself. Claude Code checks the live apps carry the new key and gives you the **new commit id**. Wait for its
+   "go" — don't do Part 4 before.
+
+**Part 4 — Server: the secret (5 min)** — never paste the secret into chat
+
+8. WireGuard → activate **`masjid-server`** → PowerShell → `ssh talha@10.66.0.1` → `sudo -i` → your server password.
+9. One line at a time:
+
+```bash
+E=/etc/masjid-connect/staging
+cp -p $E/api-public.env $E/api-public.env.bak-o8 && cp -p $E/api-admin.env $E/api-admin.env.bak-o8
+read -rsp 'Turnstile secret: ' TS; echo
+```
+
+10. At `Turnstile secret:` paste the **secret key** from your password manager (Ctrl+V or right-click) → Enter.
+    **Nothing appears while you paste — that's normal.**
+11. Check it:
+
+```bash
+case "$TS" in 0x*) echo "OK - ${#TS} characters";; *) echo "WRONG - stop";; esac
+```
+
+    `OK - 35 characters` (or close to it) → go on. `WRONG` → run `unset TS`, then `read -rsp 'Turnstile secret: ' TS; echo`
+    again and paste again.
+12. One line at a time:
+
+```bash
+sed -i -e '/^TURNSTILE_SECRET=/d' -e '$a\' $E/api-public.env $E/api-admin.env
+printf 'TURNSTILE_SECRET=%s\n' "$TS" >> $E/api-public.env
+printf 'TURNSTILE_SECRET=%s\n' "$TS" >> $E/api-admin.env
+unset TS
+grep -c '^TURNSTILE_SECRET=0x' $E/api-public.env $E/api-admin.env
+ls -l $E/api-public.env $E/api-admin.env
+```
+
+13. `grep` must show `…/api-public.env:1` and `…/api-admin.env:1` (a count, never the secret). `ls -l` must show
+    `-rw-------` and `root root` for both.
+14. Restart:
+
+```bash
+/usr/local/lib/masjid-connect/deploy.sh staging --restart
+```
+
+    **Press no keys** until a line ends with `deployed <the commit id Claude Code gave you>` and the `#` prompt returns.
+    If it says `unhealthy` or `failed`: put the old files back and restart again, then tell Claude Code:
+
+```bash
+cp -p $E/api-public.env.bak-o8 $E/api-public.env && cp -p $E/api-admin.env.bak-o8 $E/api-admin.env
+/usr/local/lib/masjid-connect/deploy.sh staging --restart
+```
+
+**Part 5 — Clean up (1 min)** — only after the restart worked
+
+```bash
+rm $E/api-public.env.bak-o8 $E/api-admin.env.bak-o8
+exit
+```
+
+15. `exit` again, tunnel off. Tell Claude Code **"O8 done"** and paste the 2 `grep` lines and the last restart lines.
+    Claude Code then checks from outside that a fake token is now refused.
+
 ## O53 — step by step (grievance sealing key pair, staging, about 15 min)
 
 The key pair is made **on the server**, so the private key never travels from your PC. Grievance contact details are
