@@ -32,8 +32,8 @@ old release). Give the owner the `main` commit + `provision.sh` checksum when me
 grievance form, Super Admin pilot filter), then T9.4 (a11y pass), T9.5 (runbooks, monitoring, secrets-rotation dry run),
 T9.2 (k6 scripts), T9.3, T9.7 scaffold (package name = owner), T9.6 + T9.9 (owner production accounts) — order #184.
 
-**Owner rule (#183):** only **setup** items are asked for now (`owner/MY_PENDING_TASKS.md` → "A — Setup", next O8 → O25 → O23 → O6 + O52 → O48 → O45 → O40 → O41 → O33 → O60). All checks / tests / reviews wait for one pass after
-Phase 9 / post-launch. Done: O59 (14 Dec 2026, 17/17 PASS), O53 (15 Dec 2026, seal key `g1` on staging, `/health` ok on both APIs).
+**Owner rule (#183):** only **setup** items are asked for now (`owner/MY_PENDING_TASKS.md` → "A — Setup", next O8 (in progress) → O25 → O6 + O52 → O48 → O45 → O40 → O41 → O33 → O60). All checks / tests / reviews wait for one pass after
+Phase 9 / post-launch. Done: O59 (14 Dec 2026, 17/17 PASS), O53 (15 Dec 2026, seal key `g1` on staging, `/health` ok on both APIs), O23 (15 Dec 2026: the app cache rule's path had a leading space; admin rule set to Bypass cache; app API MISS → HIT).
 
 **Local notes:** Windows sometimes kills a Vitest worker with `0xC0000409` (re-run the file — green); the local dev DB
 was rebuilt with `pnpm db:reset` for migrations 0028/0029.
@@ -46,7 +46,7 @@ commit). `ci/phase-08` run 43621150271 all green. `main` run 43626323798 failed 
 `5435674` (run 43628709629) **all green + "Release to staging" done** — `/health` on both origins shows `5435674…`, db +
 redis ok (15 Nov 2026).
 
-**Owner next (13 Dec 2026, DECISIONS #183):** group A — setup only, in order: ~~O59~~ (done 14 Dec, PASS) → ~~O53~~ (done 15 Dec) → O8 → O25 → O23 → O6 (0.18) +
+**Owner next (13 Dec 2026, DECISIONS #183):** group A — setup only, in order: ~~O59~~ (done 14 Dec, PASS) → ~~O53~~ (done 15 Dec) → O8 → O25 → ~~O23~~ (done 15 Dec) → O6 (0.18) +
 O52 → O48 → O45 → O40 → O41 → O33. All checks / testing / reviews (O51, O54, O56–O58, O50 + O28, O49, O29, O38, O26,
 O55, O34, O31, O30, O32, O42, …) wait for one verification pass after Phase 9 / post-launch.
 **Do not start Phase 9** until the owner says so; its list of carried-over items is DECISIONS #182 + F57.
