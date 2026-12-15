@@ -2,7 +2,7 @@
 
 > Things only I can do. Tick them as I go and tell Claude Code "O<n> done".
 > The same list is kept in `docs/PROGRESS.md` → "Waiting for the owner".
-> Last updated: 14 Dec 2026 — **O59 done (17/17 PASS). Phase 9 started; T9.1 (security hardening) done on Claude Code's side.
+> Last updated: 15 Dec 2026 — **O53 done (grievance seal key g1 on staging; both APIs healthy). Next: O8.** 14 Dec 2026 — **O59 done (17/17 PASS). Phase 9 started; T9.1 (security hardening) done on Claude Code's side.
 > New setup task O60 (Atlas roles for Phase 9) — needed before Phase 9 reaches staging.** Earlier, 13 Dec 2026: **New split (my rule, DECISIONS #183):** **A — Setup** I do now, one by one, in the
 > order below (starting with **O59**). **B — Checks, testing and reviews** are moved to one verification pass after
 > Phase 9 / post-launch; Claude Code doesn't ask for them before then. Phase 9 waits until I say "start Phase 9".
@@ -41,6 +41,7 @@
 - [x] **O20** — database privilege check on staging: 17/17 PASS (20 Oct 2026)
 - [x] **O36** — Atlas roles updated for Ruqyah + Ilm contacts, server scripts updated to `aea4aba`, database passwords rotated, staging restarted; privilege check shows only the expected "extra" lines until Phase 03 is deployed (6 Nov 2026)
 - [x] **O25 (keys part)** — two Cloudinary API keys made and put into the staging env files; media settings added with `make-env.sh --force` (6 Nov 2026)
+- [x] **O53** — Grievance sealing key pair `g1` on staging: public key only in `api-public.env`, private key only in `api-admin.env`, backup in my password manager; staging restarted, `/health` ok on both APIs (15 Dec 2026). Production: same steps later
 - [x] **O17** — server scripts updated to `2719f01`, edge networks recreated, `check.sh` 106 PASS · 0 FAIL; staging back with the database connected (20 Oct 2026)
 
 ---
@@ -58,7 +59,7 @@
 | # | What | Time |
 |---|---|---|
 | ~~O59~~ | ✅ **Done 14 Dec 2026 — 17/17 PASS** (evidence `docs/reports/evidence/PHASE_08_O59_verify-roles_2026-12-14.txt`). Atlas roles for Phase 08 re-applied, staging restarted on `69094fd`. Production: the same steps later | – |
-| O53 | **Grievance sealing key pair (staging, later production)** (DECISIONS #173): an RSA 4096 key pair. The public half goes in `api-public.env`, the private half only in `api-admin.env`, plus a backup in your password manager. Steps: **"O53 — step by step"** below. Never paste the private key into chat | 15 min |
+| ~~O53~~ | ✅ **Done 15 Dec 2026** — key `g1` on staging, both APIs healthy. Production: the same steps later (with `production` instead of `staging`) | – |
 | O8 | **Turnstile switch-over**: set the GitHub `staging` environment variable `VITE_PUBLIC_TURNSTILE_SITE_KEY` = `0x4AAAAAAFch5ViHreqwA9Mu`, **and** put the secret into `TURNSTILE_SECRET` of the staging API env files. Do both together, never via chat | 10 min |
 | O25 | **Cloudinary for staging (keys are done)**. In the Cloudinary console (Image → Studio), create the 7 transformation **templates** `mc_480_avif`, `mc_480_webp`, `mc_960_avif`, `mc_960_webp`, `mc_1440_avif`, `mc_1440_webp` (text `c_limit,w_<size>,f_<avif or webp>,q_auto`) and `audio_m4a` (text `ac_aac,br_48k`). Mark each one **allowed for strict transformations**. Then Settings → Security → turn **Strict transformations** on. Check the **`media-staging`** DNS record in Cloudflare (A, Proxied, same IP as `app-staging`). While you are in the account settings, note which **region** your Cloudinary data is stored in (the privacy notice needs it — part of O55) | 20 min |
 | O23 | **Cloudflare cache rule "App API (origin)"**: compare it field by field. Hostname **equals** `app-staging.almasjids.com`, URI Path **starts with** `/api/v1/`, Method `GET`, action **Eligible for cache**, Edge TTL "Use cache-control header if present", rule **Deployed**. Staging still answers `DYNAMIC` (since 25 Oct). Then ask Claude Code to check again | 5 min |

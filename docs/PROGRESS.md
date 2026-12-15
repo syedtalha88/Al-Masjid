@@ -32,9 +32,8 @@ old release). Give the owner the `main` commit + `provision.sh` checksum when me
 grievance form, Super Admin pilot filter), then T9.4 (a11y pass), T9.5 (runbooks, monitoring, secrets-rotation dry run),
 T9.2 (k6 scripts), T9.3, T9.7 scaffold (package name = owner), T9.6 + T9.9 (owner production accounts) — order #184.
 
-**Owner rule (#183):** only **setup** items are asked for now (`owner/MY_PENDING_TASKS.md` → "A — Setup", next O53 →
-O8 → O25 → O23 → O6 + O52 → O48 → O45 → O40 → O41 → O33 → O60). All checks / tests / reviews wait for one pass after
-Phase 9 / post-launch. Done on 14 Dec 2026: O59 (17/17 PASS).
+**Owner rule (#183):** only **setup** items are asked for now (`owner/MY_PENDING_TASKS.md` → "A — Setup", next O8 → O25 → O23 → O6 + O52 → O48 → O45 → O40 → O41 → O33 → O60). All checks / tests / reviews wait for one pass after
+Phase 9 / post-launch. Done: O59 (14 Dec 2026, 17/17 PASS), O53 (15 Dec 2026, seal key `g1` on staging, `/health` ok on both APIs).
 
 **Local notes:** Windows sometimes kills a Vitest worker with `0xC0000409` (re-run the file — green); the local dev DB
 was rebuilt with `pnpm db:reset` for migrations 0028/0029.
@@ -47,7 +46,7 @@ commit). `ci/phase-08` run 43621150271 all green. `main` run 43626323798 failed 
 `5435674` (run 43628709629) **all green + "Release to staging" done** — `/health` on both origins shows `5435674…`, db +
 redis ok (15 Nov 2026).
 
-**Owner next (13 Dec 2026, DECISIONS #183):** group A — setup only, in order: ~~O59~~ (done 14 Dec, PASS) → O53 → O8 → O25 → O23 → O6 (0.18) +
+**Owner next (13 Dec 2026, DECISIONS #183):** group A — setup only, in order: ~~O59~~ (done 14 Dec, PASS) → ~~O53~~ (done 15 Dec) → O8 → O25 → O23 → O6 (0.18) +
 O52 → O48 → O45 → O40 → O41 → O33. All checks / testing / reviews (O51, O54, O56–O58, O50 + O28, O49, O29, O38, O26,
 O55, O34, O31, O30, O32, O42, …) wait for one verification pass after Phase 9 / post-launch.
 **Do not start Phase 9** until the owner says so; its list of carried-over items is DECISIONS #182 + F57.
@@ -931,7 +930,7 @@ changes) → `eslint e2e playwright.config.ts` → build the app → `pnpm size`
 | O29 | **Qibla vs mihrab check** on Android + iPhone | Phase 07 exit | 10 min | **now** — staging has Phase 07 (`30a268b`, 13 Nov 2026) |
 | O51 | **Takedown check on staging**: report → remove; old link "no longer available" within a minute; the photo URL stops loading (#171, F76) | Phase 08 exit | 15 min | after Phase 08 is on staging |
 | O52 | **Sentry: e-mail on new issues** stays on (passed SLA deadlines are reported there — #172) | before launch | 5 min | any time |
-| O53 | **Grievance sealing key pair** for staging (then production): public half → api-public env, private half → api-admin env only (#173; steps in MY_PENDING_TASKS) | before Phase 08 on staging | 15 min | any time |
+| O53 | **Grievance sealing key pair** for staging (then production): public half → api-public env, private half → api-admin env only (#173; steps in MY_PENDING_TASKS) | before Phase 08 on staging | 15 min | **done 15 Dec 2026** — key `g1` on staging (public → api-public, private → api-admin only; `grep` showed the 4 expected names); restart ok, `/health` ok on both APIs at `69094fd`. Production later |
 | O54 | **Legal order document on staging**: attach → download the same file; Cloudinary lists it as raw / authenticated and its public link fails (#174) | Phase 08 exit | 10 min | after Phase 08 on staging |
 | O55 | **Legal review of the drafts** (privacy, terms, content policy, grievance, undertaking — `packages/i18n/legal/en/`) by your lawyer + human Hindi / Urdu / Telugu translations; confirm Cloudinary's and Sentry's data regions for the privacy notice (#175). Production builds refuse drafts | before Phase 09 launch | lawyer time | any time |
 | O57 | **Kill switches on staging**: turn admin read-only mode on → a masjid admin's phone shows the notice and a save fails politely → off; set a maintenance and an incident banner → both show on musalli Home within a minute (admin Home shows maintenance) → take down (#178) | Phase 08 exit | 10 min | after Phase 08 on staging |
