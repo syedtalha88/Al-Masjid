@@ -183,8 +183,9 @@ sha256sum provision.sh
 **Part 1 — Cloudflare: check the widget's hostnames (2 min)**
 
 1. dash.cloudflare.com → **Turnstile** (left menu) → your widget (site key `0x4AAAAAAFch5ViHreqwA9Mu`) → **Settings**.
-2. **Hostnames** must include `almasjids.com` (that covers `app-staging.` and `admin-staging.`). If it's missing → add
-   it → **Save**.
+2. **Hostnames** must include `app-staging.almasjids.com` (only the musalli app uses Turnstile; the admin app doesn't).
+   **Widget Mode** stays **Managed** (the app renders it "interaction-only": invisible unless Cloudflare needs a tap).
+   Checked 15 Dec 2026: both already right — nothing to save.
 
 **Part 2 — GitHub: the site key (2 min)** — the site key is public; it's fine in chat
 
