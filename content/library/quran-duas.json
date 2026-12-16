@@ -1,0 +1,438 @@
+{
+  "format": "masjid-connect-library",
+  "version": 1,
+  "entries": [
+    {
+      "kind": "dua",
+      "arabic": "۞ وَأَيُّوبَ إِذۡ نَادَىٰ رَبَّهُۥٓ أَنِّي مَسَّنِيَ ٱلضُّرُّ وَأَنتَ أَرۡحَمُ ٱلرَّٰحِمِينَ",
+      "translation": {
+        "en": "And [mention] Job, when he called to his Lord, \"Indeed, adversity has touched me, and You are the most merciful of the merciful.\"",
+        "hi": "तथा अय्यूब (की कहानी) को (याद करो), जब उन्होंने अपने पालनहार को पुकारा कि निःसंदेह मुझे कष्ट पहुँची है और तू दया करने वालों में सबसे अधिक दयावान् है।",
+        "ur": "ایوب (علیہ السلام) کی اس حالت کو یاد کرو جبکہ اس نے اپنے پروردگار کو پکارا کہ مجھے یہ بیماری لگ گئی ہے اور تو رحم کرنے والوں سے زیاده رحم کرنے واﻻ ہے.",
+        "te": "మరియు (జ్ఞాపకం చేసుకోండి) అయ్యూబ్ తన ప్రభువును వేడుకున్నప్పుడు (ఇలా అన్నాడు): \"నిశ్చయంగా, నన్ను బాధ (వ్యాధి) చుట్టుకున్నది. మరియు నీవే కరుణామయులలో కెల్లా గొప్ప కరుణామయుడవు.!\""
+      },
+      "reference": "Quran 21:83",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "illness"
+    },
+    {
+      "kind": "dua",
+      "arabic": "وَإِذَا مَرِضۡتُ فَهُوَ يَشۡفِينِ",
+      "translation": {
+        "en": "And when I am ill, it is He who cures me",
+        "hi": "और जब मैं बीमार होता हूँ, तो वही मुझे अच्छा करता है।",
+        "ur": "اور جب میں بیمار پڑ جاؤں تو مجھے شفا عطا فرماتا ہے.",
+        "te": "మరియు నేను వ్యాధిగ్రస్తుడనైతే, ఆయనే నాకు స్వస్థతను ఇచ్చేవాడు."
+      },
+      "reference": "Quran 26:80",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "illness"
+    },
+    {
+      "kind": "dua",
+      "arabic": "ٱلَّذِينَ إِذَآ أَصَٰبَتۡهُم مُّصِيبَةٞ قَالُوٓاْ إِنَّا لِلَّهِ وَإِنَّآ إِلَيۡهِ رَٰجِعُونَ",
+      "translation": {
+        "en": "Who, when disaster strikes them, say, \"Indeed we belong to Allāh, and indeed to Him we will return.\"",
+        "hi": "वे लोग कि जब उन्हें कोई मुसीबत पहुँचती है, तो कहते हैं : निःसंदेह हम अल्लाह के हैं और निःसंदेह हम उसी की ओर लौटने वाले हैं।",
+        "ur": "جنہیں، جب کبھی کوئی مصیبت آتی ہے تو کہہ دیا کرتے ہیں کہ ہم تو خود اللہ تعالیٰ کی ملکیت ہیں اور ہم اسی کی طرف لوٹنے والے ہیں۔",
+        "te": "ఎవరైతే విపత్కరమైన పరిస్థితి ఏర్పడినప్పుడు: \"నిశ్చయంగా మేము అల్లాహ్ కే చెందినవారము! మరియు మేము ఆయన వైపునకే మరలిపోతాము!\" అని అంటారో!"
+      },
+      "reference": "Quran 2:156",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "inteqal"
+    },
+    {
+      "kind": "dua",
+      "arabic": "وَٱلَّذِينَ جَآءُو مِنۢ بَعۡدِهِمۡ يَقُولُونَ رَبَّنَا ٱغۡفِرۡ لَنَا وَلِإِخۡوَٰنِنَا ٱلَّذِينَ سَبَقُونَا بِٱلۡإِيمَٰنِ وَلَا تَجۡعَلۡ فِي قُلُوبِنَا غِلّٗا لِّلَّذِينَ ءَامَنُواْ رَبَّنَآ إِنَّكَ رَءُوفٞ رَّحِيمٌ",
+      "translation": {
+        "en": "And [there is a share for] those who come after them, saying, \"Our Lord, forgive us and our brothers who preceded us in faith and put not in our hearts [any] resentment toward those who have believed. Our Lord, indeed You are Kind and Merciful.\"",
+        "hi": "और (उनके लिए) जो उनके पश्चात् आए, वे कहते हैं : ऐ हमारे पालनहार! हमें और हमारे उन भाइयों को क्षमा कर दे, जो हमसे पहले ईमान लाए और हमारे दिलों में उन लोगों के लिए कोई द्वेष न रख, जो ईमान लाए। ऐ हमारे पालनहार! तू अति करुणामय, अत्यंत दयावान् है।",
+        "ur": "اور (ان کے لیے) جو ان کے بعد آئیں جو کہیں گے کہ اے ہمارے پروردگار ہمیں بخش دے اور ہمارے ان بھائیوں کو بھی جو ہم سے پہلے ایمان ﻻچکے ہیں اور ایمان داروں کی طرف سے ہمارے دل میں کینہ (اور دشمنی) نہ ڈال ، اے ہمارے رب بیشک تو شفقت ومہربانی کرنے واﻻ ہے.",
+        "te": "మరియు ఎవరైతే వారి తరువాత వచ్చారో! (వారికి కూడా అందులో హక్కు ఉంది). వారు ఇలా అంటారు: \"ఓ మా ప్రభూ! మమ్మల్ని మరియు మాకంటే ముందు విశ్వసించిన మా సోదరులను క్షమించు. మరియు మా హృదయాలలో విశ్వాసుల పట్ల ద్వేషాన్ని కలిగించకు. ఓ మా ప్రభూ! నిశ్చయంగా, నీవు చాలా కనికరించేవాడవు, అపార కరుణా ప్రదాతవు!\""
+      },
+      "reference": "Quran 59:10",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "inteqal"
+    },
+    {
+      "kind": "dua",
+      "arabic": "رَّبِّ ٱغۡفِرۡ لِي وَلِوَٰلِدَيَّ وَلِمَن دَخَلَ بَيۡتِيَ مُؤۡمِنٗا وَلِلۡمُؤۡمِنِينَ وَٱلۡمُؤۡمِنَٰتِۖ وَلَا تَزِدِ ٱلظَّٰلِمِينَ إِلَّا تَبَارَۢا",
+      "translation": {
+        "en": "My Lord, forgive me and my parents and whoever enters my house a believer and the believing men and believing women. And do not increase the wrongdoers except in destruction.\"",
+        "hi": "ऐ मेरे पालनहार! मुझे क्षमा करे दे, तथा मेरे माता-पिता को, और (हर) उस व्यक्ति को जो मेरे घर में मोमिन बन कर प्रवेश करे, तथा ईमान वाले पुरुषों और ईमान वाली स्त्रियों को। और अत्याचारियों को विनाश के सिवाय किसी चीज़ में न बढ़ा।",
+        "ur": "اے میرے پروردگار! تو مجھے اور میرے ماں باپ اور جو بھی ایمان کی حالت میں میرے گھر میں آئے اور تمام مومن مردوں اور عورتوں کو بخش دے اور کافروں کو سوائے بربادی کے اور کسی بات میں نہ بڑھا.",
+        "te": "ఓ నా ప్రభూ! నన్ను, నా తల్లిదండ్రులను మరియు విశ్వాసిగా నా ఇంటిలోనికి ప్రవేశించిన వానిని మరియు విశ్వాసులైన పురుషులను మరియు విశ్వాసులైన స్త్రీలను, అందరినీ క్షమించు. మరియు దుర్మార్గులకు వినాశం తప్ప మరేమీ అధికం చేయకు!\""
+      },
+      "reference": "Quran 71:28",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "inteqal"
+    },
+    {
+      "kind": "dua",
+      "arabic": "رَبَّنَا ٱغۡفِرۡ لِي وَلِوَٰلِدَيَّ وَلِلۡمُؤۡمِنِينَ يَوۡمَ يَقُومُ ٱلۡحِسَابُ",
+      "translation": {
+        "en": "Our Lord, forgive me and my parents and the believers the Day the account is established.\"",
+        "hi": "ऐ हमारे पालनहार! मुझे क्षमा कर दे तथा मेरे माता-पिता को और ईमान वालों को, जिस दिन हिसाब लिया जाएगा।",
+        "ur": "اے ہمارے پروردگار! مجھے بخش دے اور میرے ماں باپ کو بھی بخش اور دیگر مومنوں کو بھی بخش جس دن حساب ہونے لگے.",
+        "te": "ఓ మా ప్రభూ! నన్నూ నా తల్లిదండ్రులను మరియు సమస్త విశ్వాసులను లెక్కల పరిష్కారం రోజు క్షమించు.\""
+      },
+      "reference": "Quran 14:41",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "inteqal"
+    },
+    {
+      "kind": "dua",
+      "arabic": "وَٱخۡفِضۡ لَهُمَا جَنَاحَ ٱلذُّلِّ مِنَ ٱلرَّحۡمَةِ وَقُل رَّبِّ ٱرۡحَمۡهُمَا كَمَا رَبَّيَانِي صَغِيرٗا",
+      "translation": {
+        "en": "And lower to them the wing of humility out of mercy and say, \"My Lord, have mercy upon them as they brought me up [when I was] small.\"",
+        "hi": "और दयालुता से उनके लिए विनम्रता की बाँहें झुकाए रखो और कहो : ऐ मेरे पालनहार! उन दोनों पर दया कर, जैसे उन्होंने बचपन में मेरा पालन-पोषण किया।",
+        "ur": "اور عاجزی اور محبت کے ساتھ ان کے سامنے تواضع کا بازو پست رکھے رکھنا اور دعا کرتے رہنا کہ اے میرے پروردگار! ان پر ویسا ہی رحم کر جیسا انہوں نے میرے بچپن میں میری پرورش کی ہے.",
+        "te": "మరియు వారి మీద కరుణ మరియు వినయవిధేయతల రెక్కలను చాపు మరియు వారి కొరకు ఇలా ప్రార్థించు: \"ఓ నా ప్రభూ! వారు ఏ విధంగా నన్ను బాల్యంలో పెంచారో అదే విధంగా నీవు వారి యెడల కరుణను చూపు!\""
+      },
+      "reference": "Quran 17:24",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "inteqal"
+    },
+    {
+      "kind": "dua",
+      "arabic": "وَإِذۡ يَرۡفَعُ إِبۡرَٰهِـۧمُ ٱلۡقَوَاعِدَ مِنَ ٱلۡبَيۡتِ وَإِسۡمَٰعِيلُ رَبَّنَا تَقَبَّلۡ مِنَّآۖ إِنَّكَ أَنتَ ٱلسَّمِيعُ ٱلۡعَلِيمُ",
+      "translation": {
+        "en": "And [mention] when Abraham was raising the foundations of the House and [with him] Ishmael, [saying], \"Our Lord, accept [this] from us. Indeed, You are the Hearing, the Knowing.",
+        "hi": "और (याद करो) जब इबराहीम और इसमाईल इस घर की बुनियादें उठा रहे थे (और कह रहे थे :) ऐ हमारे पालनहार! हमसे स्वीकार कर ले। निःसंदेह तू ही सब कुछ सुनने वाला, सब कुछ जानने वाला है।",
+        "ur": "ابراہیم ﴿علیہ السلام﴾ اور اسماعیل ﴿علیہ السلام﴾ کعبہ کی بنیادیں اور دیواریں اٹھاتے جاتے تھے اور کہتے جارہے تھے کہ ہمارے پروردگار! تو ہم سے قبول فرما، تو ہی سننے واﻻ اور جاننے واﻻ ہے۔",
+        "te": "మరియు (జ్ఞాపకం చేసుకోండి) ఇబ్రాహీమ్ మరియు ఇస్మాయీల్ ఈ గృహపు (కఅబహ్) పునాదులను ఎత్తేటపుడు (ఈ విధంగా ప్రార్థించారు): \"ఓ మా ప్రభూ! మా ఈ సేవను స్వీకరించు. నిశ్చయంగా, నీవు మాత్రమే సర్వం వినేవాడవు, సర్వజ్ఞుడవు.\""
+      },
+      "reference": "Quran 2:127",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "وَمِنۡهُم مَّن يَقُولُ رَبَّنَآ ءَاتِنَا فِي ٱلدُّنۡيَا حَسَنَةٗ وَفِي ٱلۡأٓخِرَةِ حَسَنَةٗ وَقِنَا عَذَابَ ٱلنَّارِ",
+      "translation": {
+        "en": "But among them is he who says, \"Our Lord, give us in this world [that which is] good and in the Hereafter [that which is] good and protect us from the punishment of the Fire.\"",
+        "hi": "तथा उनमें से कोई ऐसा है, जो कहता है : ऐ हमारे पालनहार! हमें दुनिया में भलाई तथा आख़िरत में भी भलाई दे और हमें आग के अज़ाब से बचा।",
+        "ur": "اور بعض لوگ وه بھی ہیں جو کہتے ہیں اے ہمارے رب! ہمیں دنیا میں نیکی دے اور آخرت میں بھی بھلائی عطا فرما اور ہمیں عذاب جہنم سے نجات دے۔",
+        "te": "వారిలో మరికొందరు: \"ఓ మా ప్రభూ! మాకు ఇహలోకంలో మంచిని మరియు పరలోకంలో కూడా మంచిని ప్రసాదించు మరియు మమ్మల్ని నరకాగ్ని నుండి కాపాడు!\" అని ప్రార్థిస్తారు."
+      },
+      "reference": "Quran 2:201",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "وَلَمَّا بَرَزُواْ لِجَالُوتَ وَجُنُودِهِۦ قَالُواْ رَبَّنَآ أَفۡرِغۡ عَلَيۡنَا صَبۡرٗا وَثَبِّتۡ أَقۡدَامَنَا وَٱنصُرۡنَا عَلَى ٱلۡقَوۡمِ ٱلۡكَٰفِرِينَ",
+      "translation": {
+        "en": "And when they went forth to [face] Goliath and his soldiers, they said, \"Our Lord, pour upon us patience and plant firmly our feet and give us victory over the disbelieving people.\"",
+        "hi": "और जब वे जालूत और उसकी सेनाओं के सामने हुए, तो दुआ की : ऐ हमारे पालनहार! हमपर धैर्य उँडेल दे तथा हमारे पैरों को जमा दे और इन काफ़िरों के विरुद्ध हमारी सहायता कर।",
+        "ur": "جب ان کا جالوت اور اس کے لشکر سے مقابلہ ہوا تو انہوں نے دعا مانگی کہ اے پروردگار ہمیں صبر دے، ﺛابت قدمی دے اور قوم کفار پر ہماری مدد فرما۔",
+        "te": "జాలూత్ (గోలియత్) మరియు అతని సైన్యాన్ని ఎదుర్కొనటానికి బయలు దేరి, వారు: \"ఓ మా ప్రభూ! మాకు (ధైర్య) స్థైర్యాలను ప్రసాదించు, మా పాదాలను స్థిరంగా నిలపు. మరియు సత్యతిరస్కారులకు విరుద్ధంగా (పోరాడటానికి) మాకు సహాయపడు.\" అని ప్రార్థించారు."
+      },
+      "reference": "Quran 2:250",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "لَا يُكَلِّفُ ٱللَّهُ نَفۡسًا إِلَّا وُسۡعَهَاۚ لَهَا مَا كَسَبَتۡ وَعَلَيۡهَا مَا ٱكۡتَسَبَتۡۗ رَبَّنَا لَا تُؤَاخِذۡنَآ إِن نَّسِينَآ أَوۡ أَخۡطَأۡنَاۚ رَبَّنَا وَلَا تَحۡمِلۡ عَلَيۡنَآ إِصۡرٗا كَمَا حَمَلۡتَهُۥ عَلَى ٱلَّذِينَ مِن قَبۡلِنَاۚ رَبَّنَا وَلَا تُحَمِّلۡنَا مَا لَا طَاقَةَ لَنَا بِهِۦۖ وَٱعۡفُ عَنَّا وَٱغۡفِرۡ لَنَا وَٱرۡحَمۡنَآۚ أَنتَ مَوۡلَىٰنَا فَٱنصُرۡنَا عَلَى ٱلۡقَوۡمِ ٱلۡكَٰفِرِينَ",
+      "translation": {
+        "en": "Allāh does not charge a soul except [with that within] its capacity. It will have [the consequence of] what [good] it has gained, and it will bear [the consequence of] what [evil] it has earned. \"Our Lord, do not impose blame upon us if we have forgotten or erred. Our Lord, and lay not upon us a burden like that which You laid upon those before us. Our Lord, and burden us not with that which we have no ability to bear. And pardon us; and forgive us; and have mercy upon us. You are our protector, so give us victory over the disbelieving people.\"",
+        "hi": "अल्लाह किसी प्राणी पर भार नहीं डालता परंतु उसकी क्षमता के अनुसार। उसी के लिए है जो उसने (नेकी) कमाई और उसी पर है जो उसने (पाप) कमाया। ऐ हमारे पालनहार! हमारी पकड़ न कर यदि हम भूल जाएँ या हमसे चूक हो जाए। ऐ हमारे पालनहार! और हमपर कोई भारी बोझ न डाल, जैसे तूने उसे उन लोगों पर डाला जो हमसे पहले थे। ऐ हमारे पालनहार! और हमसे वह चीज़ न उठवा जिस (के उठाने) की हम में शक्ति न हो। तथा हमें माफ़ कर और हमें क्षमा कर दे और हमपर दया कर। तू ही हमारा स्वामी (संरक्षक) है, इसलिए काफ़िरों के मुक़ाबले में हमारी मदद कर।",
+        "ur": "اللہ تعالیٰ کسی جان کو اس کی طاقت سے زیاده تکلیف نہیں دیتا، جو نیکی وه کرے وه اس کے لئے اور جو برائی وه کرے وه اس پر ہے، اے ہمارے رب! اگر ہم بھول گئے ہوں یا خطا کی ہو تو ہمیں نہ پکڑنا، اے ہمارے رب! ہم پر وه بوجھ نہ ڈال جو ہم سے پہلے لوگوں پر ڈاﻻ تھا، اے ہمارے رب! ہم پر وه بوجھ نہ ڈال جس کی ہمیں طاقت نہ ہو اور ہم سے درگزر فرما! اور ہمیں بخش دے اور ہم پر رحم کر! تو ہی ہمارا مالک ہے، ہمیں کافروں کی قوم پر غلبہ عطا فرما۔",
+        "te": "\"అల్లాహ్, ఏ ప్రాణి పైననూ దాని శక్తికి మించిన భారం వేయడు. తాను సంపాదించిన దానికి (పుణ్య) ఫలితం దానికి లభిస్తుంది మరియు తాను చేసిన దుష్కర్మల శిక్ష అది అనుభవిస్తుంది. ఓ మా ప్రభూ! మేము మరచినా లేక తప్పు చేసినా మమ్మల్ని పట్టకు! ఓ మా ప్రభూ! పూర్వం వారిపై మోపినట్టి భారం మాపై మోపకు. ఓ మా ప్రభూ! మేము సహించలేని భారం మాపై వేయకు. మమ్మల్ని మన్నించు, మమ్మల్ని క్షమించు మరియు మమ్మల్ని కరుణించు. నీవే మా సంరక్షకుడవు, కావున సత్యతిరస్కారులకు విరుద్ధంగా మాకు విజయము (సహాయము) నొసంగు.\""
+      },
+      "reference": "Quran 2:286",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "رَبَّنَا لَا تُزِغۡ قُلُوبَنَا بَعۡدَ إِذۡ هَدَيۡتَنَا وَهَبۡ لَنَا مِن لَّدُنكَ رَحۡمَةًۚ إِنَّكَ أَنتَ ٱلۡوَهَّابُ",
+      "translation": {
+        "en": "[Who say], \"Our Lord, let not our hearts deviate after You have guided us and grant us from Yourself mercy. Indeed, You are the Bestower.",
+        "hi": "(तथा वे कहते हैं :) ऐ हमारे पालनहार! हमें हिदायत देने के बाद हमारे दिलों को टेढ़ा न कर, और हमें अपनी ओर से दया प्रदान कर। निःसंदेह तू ही बहुत बड़ा दाता है।",
+        "ur": "اے ہمارے رب! ہمیں ہدایت دینے کے بعد ہمارے دل ٹیڑھے نہ کردے اور ہمیں اپنے پاس سے رحمت عطا فرما، یقیناً تو ہی بہت بڑی عطا دینے واﻻ ہے۔",
+        "te": "(వారు ఇలా అంటారు): \"ఓ మా ప్రభూ! మాకు సన్మార్గం చూపిన తరువాత మా హృదయాలను వక్రమార్గం వైపునకు పోనివ్వకు. మరియు మాపై నీ కారుణ్యాన్ని ప్రసాదించు. నిశ్చయంగా, నీవే సర్వప్రదుడవు."
+      },
+      "reference": "Quran 3:8",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "وَمَا كَانَ قَوۡلَهُمۡ إِلَّآ أَن قَالُواْ رَبَّنَا ٱغۡفِرۡ لَنَا ذُنُوبَنَا وَإِسۡرَافَنَا فِيٓ أَمۡرِنَا وَثَبِّتۡ أَقۡدَامَنَا وَٱنصُرۡنَا عَلَى ٱلۡقَوۡمِ ٱلۡكَٰفِرِينَ",
+      "translation": {
+        "en": "And their words were not but that they said, \"Our Lord, forgive us our sins and the excess [committed] in our affairs and plant firmly our feet and give us victory over the disbelieving people.\"",
+        "hi": "और उन्होंने इससे अधिक कुछ नहीं कहा कि : ऐ हमारे पालनहार! हमारे पापों को और हमारे मामले में हमसे होने वाली अति (ज़्यादती) को क्षमा कर दे। तथा हमारे पैरों को जमाए रख और काफ़िर क़ौम पर हमें विजय प्रदान कर।",
+        "ur": "وه یہی کہتے رہے کہ اے پروردگار! ہمارے گناہوں کو بخش دے اور ہم سے ہمارے کاموں میں جو بے جا زیادتی ہوئی ہے اسے بھی معاف فرما اور ہمیں ﺛابت قدمی عطا فرما اور ہمیں کافروں کی قوم پر مدد دے.",
+        "te": "మరియు వారి ప్రార్థన కేవలం: \"ఓ మా ప్రభూ! మా పాపాలను, మా వ్యవహారాలలో మేము మితిమీరి పోయిన వాటిని క్షమించు మరియు మా పాదాలకు స్థైర్యాన్ని ప్రసాదించు మరియు సత్యతిరస్కారులకు ప్రతికూలంగా మాకు విజయాన్ని ప్రసాదించు.\" అని పలకటం మాత్రమే!"
+      },
+      "reference": "Quran 3:147",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "رَّبَّنَآ إِنَّنَا سَمِعۡنَا مُنَادِيٗا يُنَادِي لِلۡإِيمَٰنِ أَنۡ ءَامِنُواْ بِرَبِّكُمۡ فَـَٔامَنَّاۚ رَبَّنَا فَٱغۡفِرۡ لَنَا ذُنُوبَنَا وَكَفِّرۡ عَنَّا سَيِّـَٔاتِنَا وَتَوَفَّنَا مَعَ ٱلۡأَبۡرَارِ",
+      "translation": {
+        "en": "Our Lord, indeed we have heard a caller [i.e., Prophet Muḥammad (ﷺ)] calling to faith, [saying], 'Believe in your Lord,' and we have believed. Our Lord, so forgive us our sins and remove from us our misdeeds and cause us to die among the righteous.",
+        "hi": "ऐ हमारे पालनहार! हमने एक पुकारने वाले को ईमान की ओर बुलाते हुए सुना कि अपने पालनहार पर ईमान लाओ, तो हम ईमान ले आए। ऐ हमारे पालनहार! तो अब तू हमारे पापों को क्षमा कर दे तथा हमारी बुराइयों को हमसे दूर कर दे और हमें सदाचारियों के साथ मृत्यु दे।",
+        "ur": "اے ہمارے رب! ہم نے سنا کہ منادی کرنے واﻻ بآواز بلند ایمان کی طرف بلا رہا ہے کہ لوگو! اپنے رب پر ایمان لاؤ، پس ہم ایمان ﻻئے۔ یا الٰہی اب تو ہمارے گناه معاف فرما اور ہماری برائیاں ہم سے دور کر دے اور ہماری موت نیکوں کے ساتھ کر.",
+        "te": "\"ఓ మా ప్రభూ! నిశ్చయంగా, మేము: 'మీ ప్రభువును విశ్వసించండి.' అని విశ్వాసం వైపుకు పిలిచే అతని (ముహమ్మద్) యొక్క పిలుపు విని విశ్వసించాము. ఓ మా ప్రభూ! మా పాపాలను క్షమించు మరియు మాలో ఉన్న చెడులను మా నుండి తొలగించు మరియు పుణ్యాత్ములతో (ధర్మనిష్ఠాపరులతో) మమ్మల్ని మరణింపజెయ్యి!\""
+      },
+      "reference": "Quran 3:193",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "قَالَا رَبَّنَا ظَلَمۡنَآ أَنفُسَنَا وَإِن لَّمۡ تَغۡفِرۡ لَنَا وَتَرۡحَمۡنَا لَنَكُونَنَّ مِنَ ٱلۡخَٰسِرِينَ",
+      "translation": {
+        "en": "They said, \"Our Lord, we have wronged ourselves, and if You do not forgive us and have mercy upon us, we will surely be among the losers.\"",
+        "hi": "दोनों ने कहा : ऐ हमारे पालनहार! हमने अपने आपपर अत्याचार किया है। और यदि तूने हमें क्षमा न किया तथा हमपर दया न की, तो निश्चय हम अवश्य घाटा उठाने वालों में से हो जाएँगे।",
+        "ur": "دونوں نے کہا اے ہمارے رب! ہم نے اپنا بڑا نقصان کیا اور اگر تو ہماری مغفرت نہ کرے گا اور ہم پر رحم نہ کرے گا تو واقعی ہم نقصان پانے والوں میں سے ہوجائیں گے۔",
+        "te": "వారిద్దరూ ఇలా విన్నవించుకున్నారు: \"మా ప్రభూ! మాకు మేము అన్యాయం చేసుకున్నాము. మరియు నీవు మమ్మల్ని క్షమించకపోతే, మమ్మల్ని కరుణించకపోతే! నిశ్చయంగా, మేము నాశనమై పోయేవారమవుతాము.\""
+      },
+      "reference": "Quran 7:23",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "رَبِّ ٱجۡعَلۡنِي مُقِيمَ ٱلصَّلَوٰةِ وَمِن ذُرِّيَّتِيۚ رَبَّنَا وَتَقَبَّلۡ دُعَآءِ",
+      "translation": {
+        "en": "My Lord, make me an establisher of prayer, and [many] from my descendants. Our Lord, and accept my supplication.",
+        "hi": "मेरे पालनहार! मुझे नमाज़ क़ायम करने वाला बना तथा मेरी संतान में से भी। ऐ हमारे पालनहार! और मेरी दुआ स्वीकार कर।",
+        "ur": "اے میرے پالنے والے! مجھے نماز کا پابند رکھ اور میری اوﻻد سے بھی ، اے ہمارے رب میری دعا قبول فرما.",
+        "te": "\"ఓ నా ప్రభూ! నన్ను మరియు నా సంతతిలో కొందరిని నమాజ్ స్థాపించే వారిగా చేయి. ఓ మా ప్రభూ! నా ప్రార్థనలను స్వీకరించు."
+      },
+      "reference": "Quran 14:40",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "إِذۡ أَوَى ٱلۡفِتۡيَةُ إِلَى ٱلۡكَهۡفِ فَقَالُواْ رَبَّنَآ ءَاتِنَا مِن لَّدُنكَ رَحۡمَةٗ وَهَيِّئۡ لَنَا مِنۡ أَمۡرِنَا رَشَدٗا",
+      "translation": {
+        "en": "[Mention] when the youths retreated to the cave and said, \"Our Lord, grant us from Yourself mercy and prepare for us from our affair right guidance.\"",
+        "hi": "जब उन युवकों ने गुफा में शरण ली, तो उन्होंने कहा : ऐ हमारे पालनहार! हमें अपने पास से दया प्रदान कर और हमारे लिए हमारे मामले में मार्गदर्शन (सीधे रास्ते पर चलने) को आसान कर दे।",
+        "ur": "ان چند نوجوانوں نے جب غار میں پناه لی تو دعا کی کہ اے ہمارے پروردگار! ہمیں اپنے پاس سے رحمت عطا فرما اور ہمارے کام میں ہمارے لئے راه یابی کو آسان کردے.",
+        "te": "(జ్ఞాపకం చేసుకోండి) ఎప్పుడైతే ఆ యువకులు ఆ గుహలో ఆశ్రయం పొందారో, ఇలా ప్రార్థించారు: \"ఓ మా ప్రభూ! మాపై నీ కారుణ్యాన్ని ప్రసాదించు. మరియు మా వ్యవహారంలో మేము నీతిపరులమై ఉండేటట్లు మమ్మల్ని సరిదిద్దు!\""
+      },
+      "reference": "Quran 18:10",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "قَالَ رَبِّ ٱشۡرَحۡ لِي صَدۡرِي\nوَيَسِّرۡ لِيٓ أَمۡرِي\nوَٱحۡلُلۡ عُقۡدَةٗ مِّن لِّسَانِي\nيَفۡقَهُواْ قَوۡلِي",
+      "translation": {
+        "en": "[Moses] said, \"My Lord, expand [i.e., relax] for me my breast [with assurance]\nAnd ease for me my task\nAnd untie the knot from my tongue\nThat they may understand my speech.",
+        "hi": "उसने कहा : ऐ मेरे पालनहार! मेरे लिए मेरा सीना खोल दे।\nतथा मेरे लिए मेरा काम सरल कर दे।\nऔर मेरी ज़बान की गाँठ खोल दे।\nताकि वे मेरी बात समझ लें।",
+        "ur": "موسیٰ (علیہ السلام) نے کہا اے میرے پروردگار! میرا سینہ میرے لئے کھول دے.\nاور میرے کام کو مجھ پر آسان کر دے.\nاور میری زبان کی گره بھی کھول دے.\nتاکہ لوگ میری بات اچھی طرح سمجھ سکیں.",
+        "te": "(మూసా) ఇలా మనవి చేసుకున్నాడు: \"ఓ నా ప్రభూ! నా హృదయాన్ని వికసింపజేయి.\nమరియు నా వ్యవహారాన్ని నా కొరకు సులభం చేయి.\nనా నాలుకలోని ఒక ముడిని (ఆటంకాన్ని) తొలగించు.\n(దానితో) వారు నా మాటలను సులభంగా అర్థం చేసుకోవటానికి."
+      },
+      "reference": "Quran 20:25-28",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "فَتَعَٰلَى ٱللَّهُ ٱلۡمَلِكُ ٱلۡحَقُّۗ وَلَا تَعۡجَلۡ بِٱلۡقُرۡءَانِ مِن قَبۡلِ أَن يُقۡضَىٰٓ إِلَيۡكَ وَحۡيُهُۥۖ وَقُل رَّبِّ زِدۡنِي عِلۡمٗا",
+      "translation": {
+        "en": "So high [above all] is Allāh, the Sovereign, the Truth. And, [O Muḥammad], do not hasten with [recitation of] the Qur’ān before its revelation is completed to you, and say, \"My Lord, increase me in knowledge.\"",
+        "hi": "अतः सर्वोच्च है अल्लाह, जो सच्चा बादशाह है, और क़ुरआन को पढ़ने में जल्दी न करें, इससे पूर्व कि आपकी ओर उसकी वह़्य पूरी की जाए तथा कहें : ऐ मेरे पालनहार! मुझे ज्ञान में बढ़ा दे।",
+        "ur": "پس اللہ عالی شان واﻻ سچا اور حقیقی بادشاه ہے۔ تو قرآن پڑھنے میں جلدی نہ کر اس سے پہلے کہ تیری طرف جو وحی کی جاتی ہے وه پوری کی جائے، ہاں یہ دعا کر کہ پروردگار! میرا علم بڑھا.",
+        "te": "అల్లాహ్ అత్యున్నతుడు, సార్వభౌముడు, పరమ సత్యుడు. (ఓ ముహమ్మద్!) నీకు ఖుర్ఆన్ సందేశం (వహీ) పూర్తిగా అవతరింప జేయబడే వరకు దానిని గురించి తొందరపడకు. మరియు ఇలా ప్రార్థించు: \"ఓ నా ప్రభూ! నా జ్ఞానాన్ని వృద్ధి పరచు!\""
+      },
+      "reference": "Quran 20:114",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "وَذَا ٱلنُّونِ إِذ ذَّهَبَ مُغَٰضِبٗا فَظَنَّ أَن لَّن نَّقۡدِرَ عَلَيۡهِ فَنَادَىٰ فِي ٱلظُّلُمَٰتِ أَن لَّآ إِلَٰهَ إِلَّآ أَنتَ سُبۡحَٰنَكَ إِنِّي كُنتُ مِنَ ٱلظَّٰلِمِينَ",
+      "translation": {
+        "en": "And [mention] the man of the fish [i.e., Jonah], when he went off in anger and thought that We would not decree [anything] upon him. And he called out within the darknesses, \"There is no deity except You; exalted are You. Indeed, I have been of the wrongdoers.\"",
+        "hi": "तथा मछली वाले (की कहानी याद करो), जब वह ग़ुस्से से भरा हुआ चला गया और उसने सोचा कि हम उसे तंगी में नहीं डालेंगे। अंततः उसने अंधेरों में पुकारा कि (ऐ अल्लाह!) तेरे सिवा कोई पूज्य नहीं, तू पवित्र है। निश्चय मैं ही अत्याचारियों में हो गया।",
+        "ur": "مچھلی والے (حضرت یونس علیہ السلام) کو یاد کرو! جبکہ وه غصہ سے چل دیا اور خیال کیا کہ ہم اسے نہ پکڑ سکیں گے۔ بالﺂخر وه اندھیروں کے اندر سے پکار اٹھا کہ الٰہی تیرے سوا کوئی معبود نہیں تو پاک ہے، بیشک میں ﻇالموں میں ہو گیا.",
+        "te": "మరియు (జ్ఞాపకం చేసుకోండి) చేపవాడు (యూనుస్) - ఉద్రేకంతో వెళ్ళిపోతూ - మేము అతనిని ఎలాంటి ఇబ్బందికి (నిర్బంధానికి) గురిచేయబోమని అనుకున్నాడు! కాని ఆ తరువాత, అంధకారాలలో చిక్కుకొని పోయినప్పుడు, ఇలా మొరపెట్టుకున్నాడు: \"వాస్తవానికి నీవు (అల్లాహ్) తప్ప మరొక ఆరాధ్య దేవుడు లేడు, నీవు సర్వలోపాలకు అతీతుడవు, నిశ్చయంగా, నేనే అపరాధులలోని వాడను.\""
+      },
+      "reference": "Quran 21:87",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "وَقُل رَّبِّ ٱغۡفِرۡ وَٱرۡحَمۡ وَأَنتَ خَيۡرُ ٱلرَّٰحِمِينَ",
+      "translation": {
+        "en": "And, [O Muḥammad], say, \"My Lord, forgive and have mercy, and You are the best of the merciful.\"",
+        "hi": "तथा आप प्रार्थना करें : ऐ मेरे पालनहार! क्षमा कर दे और दया कर, और तू सब दया करने वालों में सबसे अधिक दया करने वाला है।",
+        "ur": "اور کہو کہ اے میرے رب! تو بخش اور رحم کر اور تو سب مہربانوں سے بہتر مہربانی کرنے واﻻ ہے.",
+        "te": "కావున నీవు ఇలా ప్రార్థించు: \"ఓ నా ప్రభూ! నన్ను క్షమించు, నన్ను కరుణించు, కరుణించేవారిలో నీవే అత్యుత్తముడవు!\""
+      },
+      "reference": "Quran 23:118",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "وَٱلَّذِينَ يَقُولُونَ رَبَّنَا هَبۡ لَنَا مِنۡ أَزۡوَٰجِنَا وَذُرِّيَّٰتِنَا قُرَّةَ أَعۡيُنٖ وَٱجۡعَلۡنَا لِلۡمُتَّقِينَ إِمَامًا",
+      "translation": {
+        "en": "And those who say, \"Our Lord, grant us from among our wives and offspring comfort to our eyes and make us a leader [i.e., example] for the righteous.\"",
+        "hi": "तथा जो कहते हैं : ऐ हमारे पालनहार! हमें हमारी पत्नियों तथा संतानों से आँखों की ठंडक प्रदान कर और हमें परहेज़गारों का 'इमाम' बना दे।",
+        "ur": "اور یہ دعا کرتے ہیں کہ اے ہمارے پروردگار! تو ہمیں ہماری بیویوں اور اوﻻد سے آنکھوں کی ٹھنڈک عطا فرما اور ہمیں پرہیزگاروں کا پیشوا بنا.",
+        "te": "మరియు ఎవరైతే, ఇలా ప్రార్థిస్తారో: \"ఓ మా ప్రభూ! మా సహవాసుల (అజ్వాజ్ ల) మరియు సంతానం ద్వారా మా కన్నులకు చల్లదనం ప్రసాదించు. మరియు మమ్మల్ని దైవభీతి గలవారికి నాయకులుగా (ఇమాములుగా) చేయి.\""
+      },
+      "reference": "Quran 25:74",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "فَتَبَسَّمَ ضَاحِكٗا مِّن قَوۡلِهَا وَقَالَ رَبِّ أَوۡزِعۡنِيٓ أَنۡ أَشۡكُرَ نِعۡمَتَكَ ٱلَّتِيٓ أَنۡعَمۡتَ عَلَيَّ وَعَلَىٰ وَٰلِدَيَّ وَأَنۡ أَعۡمَلَ صَٰلِحٗا تَرۡضَىٰهُ وَأَدۡخِلۡنِي بِرَحۡمَتِكَ فِي عِبَادِكَ ٱلصَّٰلِحِينَ",
+      "translation": {
+        "en": "So [Solomon] smiled, amused at her speech, and said, \"My Lord, enable me to be grateful for Your favor which You have bestowed upon me and upon my parents and to do righteousness of which You approve. And admit me by Your mercy into [the ranks of] Your righteous servants.\"",
+        "hi": "तो वह (सुलैमान) उसकी बात से हँसता हुआ मुसकुराया और उसने कहा : ऐ मेरे पालनहार! मुझे सामर्थ्य प्रदान कर कि मैं तेरी उस ने'मत का शुक्र अदा करूँ, जो तूने मुझे तथा मेरे माता-पिता को प्रदान की है, और यह कि मैं अच्छा कार्य करूँ, जिसे तू पसंद करे और मुझे अपनी दया से अपने सदाचारी बंदों में शामिल कर ले।",
+        "ur": "اس کی اس بات سے حضرت سلیمان مسکرا کر ہنس دیئے اور دعا کرنے لگے کہ اے پروردگار! تو مجھے توفیق دے کہ میں تیری ان نعمتوں کا شکر بجا ﻻؤں جو تو نے مجھ پر انعام کی ہیں اور میرے ماں باپ پر اور میں ایسے نیک اعمال کرتا رہوں جن سے تو خوش رہے مجھے اپنی رحمت سے نیک بندوں میں شامل کر لے.",
+        "te": "(సులైమాన్) దాని మాటలకు చిరునవ్వు నవ్వి ఇలా అన్నాడు: \"ఓ నా ప్రభూ! నీవు నన్ను - నాకూ మరియు నా తల్లిదండ్రులకు చూపిన అనుగ్రహాలకు - కృతజ్ఞత తెలిపేవానిగా మరియు నీకు నచ్చే సత్కార్యాలు చేసేవానిగా, ప్రోత్సాహపరచు. మరియు నన్ను నీ కారుణ్యంతో సద్వర్తనులైన నీ దాసులలో చేర్చుకో!\""
+      },
+      "reference": "Quran 27:19",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    },
+    {
+      "kind": "dua",
+      "arabic": "يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُواْ تُوبُوٓاْ إِلَى ٱللَّهِ تَوۡبَةٗ نَّصُوحًا عَسَىٰ رَبُّكُمۡ أَن يُكَفِّرَ عَنكُمۡ سَيِّـَٔاتِكُمۡ وَيُدۡخِلَكُمۡ جَنَّٰتٖ تَجۡرِي مِن تَحۡتِهَا ٱلۡأَنۡهَٰرُ يَوۡمَ لَا يُخۡزِي ٱللَّهُ ٱلنَّبِيَّ وَٱلَّذِينَ ءَامَنُواْ مَعَهُۥۖ نُورُهُمۡ يَسۡعَىٰ بَيۡنَ أَيۡدِيهِمۡ وَبِأَيۡمَٰنِهِمۡ يَقُولُونَ رَبَّنَآ أَتۡمِمۡ لَنَا نُورَنَا وَٱغۡفِرۡ لَنَآۖ إِنَّكَ عَلَىٰ كُلِّ شَيۡءٖ قَدِيرٞ",
+      "translation": {
+        "en": "O you who have believed, repent to Allāh with sincere repentance. Perhaps your Lord will remove from you your misdeeds and admit you into gardens beneath which rivers flow [on] the Day when Allāh will not disgrace the Prophet and those who believed with him. Their light will proceed before them and on their right; they will say, \"Our Lord, perfect for us our light and forgive us. Indeed, You are over all things competent.\"",
+        "hi": "ऐ ईमान वालो! अल्लाह के आगे सच्ची तौबा करो। निकट है कि तुम्हारा पालनहार तुम्हारी बुराइयाँ तुमसे दूर कर दे तथा तुम्हें ऐसी जन्नतों में दाखिल करे, जिनके नीचे से नहरें बहती हैं। जिस दिन अल्लाह नबी को तथा उन लोगों को जो उनके साथ ईमान लाए हैं, अपमानित नहीं करेगा। उनका प्रकाश उनके आगे तथा उनके दाएँ दौड़ रहा होगा। वे कह रहे होंगे : ऐ हमारे पालनहार! हमारे लिए हमारे प्रकाश को पूर्ण कर दे तथा हमें क्षमा कर दे। निःसंदेह तू हर चीज़ पर सर्वशक्तिमान है।",
+        "ur": "اے ایمان والو! تم اللہ کے سامنے سچی خالص توبہ کرو ۔ قریب ہے کہ تمہارا رب تمہارے گناه دور کر دے اور تمہیں ایسی جنتوں میں داخل کرے جن کے نیچے نہریں جاری ہیں۔ جس دن اللہ تعالیٰ نبی کو اور ایمان والوں کو جو ان کے ساتھ ہیں رسوا نہ کرے گا۔ ان کا نور ان کے سامنے اور ان کے دائیں دوڑ رہا ہوگا۔ یہ دعائیں کرتے ہوں گے اے ہمارے رب ہمیں کامل نور عطا فرما اور ہمیں بخش دے یقیناً تو ہر چیز پر قادر ہے.",
+        "te": "ఓ విశ్వాసులారా! మీరు అల్లాహ్ వైపునకు మనః పూర్వకమైన పశ్చాత్తాపంతో, క్షమాపణ కొరకు మరలండి! బహుశా మీ ప్రభువు మీ పాపాలను తొలగించి, మిమ్మల్ని క్రింద సెలయేళ్ళు ప్రవహించే స్వర్గవనాలలో ప్రవేశింపజేస్తాడు; ఆ రోజు అల్లాహ్ తన ప్రవక్తను మరియు అతనితో పాటు విశ్వసించిన వారిని అవమానం పాలు చేయడు. వారి కాంతి, వారి ముందు మరియు వారి కుడి వైపు నుండి ప్రసరిస్తూ ఉంటుంది. వారు ఇలా ప్రార్థిస్తారు: \"ఓ మా ప్రభూ! మా కాంతిని మా కొరకు పరిపూర్ణం చేయి మరియు మమ్మల్ని క్షమించు. నిశ్చయంగా, నీవే ప్రతిదీ చేయగల సమర్ధుడవు!\""
+      },
+      "reference": "Quran 66:8",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "quran",
+        "dua"
+      ],
+      "dua_category": "other"
+    }
+  ]
+}
