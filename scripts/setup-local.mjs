@@ -132,6 +132,13 @@ function appendMissing(relativePath, values) {
   process.stdout.write(`  added    ${missing.map(([name]) => name).join(', ')} to ${relativePath}\n`);
 }
 
+/** Sign-in mail goes to the local Mailpit container (DECISIONS #199) — codes at http://localhost:8025. */
+const localMail = (host) => ({
+  SMTP_HOST: host,
+  SMTP_PORT: '1025',
+  MAIL_FROM: 'Masjid Connect (local) <no-reply@localhost.invalid>',
+});
+
 process.stdout.write('Local env files:\n');
 writeEnvFile('.env.local.compose', 'docker compose (MongoDB + Redis) passwords', compose, { mergeMissing: true });
 writeEnvFile('.env.local.api-public', 'api-public', {
@@ -151,6 +158,7 @@ writeEnvFile('.env.local.api-admin', 'api-admin', {
   VAPID_PUBLIC_KEY: vapid.publicKey,
   PAYMENT_HOLD_MINUTES: '2',
   ...sealPrivate,
+  ...localMail('localhost'),
   PORT: '8788',
 });
 writeEnvFile('.env.local.worker', 'worker', {
@@ -201,6 +209,7 @@ writeEnvFile('.env.local.stack.api-admin', 'api-admin (local stack)', {
   VAPID_PUBLIC_KEY: vapid.publicKey,
   PAYMENT_HOLD_MINUTES: '2',
   ...sealPrivate,
+  ...localMail('mailpit'),
   PORT: '8788',
 });
 writeEnvFile('.env.local.stack.worker', 'worker (local stack)', {
@@ -224,6 +233,13 @@ const sealMissingEverywhere = sealTargets.every(
   ([file, values]) => !Object.keys(values).some((name) => name in readEnvFile(join(root, file))),
 );
 if (sealMissingEverywhere) for (const [file, values] of sealTargets) appendMissing(file, values);
+// Files kept from before #199 gain the local Mailpit settings (no secrets — only where none are set yet).
+for (const [file, host] of [
+  ['.env.local.api-admin', 'localhost'],
+  ['.env.local.stack.api-admin', 'mailpit'],
+]) {
+  if (!('SMTP_HOST' in readEnvFile(join(root, file)))) appendMissing(file, localMail(host));
+}
 
 const client = {
   VITE_PUBLIC_VAPID_PUBLIC_KEY: vapid.publicKey,

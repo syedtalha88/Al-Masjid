@@ -8,6 +8,8 @@ import {
   adminPasskeyListSchema,
   type AdminSessionList,
   adminSessionListSchema,
+  type AuthMethods,
+  authMethodsSchema,
   creationOptionsSchema,
   type InviteInfo,
   inviteInfoSchema,
@@ -15,6 +17,8 @@ import {
   inviteLinkSchema,
   noContentSchema,
   requestOptionsSchema,
+  type SignInMethods,
+  signInMethodsSchema,
 } from '@mc/shared/contracts';
 import type { PushSubscriptionInput } from '@mc/shared/contracts/push';
 import { type HttpMethod, requestJson, type RequestJsonOptions } from '@mc/shared/http';
@@ -77,6 +81,20 @@ export const authApi = {
   loginOptions: () => call(`${ADMIN_API}/auth/login/options`, requestOptionsSchema, { method: 'POST' }),
   loginVerify: (response: Record<string, unknown>): Promise<undefined> =>
     call(`${ADMIN_API}/auth/login/verify`, noContent, { method: 'POST', body: { response } }),
+  // E-mail login (demo plan D5, DECISIONS #199).
+  methods: (signal?: AbortSignal): Promise<AuthMethods> =>
+    call(`${ADMIN_API}/auth/methods`, authMethodsSchema, signal ? { signal } : {}),
+  emailStart: (email: string): Promise<undefined> =>
+    call(`${ADMIN_API}/auth/email/start`, noContent, { method: 'POST', body: { email } }),
+  emailVerify: (email: string, code: string): Promise<undefined> =>
+    call(`${ADMIN_API}/auth/email/verify`, noContent, { method: 'POST', body: { email, code } }),
+  signInMethods: (signal?: AbortSignal): Promise<SignInMethods> =>
+    call(`${ADMIN_API}/auth/sign-in-methods`, signInMethodsSchema, signal ? { signal } : {}),
+  emailAddStart: (email: string): Promise<undefined> =>
+    call(`${ADMIN_API}/auth/email/add/start`, noContent, { method: 'POST', body: { email } }),
+  emailAddVerify: (code: string): Promise<undefined> =>
+    call(`${ADMIN_API}/auth/email/add/verify`, noContent, { method: 'POST', body: { code } }),
+  emailRemove: (): Promise<undefined> => call(`${ADMIN_API}/auth/email`, noContent, { method: 'DELETE' }),
   stepUpOptions: () => call(`${ADMIN_API}/auth/step-up/options`, requestOptionsSchema, { method: 'POST' }),
   stepUpVerify: (response: Record<string, unknown>): Promise<undefined> =>
     call(`${ADMIN_API}/auth/step-up/verify`, noContent, { method: 'POST', body: { response } }),

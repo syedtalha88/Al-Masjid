@@ -21,6 +21,7 @@ import { useState } from 'react';
 import { stopAlertsOnSignOut, useAlerts } from '../features/alerts/use-alerts.ts';
 import { authApi } from '../features/auth/api/auth-api.ts';
 import { LanguagePicker } from '../features/auth/components/LanguagePicker.tsx';
+import { SignInEmailSection } from '../features/auth/components/SignInEmailSection.tsx';
 import { StepUpCancelled, StepUpProvider, useStepUp } from '../features/auth/components/StepUpProvider.tsx';
 import { ME_KEY, useErrorText, useSignedInAdmin } from '../features/auth/hooks/use-session.ts';
 
@@ -32,7 +33,7 @@ const SESSIONS_KEY = ['auth', 'sessions'] as const;
 const PASSKEYS_KEY = ['auth', 'passkeys'] as const;
 
 /**
- * B13 "My account": language, logins (passkeys: rename, add another phone), logged-in devices (log out one), log out,
+ * B13 "My account": language, logins (passkeys: rename, add another phone; e-mail login — #199), logged-in devices (log out one), log out,
  * log out everywhere, and the accepted undertaking version.
  */
 /** Adding a passkey needs the screen lock again (security review H1), so the screen has the step-up dialog. */
@@ -152,6 +153,9 @@ function AccountContent() {
             {t('account.addDevice')}
           </Button>
         </section>
+
+        {/* The Super Admin logs in with a passkey only (DECISIONS #199). */}
+        {me.admin.role === 'masjid_admin' ? <SignInEmailSection /> : null}
 
         <AlertsSection />
 

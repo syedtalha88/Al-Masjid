@@ -37,10 +37,19 @@ before T9.8.**
   (`infra/docker/server.Dockerfile`), `pnpm db:seed:demo` (moved to `scripts/demo/` with its own Node-only tsconfig);
   refresh keeps `admin_count`; tests db `demo.int` (7) + api `demo-job.int` (4); verify:quick + db:test green.
 - **Needs you (night mode):** O63 (verify library batch — until then the demo shows no daily hadith / ayah, adhkar,
-  Ruqyah), O64 (2–4 YouTube bayan links you choose + 2 voice notes in `assets/demo/`), O60 / O61 / O62 (unchanged).
-- **Next: D5** (#199, design in `docs/plans/DEMO_READINESS.md` §D5 — notes: OAuth callback must hand a one-time ticket to
-  the SPA because session cookies are SameSite=Strict; ID token from the token endpoint over TLS → claims check only, no
-  `jose`; Super Admin stays passkey-only), **then D7** (verify, security review, merge → staging after O60).
+  Ruqyah), O64 (2–4 YouTube bayan links you choose + 2 voice notes in `assets/demo/`), O60 / O61 / O62 (unchanged;
+  O62 now has its exact env names: SMTP_HOST / SMTP_PORT 465 or 587 / SMTP_USER / SMTP_PASS / MAIL_FROM in
+  api-admin.env — steps still to write, and `infra/vps/make-env.sh` must keep them).
+- **D5 in progress** (#199 — the whole design is in DECISIONS #199; steps D5a → D5f):
+  - **D5a e-mail login:** DB `7c7b093` (admin_users email fields, migration 0030, state fns, `email-auth.int` 5) · API
+    `b5c24f1` (routes start / verify / methods / sign-in-methods / add / remove, Redis Lua code store, nodemailer,
+    env SMTP_*, mail text ×4; `admin-email.int` 9, `email-codes.int` 4) · UI (login "Log in with e-mail", My account
+    "E-mail login", `use-email-login.test` 2) + local Mailpit (dev compose, `setup:local` adds SMTP_* to the local
+    admin env files) + e2e `e2e/admin/email-login.spec.ts` — **committed as WIP (owner said stop, 17 Dec night). e2e still FAILS** at "E-mail login is ready." (spec line ~111): Mailpit gets the code, the fill works now (spec waits for the closing step-up dialog — it is modal while closing and the sheet below is inert), but Confirm in the "Add e-mail" sheet still shows "Please enter the 6 digits" with no `/email/add/verify` request. Next: open the trace (`test-results/admin-email-login-*/trace.zip`), check the footer Button's `onPress` sees the new `code` (use-sign-in-email.ts `confirmCode`), fix, rerun, then verify:quick and a proper `feat(admin)` commit. make-env.sh test: 0 failures.
+  - **Next:** D5b accept an invite with e-mail → D5c step-up by e-mail code → D5d Google → D5e self-registration →
+    D5f new-sign-in mails; **then D7** (verify, security review on D1–D6, merge → staging after O60).
+  - Notes for later steps: OAuth callback can't read the SameSite=Strict cookie → flow state in its own Lax cookie;
+    ID token from the token endpoint over TLS → claims check only; Super Admin stays passkey-only.
 - **main CI:** watch run for `1323405` (the Security job's "VPS env files" step failed once on `438876c`; 25/25 green
   locally; CI log needs the owner — the agent may not read it with the git credential). If green → "Release to staging"
   → O8 Part 3.

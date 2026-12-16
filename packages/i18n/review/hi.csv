@@ -8,6 +8,19 @@ admin,login.failed,Login didn’t work. Please try again.,लॉग इन न�
 admin,login.cancelled,Login was cancelled. Tap “Log in” to try again.,लॉग इन रद्द हो गया। फिर से कोशिश करने के लिए “लॉग इन” दबाएँ।,no
 admin,login.noScreenLock,"Your phone needs a screen lock to log in. Set one in your phone’s settings, then try again.","लॉग इन के लिए आपके फ़ोन में स्क्रीन लॉक होना ज़रूरी है। फ़ोन की सेटिंग में लॉक लगाएँ, फिर कोशिश करें।",no
 admin,login.sessionEnded,You were logged out. Please log in again.,आप लॉग आउट हो गए। कृपया फिर से लॉग इन करें।,no
+admin,login.withEmail,Log in with e-mail,ई-मेल से लॉग इन करें,no
+admin,login.withScreenLock,Log in with screen lock instead,इसके बजाय स्क्रीन लॉक से लॉग इन करें,no
+admin,login.emailLabel,Your e-mail address,आपका ई-मेल पता,no
+admin,login.emailInvalid,"Please enter a full e-mail address, like name@example.com.","कृपया पूरा ई-मेल पता लिखें, जैसे name@example.com।",no
+admin,login.sendCode,Send code,कोड भेजें,no
+admin,login.codeSent,"If {email} belongs to a masjid admin, a 6-digit code is on its way. It works for 10 minutes.","अगर {email} किसी मस्जिद एडमिन का है, तो 6 अंकों का कोड आ रहा है। यह 10 मिनट तक काम करेगा।",no
+admin,login.codeLabel,6-digit code from the e-mail,ई-मेल में आया 6 अंकों का कोड,no
+admin,login.codeInvalid,Please enter the 6 digits from the e-mail.,कृपया ई-मेल में आए 6 अंक डालें।,no
+admin,login.logInWithCode,Log in,लॉग इन करें,no
+admin,login.resend,Send a new code,नया कोड भेजें,no
+admin,login.otherEmail,Use a different e-mail,दूसरा ई-मेल इस्तेमाल करें,no
+admin,login.noMail,No e-mail? Check your spam folder. Only an address your account already uses gets a code.,ई-मेल नहीं आया? स्पैम फ़ोल्डर देखें। कोड सिर्फ़ उसी पते पर आता है जो आपके खाते में पहले से है।,no
+admin,login.emailLead,Assalamu Alaikum. We will send a login code to your e-mail.,अस्सलामु अलैकुम। हम आपके ई-मेल पर लॉग इन कोड भेजेंगे।,no
 admin,invite.greeting,"Assalamu Alaikum, {name}","अस्सलामु अलैकुम, {name}",no
 admin,invite.forMasjids,"{count, plural, one {Admin of this masjid:} other {Admin of these masjids:}}","{count, plural, one {इस मस्जिद के एडमिन:} other {इन मस्जिदों के एडमिन:}}",no
 admin,invite.chooseLanguage,Choose your language,अपनी भाषा चुनें,no
@@ -107,6 +120,17 @@ admin,account.linkCopied,Link copied,लिंक कॉपी हो गया,
 admin,account.shareWhatsApp,Send on WhatsApp,व्हाट्सऐप पर भेजें,no
 admin,account.whatsAppMessage,My Masjid Connect admin login link: {url},मेरा मस्जिद कनेक्ट एडमिन लॉग इन लिंक: {url},no
 admin,account.undertaking,Admin undertaking,एडमिन वचन-पत्र,no
+admin,account.emailTitle,E-mail login,ई-मेल से लॉग इन,no
+admin,account.emailLead,Log in with a code sent to your e-mail — handy on a new phone.,अपने ई-मेल पर आए कोड से लॉग इन करें — नए फ़ोन पर काम आता है।,no
+admin,account.emailNone,Not set up,सेट नहीं है,no
+admin,account.emailAdd,Add e-mail,ई-मेल जोड़ें,no
+admin,account.emailChange,Change e-mail,ई-मेल बदलें,no
+admin,account.emailRemove,Remove e-mail login,ई-मेल लॉग इन हटाएं,no
+admin,account.emailCodeSent,We sent a 6-digit code to {email}. Enter it below.,हमने {email} पर 6 अंकों का कोड भेजा है। उसे नीचे डालें।,no
+admin,account.emailConfirm,Confirm,पक्का करें,no
+admin,account.emailSaved,E-mail login is ready.,ई-मेल लॉग इन तैयार है।,no
+admin,account.emailRemoved,E-mail login removed.,ई-मेल लॉग इन हटा दिया गया।,no
+admin,account.emailRemoveConfirm,Remove e-mail login? You will log in with your screen lock only.,ई-मेल लॉग इन हटाएं? फिर आप सिर्फ़ स्क्रीन लॉक से लॉग इन करेंगे।,no
 admin,timings.prevDay,Previous day,पिछला दिन,no
 admin,timings.nextDay,Next day,अगला दिन,no
 admin,timings.pickDay,Choose a day,दिन चुनें,no

@@ -27,6 +27,7 @@ export { DotsIcon } from './glyph/DotsIcon.tsx';
 export { DownloadIcon } from './glyph/DownloadIcon.tsx';
 export { DragHandleIcon } from './glyph/DragHandleIcon.tsx';
 export { DropIcon } from './glyph/DropIcon.tsx';
+export { EnvelopeIcon } from './glyph/EnvelopeIcon.tsx';
 export { FingerprintIcon } from './glyph/FingerprintIcon.tsx';
 export { FlashlightIcon } from './glyph/FlashlightIcon.tsx';
 export { GearIcon } from './glyph/GearIcon.tsx';

@@ -1,0 +1,129 @@
+import { expect, test } from '@mc/config/playwright';
+import type { APIRequestContext, Browser, Page } from '@playwright/test';
+import { devices } from '@playwright/test';
+
+import { ADMIN_URL } from '../../playwright.config.ts';
+import { homeReady } from '../support/admin-home.ts';
+import {
+  CSRF,
+  HOOKS,
+  label,
+  registerWithInvite,
+  resetRateLimits,
+  seedSuperAdminInvite,
+  virtualAuthenticator,
+} from './helpers.ts';
+
+// Demo plan D5a (DECISIONS #199) — e-mail login end to end: a masjid admin adds an e-mail address on "My account" (screen
+// lock again, then the code from the mail), logs out, and logs back in with a code mailed to that address. Mail goes
+// to the local Mailpit container (`infra/compose/docker-compose.dev.yml`, http://localhost:8025). Needs the
+// runtime-test stack. Addresses are example.com placeholders.
+
+const MAILPIT = process.env['MAILPIT_URL'] ?? 'http://localhost:8025';
+const run = Date.now().toString(36);
+const ADDRESS = `imam.${run}@example.com`;
+
+/** The newest 6-digit code mailed to `to` (polls Mailpit; subjects carry the code). */
+async function codeFor(request: APIRequestContext, to: string, notIn: readonly string[] = []): Promise<string> {
+  let found: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        const response = await request.get(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`);
+        const body = (await response.json()) as { messages?: { Subject?: string }[] };
+        found = body.messages
+          ?.map((message) => /\b(\d{6})\b/.exec(message.Subject ?? '')?.[1])
+          .find((code): code is string => code !== undefined && !notIn.includes(code));
+        return found;
+      },
+      { timeout: 15_000 },
+    )
+    .toBeDefined();
+  return found ?? '';
+}
+
+async function adminOn(browser: Browser, inviteUrl: string, name: string): Promise<Page> {
+  const phone = await browser.newContext({ ...devices['Pixel 7'], ignoreHTTPSErrors: true });
+  const admin = await phone.newPage();
+  await virtualAuthenticator(admin);
+  await registerWithInvite(admin, inviteUrl, name, 'en');
+  await admin.getByRole('checkbox', { name: 'I have read and I agree' }).check();
+  await admin.getByRole('button', { name: 'Continue' }).click();
+  await expect(homeReady(admin)).toBeVisible();
+  return admin;
+}
+
+test.describe('E-mail login (#199)', () => {
+  test.skip(!HOOKS, 'needs the runtime-test stack: E2E_TEST_HOOKS=1 and `pnpm stack:up:test`');
+
+  test('add an e-mail on My account, log out, log back in with a mailed code', async ({
+    page,
+    browser,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'the virtual authenticator is a Chromium DevTools feature');
+    test.setTimeout(240_000);
+    const mailpit = await page.request.get(`${MAILPIT}/api/v1/messages?limit=1`).catch(() => null);
+    test.skip(mailpit?.ok() !== true, 'needs the local Mailpit container (pnpm db:start)');
+    await resetRateLimits(page.request);
+
+    await virtualAuthenticator(page);
+    const token = await seedSuperAdminInvite(page.request, 'Test Owner', 'en');
+    await registerWithInvite(page, `${ADMIN_URL}/invite#${token}`, 'Test Owner', 'en');
+    const created = await page.request.post(`${ADMIN_URL}/api/super/masjids`, {
+      headers: CSRF,
+      data: {
+        name: `Test Masjid Mail ${run}`,
+        area: 'Test Area',
+        city: 'Hyderabad',
+        state: 'Telangana',
+        address: 'Test address 1',
+        lat: 17.385,
+        lng: 78.4867,
+      },
+    });
+    const { id: masjidId } = (await created.json()) as { id: string };
+    const invited = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
+      headers: CSRF,
+      data: { displayName: 'Test Imam', uiLocale: 'en', masjidId, role: 'owner' },
+    });
+    const { inviteUrl } = (await invited.json()) as { inviteUrl: string };
+    const admin = await adminOn(browser, inviteUrl, 'Test Imam');
+
+    // My account → E-mail login → Add e-mail: screen lock again, then the code mailed to the new address.
+    await admin.goto(`${ADMIN_URL}/account`);
+    await expect(admin.getByRole('heading', { name: 'E-mail login' })).toBeVisible();
+    await admin.getByRole('button', { name: 'Add e-mail' }).click();
+    await admin.getByLabel('Your e-mail address').fill(ADDRESS);
+    await admin.getByRole('button', { name: 'Send code' }).click();
+    // The screen-lock check appears unless the last one is still fresh (it is, right after registering).
+    const sent = admin.getByText(`We sent a 6-digit code to ${ADDRESS}`);
+    const stepUpDialog = admin.getByRole('dialog', { name: label('en', 'super', 'stepUp.title') });
+    const stepUp = stepUpDialog.getByRole('button', { name: label('en', 'super', 'stepUp.confirm') });
+    await expect(stepUp.or(sent)).toBeVisible();
+    if (await stepUp.isVisible()) await stepUp.click();
+    await expect(sent).toBeVisible();
+    await expect(stepUpDialog).toBeHidden(); // while it closes it is still modal and the sheet below is inert
+    const addCode = await codeFor(page.request, ADDRESS);
+    const addSheet = admin.getByRole('dialog', { name: 'Add e-mail' });
+    await addSheet.getByLabel('6-digit code from the e-mail').fill(addCode);
+    await addSheet.getByRole('button', { name: 'Confirm', exact: true }).click();
+    await expect(admin.getByText('E-mail login is ready.')).toBeVisible();
+    await expect(admin.getByText(ADDRESS)).toBeVisible();
+
+    // Log out, then log in with a code: the address step, the code step, home.
+    await admin.getByRole('button', { name: 'Log out', exact: true }).click();
+    await admin.getByRole('button', { name: 'Log in with e-mail' }).click();
+    await admin.getByLabel('Your e-mail address').fill(ADDRESS.toUpperCase());
+    await admin.getByRole('button', { name: 'Send code' }).click();
+    await expect(admin.getByText(`If ${ADDRESS} belongs to a masjid admin`)).toBeVisible();
+    const loginCode = await codeFor(page.request, ADDRESS, [addCode]);
+    await admin.getByLabel('6-digit code from the e-mail').fill(loginCode === '000000' ? '111111' : '000000');
+    await admin.getByRole('button', { name: 'Log in', exact: true }).click();
+    await expect(admin.getByText('That code didn’t work.', { exact: false })).toBeVisible();
+    await admin.getByLabel('6-digit code from the e-mail').fill(loginCode);
+    await admin.getByRole('button', { name: 'Log in', exact: true }).click();
+    await expect(homeReady(admin)).toBeVisible();
+    await admin.context().close();
+  });
+});

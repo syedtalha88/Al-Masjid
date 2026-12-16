@@ -78,6 +78,24 @@ services:
         max-size: 10m
         max-file: '5'
 
+  # Local sign-in mail (DECISIONS #199): catches every mail api-admin sends; read the codes at http://localhost:8025.
+  # No auth, no TLS, no outside delivery — local only (env.ts refuses plain SMTP outside local).
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    environment:
+      MP_MAX_MESSAGES: '500'
+    ports:
+      - '127.0.0.1:1025:1025'
+      - '127.0.0.1:8025:8025'
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: '5'
+
 volumes:
   mongo-data:
   redis-data:
