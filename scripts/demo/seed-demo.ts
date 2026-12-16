@@ -1,4 +1,4 @@
-// `pnpm db:seed:demo` — the demo masjid "Masjid-e-Noor" (demo plan D6, DECISIONS #200) into the LOCAL Docker database
+// `pnpm db:seed:demo` — the demo masjid "Masjid-e-Noor (Demo)" (demo plan D6, DECISIONS #200) into the LOCAL Docker database
 // only, as mc_system. Not part of `pnpm db:reset` (the e2e / visual baselines expect the four test masjids). Locally
 // there is no photo (the stack's media volume is not reachable from here) — add one in Super Admin → the masjid →
 // Masjid photo. Staging writes it with the photo from the worker. Religious content appears only when the Content
@@ -11,7 +11,7 @@ import { ensureDemoMasjid } from '@mc/api/jobs/demo';
 import { createDbHandle } from '@mc/db';
 import { DEMO_FOLLOW_CODE } from '@mc/db/seed/demo';
 
-const root = fileURLToPath(new URL('..', import.meta.url));
+const root = fileURLToPath(new URL('../..', import.meta.url));
 for (const file of ['.env.local.worker']) {
   const path = join(root, file);
   if (existsSync(path)) process.loadEnvFile(path);
@@ -26,7 +26,9 @@ const database = process.env['MONGODB_DB_NAME'] ?? 'masjid_connect_dev';
 const handle = createDbHandle({ uri, database, process: 'script', local: true });
 try {
   await ensureDemoMasjid(handle, 'local', new Date(), { force: true });
-  process.stdout.write(`db:seed:demo — Masjid-e-Noor written to ${database}; follow code ${DEMO_FOLLOW_CODE}.\n`);
+  process.stdout.write(
+    `db:seed:demo — Masjid-e-Noor (Demo) written to ${database}; follow code ${DEMO_FOLLOW_CODE}.\n`,
+  );
 } finally {
   await handle.close();
 }

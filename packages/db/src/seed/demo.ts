@@ -73,8 +73,8 @@ export function buildDemoSeed(input: {
     {
       _id: masjidId,
       follow_code: DEMO_FOLLOW_CODE,
-      name: 'Masjid-e-Noor',
-      name_i18n: { hi: 'मस्जिद-ए-नूर', ur: 'مسجدِ نور', te: 'మస్జిద్-ఎ-నూర్' },
+      name: 'Masjid-e-Noor (Demo)',
+      name_i18n: { hi: 'मस्जिद-ए-नूर (डेमो)', ur: 'مسجدِ نور (ڈیمو)', te: 'మస్జిద్-ఎ-నూర్ (డెమో)' },
       area: 'Tolichowki',
       city: 'Hyderabad',
       state: 'Telangana',
@@ -594,5 +594,13 @@ export async function writeDemoSeed(
 ): Promise<number> {
   if (scope.kind !== 'system') throw new StateError('FORBIDDEN');
   const library = await findDemoLibrary(handle, scope);
-  return writeDevSeed(handle, scope, buildDemoSeed({ ...input, library }));
+  const seed = buildDemoSeed({ ...input, library });
+  const exists = await (
+    await handle.db()
+  )
+    .collection<{ _id: UUID }>('masjids')
+    .countDocuments({ _id: DEMO_MASJID_ID }, { limit: 1 });
+  // A refresh keeps the admin counter: the Super Admin may have added real demo admins since (02 §5 "Admin limit").
+  const masjids = exists > 0 ? seed.masjids.map(({ admin_count: _kept, ...rest }) => rest) : seed.masjids;
+  return writeDevSeed(handle, scope, { ...seed, masjids });
 }

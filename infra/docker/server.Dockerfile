@@ -53,6 +53,8 @@ WORKDIR /app
 COPY --from=build --chown=65532:65532 /out/node_modules ./node_modules
 COPY --from=build --chown=65532:65532 /out/package.json ./package.json
 COPY --from=build --chown=65532:65532 /out/dist ./dist
+# Demo masjid photo (DECISIONS #200; CC BY-SA 4.0, assets/demo/CREDITS.md): the worker uploads it on staging only.
+COPY --from=build --chown=65532:65532 /repo/assets/demo/masjid.jpg ./assets/demo/masjid.jpg
 USER 65532:65532
 # Default checks api-public; compose overrides the healthcheck for api-admin and worker.
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \

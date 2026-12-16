@@ -114,7 +114,7 @@ const checkSeed = async () => {
     logger.error({ err: error }, 'staging seed failed');
     sentry?.report(error);
   }
-  // Demo plan D6 (DECISIONS #200): the demo masjid "Masjid-e-Noor", its photo through the worker's Cloudinary key.
+  // Demo plan D6 (DECISIONS #200): the demo masjid "Masjid-e-Noor (Demo)", its photo through the worker's Cloudinary key.
   try {
     const result = await ensureDemoMasjid(seedDb, env.APP_ENV, new Date(), {
       ...(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET

@@ -1,4 +1,4 @@
-// The demo masjid job (demo plan D6, DECISIONS #200): writes "Masjid-e-Noor" with every module (`@mc/db/seed/demo`)
+// The demo masjid job (demo plan D6, DECISIONS #200): writes "Masjid-e-Noor (Demo)" with every module (`@mc/db/seed/demo`)
 // on staging and — by script — locally. The photo (`assets/demo/masjid.jpg`, CC BY-SA 4.0, see assets/demo/CREDITS.md)
 // goes through the normal image pipeline once; later runs keep the stored key, so no new file is uploaded per day.
 // Refuses production outright, like the dev seed.
@@ -24,6 +24,7 @@ const allowed = (appEnv: string) => appEnv === 'local' || appEnv === 'staging';
  *
  * @param input.media - image storage; without it (or without the photo file) the masjid has no photo.
  * @param input.force - write even when fresh (the local script).
+ * @param input.photoPath - the photo file (tests); default {@link DEMO_PHOTO_PATH}.
  * @returns `written` or `fresh`.
  * @throws Error outside local / staging.
  */
@@ -31,7 +32,7 @@ export async function ensureDemoMasjid(
   handle: DbHandle,
   appEnv: string,
   now: Date,
-  input: { readonly media?: MediaStore | undefined; readonly force?: boolean } = {},
+  input: { readonly media?: MediaStore | undefined; readonly force?: boolean; readonly photoPath?: string } = {},
 ): Promise<'written' | 'fresh'> {
   if (!allowed(appEnv)) throw new Error(`the demo masjid never runs in ${appEnv}`);
   const scope = systemScope();
@@ -45,7 +46,7 @@ export async function ensureDemoMasjid(
   if (typeof key === 'string' && typeof thumbhash === 'string') {
     photo = { key, thumbhash }; // keep the stored photo (also one the owner replaced in C3)
   } else if (input.media) {
-    const bytes = await readFile(DEMO_PHOTO_PATH).catch(() => null);
+    const bytes = await readFile(input.photoPath ?? DEMO_PHOTO_PATH).catch(() => null);
     if (bytes) {
       const image = await sanitizeImage(bytes);
       const stored = newImageKey(idText(DEMO_MASJID_ID));

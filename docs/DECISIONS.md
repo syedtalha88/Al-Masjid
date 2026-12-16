@@ -3647,3 +3647,34 @@ title only (#182 deferred them); the Super Admin could not set a masjid photo (o
 **Still open (Phase 9):** C5 filters (urgent / reports / legal), C1 / A5 screen baselines, pilot-dashboard filter (T9.8).
 **Tests:** db profile.int (+2: photo by Super Admin as `mc_admin`, refusals), api super-photo-routes.int (+2: upload,
 non-image, rights flag, unknown masjid; dashboard attention + recent activity), admin unit suites green.
+
+### #200 — Demo masjid "Masjid-e-Noor (Demo)": seed, staging job, photo, religious content only from the verified library (demo plan D6) — ACCEPTED (Claude Code, owner request 16 Dec 2026)
+**Owner (16 Dec 2026):** one complete masjid to show clients every feature. (#199 is reserved for D5, built after this
+one — D5 needs O61 / O62 first.)
+**Decision:**
+- `packages/db/src/seed/demo.ts`: `buildDemoSeed` (pure, relative to `now`) + `writeDemoSeed` (system scope only,
+  through `writeDevSeed`: upserts by fixed ids, never deletes — anything the owner adds on top stays; seeded documents
+  go back to the seed's state on each refresh). Hyderabad (Tolichowki), Karachi / Hanafi, follow code `N00R2026`
+  ("NOOR-2026" typed), every module: timings + two Jumu'ah, special dates on the **real** next Shab-e-Barat / Taraweeh /
+  Shab-e-Qadr / Eid ul-Fitr / Eid ul-Adha (`nextHijriDate` over `toHijri`), Ramadan window, notices (templates, free
+  text, audiences, important, event), blood camp, dua requests (illness, inteqal + janaza), donation drive, chanda weeks,
+  UPI details with an obviously fake VPA (`…@okexample`), needy, contacts.
+- **Name carries "(Demo)"** in all four languages (as the plan says): the photo shows a real masjid in Kerala, the name
+  is fictional — the label keeps that honest.
+- **Religious text (CLAUDE.md §2.3):** the seed writes none. Daily hadith / ayah, dua attachments, the adhkar set and
+  Ruqyah point at `content_library` entries with `status: 'verified'` (`findDemoLibrary`); a kind with none verified is
+  simply left out. On staging that means: until the owner verifies the batch (O63), the demo shows no daily posts,
+  adhkar or Ruqyah.
+- A refresh keeps `admin_count` (the Super Admin may add real demo admins) and `masjid_stats` (`$setOnInsert`).
+- `packages/api/src/jobs/demo.ts` `ensureDemoMasjid`: local / staging only (throws otherwise), refreshes when older than
+  a day (the worker checks every 6 h next to the dev seed), uploads `assets/demo/masjid.jpg` once through
+  `sanitizeImage` + the media store; later runs and a photo the Super Admin replaced keep the stored key. The server
+  image copies the photo (`infra/docker/server.Dockerfile` runtime stage). Local: `pnpm db:seed:demo` (no photo).
+- Photo: Wikimedia Commons, CC BY-SA 4.0, cropped; author and licence in `assets/demo/CREDITS.md`. Not used in
+  production.
+- **Not seeded:** bayan videos and voice notes — the owner gives the links / recordings (O64); no lecture links are
+  chosen by Claude Code.
+**Tests:** db `demo.int` (7: `nextHijriDate`, nothing religious without verified entries, only the given / verified
+ids quoted, validators accept every document as `mc_system`, idempotent + version bump + admin counter kept, public
+bundle), api `demo-job.int` (4: production refused, no media → no photo, one upload then kept + fresh within a day,
+replaced photo kept, missing file).

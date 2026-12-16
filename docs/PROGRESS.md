@@ -32,24 +32,13 @@ real site key) → give the owner the "go" for O8 Part 4. Commit-msg hook fixed 
 **Next after that: owner's demo-readiness request (16 Dec 2026) — plan in `docs/plans/DEMO_READINESS.md`; it comes
 before T9.8.**
 
-**▶ START HERE — CHECKPOINT 17 Dec 2026, late (owner stopped the session; usage limit):**
-- **Order changed:** D6 (demo masjid) before D5 (e-mail / Google sign-in) — D5 is unusable until the owner does O61 / O62.
-- **D6 in progress (committed as WIP, see the last commit):** `packages/db/src/seed/demo.ts` (Masjid-e-Noor, follow code
-  `N00R2026` = "NOOR-2026", Hyderabad; every module; real upcoming Ramadan / Eid / Shab-e-Barat dates via `toHijri`;
-  hadith / ayah / duas / adhkar / Ruqyah ONLY from verified library entries — `findDemoLibrary`), `packages/api/src/jobs/demo.ts`
-  (`ensureDemoMasjid`: local / staging only, uploads `assets/demo/masjid.jpg` once through the image pipeline, refreshes
-  daily), wired into `apps/server/src/worker.ts` (staging, next to the dev seed), local script `pnpm db:seed:demo` (no
-  photo locally). Photo: `assets/demo/masjid.jpg` (cropped CC BY-SA 4.0, credits in `assets/demo/CREDITS.md`).
-  `writeDevSeed` now gives each masjid its own `payment_live` id. Verified so far: typecheck; `pnpm db:seed:demo` wrote
-  locally (validators accepted every document); musalli app shows it (screenshots in `test-results/demo/` — look at them
-  first).
-- **D6 still to do:** (1) look at `test-results/demo/*.png` and fix anything; (2) Dockerfile: `COPY --chown=65532:65532
-  assets/demo/masjid.jpg ./assets/demo/masjid.jpg` in the server runtime stage (`infra/docker/server.Dockerfile`), else
-  staging has no photo; (3) tests: `packages/db/test` — buildDemoSeed documents valid + idempotent write + nothing
-  religious without verified entries; `nextHijriDate` unit test; api job test (refuses production, keeps a stored photo);
-  (4) DECISIONS #200 + owner note (O64: bayan video links + 2 voice notes; O63 verify library first);
-  (5) `verify:quick`, `db:test`, commit, push.
-- **Then D5** (#199, design in `docs/plans/DEMO_READINESS.md` §D5 — notes: OAuth callback must hand a one-time ticket to
+**▶ START HERE — NIGHT MODE 17 Dec 2026 (owner asleep; timers 03:22 / 08:22 + hourly backstop):**
+- **D6 demo masjid DONE** (#200): "Masjid-e-Noor (Demo)" — seed + staging job + photo in the server image
+  (`infra/docker/server.Dockerfile`), `pnpm db:seed:demo` (moved to `scripts/demo/` with its own Node-only tsconfig);
+  refresh keeps `admin_count`; tests db `demo.int` (7) + api `demo-job.int` (4); verify:quick + db:test green.
+- **Needs you (night mode):** O63 (verify library batch — until then the demo shows no daily hadith / ayah, adhkar,
+  Ruqyah), O64 (2–4 YouTube bayan links you choose + 2 voice notes in `assets/demo/`), O60 / O61 / O62 (unchanged).
+- **Next: D5** (#199, design in `docs/plans/DEMO_READINESS.md` §D5 — notes: OAuth callback must hand a one-time ticket to
   the SPA because session cookies are SameSite=Strict; ID token from the token endpoint over TLS → claims check only, no
   `jose`; Super Admin stays passkey-only), **then D7** (verify, security review, merge → staging after O60).
 - **main CI:** watch run for `1323405` (the Security job's "VPS env files" step failed once on `438876c`; 25/25 green
@@ -58,7 +47,7 @@ before T9.8.**
 
 **DEMO PLAN CHECKPOINT (17 Dec 2026):** D1 voice notes ✅ `cb049ae` (#195) · D2 library ✅ `16376e5` + content
 `4313e1d` (1,670 draft entries in `content/library/`, #196) · D3 grouped home ✅ + D4 Super Admin ✅ `3c7f34c` (#197,
-#198) · **next D5** (e-mail / Google sign-in, self-registration — #199) → D6 demo masjid (#200) → D7 close.
+#198) · D6 demo masjid ✅ (#200, 17 Dec) · **next D5** (e-mail / Google sign-in, self-registration — #199) → D7 close.
 `main` CI: advisories fixed (`438876c`); the Security job then failed once at "VPS env files" (does not reproduce
 locally, 25/25 green, Node 24.15 and 24.24) — re-run on `1323405` (grep `--` hardening) being watched. Local e2e of
 D1–D3 green (voice, usability, adhkar, profile, screens en). The test stack is up (`pnpm stack:up:test`).

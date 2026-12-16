@@ -15,7 +15,7 @@
     "db:start": "node scripts/compose.mjs dev up",
     "db:reset": "node scripts/db-reset.ts && node scripts/seed-dev.ts",
     "db:seed": "node scripts/seed-dev.ts",
-    "db:seed:demo": "node scripts/seed-demo.ts",
+    "db:seed:demo": "node scripts/demo/seed-demo.ts",
     "db:migrate": "node scripts/db-migrate.ts",
     "bootstrap:super-admin": "node scripts/bootstrap-super-admin.ts",
     "db:test": "pnpm --filter @mc/db test:int",
@@ -51,7 +51,7 @@
     "setup:local": "node scripts/setup-local.mjs",
     "db:stop": "node scripts/compose.mjs dev down",
     "stack:down": "node scripts/compose.mjs stack down",
-    "typecheck:root": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/load/tsconfig.json",
+    "typecheck:root": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/load/tsconfig.json && tsc --noEmit -p scripts/demo/tsconfig.json",
     "i18n:review": "pnpm --filter @mc/i18n i18n:review",
     "db:roles:atlas": "node scripts/db-roles-atlas.ts",
     "db:migration:snapshot": "node scripts/db-migration-snapshot.ts"

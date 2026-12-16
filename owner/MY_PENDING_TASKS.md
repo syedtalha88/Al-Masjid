@@ -75,7 +75,7 @@
 | O61 | **Google sign-in (demo plan D5)**: a free OAuth client in Google Cloud (Web application) for the admin app. Claude Code writes the exact steps (redirect URL, consent screen) when D5 is built; nothing to do before then | 15 min |
 | O62 | **E-mail sending (demo plan D5)**: a free SMTP account (Brevo or Resend) + the sender DNS records (SPF/DKIM) in Cloudflare; keys go into the API env file on the server. Steps follow when D5 is built | 20 min |
 | O63 | **Library review (demo plan D2)**: give the review pack (Super Admin → Library → Export for review) to a scholar; then "Verify batch" with the reviewer's name. Until verified, admins can't pick the entries | your reviewer's time |
-| O64 | **Demo masjid (demo plan D6)**: confirm the bayan video list Claude Code proposes (also closes O49) and record 2 short voice notes (an announcement and a dua request) on your phone | 10 min |
+| O64 | **Demo masjid (demo plan D6, built 17 Dec 2026)**: (1) send Claude Code 2–4 public YouTube bayan links you are happy to show (also closes O49) — Claude Code does not pick lectures itself; (2) record 2 short voice notes (an announcement and a dua request) on your phone and put them in `assets/demo/`. Until then the demo masjid simply has no videos / voice notes. Daily hadith / ayah, adhkar and Ruqyah appear on the demo only after O63 (verified entries) | 10 min |
 
 ### B — Checks, testing and reviews (later: one pass after Phase 9 / post-launch — DECISIONS #183)
 

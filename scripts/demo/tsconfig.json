@@ -1,0 +1,5 @@
+{
+  // The demo seed script imports the server packages (image pipeline): Node types only, no DOM lib (DECISIONS #200).
+  "extends": "../../packages/config/tsconfig.node.json",
+  "include": ["**/*.ts"]
+}
