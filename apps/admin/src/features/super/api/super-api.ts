@@ -227,6 +227,12 @@ export const superApi = {
       method: 'POST',
       body: { verifiedBy },
     }),
+  /** Sets or replaces a masjid's photo (C3; the owner confirmed the masjid may share it — DECISIONS #198). */
+  uploadMasjidPhoto: (masjidId: string, file: Blob, name: string) =>
+    call(`${SUPER_API}/masjids/${id(masjidId)}/photo?rightsConfirmed=true`, noContentSchema, {
+      method: 'POST',
+      form: fileForm(file, name),
+    }),
   /** Import batches with their review progress (demo plan D2, DECISIONS #196). */
   libraryBatches: (signal?: AbortSignal) =>
     call(`${SUPER_API}/library/batches`, libraryBatchesSchema, signal ? { signal } : {}),

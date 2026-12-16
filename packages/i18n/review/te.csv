@@ -58,6 +58,29 @@ admin,home.today.set,Set prayer times,నమాజ్ సమయాలు సె�
 admin,home.quota,Notifications today: {used} of {limit} used,ఈరోజు నోటిఫికేషన్లు: {limit} లో {used} వాడారు,no
 admin,home.soon,Soon,త్వరలో,no
 admin,home.readOnly,Changes are paused for a short while for maintenance. You can still see everything. Please try again later.,నిర్వహణ కోసం మార్పులు కొద్దిసేపు ఆపివేయబడ్డాయి. మీరు అన్నీ చూడవచ్చు. దయచేసి కొంతసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.,no
+admin,home.quickActions,Quick actions,త్వరిత పనులు,no
+admin,home.allFeatures,Everything for your masjid,మీ మస్జిద్ కోసం అన్నీ,no
+admin,home.groups.prayer,Prayer & calendar,నమాజ్ & క్యాలెండర్,no
+admin,home.groups.announcements,Announcements,ప్రకటనలు,no
+admin,home.groups.deen,Daily deen,రోజువారీ దీన్,no
+admin,home.groups.care,Community care,సమాజ సేవ,no
+admin,home.groups.donations,Donations,విరాళాలు,no
+admin,home.groups.myMasjid,My masjid,నా మస్జిద్,no
+admin,home.tileHints.prayerTimes,"Adhan and jamaat times, Jumu'ah","అజాన్, జమాత్ సమయాలు, జుమా",no
+admin,home.tileHints.specialDates,"Eid, Taraweeh, Shab-e-Barat and Ramadan Sehri / Iftar","ఈద్, తరావీహ్, షబ్-ఎ-బరాత్, రమజాన్ సహరీ / ఇఫ్తార్",no
+admin,home.tileHints.notice,"Tell everyone something: closures, events, programmes","అందరికీ ఏదైనా చెప్పండి: మూసివేత, కార్యక్రమాలు",no
+admin,home.tileHints.video,Share a bayan from YouTube,YouTube నుండి బయాన్ పంచుకోండి,no
+admin,home.tileHints.bloodCamp,Announce a blood donation camp,రక్తదాన శిబిరాన్ని ప్రకటించండి,no
+admin,home.tileHints.hadithAyah,Today's hadith or ayah from the checked library,పరిశీలించిన లైబ్రరీ నుండి నేటి హదీస్ లేదా ఆయత్,no
+admin,home.tileHints.adhkar,Dhikr shown to musallis after each salah,ప్రతి నమాజ్ తర్వాత ముసల్లీలకు కనిపించే అజ్కార్,no
+admin,home.tileHints.ruqyah,Ruqyah duas and recordings for the masjid,"మస్జిద్ రుఖ్యా దువాలు, రికార్డింగ్‌లు",no
+admin,home.tileHints.dua,Ask for duas for someone ill or someone who passed away,అనారోగ్యంతో ఉన్నవారి లేదా మరణించినవారి కోసం దువా కోరండి,no
+admin,home.tileHints.needy,"Families the masjid helps, kept private",మస్జిద్ సహాయం చేసే కుటుంబాలు — గోప్యంగా ఉంచుతారు,no
+admin,home.tileHints.donation,Collect for a goal with UPI and a progress bar,"UPI, ప్రోగ్రెస్ బార్‌తో ఒక లక్ష్యం కోసం సేకరించండి",no
+admin,home.tileHints.chanda,Weekly chanda totals,వారపు చందా మొత్తాలు,no
+admin,home.tileHints.myPosts,"Everything you posted: edit, delete, see who read it","మీ అన్ని పోస్ట్‌లు: మార్చండి, తొలగించండి, ఎవరు చదివారో చూడండి",no
+admin,home.tileHints.profile,"Name, photo, address, contacts and UPI details","పేరు, ఫోటో, చిరునామా, సంప్రదింపులు, UPI వివరాలు",no
+admin,home.superAdminHint,"Masjids, approvals, reports, library and settings","మస్జిద్‌లు, ఆమోదాలు, రిపోర్ట్‌లు, లైబ్రరీ, సెట్టింగ్‌లు",no
 admin,comingSoon.title,Coming soon,త్వరలో వస్తోంది,no
 admin,comingSoon.body,This part of the app is being built. It will appear here in an update.,యాప్‌లో ఈ భాగం తయారవుతోంది. ఇది ఒక అప్‌డేట్‌లో ఇక్కడ కనిపిస్తుంది.,no
 admin,account.title,My account,నా ఖాతా,no
@@ -1672,6 +1695,17 @@ super,dashboard.slaRed,Under 20 % left,20% కంటే తక్కువ స�
 super,dashboard.slaGrievanceAck,Grievance — acknowledge,ఫిర్యాదు — స్వీకరించండి,no
 super,dashboard.slaGrievanceResolve,Grievance — resolve,ఫిర్యాదు — పరిష్కరించండి,no
 super,dashboard.slaLegalOrder,Legal order — act,చట్టపరమైన ఆదేశం — చర్య తీసుకోండి,no
+super,dashboard.attention,Needs your attention,మీ దృష్టి అవసరం,no
+super,dashboard.attentionItems.activations,Masjids to activate,ప్రారంభించాల్సిన మస్జిద్‌లు,no
+super,dashboard.attentionItems.payments,UPI changes to check,పరిశీలించాల్సిన UPI మార్పులు,no
+super,dashboard.attentionItems.reports,Open reports,తెరిచి ఉన్న రిపోర్ట్‌లు,no
+super,dashboard.attentionItems.grievances,Open grievances,తెరిచి ఉన్న ఫిర్యాదులు,no
+super,dashboard.attentionItems.libraryDrafts,Library entries to review,సమీక్షించాల్సిన లైబ్రరీ ఎంట్రీలు,no
+super,dashboard.allClear,All clear,అంతా సరిగా ఉంది,no
+super,dashboard.allClearBody,Nothing is waiting for you right now.,ప్రస్తుతం మీ కోసం ఏమీ వేచి లేదు.,no
+super,dashboard.recent,Recent activity,ఇటీవలి కార్యకలాపం,no
+super,dashboard.recentNone,Nothing has happened yet.,ఇంకా ఏమీ జరగలేదు.,no
+super,dashboard.waiting,"{count, plural, one {# thing waits for you} other {# things wait for you}}","{count, plural, one {# పని మీ కోసం వేచి ఉంది} other {# పనులు మీ కోసం వేచి ఉన్నాయి}}",no
 super,masjids.search,"Search by name, city or code","పేరు, నగరం లేదా కోడ్‌తో వెతకండి",no
 super,masjids.all,All,అన్నీ,no
 super,masjids.new,New masjid,కొత్త మస్జిద్,no
@@ -2165,6 +2199,20 @@ super,stats.platformName.android,Android,Android,no
 super,stats.platformName.ios,iPhone,iPhone,no
 super,stats.platformName.desktop,Computer,కంప్యూటర్,no
 super,stats.platformName.other,Other,ఇతర,no
+super,emptyBodies.payments,New UPI details that masjids send for approval appear here.,మస్జిద్‌లు ఆమోదం కోసం పంపే కొత్త UPI వివరాలు ఇక్కడ కనిపిస్తాయి.,no
+super,emptyBodies.reports,"Posts that musallis report appear here, earliest deadline first.",ముసల్లీలు రిపోర్ట్ చేసిన పోస్ట్‌లు ఇక్కడ కనిపిస్తాయి — ముందు గడువు ఉన్నవి పైన.,no
+super,emptyBodies.grievances,Complaints sent through the grievance form appear here with their deadlines.,ఫిర్యాదు ఫారం ద్వారా పంపిన ఫిర్యాదులు వాటి గడువులతో ఇక్కడ కనిపిస్తాయి.,no
+super,emptyBodies.legal,Record a government or court order here when one arrives. The 3-hour clock starts from when it was received.,ప్రభుత్వ లేదా కోర్టు ఉత్తర్వు వచ్చినప్పుడు దాన్ని ఇక్కడ నమోదు చేయండి. 3 గంటల లెక్క అది అందిన సమయం నుండి మొదలవుతుంది.,no
+super,photo.title,Masjid photo,మస్జిద్ ఫోటో,no
+super,photo.alt,Photo of {name},{name} ఫోటో,no
+super,photo.none,No photo yet. Musallis see a plain picture until one is added.,ఇంకా ఫోటో లేదు. ఫోటో జోడించే వరకు ముసల్లీలకు సాధారణ చిత్రం కనిపిస్తుంది.,no
+super,photo.replaceHint,Musallis see this photo on the masjid's page.,ముసల్లీలు ఈ ఫోటోను మస్జిద్ పేజీలో చూస్తారు.,no
+super,photo.upload,Upload photo,ఫోటో అప్‌లోడ్ చేయండి,no
+super,photo.replace,Replace photo,ఫోటో మార్చండి,no
+super,photo.saved,Photo saved. Musallis see it within a few minutes.,ఫోటో సేవ్ అయింది. ముసల్లీలు కొన్ని నిమిషాల్లో దీన్ని చూస్తారు.,no
+super,photo.rightsTitle,May this photo be shared?,ఈ ఫోటోను పంచుకోవచ్చా?,no
+super,photo.rightsBody,Use only a photo the masjid gave you or that may be shared. Photos showing a QR code are refused — donations use the masjid's UPI details.,మస్జిద్ మీకు ఇచ్చిన లేదా పంచుకోగల ఫోటోను మాత్రమే వాడండి. QR కోడ్ ఉన్న ఫోటోలు తిరస్కరించబడతాయి — విరాళాలు మస్జిద్ UPI వివరాలతో వెళ్తాయి.,no
+super,photo.rightsYes,"Yes, choose photo","అవును, ఫోటో ఎంచుకోండి",no
 templates,no_water_time_range.title,No water supply,నీటి సరఫరా నిలిపివేత,no
 templates,no_water_time_range.body,Water will not be available from {hours_start} to {hours_end}.,{hours_start} నుండి {hours_end} వరకు నీరు అందుబాటులో ఉండదు.,no
 templates,electricity_cut_time_range.title,Power cut,విద్యుత్ నిలిపివేత,no

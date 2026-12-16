@@ -2,6 +2,7 @@ import { formatters } from '@mc/i18n/format';
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import type { SuperPaymentRow } from '@mc/shared/contracts';
 import { Button, Checkbox, Dialog, EmptyState, SkeletonText, Tag, TextArea, useToast } from '@mc/ui/components';
+import { CheckCircleIcon } from '@mc/ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -49,7 +50,12 @@ function PaymentApprovalsScreen() {
       ) : !list.data ? (
         <SkeletonText lines={8} />
       ) : list.data.requests.length === 0 ? (
-        <EmptyState className="mt-8" title={t('payments.empty')} />
+        <EmptyState
+          className="mt-8"
+          illustration={<CheckCircleIcon size={48} />}
+          title={t('payments.empty')}
+          body={t('emptyBodies.payments')}
+        />
       ) : (
         <ul className="flex flex-col gap-4">
           {list.data.requests.map((row) => (

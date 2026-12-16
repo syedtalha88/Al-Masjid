@@ -3,6 +3,7 @@ import { useLocale, useTranslation } from '@mc/i18n/react';
 import { slaProgress } from '@mc/shared/compliance';
 import type { GrievanceList } from '@mc/shared/contracts/grievances';
 import { Button, Dialog, EmptyState, SkeletonText, Tag, TextArea, type Tone, useToast } from '@mc/ui/components';
+import { CheckCircleIcon } from '@mc/ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -63,7 +64,12 @@ function GrievancesScreen() {
       ) : !list.data ? (
         <SkeletonText lines={8} />
       ) : list.data.grievances.length === 0 ? (
-        <EmptyState className="mt-8" title={t('grievances.empty')} />
+        <EmptyState
+          className="mt-8"
+          illustration={<CheckCircleIcon size={48} />}
+          title={t('grievances.empty')}
+          body={t('emptyBodies.grievances')}
+        />
       ) : (
         <ul className="flex flex-col gap-4">
           {list.data.grievances.map((row) => (

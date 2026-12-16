@@ -15,7 +15,7 @@ import { getMasjidProfile, listChangeRequests } from '../src/repos/index.ts';
 import { adminScope, superScope, systemScope } from '../src/scope.ts';
 import { scoped } from '../src/scoped.ts';
 import { buildDevSeed, seedId, writeDevSeed } from '../src/seed/index.ts';
-import { requestMasjidChange, updateMasjid, updateMasjidProfile } from '../src/state/index.ts';
+import { requestMasjidChange, setMasjidPhotoBySuper, updateMasjid, updateMasjidProfile } from '../src/state/index.ts';
 import { createTestDatabase, processUserHandle, type TestDatabase } from '../src/testing/index.ts';
 import { idText, newId } from '../src/values.ts';
 
@@ -149,5 +149,41 @@ describe('Request change', () => {
     ).toBe(false);
     expect(await code(requestMasjidChange(adm(), own, { masjidId: BETA, note: 'Test note' }))).toBe('MASJID_NOT_FOUND');
     expect(await code(listChangeRequests(adm(), own, { now: new Date() }))).toBe('FORBIDDEN');
+  });
+});
+
+// Demo plan D4 (DECISIONS #198): the Super Admin sets a masjid's photo (C3) — as the real `mc_admin` user.
+describe('setMasjidPhotoBySuper', () => {
+  it('writes the photo with a version bump and a masjid.update audit entry', async () => {
+    const before = await version(BETA);
+    await setMasjidPhotoBySuper(adm(), SUPER, {
+      masjidId: BETA,
+      photo: { key: photoKey(BETA), thumbhash: 'BBBB' },
+      requestId: 'req-super-photo',
+    });
+    expect(await raw('masjids').findOne({ _id: BETA })).toMatchObject({
+      photo_key: photoKey(BETA),
+      photo_thumbhash: 'BBBB',
+    });
+    expect(await version(BETA)).toBe(before + 1);
+    expect(
+      await raw('audit_log').findOne({ action: 'masjid.update', masjid_id: BETA, request_id: 'req-super-photo' }),
+    ).toMatchObject({ meta: { fields: ['photo_key', 'photo_thumbhash'] } });
+  });
+
+  it("refuses masjid admins, another masjid's key and an unknown masjid", async () => {
+    const photo = { key: photoKey(BETA), thumbhash: 'BBBB' };
+    expect(await code(setMasjidPhotoBySuper(adm(), own, { masjidId: BETA, photo }))).toBe('FORBIDDEN');
+    expect(
+      await code(
+        setMasjidPhotoBySuper(adm(), SUPER, { masjidId: BETA, photo: { key: photoKey(ALPHA), thumbhash: 'A' } }),
+      ),
+    ).toBe('PROFILE_INVALID');
+    const unknown = newId();
+    expect(
+      await code(
+        setMasjidPhotoBySuper(adm(), SUPER, { masjidId: unknown, photo: { key: photoKey(unknown), thumbhash: 'A' } }),
+      ),
+    ).toBe('MASJID_NOT_FOUND');
   });
 });

@@ -2,6 +2,7 @@ import { axeViolations, expect, test } from '@mc/config/playwright';
 import { devices } from '@playwright/test';
 
 import { ADMIN_URL } from '../../playwright.config.ts';
+import { homeFeature } from '../support/admin-home.ts';
 import {
   CSRF,
   HOOKS,
@@ -75,8 +76,8 @@ test.describe('B10 bayan video (T6.2)', () => {
       await registerWithInvite(admin, inviteUrl, 'Test Imam', 'en');
       await admin.getByRole('checkbox', { name: 'I have read and I agree' }).check();
       await admin.getByRole('button', { name: 'Continue' }).click();
-      const tile = admin.getByRole('button', { name: 'Bayan Video', exact: true });
-      await expect(tile).toBeVisible();
+      const tile = homeFeature(admin, 'Bayan Video');
+      await expect(tile.ready).toBeVisible();
       expect(
         (
           await admin.request.put(`${ADMIN_URL}/api/admin/masjids/${masjidId}/timings`, {

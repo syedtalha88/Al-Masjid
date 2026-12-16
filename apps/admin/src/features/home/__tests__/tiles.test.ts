@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CURRENT_PHASE, TILES, visibleTiles } from '../tiles.tsx';
+import { CURRENT_PHASE, QUICK_ACTIONS, TILES, visibleGroups, visibleTiles } from '../tiles.tsx';
 
 // PHASE_03 T3.1: later phases' tiles are "Coming soon" in dev/staging builds and absent from production builds.
 
@@ -17,5 +17,24 @@ describe('Admin Home tiles', () => {
 
   it('keys are unique (they name routes and strings)', () => {
     expect(new Set(TILES.map((tile) => tile.key)).size).toBe(TILES.length);
+  });
+});
+
+// Demo plan D3 (DECISIONS #197): six groups instead of fourteen tiles; nothing lost, nothing twice.
+describe('home groups', () => {
+  it.each([true, false])('every visible tile is in exactly one group (coming soon shown: %s)', (soon) => {
+    const grouped = visibleGroups(soon).flatMap((group) => group.tiles.map((tile) => tile.key));
+    expect([...grouped].sort()).toEqual(
+      visibleTiles(soon)
+        .map((tile) => tile.key)
+        .sort(),
+    );
+  });
+
+  it('six groups, none empty; the quick actions are real tiles', () => {
+    const groups = visibleGroups(false);
+    expect(groups).toHaveLength(6);
+    expect(groups.every((group) => group.tiles.length > 0)).toBe(true);
+    expect(QUICK_ACTIONS.every((key) => TILES.some((tile) => tile.key === key))).toBe(true);
   });
 });

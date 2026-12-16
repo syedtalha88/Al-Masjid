@@ -208,8 +208,18 @@ Design principles: **icons first, words second, numbers by tapping, never a blan
 ## B3. Admin Home
 - Header: masjid photo thumb + name (switcher chevron if multiple masjids) + followers count chip ("1,240 followers").
 - Today strip: next jamaat + "Edit timings" small button.
-- 2-column `AdminTile` grid (icon circle color per category):
-  1. Prayer Times (clock) 2. Notice (megaphone) 3. Hadith / Ayah (book) 4. Dua Request (hands) 5. Donation Drive (heart) 6. Chanda (chart) 7. Bayan Video (play) 8. Special Dates & Ramadan (crescent) 9. My Posts (list) 10. Masjid Profile (gear)
+- **Quick actions** (DECISIONS #197): the four everyday tasks, one tap each, in a 2-column row of compact buttons —
+  Notice · Prayer Times · Hadith / Ayah · Dua Request (keeps the ≤ 6-tap usability budget).
+- **Everything for your masjid**: six 2-column `AdminTile` group cards (icon circle color per category), each with a
+  one-line hint naming what is inside; a tap opens a sheet of its features (icon, name, one-line "what it is for"); a
+  group with a single visible feature opens it directly:
+  1. Prayer & calendar — Prayer Times, Special Dates & Ramadan
+  2. Announcements — Notice, Bayan Video, Blood Camp
+  3. Daily deen — Hadith / Ayah, Adhkar, Ruqyah
+  4. Community care — Dua Request, Help the Needy
+  5. Donations — Donation Drive, Chanda
+  6. My masjid — My Posts, Masjid Profile
+  (Was: one flat grid of 14 tiles — 10 here plus Adhkar, Ruqyah, Blood Camp, Help the Needy from DECISIONS #104 / #129.)
 - Bottom: notifications quota pill "Notifications today: 2 of 8 used" → opens **Notification history** (PHASE_04 T4.5): every notification of the masjid, newest first — its post, when, audience (everyone / brothers / sisters) and how many phones it reached (sent · failed); waiting and sending ones refresh by themselves; empty state "No notifications yet". While the Super Admin has paused notifications the home and the `PublishBar` show "Notifications are temporarily paused" (T4.7); the `PublishBar` shows "Will notify N people" for the chosen audience.
 - Inbox banner (if moderation notices / payment status updates).
 

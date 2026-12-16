@@ -173,7 +173,7 @@ export {
   rejectPaymentChange,
   requestPaymentChange,
 } from './payment.ts';
-export { type MasjidProfilePatch, requestMasjidChange, updateMasjidProfile } from './profile.ts';
+export { type MasjidProfilePatch, requestMasjidChange, setMasjidPhotoBySuper, updateMasjidProfile } from './profile.ts';
 export {
   enqueueNotification,
   insertPublishedItem,

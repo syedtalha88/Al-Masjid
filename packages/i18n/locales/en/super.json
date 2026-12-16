@@ -34,7 +34,20 @@
     "slaRed": "Under 20 % left",
     "slaGrievanceAck": "Grievance — acknowledge",
     "slaGrievanceResolve": "Grievance — resolve",
-    "slaLegalOrder": "Legal order — act"
+    "slaLegalOrder": "Legal order — act",
+    "attention": "Needs your attention",
+    "attentionItems": {
+      "activations": "Masjids to activate",
+      "payments": "UPI changes to check",
+      "reports": "Open reports",
+      "grievances": "Open grievances",
+      "libraryDrafts": "Library entries to review"
+    },
+    "allClear": "All clear",
+    "allClearBody": "Nothing is waiting for you right now.",
+    "recent": "Recent activity",
+    "recentNone": "Nothing has happened yet.",
+    "waiting": "{count, plural, one {# thing waits for you} other {# things wait for you}}"
   },
   "masjids": {
     "search": "Search by name, city or code",
@@ -608,5 +621,23 @@
       "desktop": "Computer",
       "other": "Other"
     }
+  },
+  "emptyBodies": {
+    "payments": "New UPI details that masjids send for approval appear here.",
+    "reports": "Posts that musallis report appear here, earliest deadline first.",
+    "grievances": "Complaints sent through the grievance form appear here with their deadlines.",
+    "legal": "Record a government or court order here when one arrives. The 3-hour clock starts from when it was received."
+  },
+  "photo": {
+    "title": "Masjid photo",
+    "alt": "Photo of {name}",
+    "none": "No photo yet. Musallis see a plain picture until one is added.",
+    "replaceHint": "Musallis see this photo on the masjid's page.",
+    "upload": "Upload photo",
+    "replace": "Replace photo",
+    "saved": "Photo saved. Musallis see it within a few minutes.",
+    "rightsTitle": "May this photo be shared?",
+    "rightsBody": "Use only a photo the masjid gave you or that may be shared. Photos showing a QR code are refused — donations use the masjid's UPI details.",
+    "rightsYes": "Yes, choose photo"
   }
 }

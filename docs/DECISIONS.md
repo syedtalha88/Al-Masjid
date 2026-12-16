@@ -3610,3 +3610,40 @@ editable in the app (no-modification terms); dua-category chips and a batch filt
 it (only verified entries are selectable — unchanged).
 **Tests:** db library.int (+3: batches + counts + batch filter, verify batch only drafts + audit, step-up / super /
 unknown batch), api library-routes.int (+1: batches, CSV BOM + languages + injection, step-up, 404s), admin tagsOf (+2).
+
+### #197 — Admin Home: Quick actions + six group cards with hints (demo plan D3) — ACCEPTED (Claude Code, owner request 16 Dec 2026)
+**Owner (16 Dec 2026):** too many cards on the masjid dashboard; nest related features inside fewer cards, logically,
+with hints so options are easy to find.
+**Decision (07 §B3 updated):** six group cards — Prayer & calendar · Announcements · Daily deen · Community care ·
+Donations · My masjid — each `AdminTile` with a new optional `hint` line listing what is inside; a tap opens a sheet
+(`GroupSheet`) with one 72 px row per feature: icon, name and a one-line "what it is for" (`home.tileHints.*`, ×4).
+Every tile is in exactly one group (unit test); a group with one visible feature opens it directly.
+**Quick actions:** grouping adds a tap, and the B3 usability budget is ≤ 6 taps for the five core tasks
+(`e2e/admin/usability.spec.ts`, TAP_BUDGET 6 — the timings, notice and dua tasks already use 6). So Notice, Prayer
+Times, Hadith / Ayah and Dua Request stay one tap away as compact Quick action buttons above the groups (same
+accessible names as before); "Delete a post" now goes My masjid → My Posts (5 taps).
+**Not done (plan change):** the "recently used" row from the plan — fixed Quick actions are steadier for admins who
+learn positions, and they already cover the daily tasks.
+**e2e:** `e2e/support/admin-home.ts` (`homeFeature`, `homeReady`, `groupCard`) — specs open features through it; the
+admin home visual baseline is regenerated.
+
+### #198 — Super Admin finished for the demo: home entry, "Needs your attention", recent activity, empty states, masjid photo (demo plan D4) — ACCEPTED (Claude Code, owner request 16 Dec 2026)
+**Owner (16 Dec 2026):** "the super admin card looks very basic — check whether it is properly finished."
+**Found:** on Admin Home the Super Admin entry was a bare tile (icon + label, empty space); C1 had no queue counts for
+UPI approvals / reports / grievances / library, no recent activity (07 §C1 asks for both); C4–C7 empty states were a
+title only (#182 deferred them); the Super Admin could not set a masjid photo (only the masjid's own admins could).
+**Decision:**
+- Admin Home `SuperEntry`: a 56 px icon row with a description ("Masjids, approvals, reports, library and settings"),
+  a count badge and "N things wait for you" from the dashboard counts, chevron.
+- C1 "Needs your attention": one card per non-empty queue (masjids to activate → C2 filtered by `?status=pending`,
+  UPI changes, open reports, open grievances, library drafts) with its count; "All clear" when none. API:
+  `attention` (counts) on `GET /dashboard`. "Recent activity": the 8 newest audit entries (action, time; a masjid's
+  entry opens C11 filtered to it), "See all" → C11.
+- Illustrated empty states with a one-line explanation on C4–C7 (×4).
+- C3 "Masjid photo": the Super Admin uploads / replaces it (`POST /api/super/masjids/:id/photo?rightsConfirmed=true`,
+  same sanitizer, QR refusal and size limit as the admin's; `setMasjidPhotoBySuper` — Super scope only, key must be the
+  masjid's, version bump, `masjid.update` audit with the photo fields); the ownership question first; the detail
+  returns `photoUrl` (480 px WebP).
+**Still open (Phase 9):** C5 filters (urgent / reports / legal), C1 / A5 screen baselines, pilot-dashboard filter (T9.8).
+**Tests:** db profile.int (+2: photo by Super Admin as `mc_admin`, refusals), api super-photo-routes.int (+2: upload,
+non-image, rights flag, unknown masjid; dashboard attention + recent activity), admin unit suites green.

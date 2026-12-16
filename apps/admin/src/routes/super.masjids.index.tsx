@@ -2,7 +2,7 @@ import { useTranslation } from '@mc/i18n/react';
 import { Bdi } from '@mc/i18n/react';
 import { Button, ChipGroup, EmptyState, ListRow, SearchField, SkeletonText } from '@mc/ui/components';
 import { MasjidTile, PlusIcon } from '@mc/ui/icons';
-import { useNavigator } from '@mc/ui/navigation';
+import { useNavigator, useScreen } from '@mc/ui/navigation';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useDeferredValue, useState } from 'react';
@@ -21,7 +21,11 @@ function Masjids() {
   const { t } = useTranslation('super');
   const navigator = useNavigator();
   const [q, setQ] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
+  // `?status=pending` from the dashboard's "Needs your attention" (demo plan D4).
+  const initial = useScreen().search['status'];
+  const [filter, setFilter] = useState<Filter>(
+    initial === 'pending' || initial === 'active' || initial === 'suspended' || initial === 'deleted' ? initial : 'all',
+  );
   const search = useDeferredValue(q.trim());
   const list = useInfiniteQuery({
     queryKey: ['super', 'masjids', search, filter],

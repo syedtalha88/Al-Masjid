@@ -17,6 +17,7 @@ import {
   useToast,
 } from '@mc/ui/components';
 import { FeedItemCard } from '@mc/ui/content';
+import { CheckCircleIcon } from '@mc/ui/icons';
 import { useNavigator } from '@mc/ui/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
@@ -109,7 +110,12 @@ function ReportsScreen() {
       ) : !list.data ? (
         <SkeletonText lines={8} />
       ) : list.data.targets.length === 0 ? (
-        <EmptyState className="mt-8" title={t('reports.empty')} />
+        <EmptyState
+          className="mt-8"
+          illustration={<CheckCircleIcon size={48} />}
+          title={t('reports.empty')}
+          body={t('emptyBodies.reports')}
+        />
       ) : (
         <ul className="flex flex-col gap-4" data-report-queue={status}>
           {list.data.targets.map((target) => (

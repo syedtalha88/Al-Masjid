@@ -69,3 +69,44 @@ export const isTileKey = (value: string): value is TileKey => TILES.some((tile) 
  */
 export const visibleTiles = (showComingSoon: boolean) =>
   TILES.filter((tile) => showComingSoon || (tile.phase <= CURRENT_PHASE && tile.route !== null));
+
+/**
+ * Admin Home groups (demo plan D3, DECISIONS #197): six cards instead of fourteen tiles. Each card names what is inside
+ * (its hint) and opens a sheet of its features, each with a one-line "what it is for". Every tile is in exactly one
+ * group (unit test).
+ */
+const GROUP_LIST = [
+  { key: 'prayer', icon: <ClockIcon size={28} />, tone: 'primary', tiles: ['prayerTimes', 'specialDates'] },
+  { key: 'announcements', icon: <MegaphoneIcon size={28} />, tone: 'danger', tiles: ['notice', 'video', 'bloodCamp'] },
+  { key: 'deen', icon: <BookOpenIcon size={28} />, tone: 'info', tiles: ['hadithAyah', 'adhkar', 'ruqyah'] },
+  { key: 'care', icon: <HandsPrayingIcon size={28} />, tone: 'rose', tiles: ['dua', 'needy'] },
+  { key: 'donations', icon: <HeartIcon size={28} filled />, tone: 'heart', tiles: ['donation', 'chanda'] },
+  { key: 'myMasjid', icon: <GearIcon size={28} />, tone: 'slate', tiles: ['myPosts', 'profile'] },
+] as const satisfies readonly { key: string; icon: ReactNode; tone: Tone; tiles: readonly TileKey[] }[];
+
+export type GroupKey = (typeof GROUP_LIST)[number]['key'];
+
+export interface TileGroup {
+  readonly key: GroupKey;
+  readonly icon: ReactNode;
+  readonly tone: Tone;
+  /** The group's visible tiles, in order. */
+  readonly tiles: readonly Tile[];
+}
+
+/** The groups with their visible tiles; a group with none is left out. */
+export const visibleGroups = (showComingSoon: boolean): readonly TileGroup[] => {
+  const shown = visibleTiles(showComingSoon);
+  return GROUP_LIST.map((group) => ({
+    key: group.key,
+    icon: group.icon,
+    tone: group.tone,
+    tiles: group.tiles.flatMap((key) => shown.filter((tile) => tile.key === key)),
+  })).filter((group) => group.tiles.length > 0);
+};
+
+/**
+ * The everyday tasks, one tap from Home (07 B3 usability: ≤ 6 taps for the five core tasks — the groups add a tap, so
+ * the first four stay here as Quick actions; deleting a post goes through "My masjid").
+ */
+export const QUICK_ACTIONS: readonly TileKey[] = ['notice', 'prayerTimes', 'hadithAyah', 'dua'];

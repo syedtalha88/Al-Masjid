@@ -588,7 +588,7 @@ for (const locale of LOCALES) {
         await registerWithInvite(admin, inviteUrl, 'Test Treasurer', locale);
         await admin.getByRole('checkbox', { name: label(locale, 'admin', 'undertaking.agree') }).check();
         await admin.getByRole('button', { name: label(locale, 'admin', 'undertaking.continue') }).click();
-        await expect(admin.getByRole('button', { name: label(locale, 'admin', 'home.tiles.donation') })).toBeVisible();
+        await expect(admin.getByRole('heading', { name: label(locale, 'admin', 'home.quickActions') })).toBeVisible();
 
         await settled(admin, '/payment');
         await expect(admin.locator('[data-payment-form]')).toBeVisible();

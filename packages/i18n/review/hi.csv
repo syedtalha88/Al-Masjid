@@ -58,6 +58,29 @@ admin,home.today.set,Set prayer times,नमाज़ के समय तय �
 admin,home.quota,Notifications today: {used} of {limit} used,आज की सूचनाएँ: {limit} में से {used} इस्तेमाल,no
 admin,home.soon,Soon,जल्द,no
 admin,home.readOnly,Changes are paused for a short while for maintenance. You can still see everything. Please try again later.,रखरखाव के लिए बदलाव कुछ समय के लिए रोके गए हैं। आप सब कुछ देख सकते हैं। कृपया थोड़ी देर बाद फिर कोशिश करें।,no
+admin,home.quickActions,Quick actions,जल्दी के काम,no
+admin,home.allFeatures,Everything for your masjid,आपकी मस्जिद के लिए सब कुछ,no
+admin,home.groups.prayer,Prayer & calendar,नमाज़ और कैलेंडर,no
+admin,home.groups.announcements,Announcements,ऐलान,no
+admin,home.groups.deen,Daily deen,रोज़ाना दीन,no
+admin,home.groups.care,Community care,समाज की देखभाल,no
+admin,home.groups.donations,Donations,चंदा और दान,no
+admin,home.groups.myMasjid,My masjid,मेरी मस्जिद,no
+admin,home.tileHints.prayerTimes,"Adhan and jamaat times, Jumu'ah","अज़ान और जमात का समय, जुमा",no
+admin,home.tileHints.specialDates,"Eid, Taraweeh, Shab-e-Barat and Ramadan Sehri / Iftar","ईद, तरावीह, शब-ए-बारात और रमज़ान सहरी / इफ़्तार",no
+admin,home.tileHints.notice,"Tell everyone something: closures, events, programmes","सबको कुछ बताएँ: बंद रहना, प्रोग्राम, इवेंट",no
+admin,home.tileHints.video,Share a bayan from YouTube,YouTube से कोई बयान शेयर करें,no
+admin,home.tileHints.bloodCamp,Announce a blood donation camp,ब्लड डोनेशन कैंप का ऐलान करें,no
+admin,home.tileHints.hadithAyah,Today's hadith or ayah from the checked library,जाँची हुई लाइब्रेरी से आज की हदीस या आयत,no
+admin,home.tileHints.adhkar,Dhikr shown to musallis after each salah,हर नमाज़ के बाद मुसल्लियों को दिखने वाले अज़कार,no
+admin,home.tileHints.ruqyah,Ruqyah duas and recordings for the masjid,मस्जिद की रुक़्या दुआएँ और रिकॉर्डिंग,no
+admin,home.tileHints.dua,Ask for duas for someone ill or someone who passed away,किसी बीमार या इंतक़ाल हुए शख़्स के लिए दुआ की दरख़्वास्त,no
+admin,home.tileHints.needy,"Families the masjid helps, kept private",जिन परिवारों की मस्जिद मदद करती है — निजी रखा जाता है,no
+admin,home.tileHints.donation,Collect for a goal with UPI and a progress bar,UPI और प्रोग्रेस बार के साथ किसी मक़सद के लिए जमा करें,no
+admin,home.tileHints.chanda,Weekly chanda totals,हफ़्तेवार चंदे का कुल,no
+admin,home.tileHints.myPosts,"Everything you posted: edit, delete, see who read it","आपकी सारी पोस्ट: बदलें, हटाएँ, किसने पढ़ा देखें",no
+admin,home.tileHints.profile,"Name, photo, address, contacts and UPI details","नाम, फ़ोटो, पता, संपर्क और UPI विवरण",no
+admin,home.superAdminHint,"Masjids, approvals, reports, library and settings","मस्जिदें, मंज़ूरी, रिपोर्ट, लाइब्रेरी और सेटिंग",no
 admin,comingSoon.title,Coming soon,जल्द आ रहा है,no
 admin,comingSoon.body,This part of the app is being built. It will appear here in an update.,ऐप का यह हिस्सा बन रहा है। यह अगले अपडेट में यहाँ दिखेगा।,no
 admin,account.title,My account,मेरा खाता,no
@@ -1672,6 +1695,17 @@ super,dashboard.slaRed,Under 20 % left,20% से कम समय बचा,no
 super,dashboard.slaGrievanceAck,Grievance — acknowledge,शिकायत — पावती दें,no
 super,dashboard.slaGrievanceResolve,Grievance — resolve,शिकायत — निपटाएँ,no
 super,dashboard.slaLegalOrder,Legal order — act,कानूनी आदेश — कार्रवाई करें,no
+super,dashboard.attention,Needs your attention,आपका ध्यान चाहिए,no
+super,dashboard.attentionItems.activations,Masjids to activate,चालू करने वाली मस्जिदें,no
+super,dashboard.attentionItems.payments,UPI changes to check,जाँचने वाले UPI बदलाव,no
+super,dashboard.attentionItems.reports,Open reports,खुली रिपोर्ट,no
+super,dashboard.attentionItems.grievances,Open grievances,खुली शिकायतें,no
+super,dashboard.attentionItems.libraryDrafts,Library entries to review,जाँचने वाली लाइब्रेरी एंट्री,no
+super,dashboard.allClear,All clear,सब ठीक है,no
+super,dashboard.allClearBody,Nothing is waiting for you right now.,अभी आपके लिए कुछ भी बाक़ी नहीं है।,no
+super,dashboard.recent,Recent activity,हाल की गतिविधि,no
+super,dashboard.recentNone,Nothing has happened yet.,अभी तक कुछ नहीं हुआ।,no
+super,dashboard.waiting,"{count, plural, one {# thing waits for you} other {# things wait for you}}","{count, plural, one {# काम आपका इंतज़ार कर रहा है} other {# काम आपका इंतज़ार कर रहे हैं}}",no
 super,masjids.search,"Search by name, city or code","नाम, शहर या कोड से खोजें",no
 super,masjids.all,All,सभी,no
 super,masjids.new,New masjid,नई मस्जिद,no
@@ -2165,6 +2199,20 @@ super,stats.platformName.android,Android,Android,no
 super,stats.platformName.ios,iPhone,iPhone,no
 super,stats.platformName.desktop,Computer,कंप्यूटर,no
 super,stats.platformName.other,Other,अन्य,no
+super,emptyBodies.payments,New UPI details that masjids send for approval appear here.,"मस्जिदें मंज़ूरी के लिए जो नए UPI विवरण भेजती हैं, वे यहाँ दिखेंगे।",no
+super,emptyBodies.reports,"Posts that musallis report appear here, earliest deadline first.","मुसल्ली जिन पोस्ट की रिपोर्ट करते हैं, वे यहाँ दिखेंगी — सबसे पहले की डेडलाइन ऊपर।",no
+super,emptyBodies.grievances,Complaints sent through the grievance form appear here with their deadlines.,शिकायत फ़ॉर्म से भेजी गई शिकायतें अपनी डेडलाइन के साथ यहाँ दिखेंगी।,no
+super,emptyBodies.legal,Record a government or court order here when one arrives. The 3-hour clock starts from when it was received.,सरकारी या अदालती आदेश आने पर उसे यहाँ दर्ज करें। 3 घंटे की गिनती उसके मिलने के समय से शुरू होती है।,no
+super,photo.title,Masjid photo,मस्जिद की फ़ोटो,no
+super,photo.alt,Photo of {name},{name} की फ़ोटो,no
+super,photo.none,No photo yet. Musallis see a plain picture until one is added.,अभी कोई फ़ोटो नहीं। फ़ोटो जुड़ने तक मुसल्लियों को सादी तस्वीर दिखेगी।,no
+super,photo.replaceHint,Musallis see this photo on the masjid's page.,मुसल्ली यह फ़ोटो मस्जिद के पेज पर देखते हैं।,no
+super,photo.upload,Upload photo,फ़ोटो अपलोड करें,no
+super,photo.replace,Replace photo,फ़ोटो बदलें,no
+super,photo.saved,Photo saved. Musallis see it within a few minutes.,फ़ोटो सेव हो गई। मुसल्ली कुछ मिनटों में इसे देखेंगे।,no
+super,photo.rightsTitle,May this photo be shared?,क्या यह फ़ोटो साझा की जा सकती है?,no
+super,photo.rightsBody,Use only a photo the masjid gave you or that may be shared. Photos showing a QR code are refused — donations use the masjid's UPI details.,सिर्फ़ वही फ़ोटो लगाएँ जो मस्जिद ने आपको दी हो या जिसे साझा किया जा सकता हो। QR कोड वाली फ़ोटो नहीं ली जाती — चंदा मस्जिद के UPI विवरण से जाता है।,no
+super,photo.rightsYes,"Yes, choose photo","हाँ, फ़ोटो चुनें",no
 templates,no_water_time_range.title,No water supply,पानी की आपूर्ति बंद,no
 templates,no_water_time_range.body,Water will not be available from {hours_start} to {hours_end}.,{hours_start} से {hours_end} तक पानी उपलब्ध नहीं रहेगा।,no
 templates,electricity_cut_time_range.title,Power cut,बिजली कटौती,no

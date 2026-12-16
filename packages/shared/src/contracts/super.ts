@@ -108,6 +108,8 @@ export const superMasjidDetailSchema = z
     masjid: z.object({
       id: z.string(),
       followCode: z.string(),
+      /** The masjid photo (480 px WebP on the media origin) when it has one — C3 shows it (DECISIONS #198). */
+      photoUrl: z.string().optional(),
       name: z.string(),
       nameI18n: nameI18nOutSchema,
       area: z.string(),
@@ -415,6 +417,15 @@ export const superDashboardSchema = z
         dueAt: z.string(),
       }),
     ),
+    /** What waits for the Super Admin, as counts (demo plan D4, DECISIONS #198). */
+    attention: z.object({
+      payments: z.number().int().min(0),
+      reports: z.number().int().min(0),
+      grievances: z.number().int().min(0),
+      libraryDrafts: z.number().int().min(0),
+    }),
+    /** The newest audit entries — action, time and masjid (name when it still exists). */
+    recentAudit: z.array(z.object({ action: z.string(), at: z.iso.datetime(), masjidId: z.string().optional() })),
     /** Admins' open "Request change" notes (B13, T3.10) — closed by the next edit of that masjid. */
     changeRequests: z.array(
       z.object({

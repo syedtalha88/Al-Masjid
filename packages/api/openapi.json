@@ -4322,6 +4322,55 @@
               ]
             }
           },
+          "attention": {
+            "type": "object",
+            "properties": {
+              "payments": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reports": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "grievances": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "libraryDrafts": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "payments",
+              "reports",
+              "grievances",
+              "libraryDrafts"
+            ]
+          },
+          "recentAudit": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "masjidId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "at"
+              ]
+            }
+          },
           "changeRequests": {
             "type": "array",
             "items": {
@@ -4361,6 +4410,8 @@
           "activeCampaigns",
           "push",
           "sla",
+          "attention",
+          "recentAudit",
           "changeRequests"
         ]
       },
@@ -4452,6 +4503,9 @@
                 "type": "string"
               },
               "followCode": {
+                "type": "string"
+              },
+              "photoUrl": {
                 "type": "string"
               },
               "name": {
@@ -14097,6 +14151,60 @@
                     "maxLength": 300
                   }
                 }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/super/masjids/{id}/photo": {
+      "post": {
+        "summary": "Set or replace a masjid's photo (C3; same pipeline as the admin's: sanitized, re-encoded, QR refused; audited)",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            },
+            "required": true,
+            "name": "rightsConfirmed",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
               }
             }
           }

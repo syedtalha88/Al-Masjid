@@ -43,6 +43,7 @@ import {
   revokeAdminSessions,
   setAdminReadOnly,
   setLegalOrderDocument,
+  setMasjidPhotoBySuper,
   setPushPaused,
   setsBanner,
   SLA_WINDOW_MS,
@@ -66,6 +67,7 @@ import {
   inviteLinkSchema,
   invitePurposeSchema,
   MASJID_STATUSES,
+  masjidPhotoQuerySchema,
   moderationQueueSchema,
   moderationResultSchema,
   nameI18nSchema,
@@ -114,13 +116,17 @@ import { openSealed, type SealKeys } from '../crypto/seal.ts';
 import { csvCell } from '../http/csv.ts';
 import { defineRoute, fileBodySchema, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
+import { IMAGE_MAX_BYTES, ImageRejected, sanitizeImage } from '../media/image.ts';
 import { newLegalDocumentKey, type PrivateFileStore } from '../media/private-store.ts';
+import { type MediaStore, newImageKey } from '../media/store.ts';
 import type { AlertService } from '../queue/alerts.ts';
 import type { CdnPurgeService } from '../queue/cdn.ts';
 import { statsOut } from './super-stats.ts';
 
 export interface SuperRouteDeps {
   readonly db: DbHandle;
+  /** Image storage for a masjid photo the Super Admin uploads (C3, DECISIONS #198); absent → 503. */
+  readonly media?: { readonly store: MediaStore; readonly origin: string } | undefined;
   /** `SESSION_PEPPER` bytes (invite token hashes). */
   readonly pepper: Buffer;
   /** `ADMIN_ORIGIN` — invite links point there. */
@@ -258,6 +264,12 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
           activeCampaigns: dashboard.activeCampaigns,
           push,
           sla,
+          attention: dashboard.attention,
+          recentAudit: dashboard.recentAudit.map((entry) => ({
+            action: entry.action,
+            at: entry.at.toISOString(),
+            ...(entry.masjidId ? { masjidId: idText(entry.masjidId) } : {}),
+          })),
           changeRequests,
         });
       },
@@ -338,6 +350,9 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
           masjid: {
             id: params.id.toLowerCase(),
             followCode: String(m['follow_code']),
+            ...(typeof m['photo_key'] === 'string' && deps.media
+              ? { photoUrl: `${deps.media.origin.replace(/\/$/, '')}/i/480/webp/${m['photo_key']}` }
+              : {}),
             name: String(m['name']),
             nameI18n: NameI18n.catch({}).parse(m['name_i18n']),
             area: String(m['area']),
@@ -383,6 +398,39 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
           requestId,
         });
         return reply(200, { changed: [...changed] });
+      },
+    }),
+    defineRoute({
+      method: 'post',
+      path: '/masjids/:id/photo',
+      summary:
+        "Set or replace a masjid's photo (C3; same pipeline as the admin's: sanitized, re-encoded, QR refused; audited)",
+      tags: ['super'],
+      auth: 'super',
+      rateLimit: writes,
+      upload: { maxBytes: IMAGE_MAX_BYTES },
+      request: { params: z.object({ id: Id }), query: masjidPhotoQuerySchema },
+      responses: { 204: Empty },
+      handler: async ({ auth, params, file, requestId, reply }) => {
+        const masjidId = idOr404(params.id, 'MASJID_NOT_FOUND');
+        if (!file || !deps.media) throw new ApiProblem(503, 'SERVICE_UNAVAILABLE');
+        let image: Awaited<ReturnType<typeof sanitizeImage>>;
+        try {
+          image = await sanitizeImage(file.bytes);
+        } catch (error) {
+          if (error instanceof ImageRejected) {
+            throw new ApiProblem(422, error.reason === 'contains_qr' ? 'IMAGE_CONTAINS_QR' : 'IMAGE_INVALID');
+          }
+          throw error;
+        }
+        const key = newImageKey(idText(masjidId));
+        await deps.media.store.putImage(key, image.master);
+        await setMasjidPhotoBySuper(db, auth.scope, {
+          masjidId,
+          photo: { key, thumbhash: image.thumbhash },
+          requestId,
+        });
+        return reply(204, {});
       },
     }),
     defineRoute({

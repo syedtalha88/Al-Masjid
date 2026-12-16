@@ -2,6 +2,7 @@ import { axeViolations, expect, test } from '@mc/config/playwright';
 import { devices, type Page } from '@playwright/test';
 
 import { ADMIN_URL, APP_URL } from '../../playwright.config.ts';
+import { homeFeature } from '../support/admin-home.ts';
 import { followByCode, registerDevice, storedDevice } from '../support/device.ts';
 import {
   CSRF,
@@ -99,8 +100,8 @@ test.describe('needy people (T5.8)', () => {
       await registerWithInvite(admin, inviteUrl, 'Test Committee', 'en');
       await admin.getByRole('checkbox', { name: 'I have read and I agree' }).check();
       await admin.getByRole('button', { name: 'Continue' }).click();
-      const tile = admin.getByRole('button', { name: 'Help the Needy', exact: true });
-      await expect(tile).toBeVisible();
+      const tile = homeFeature(admin, 'Help the Needy');
+      await expect(tile.ready).toBeVisible();
       expect(
         (
           await admin.request.put(`${ADMIN_URL}/api/admin/masjids/${masjidId}/timings`, {

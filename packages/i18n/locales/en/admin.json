@@ -68,7 +68,34 @@
     },
     "quota": "Notifications today: {used} of {limit} used",
     "soon": "Soon",
-    "readOnly": "Changes are paused for a short while for maintenance. You can still see everything. Please try again later."
+    "readOnly": "Changes are paused for a short while for maintenance. You can still see everything. Please try again later.",
+    "quickActions": "Quick actions",
+    "allFeatures": "Everything for your masjid",
+    "groups": {
+      "prayer": "Prayer & calendar",
+      "announcements": "Announcements",
+      "deen": "Daily deen",
+      "care": "Community care",
+      "donations": "Donations",
+      "myMasjid": "My masjid"
+    },
+    "tileHints": {
+      "prayerTimes": "Adhan and jamaat times, Jumu'ah",
+      "specialDates": "Eid, Taraweeh, Shab-e-Barat and Ramadan Sehri / Iftar",
+      "notice": "Tell everyone something: closures, events, programmes",
+      "video": "Share a bayan from YouTube",
+      "bloodCamp": "Announce a blood donation camp",
+      "hadithAyah": "Today's hadith or ayah from the checked library",
+      "adhkar": "Dhikr shown to musallis after each salah",
+      "ruqyah": "Ruqyah duas and recordings for the masjid",
+      "dua": "Ask for duas for someone ill or someone who passed away",
+      "needy": "Families the masjid helps, kept private",
+      "donation": "Collect for a goal with UPI and a progress bar",
+      "chanda": "Weekly chanda totals",
+      "myPosts": "Everything you posted: edit, delete, see who read it",
+      "profile": "Name, photo, address, contacts and UPI details"
+    },
+    "superAdminHint": "Masjids, approvals, reports, library and settings"
   },
   "comingSoon": {
     "title": "Coming soon",

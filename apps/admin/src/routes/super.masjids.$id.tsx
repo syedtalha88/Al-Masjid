@@ -25,6 +25,7 @@ import { StepUpCancelled, useStepUp } from '../features/auth/components/StepUpPr
 import { useErrorText } from '../features/auth/hooks/use-session.ts';
 import { superApi, type Transition } from '../features/super/api/super-api.ts';
 import { InviteLinkSheet } from '../features/super/components/InviteLinkSheet.tsx';
+import { MasjidPhotoSection } from '../features/super/components/MasjidPhotoSection.tsx';
 import { StatusTag, SuperFrame } from '../features/super/components/SuperFrame.tsx';
 
 export const Route = createFileRoute('/super/masjids/$id')({
@@ -234,6 +235,8 @@ function Body({ data }: { readonly data: SuperMasjidDetail }) {
           />
         </section>
       )}
+
+      <MasjidPhotoSection masjidId={masjid.id} masjidName={masjid.name} photoUrl={masjid.photoUrl} />
 
       <section className="flex flex-col gap-3">
         <SectionHeader title={t('detail.admins')} />

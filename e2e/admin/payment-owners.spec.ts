@@ -2,6 +2,7 @@ import { axeViolations, expect, test } from '@mc/config/playwright';
 import { type Browser, devices, type Page } from '@playwright/test';
 
 import { ADMIN_URL } from '../../playwright.config.ts';
+import { homeReady } from '../support/admin-home.ts';
 import {
   CSRF,
   HOOKS,
@@ -24,7 +25,7 @@ async function adminOn(browser: Browser, inviteUrl: string, name: string): Promi
   await registerWithInvite(admin, inviteUrl, name, 'en');
   await admin.getByRole('checkbox', { name: 'I have read and I agree' }).check();
   await admin.getByRole('button', { name: 'Continue' }).click();
-  await expect(admin.getByRole('button', { name: 'Masjid Profile', exact: true })).toBeVisible();
+  await expect(homeReady(admin)).toBeVisible();
   return admin;
 }
 

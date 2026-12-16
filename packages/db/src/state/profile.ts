@@ -100,3 +100,41 @@ export async function requestMasjidChange(
     });
   });
 }
+
+/**
+ * The Super Admin sets or replaces a masjid's photo (C3 — onboarding, or a masjid that sent its photo another way; demo
+ * plan D4, DECISIONS #198). The image went through the same pipeline as an admin's upload (sanitized, re-encoded, QR
+ * refused); its key must belong to that masjid. One transaction: the photo fields, the version bump (public fields) and
+ * a `masjid.update` audit entry.
+ *
+ * @throws StateError FORBIDDEN (not the Super Admin), PROFILE_INVALID (another masjid's key), MASJID_NOT_FOUND.
+ */
+export async function setMasjidPhotoBySuper(
+  handle: DbHandle,
+  scope: Scope,
+  input: {
+    readonly masjidId: UUID;
+    readonly photo: { readonly key: string; readonly thumbhash: string };
+    readonly requestId?: string | undefined;
+  },
+): Promise<void> {
+  if (scope.kind !== 'super') throw new StateError('FORBIDDEN');
+  if (!input.photo.key.startsWith(`m/${idText(input.masjidId)}/`)) throw new StateError('PROFILE_INVALID');
+  await withTransaction(handle, scope, async (ctx) => {
+    await contentWrite(ctx, input.masjidId, async (store) => {
+      const matched = await scoped(store, 'masjids').updateOne(
+        { _id: input.masjidId, status: { $ne: 'deleted' } },
+        { $set: { photo_key: input.photo.key, photo_thumbhash: input.photo.thumbhash } },
+      );
+      if (matched !== 1) throw new StateError('MASJID_NOT_FOUND');
+    });
+    await writeAudit(ctx, {
+      action: 'masjid.update',
+      masjidId: input.masjidId,
+      targetType: 'masjids',
+      targetId: idText(input.masjidId),
+      meta: { fields: ['photo_key', 'photo_thumbhash'] },
+      ...(input.requestId ? { requestId: input.requestId } : {}),
+    });
+  });
+}

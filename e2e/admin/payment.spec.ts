@@ -3,6 +3,7 @@ import type { APIRequestContext, Page } from '@playwright/test';
 import { devices } from '@playwright/test';
 
 import { ADMIN_URL, APP_URL } from '../../playwright.config.ts';
+import { homeReady } from '../support/admin-home.ts';
 import { followByCode, registerDevice } from '../support/device.ts';
 import {
   CSRF,
@@ -139,7 +140,7 @@ test.describe('journey 9 part 2 — UPI change-lock (T5.2)', () => {
       await registerWithInvite(admin, inviteUrl, 'Test Mutawalli', 'en');
       await admin.getByRole('checkbox', { name: 'I have read and I agree' }).check();
       await admin.getByRole('button', { name: 'Continue' }).click();
-      await expect(admin.getByRole('button', { name: 'Donation Drive', exact: true })).toBeVisible();
+      await expect(homeReady(admin)).toBeVisible();
       const timings = await admin.request.put(`${ADMIN_URL}/api/admin/masjids/${masjidId}/timings`, {
         headers: { ...CSRF, 'If-Match': '"0"' },
         data: TIMINGS,

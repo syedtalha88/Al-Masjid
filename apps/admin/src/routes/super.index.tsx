@@ -1,10 +1,31 @@
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import { slaProgress } from '@mc/shared/compliance';
-import { Button, Card, InfoNote, ListRow, NoticeBanner, SectionHeader, SkeletonText, Tag } from '@mc/ui/components';
-import { MasjidTile, WarningIcon } from '@mc/ui/icons';
+import {
+  Button,
+  Card,
+  IconCircle,
+  InfoNote,
+  ListRow,
+  NoticeBanner,
+  SectionHeader,
+  SkeletonText,
+  Tag,
+  type Tone,
+} from '@mc/ui/components';
+import {
+  BookOpenIcon,
+  ChatCircleIcon,
+  CheckCircleIcon,
+  MasjidTile,
+  MosqueIcon,
+  QrCodeIcon,
+  WarningIcon,
+} from '@mc/ui/icons';
+import { Pressable } from '@mc/ui/motion';
 import { useNavigator } from '@mc/ui/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
 
 import { useSignedInAdmin } from '../features/auth/hooks/use-session.ts';
 import { superApi } from '../features/super/api/super-api.ts';
@@ -29,6 +50,20 @@ const SLA_SCREEN = (kind: keyof typeof SLA_KIND_KEY) =>
     : kind === 'legal_order'
       ? '/super/legal-orders'
       : '/super/reports';
+
+/** C1 "Needs your attention" (demo plan D4, DECISIONS #198): one card per queue, its count, and where it leads. */
+const ATTENTION: readonly {
+  key: 'activations' | 'payments' | 'reports' | 'grievances' | 'libraryDrafts';
+  icon: ReactNode;
+  tone: Tone;
+  path: string;
+}[] = [
+  { key: 'activations', icon: <MosqueIcon size={24} />, tone: 'primary', path: '/super/masjids?status=pending' },
+  { key: 'payments', icon: <QrCodeIcon size={24} />, tone: 'purple', path: '/super/payments' },
+  { key: 'reports', icon: <WarningIcon size={24} />, tone: 'danger', path: '/super/reports' },
+  { key: 'grievances', icon: <ChatCircleIcon size={24} />, tone: 'sun', path: '/super/grievances' },
+  { key: 'libraryDrafts', icon: <BookOpenIcon size={24} />, tone: 'info', path: '/super/library' },
+];
 
 /**
  * C1 Dashboard: the push kill-switch and admin read-only banners (T4.7, T8.9), 24-hour delivery (T4.5), masjid counts and pending activations;
@@ -108,6 +143,59 @@ function Dashboard() {
           <p className="min-w-0">{t('dashboard.passkeyAlert', { count: dashboard.data.passkeyAlerts })}</p>
         </div>
       ) : null}
+
+      <section className="mb-8 flex flex-col gap-3" data-attention>
+        <SectionHeader title={t('dashboard.attention')} />
+        {dashboard.data ? (
+          (() => {
+            const data = dashboard.data;
+            const counts = {
+              activations: data.counts.pending,
+              payments: data.attention.payments,
+              reports: data.attention.reports,
+              grievances: data.attention.grievances,
+              libraryDrafts: data.attention.libraryDrafts,
+            };
+            const waiting = ATTENTION.filter((item) => counts[item.key] > 0);
+            return waiting.length === 0 ? (
+              <Card className="flex items-center gap-4" data-all-clear>
+                <IconCircle tone="primary" size={48}>
+                  <CheckCircleIcon size={28} />
+                </IconCircle>
+                <div className="flex flex-col gap-0.5">
+                  <span className="type-headline text-text">{t('dashboard.allClear')}</span>
+                  <span className="type-callout text-text-secondary">{t('dashboard.allClearBody')}</span>
+                </div>
+              </Card>
+            ) : (
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {waiting.map((item) => (
+                  <li key={item.key} className="flex">
+                    <Pressable
+                      kind="card"
+                      className="flex w-full flex-col items-start gap-3 rounded-lg bg-surface p-4 text-start shadow-e1"
+                      data-attention-card={item.key}
+                      onPress={() => {
+                        navigator.push(item.path);
+                      }}
+                    >
+                      <IconCircle tone={item.tone} size={44}>
+                        {item.icon}
+                      </IconCircle>
+                      <span className="type-amount-large text-text">{format.number(counts[item.key])}</span>
+                      <span className="type-callout text-text-secondary">
+                        {t(`dashboard.attentionItems.${item.key}`)}
+                      </span>
+                    </Pressable>
+                  </li>
+                ))}
+              </ul>
+            );
+          })()
+        ) : (
+          <SkeletonText lines={3} />
+        )}
+      </section>
 
       {dashboard.data && dashboard.data.sla.length > 0 ? (
         // C1 / 05 §3: open timers, earliest due first; red with under 20 % of the time left (PHASE_08 T8.3).
@@ -248,6 +336,42 @@ function Dashboard() {
           )
         ) : (
           <SkeletonText lines={3} />
+        )}
+      </section>
+
+      <section className="mt-8 flex flex-col gap-3" data-recent-audit>
+        <SectionHeader
+          title={t('dashboard.recent')}
+          onSeeAll={() => {
+            navigator.push('/super/audit');
+          }}
+        />
+        {dashboard.data ? (
+          dashboard.data.recentAudit.length > 0 ? (
+            <ul className="flex flex-col divide-y divide-border rounded-md bg-surface shadow-e1">
+              {dashboard.data.recentAudit.map((entry, index) => (
+                <li key={`${entry.at}-${String(index)}`}>
+                  <ListRow
+                    className="px-4"
+                    title={<span dir="ltr">{entry.action}</span>}
+                    meta={format.relative(new Date(entry.at), new Date())}
+                    {...(entry.masjidId
+                      ? {
+                          chevron: true,
+                          onPress: () => {
+                            navigator.push(`/super/audit?masjid=${entry.masjidId ?? ''}`);
+                          },
+                        }
+                      : {})}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <InfoNote>{t('dashboard.recentNone')}</InfoNote>
+          )
+        ) : (
+          <SkeletonText lines={4} />
         )}
       </section>
     </SuperFrame>
