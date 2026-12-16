@@ -72,6 +72,10 @@ const adminUsers = documentSchema({
   role: f.enum(ADMIN_ROLE),
   status: f.enum(ADMIN_STATUS),
   phone_enc: opt(f.string(400, { pattern: ENCRYPTED_PATTERN })),
+  // E-mail sign-in (DECISIONS #199): encrypted address + peppered hash for lookup, set only once the admin proved it.
+  email_enc: opt(f.string(600, { pattern: ENCRYPTED_PATTERN })),
+  email_hash: opt(f.bytes(32)),
+  email_verified_at: opt(f.instant()),
   ui_locale: f.enum(LOCALE),
   user_handle: f.bytes(32),
   undertaking_version: opt(f.string(20)),
@@ -151,6 +155,13 @@ export const MASJID_COLLECTIONS: readonly CollectionSpec[] = [
     indexes: [
       { name: 'role_status', key: { role: 1, status: 1 } },
       { name: 'user_handle_unique', key: { user_handle: 1 }, unique: true },
+      // One admin per verified e-mail address (DECISIONS #199).
+      {
+        name: 'email_hash_unique',
+        key: { email_hash: 1 },
+        unique: true,
+        partialFilterExpression: { email_hash: { $exists: true } },
+      },
     ],
   },
   {

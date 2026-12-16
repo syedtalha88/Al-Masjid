@@ -3678,3 +3678,36 @@ one — D5 needs O61 / O62 first.)
 ids quoted, validators accept every document as `mc_system`, idempotent + version bump + admin counter kept, public
 bundle), api `demo-job.int` (4: production refused, no media → no photo, one upload then kept + fresh within a day,
 replaced photo kept, missing file).
+
+### #199 — Masjid admins sign in with an e-mail code or Google; passkey optional; self-registration (demo plan D5, supersedes #4 for masjid admins) — ACCEPTED (owner request 16 Dec 2026; design Claude Code 17 Dec 2026)
+**Owner (16 Dec 2026):** imams and committee members struggle with passkeys; let them sign in with e-mail or Google
+and let a masjid register itself (still verified by the Super Admin). Plan: `docs/plans/DEMO_READINESS.md` §D5.
+**Built in steps** (each its own commit, tests and checkpoint): **D5a** e-mail code sign-in core → **D5b** accept an
+invite with e-mail → **D5c** step-up with an e-mail code (admins without a passkey) → **D5d** Google → **D5e**
+self-registration → **D5f** "new sign-in" e-mails.
+**Decision (all steps):**
+- **Super Admin stays passkey-only** (refused in the state functions, not only hidden in the UI).
+- **E-mail on `admin_users`:** `email_enc` (AES-256-GCM, the field key ring like `phone_enc`) + `email_hash`
+  (SHA-256 of `"email:" + normalized address` with `SESSION_PEPPER`, the same construction as `hashToken`; unique
+  partial index) + `email_verified_at`. Normalized = trimmed, lower-cased, ≤ 254. Set only after the admin proves the
+  address with a code (or Google's `email_verified`). Never logged, never in audit meta (only `method: 'email'`).
+- **Codes:** 6 digits (`randomInt`), 10 min, 5 wrong tries then gone, stored in Redis under the existing api-admin ACL
+  prefix `chal:` (`chal:email:<purpose>:<sha256(binding)>` → hash of code+binding, admin id, tries) — no new collection,
+  no Redis ACL change on the server. A new request replaces the open code. Used once (`DEL` must return 1).
+- **No enumeration:** `POST /auth/email/start` answers 204 for every address; the mail is sent in the background only
+  for an active masjid admin with that verified address. Turnstile + rate limits per IP and per address hash
+  (`rl:adm:` prefix). A wrong / expired / used code is one uniform 400 `CODE_INVALID`.
+- **Mail:** `nodemailer` 10.6.7 (server dependency only; no app bundle impact) over SMTP from api-admin. Env
+  (api-admin, all-or-nothing, optional): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`. While unset
+  the e-mail buttons are hidden (`GET /auth/methods`). `SMTP_PASS` is forbidden in every other process. Local: Mailpit
+  container (no auth) to read codes. Owner: O62.
+- **Google (D5d):** authorization code + PKCE + `state` + `nonce` on api-admin; the ID token comes from Google's token
+  endpoint over TLS, so only its claims are checked (iss, aud, exp, nonce, `email_verified`) — no JWKS library. The
+  callback cannot read the SameSite=Strict session cookie, so the flow state sits in its own short-lived Lax cookie and
+  the callback sets the session cookie, then redirects into the app. Owner: O61.
+- **Step-up (D5c):** an admin with a passkey confirms with it; an admin without one confirms with a fresh e-mail code
+  (same 5-minute window). Adding / removing a sign-in method needs a step-up.
+- **Self-registration (D5e):** "Register your masjid" → sign in with e-mail / Google → short form → a request in the
+  Super Admin queue; approve creates the masjid (pending → active as today) and links the admin as owner. New
+  collection with policy cells, DB-privilege tests and Atlas role grants (owner re-applies `atlas-roles.json`, folded
+  into O60).

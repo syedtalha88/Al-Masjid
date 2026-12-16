@@ -93,4 +93,6 @@ export const SCHEMA_AREAS: Readonly<
   '0027_legal_orders': { collections: ['legal_orders'] },
   // F70 (DECISIONS #188): the live UPI details only the worker writes, and the public view that reads them.
   '0028_payment_live': { collections: ['payment_live'], views: ['v_pub_payment_profiles'] },
+  // Demo plan D5 (DECISIONS #199): admin e-mail sign-in — encrypted address, peppered hash (unique), verified time.
+  '0030_admin_email': { collections: ['admin_users'] },
 };

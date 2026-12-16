@@ -106,7 +106,10 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'admin.undertaking_accept': ['version'],
   'invite.consume': ['purpose'],
   'auth.register': ['credential'],
-  'auth.login': ['credential'],
+  // `method`: 'passkey' (implied when absent) | 'email' | 'google' — never the address (DECISIONS #199).
+  'auth.login': ['credential', 'method'],
+  'auth.email_set': [],
+  'auth.email_remove': [],
   'auth.login_failed': ['credential_hash', 'capped'],
   'auth.step_up': [],
   'auth.logout': [],

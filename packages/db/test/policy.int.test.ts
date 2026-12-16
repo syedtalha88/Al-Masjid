@@ -425,15 +425,21 @@ describe('fields', () => {
     );
   });
 
-  it('hidden fields never come back (phone for the Super Admin list, device ids in admin reports)', async () => {
+  it('hidden fields never come back (phone / sign-in e-mail for the Super Admin and the admin, device ids in admin reports)', async () => {
+    const adminId = new UUID();
     await raw('admin_users').insertOne({
-      _id: new UUID(),
+      _id: adminId,
       display_name: 'Test Admin',
       phone_enc: 'v1:k:secret',
+      email_enc: 'v1:k:secret-mail',
+      email_hash: 'hash',
       role: 'masjid_admin',
     });
     const admins = await scoped({ scope: superScope(new UUID()), db: db() }, 'admin_users').find({});
-    expect(admins.some((doc) => 'phone_enc' in doc)).toBe(false);
+    expect(admins.some((doc) => 'phone_enc' in doc || 'email_enc' in doc || 'email_hash' in doc)).toBe(false);
+    const self = await scoped({ scope: adminScope({ adminId, masjids: [] }), db: db() }, 'admin_users').find({});
+    expect(self).toHaveLength(1);
+    expect(self.some((doc) => 'email_enc' in doc || 'email_hash' in doc)).toBe(false);
     await raw('reports').insertOne({ _id: new UUID(), masjid_id: masjidA, device_id: new UUID(), reason: 'other' });
     const reports = await scoped({ scope: adminOfA, db: db() }, 'reports').find({});
     expect(reports.length).toBeGreaterThan(0);

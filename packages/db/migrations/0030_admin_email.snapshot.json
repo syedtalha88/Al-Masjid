@@ -1,0 +1,151 @@
+{
+  "collections": [
+    {
+      "name": "admin_users",
+      "jsonSchema": {
+        "bsonType": "object",
+        "required": [
+          "_id",
+          "display_name",
+          "role",
+          "status",
+          "ui_locale",
+          "user_handle",
+          "undertaking_history",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "_id": {
+            "bsonType": "binData"
+          },
+          "display_name": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "80"
+            },
+            "minLength": {
+              "$numberInt": "1"
+            }
+          },
+          "role": {
+            "bsonType": "string",
+            "enum": ["super_admin", "masjid_admin"]
+          },
+          "status": {
+            "bsonType": "string",
+            "enum": ["invited", "active", "disabled"]
+          },
+          "phone_enc": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "400"
+            },
+            "pattern": "^v1:[A-Za-z0-9_-]{1,32}:[A-Za-z0-9_-]{16}:[A-Za-z0-9_-]{22,}$"
+          },
+          "email_enc": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "600"
+            },
+            "pattern": "^v1:[A-Za-z0-9_-]{1,32}:[A-Za-z0-9_-]{16}:[A-Za-z0-9_-]{22,}$"
+          },
+          "email_hash": {
+            "bsonType": "binData"
+          },
+          "email_verified_at": {
+            "bsonType": "date"
+          },
+          "ui_locale": {
+            "bsonType": "string",
+            "enum": ["en", "hi", "ur", "te"]
+          },
+          "user_handle": {
+            "bsonType": "binData"
+          },
+          "undertaking_version": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "20"
+            }
+          },
+          "undertaking_accepted_at": {
+            "bsonType": "date"
+          },
+          "undertaking_history": {
+            "bsonType": "array",
+            "items": {
+              "bsonType": "object",
+              "required": ["version", "accepted_at"],
+              "additionalProperties": false,
+              "properties": {
+                "version": {
+                  "bsonType": "string",
+                  "maxLength": {
+                    "$numberInt": "20"
+                  }
+                },
+                "accepted_at": {
+                  "bsonType": "date"
+                }
+              }
+            },
+            "maxItems": {
+              "$numberInt": "50"
+            }
+          },
+          "last_login_at": {
+            "bsonType": "date"
+          },
+          "removed_at": {
+            "bsonType": "date"
+          },
+          "created_at": {
+            "bsonType": "date"
+          },
+          "updated_at": {
+            "bsonType": "date"
+          }
+        }
+      },
+      "indexes": [
+        {
+          "name": "role_status",
+          "key": {
+            "role": {
+              "$numberInt": "1"
+            },
+            "status": {
+              "$numberInt": "1"
+            }
+          }
+        },
+        {
+          "name": "user_handle_unique",
+          "key": {
+            "user_handle": {
+              "$numberInt": "1"
+            }
+          },
+          "unique": true
+        },
+        {
+          "name": "email_hash_unique",
+          "key": {
+            "email_hash": {
+              "$numberInt": "1"
+            }
+          },
+          "unique": true,
+          "partialFilterExpression": {
+            "email_hash": {
+              "$exists": true
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "views": []
+}

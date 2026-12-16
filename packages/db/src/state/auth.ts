@@ -150,7 +150,13 @@ export async function readInvite(
 
 // --- sessions --------------------------------------------------------------------------------------------------------
 
-async function insertSession(
+/**
+ * Inserts a new session for `admin` inside the caller's transaction (role lifetimes, 04 §4). Shared by the passkey and
+ * e-mail sign-ins (DECISIONS #199) — not exported from the package.
+ *
+ * @returns the new session id.
+ */
+export async function insertSession(
   ctx: TxContext,
   admin: { _id: UUID; role: AdminRole },
   tokenHash: Buffer,

@@ -279,6 +279,8 @@ export const AUDIT_ACTION_NAMES = [
   'admin.undertaking_accept',
   'audio.upload',
   'audit.export',
+  'auth.email_remove',
+  'auth.email_set',
   'auth.login',
   'auth.login_failed',
   'auth.logout',

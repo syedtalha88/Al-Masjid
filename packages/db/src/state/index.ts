@@ -106,6 +106,14 @@ export {
   touchDevice,
 } from './devices.ts';
 export { type DuaRequestInput, type DuaRequestPublished, publishDuaRequest } from './duas.ts';
+export {
+  completeEmailLogin,
+  type EmailSignInAdmin,
+  findEmailSignIn,
+  removeSignInEmail,
+  setSignInEmail,
+  signInMethods,
+} from './email-auth.ts';
 export { followMasjid, MAX_FOLLOWS_PER_DEVICE, unfollowMasjid } from './follows.ts';
 export {
   acknowledgeGrievance,

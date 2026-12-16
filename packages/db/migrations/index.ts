@@ -34,6 +34,7 @@ import s0025 from './0025_report_sla_alerted.snapshot.json' with { type: 'json' 
 import s0026 from './0026_grievance_seal.snapshot.json' with { type: 'json' };
 import s0027 from './0027_legal_orders.snapshot.json' with { type: 'json' };
 import s0028 from './0028_payment_live.snapshot.json' with { type: 'json' };
+import s0030 from './0030_admin_email.snapshot.json' with { type: 'json' };
 
 /** A schema migration from its snapshot file (canonical EJSON → exact BSON types). */
 function schema(id: string, file: unknown): Migration {
@@ -138,4 +139,5 @@ export const MIGRATIONS: readonly Migration[] = [
   schema('0027_legal_orders', s0027),
   schema('0028_payment_live', s0028),
   paymentLiveBackfill,
+  schema('0030_admin_email', s0030),
 ];
