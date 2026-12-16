@@ -3556,3 +3556,25 @@ lefthook split `{1}`); `scripts/check-commit-msg.mjs` now asks git for `COMMIT_E
 **Later the same day:** osv-scanner newly reported **vite 8.3.3** (GHSA-p4f5-76q4-ffq7, CVSS 9.1, fixed 8.3.7) → `vite`
 **8.3.8** (latest 8.3.x patch, 11 Nov 2026) in app / admin / ui / i18n. The build now emits a separate
 `rolldown-runtime` chunk (precache +1 file per app); size budgets pass.
+
+### #195 — Voice notes: no disabled buttons, every recorder failure explained, more MP4 recorders accepted (demo plan D1) — ACCEPTED (Claude Code, 16 Dec 2026)
+**Owner report (16 Dec 2026):** "I'm not able to attach my voice notes to any module." **Found:** Record and "Choose
+audio file" were disabled until the small ownership tick was checked (looks exactly like "can't attach"); a missing
+`MediaRecorder` / failing `AudioContext` / `start()` threw out of an unhandled promise (nothing on screen, microphone
+left open); every `getUserMedia` error said "not allowed"; MP4 files were judged by the major brand only.
+**Decision:**
+- The buttons are always enabled. Without the tick they open a dialog ("Did this masjid record this? … Yes, it's
+  ours"); "Yes" ticks the box and continues in the same tap (the browser still sees a user gesture for the microphone
+  prompt / file picker). The ownership rule itself (00 §4.13, 04 R1) is unchanged.
+- `useRecorder` states `denied | noMic | busy | unsupported` from the DOMException name; no MediaRecorder → unsupported
+  without asking for the microphone; a recorder that fails to start releases the microphone; the level meter is
+  optional (recording works without Web Audio). Each state has its own text (×4) and suggests choosing a file.
+- A format line under the buttons (M4A, MP3, WAV, OGG, WebM ≤ 10 min) and a clearer "can't be used" message.
+  **Not done (plan change):** uploading files the browser can't decode with a flat waveform — without decoding there
+  is no duration, which the server needs; AMR stays unsupported (the message says which formats work).
+- Server `sniffAudio`: an `ftyp` box is audio when the major **or a compatible brand inside the box** is an audio brand,
+  and never when any brand is a HEIF/AVIF image brand.
+- Upload without a selected masjid shows "Choose your masjid first" instead of calling `/masjids//audio`.
+**Still needed on staging:** O25 (`audio_m4a` named transformation) — without it uploads work but playback links fail.
+**Tests:** admin use-recorder (+9: each DOMException, no MediaRecorder, start failure releases the mic, no Web Audio),
+api audio (+3: compatible brands, image brands, box-size bound), e2e voice.spec (dialog → tick → file picker).

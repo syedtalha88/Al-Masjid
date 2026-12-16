@@ -434,12 +434,20 @@ admin,voice.remove,Remove voice note,وائس نوٹ ہٹائیں,no
 admin,voice.uploading,Uploading the voice note…,وائس نوٹ اپ لوڈ ہو رہا ہے…,no
 admin,voice.denied,"The microphone is not allowed. Allow it in the browser settings, or choose an audio file.",مائیکروفون کی اجازت نہیں ہے۔ براؤزر کی سیٹنگ میں اجازت دیں، یا آڈیو فائل چنیں۔,no
 admin,voice.tooLong,Voice notes can be at most 10 minutes long.,وائس نوٹ زیادہ سے زیادہ 10 منٹ کا ہو سکتا ہے۔,no
-admin,voice.unreadable,This file cannot be played here. Please choose another one.,یہ فائل یہاں نہیں چل سکتی۔ براہِ کرم دوسری فائل چنیں۔,no
+admin,voice.unreadable,"This audio type can't be used here. Choose an M4A, MP3, WAV, OGG or WebM file, or record here.",یہ آڈیو ٹائپ یہاں استعمال نہیں ہو سکتی۔ M4A، MP3، WAV، OGG یا WebM فائل چنیں، یا یہیں ریکارڈ کریں۔,no
 admin,voice.rights,This masjid recorded this or may share it,یہ ریکارڈنگ اس مسجد کی ہے یا مسجد اسے شیئر کر سکتی ہے,no
 admin,voice.rightsHint,Record other people only with their permission.,دوسرے لوگوں کو صرف ان کی اجازت سے ریکارڈ کریں۔,no
 admin,voice.voiceTitle,Title of the voice note,وائس نوٹ کا عنوان,no
 admin,voice.voiceTitleHint,One line: what the voice note is about.,ایک لائن: وائس نوٹ کس بارے میں ہے۔,no
 admin,voice.issue,Please give the voice note a title.,براہِ کرم وائس نوٹ کا عنوان لکھیں۔,no
+admin,voice.noMic,No microphone was found on this phone. You can choose an audio file instead.,اس فون میں مائیکروفون نہیں ملا۔ آپ اس کی جگہ آڈیو فائل چن سکتے ہیں۔,no
+admin,voice.busy,"Another app is using the microphone. Close it (for example a call) and try again, or choose an audio file.",مائیکروفون کوئی دوسری ایپ استعمال کر رہی ہے۔ اسے بند کریں (جیسے کال) اور پھر کوشش کریں، یا آڈیو فائل چنیں۔,no
+admin,voice.unsupported,"This browser can't record here. Open the admin app in Chrome or Safari, or choose an audio file.",یہ براؤزر یہاں ریکارڈ نہیں کر سکتا۔ ایڈمن ایپ کو Chrome یا Safari میں کھولیں، یا آڈیو فائل چنیں۔,no
+admin,voice.noMasjid,"Choose your masjid first, then add the voice note.",پہلے اپنی مسجد چنیں، پھر وائس نوٹ شامل کریں۔,no
+admin,voice.formats,"Audio files: M4A, MP3, WAV, OGG or WebM, up to 10 minutes.",آڈیو فائلیں: M4A، MP3، WAV، OGG یا WebM، زیادہ سے زیادہ 10 منٹ۔,no
+admin,voice.rightsAskTitle,Did this masjid record this?,کیا یہ ریکارڈنگ اس مسجد کی ہے؟,no
+admin,voice.rightsAskBody,Only add voice notes the masjid recorded or may share. Record other people only with their permission.,صرف وہی وائس نوٹ شامل کریں جو مسجد نے ریکارڈ کیے ہوں یا جنہیں مسجد شیئر کر سکتی ہے۔ دوسروں کو صرف ان کی اجازت سے ریکارڈ کریں۔,no
+admin,voice.rightsAskYes,"Yes, it's ours",ہاں، ہماری ہے,no
 admin,adhkar.title,Adhkar after salah,نماز کے بعد کے اذکار,no
 admin,adhkar.show,Show adhkar after salah,نماز کے بعد کے اذکار دکھائیں,no
 admin,adhkar.showHint,Musallis see a card on Home for 30 minutes after each salah.,ہر نماز کے بعد 30 منٹ تک نمازیوں کو ہوم پر ایک کارڈ دکھے گا۔,no

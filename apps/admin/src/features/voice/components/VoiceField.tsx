@@ -1,9 +1,10 @@
 // B14 Voice note recorder (07 B14, DECISIONS #104, DECISIONS #126, PHASE_03 T3.13): inside the notice, hadith / ayah and dua flows.
-// The ownership tick first; then record (live level, timer to 10:00 with auto-stop, pause / resume, stop) or "Choose
+// The ownership tick sits above the buttons; the buttons are never disabled — without the tick, Record / Choose file
+// first ask "Did this masjid record this?" and go on after "Yes" (demo plan D1, DECISIONS #195). Then record (live level, timer to 10:00 with auto-stop, pause / resume, stop) or "Choose
 // audio file"; play the recording back, "Use this" (measured and uploaded) or "Record again". An attached note shows the
 // player, "Remove voice note" and — when the post has no title of its own — the title field a voice note needs.
 import { useTranslation } from '@mc/i18n/react';
-import { Button, Checkbox, Spinner, TextField, useToast, VoiceNote } from '@mc/ui/components';
+import { Button, Checkbox, Dialog, Spinner, TextField, useToast, VoiceNote } from '@mc/ui/components';
 import { useMutation } from '@tanstack/react-query';
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -14,6 +15,14 @@ import { measureRecording, VOICE_MAX_SECONDS } from '../lib/measure.ts';
 import { type AttachedVoice, VOICE_TITLE_MAX } from '../lib/voice.ts';
 
 const AUDIO_TYPES = 'audio/*';
+/** The recorder states that explain why recording can't start (the admin can still choose a file). */
+const FAILURE_TEXT = {
+  denied: 'voice.denied',
+  noMic: 'voice.noMic',
+  busy: 'voice.busy',
+  unsupported: 'voice.unsupported',
+} as const;
+type Pending = 'record' | 'file' | null;
 const clock = (seconds: number) =>
   `${String(Math.floor(seconds / 60))}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
@@ -31,19 +40,17 @@ export function VoiceField({ masjidId, voice, onVoice, title }: VoiceFieldProps)
   const errorText = useErrorText();
   const recorder = useRecorder();
   const [rights, setRights] = useState(voice !== null && voice !== undefined);
+  // The action waiting for the ownership answer (Record or Choose file pressed without the tick).
+  const [pending, setPending] = useState<Pending>(null);
   const input = useRef<HTMLInputElement>(null);
   const upload = useMutation({
     mutationFn: async (file: Blob) => {
+      if (!masjidId) throw new Error('noMasjid');
       const measured = await measureRecording(file).catch(() => {
         throw new Error('unreadable');
       });
       if (measured.durationS > VOICE_MAX_SECONDS + 0.5) throw new Error('tooLong');
-      const stored = await masjidApi.uploadAudio(
-        masjidId ?? '',
-        file,
-        Math.max(0.5, measured.durationS),
-        measured.peaks,
-      );
+      const stored = await masjidApi.uploadAudio(masjidId, file, Math.max(0.5, measured.durationS), measured.peaks);
       return { stored, url: URL.createObjectURL(file) };
     },
   });
@@ -72,7 +79,9 @@ export function VoiceField({ masjidId, voice, onVoice, title }: VoiceFieldProps)
             ? t('voice.unreadable')
             : error.message === 'tooLong'
               ? t('voice.tooLong')
-              : errorText(error);
+              : error.message === 'noMasjid'
+                ? t('voice.noMasjid')
+                : errorText(error);
         toast.show({ message, tone: 'error' });
       },
     });
@@ -82,6 +91,21 @@ export function VoiceField({ masjidId, voice, onVoice, title }: VoiceFieldProps)
     event.target.value = '';
     if (file) attach(file);
   };
+  const run = (action: 'record' | 'file') => {
+    if (action === 'record') void recorder.start();
+    else input.current?.click();
+  };
+  const ask = (action: 'record' | 'file') => {
+    if (rights) run(action);
+    else setPending(action);
+  };
+  const failure =
+    recorder.state === 'denied' ||
+    recorder.state === 'noMic' ||
+    recorder.state === 'busy' ||
+    recorder.state === 'unsupported'
+      ? FAILURE_TEXT[recorder.state]
+      : null;
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="voice-note" data-voice-field>
@@ -192,17 +216,16 @@ export function VoiceField({ masjidId, voice, onVoice, title }: VoiceFieldProps)
             </div>
           ) : (
             <div className="flex flex-col gap-3">
-              {recorder.state === 'denied' ? (
+              {failure ? (
                 <p className="type-footnote text-text-secondary" role="status">
-                  {t('voice.denied')}
+                  {t(failure)}
                 </p>
               ) : null}
               <Button
                 size="lg"
                 fullWidth
-                disabled={!rights}
                 onPress={() => {
-                  void recorder.start();
+                  ask('record');
                 }}
               >
                 {t('voice.record')}
@@ -211,17 +234,33 @@ export function VoiceField({ masjidId, voice, onVoice, title }: VoiceFieldProps)
                 variant="outline"
                 size="lg"
                 fullWidth
-                disabled={!rights}
                 onPress={() => {
-                  input.current?.click();
+                  ask('file');
                 }}
               >
                 {t('voice.chooseFile')}
               </Button>
+              <p className="type-footnote text-text-secondary">{t('voice.formats')}</p>
             </div>
           )}
         </>
       )}
+      <Dialog
+        open={pending !== null}
+        onClose={() => {
+          setPending(null);
+        }}
+        title={t('voice.rightsAskTitle')}
+        body={t('voice.rightsAskBody')}
+        confirmLabel={t('voice.rightsAskYes')}
+        onConfirm={() => {
+          const action = pending;
+          setPending(null);
+          setRights(true);
+          // Still inside the tap on "Yes", so the browser allows the microphone prompt / file picker.
+          if (action) run(action);
+        }}
+      />
     </section>
   );
 }

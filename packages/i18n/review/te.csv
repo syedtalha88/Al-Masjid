@@ -434,12 +434,20 @@ admin,voice.remove,Remove voice note,వాయిస్ నోట్ తీస�
 admin,voice.uploading,Uploading the voice note…,వాయిస్ నోట్ అప్‌లోడ్ అవుతోంది…,no
 admin,voice.denied,"The microphone is not allowed. Allow it in the browser settings, or choose an audio file.","మైక్రోఫోన్‌కు అనుమతి లేదు. బ్రౌజర్ సెట్టింగ్‌లలో అనుమతించండి, లేదా ఆడియో ఫైల్ ఎంచుకోండి.",no
 admin,voice.tooLong,Voice notes can be at most 10 minutes long.,వాయిస్ నోట్ గరిష్ఠంగా 10 నిమిషాలు ఉండవచ్చు.,no
-admin,voice.unreadable,This file cannot be played here. Please choose another one.,ఈ ఫైల్ ఇక్కడ ప్లే కాదు. దయచేసి వేరేది ఎంచుకోండి.,no
+admin,voice.unreadable,"This audio type can't be used here. Choose an M4A, MP3, WAV, OGG or WebM file, or record here.","ఈ ఆడియో రకాన్ని ఇక్కడ వాడలేము. M4A, MP3, WAV, OGG లేదా WebM ఫైల్ ఎంచుకోండి, లేదా ఇక్కడే రికార్డ్ చేయండి.",no
 admin,voice.rights,This masjid recorded this or may share it,ఈ రికార్డింగ్ ఈ మస్జిద్‌దే లేదా మస్జిద్ దీన్ని పంచుకోవచ్చు,no
 admin,voice.rightsHint,Record other people only with their permission.,ఇతరులను వారి అనుమతితోనే రికార్డ్ చేయండి.,no
 admin,voice.voiceTitle,Title of the voice note,వాయిస్ నోట్ శీర్షిక,no
 admin,voice.voiceTitleHint,One line: what the voice note is about.,ఒక లైన్: వాయిస్ నోట్ దేని గురించి.,no
 admin,voice.issue,Please give the voice note a title.,దయచేసి వాయిస్ నోట్‌కు శీర్షిక ఇవ్వండి.,no
+admin,voice.noMic,No microphone was found on this phone. You can choose an audio file instead.,ఈ ఫోన్‌లో మైక్రోఫోన్ కనిపించలేదు. బదులుగా మీరు ఆడియో ఫైల్ ఎంచుకోవచ్చు.,no
+admin,voice.busy,"Another app is using the microphone. Close it (for example a call) and try again, or choose an audio file.","మైక్రోఫోన్‌ను మరో యాప్ వాడుతోంది. దాన్ని మూసివేసి (ఉదా. కాల్) మళ్లీ ప్రయత్నించండి, లేదా ఆడియో ఫైల్ ఎంచుకోండి.",no
+admin,voice.unsupported,"This browser can't record here. Open the admin app in Chrome or Safari, or choose an audio file.","ఈ బ్రౌజర్ ఇక్కడ రికార్డ్ చేయలేదు. అడ్మిన్ యాప్‌ను Chrome లేదా Safariలో తెరవండి, లేదా ఆడియో ఫైల్ ఎంచుకోండి.",no
+admin,voice.noMasjid,"Choose your masjid first, then add the voice note.","ముందుగా మీ మస్జిద్‌ను ఎంచుకోండి, తర్వాత వాయిస్ నోట్ జోడించండి.",no
+admin,voice.formats,"Audio files: M4A, MP3, WAV, OGG or WebM, up to 10 minutes.","ఆడియో ఫైళ్లు: M4A, MP3, WAV, OGG లేదా WebM, గరిష్ఠంగా 10 నిమిషాలు.",no
+admin,voice.rightsAskTitle,Did this masjid record this?,ఈ రికార్డింగ్ ఈ మస్జిద్‌దేనా?,no
+admin,voice.rightsAskBody,Only add voice notes the masjid recorded or may share. Record other people only with their permission.,మస్జిద్ రికార్డ్ చేసిన లేదా పంచుకోగల వాయిస్ నోట్‌లను మాత్రమే జోడించండి. ఇతరులను వారి అనుమతితో మాత్రమే రికార్డ్ చేయండి.,no
+admin,voice.rightsAskYes,"Yes, it's ours","అవును, మాదే",no
 admin,adhkar.title,Adhkar after salah,నమాజ్ తర్వాత అజ్కార్,no
 admin,adhkar.show,Show adhkar after salah,నమాజ్ తర్వాత అజ్కార్ చూపించు,no
 admin,adhkar.showHint,Musallis see a card on Home for 30 minutes after each salah.,ప్రతి నమాజ్ తర్వాత 30 నిమిషాల పాటు నమాజీలకు హోమ్‌లో ఒక కార్డ్ కనిపిస్తుంది.,no

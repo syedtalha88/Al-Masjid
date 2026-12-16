@@ -497,12 +497,20 @@
     "uploading": "Uploading the voice note…",
     "denied": "The microphone is not allowed. Allow it in the browser settings, or choose an audio file.",
     "tooLong": "Voice notes can be at most 10 minutes long.",
-    "unreadable": "This file cannot be played here. Please choose another one.",
+    "unreadable": "This audio type can't be used here. Choose an M4A, MP3, WAV, OGG or WebM file, or record here.",
     "rights": "This masjid recorded this or may share it",
     "rightsHint": "Record other people only with their permission.",
     "voiceTitle": "Title of the voice note",
     "voiceTitleHint": "One line: what the voice note is about.",
-    "issue": "Please give the voice note a title."
+    "issue": "Please give the voice note a title.",
+    "noMic": "No microphone was found on this phone. You can choose an audio file instead.",
+    "busy": "Another app is using the microphone. Close it (for example a call) and try again, or choose an audio file.",
+    "unsupported": "This browser can't record here. Open the admin app in Chrome or Safari, or choose an audio file.",
+    "noMasjid": "Choose your masjid first, then add the voice note.",
+    "formats": "Audio files: M4A, MP3, WAV, OGG or WebM, up to 10 minutes.",
+    "rightsAskTitle": "Did this masjid record this?",
+    "rightsAskBody": "Only add voice notes the masjid recorded or may share. Record other people only with their permission.",
+    "rightsAskYes": "Yes, it's ours"
   },
   "adhkar": {
     "title": "Adhkar after salah",
@@ -845,8 +853,8 @@
     "hiddenToast": "Chanda is now hidden from followers",
     "weekStartsOn": "Week starts on",
     "day": {
-      "5": "Friday",
-      "1": "Monday"
+      "1": "Monday",
+      "5": "Friday"
     },
     "weekStartSaved": "Week start saved",
     "thisWeek": "This week",
