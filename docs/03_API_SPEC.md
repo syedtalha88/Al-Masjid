@@ -81,6 +81,12 @@ Non-API routes on the app origin: `/m/:code` (SPA route — landing/follow), `/p
 | `POST /auth/login/options` | → options with empty `allowCredentials` (discoverable), `userVerification: required`; challenge id in short-lived `__Host-mc_chal` cookie |
 | `POST /auth/login/verify` | Verify assertion, update sign count (reject if non-zero counter goes backwards → lock credential + audit), create session (rotate), set cookie |
 | `POST /auth/step-up/options` / `verify` | Same as login but bound to current session → sets `step_up_at` |
+| `GET /auth/methods` | `{email, google}` — which sign-in ways are configured (DECISIONS #199); the login screen hides the others |
+| `POST /auth/email/start` | `{email}` → 204 for **every** address (no enumeration); after the response, a 6-digit code (10 min, 5 tries, Redis `chal:email:`) is mailed only to an active **masjid admin** with that proved address. Limits: `adminLoginIp` + per address 5 / h and 10 / day (over the limit: 204, no mail). 503 while mail is not configured |
+| `POST /auth/email/verify` | `{email, code}` → new session + cookie; wrong / expired / used / exhausted → one 400 `CODE_INVALID`; ≤ 20 checks per address a day (429). Audit `auth.login` `{method: 'email'}` |
+| `GET /auth/sign-in-methods` | Own `{email (decrypted, to self only) \| null, passkeys}` |
+| `POST /auth/email/add/start` (step-up) / `POST /auth/email/add/verify` | `{email}` → code mailed to the new address (masjid admins only); `{code}` → sets it (replaces an earlier one); 409 `EMAIL_TAKEN` |
+| `DELETE /auth/email` (step-up) | Remove the sign-in address; 409 `LAST_SIGN_IN_METHOD` while no passkey is left |
 | `POST /auth/logout` | Revoke current session |
 | `GET /auth/me` | `{admin, masjids[{id, name, role}], undertakingRequired, undertakingVersion?, readOnly, maintenanceBanner?}` — `readOnly` = the Super Admin's admin read-only mode (T8.9); while on, a masjid admin's non-GET request answers `503 READ_ONLY_MODE` except sign-out, ending sessions, step-up, alert subscription and the undertaking |
 | `POST /auth/undertaking` | `{version}` accept |

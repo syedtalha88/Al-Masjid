@@ -183,3 +183,33 @@ export const adminPushRemoveSchema = z.strictObject({ endpoint: z.string().min(1
 
 /** `POST /api/super/alerts/test` — the dev-only test alert to the signed-in Super Admin (T4.6). */
 export const testAlertResponseSchema = z.object({ queued: z.boolean() });
+
+// --- e-mail sign-in (demo plan D5, DECISIONS #199) -------------------------------------------------------------------
+
+/** Trimmed and lower-cased — the form the peppered lookup hash is made of. */
+export const normalizeEmail = (value: string): string => value.trim().toLowerCase();
+
+/** An e-mail address as typed (≤ 254, one `@`, a dot in the domain), normalized. */
+export const emailAddressSchema = z
+  .string()
+  .trim()
+  .max(254)
+  .regex(/^[^@\s<>"]{1,64}@[^@\s<>"]+\.[^@\s<>"]{2,}$/, { error: 'not an e-mail address' })
+  .transform(normalizeEmail);
+
+/** A 6-digit code from the e-mail. */
+export const emailCodeSchema = z.string().regex(/^\d{6}$/);
+
+/** `GET /auth/methods` — which sign-in ways this server offers (buttons hide while one is not configured). */
+export const authMethodsSchema = z.object({ email: z.boolean(), google: z.boolean() }).meta({ id: 'AuthMethods' });
+export type AuthMethods = z.infer<typeof authMethodsSchema>;
+
+export const emailStartRequestSchema = z.strictObject({ email: emailAddressSchema });
+export const emailVerifyRequestSchema = z.strictObject({ email: emailAddressSchema, code: emailCodeSchema });
+export const emailAddVerifyRequestSchema = z.strictObject({ code: emailCodeSchema });
+
+/** `GET /auth/sign-in-methods` — the signed-in admin's own ways in (profile). */
+export const signInMethodsSchema = z
+  .object({ email: z.string().nullable(), passkeys: z.number().int().min(0) })
+  .meta({ id: 'SignInMethods' });
+export type SignInMethods = z.infer<typeof signInMethodsSchema>;

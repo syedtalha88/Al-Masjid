@@ -38,6 +38,11 @@ export const RATE_LIMITS = {
   grievancesIp: { points: 5, durationSec: DAY },
   adminLoginIp: { points: 30, durationSec: 600, wide: true }, // DECISIONS #81 (several admins on one Wi-Fi)
   adminLoginCredential: { points: 20, durationSec: HOUR },
+  // E-mail codes per address hash (DECISIONS #199): ≤ 10 codes a day and ≤ 20 checks a day, so a 6-digit code cannot
+  // be guessed (≤ 20 guesses / 10^6 a day) and an address cannot be flooded.
+  adminEmailCodeHour: { points: 5, durationSec: HOUR },
+  adminEmailCodeDay: { points: 10, durationSec: DAY },
+  adminEmailCheckDay: { points: 20, durationSec: DAY },
   adminWrites: { points: 120, durationSec: HOUR }, // per session
   adminUploads: { points: 30, durationSec: HOUR }, // per masjid
   superWrites: { points: 600, durationSec: HOUR }, // per session

@@ -1273,6 +1273,9 @@ errors,NOT_MEMBER,This person is not an admin of this masjid.,ఈ వ్యక�
 errors,INVALID_TRANSITION,This change isn’t possible right now.,ఈ మార్పు ప్రస్తుతం సాధ్యం కాదు.,no
 errors,ACTIVATION_REQUIREMENTS,This masjid needs an active admin who has accepted the undertaking before it can go live.,మస్జిద్‌ను ప్రారంభించే ముందు హామీ పత్రాన్ని అంగీకరించిన ఒక యాక్టివ్ అడ్మిన్ ఉండాలి.,no
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,దయచేసి ముందుగా అడ్మిన్ హామీ పత్రాన్ని చదివి అంగీకరించండి.,no
+errors,CODE_INVALID,"That code didn’t work. Check the latest e-mail, or ask for a new code.","ఈ కోడ్ పని చేయలేదు. తాజా ఈ-మెయిల్ చూడండి, లేదా కొత్త కోడ్ అడగండి.",no
+errors,EMAIL_TAKEN,Another admin already logs in with this e-mail address. Please use a different one.,ఈ ఈ-మెయిల్ చిరునామాతో మరో అడ్మిన్ ఇప్పటికే లాగిన్ అవుతున్నారు. దయచేసి వేరే చిరునామా వాడండి.,no
+errors,LAST_SIGN_IN_METHOD,"This is your only way to log in. First add your phone’s screen lock (My account → Logins), then you can remove it.","లాగిన్ అవ్వడానికి మీకు ఉన్న ఒకే మార్గం ఇది. ముందుగా మీ ఫోన్ స్క్రీన్ లాక్‌ను జోడించండి (నా ఖాతా → లాగిన్‌లు), తర్వాత దీన్ని తీసేయవచ్చు.",no
 errors,UNDERTAKING_VERSION_MISMATCH,The undertaking was updated. Please read the new version and accept it.,హామీ పత్రం మారింది. దయచేసి కొత్తదాన్ని చదివి అంగీకరించండి.,no
 errors,READ_ONLY_MODE,Changes are paused for a short while for maintenance. Your masjid's page still works. Please try again later.,నిర్వహణ కోసం మార్పులు కొద్దిసేపు ఆపివేయబడ్డాయి. మీ మసీదు పేజీ పనిచేస్తోంది. దయచేసి కొంతసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.,no
 errors,ADMIN_NOT_FOUND,We couldn’t find this admin.,ఈ అడ్మిన్ కనబడలేదు.,no
@@ -1385,6 +1388,38 @@ follow,landing.iosNoApp,Don’t have the app yet? Add it to your Home Screen fir
 follow,landing.iosHere,Use it here in Safari instead,బదులుగా ఇక్కడే Safariలో ఉపయోగించండి,no
 follow,landing.codeLabel,Masjid code,మసీదు కోడ్,no
 follow,landing.continue,Continue,కొనసాగించండి,no
+mail,loginCode.subject,Your login code: {code},మీ లాగిన్ కోడ్: {code},no
+mail,loginCode.body,"Assalamu Alaikum, {name}
+
+Your code to log in to {app} is:
+
+{code}
+
+It works for 10 minutes. Never share it — nobody from the masjid or from {app} will ever ask you for it.
+
+If you did not ask for this code, you can ignore this e-mail.","అస్సలాము అలైకుమ్, {name}
+
+{app}లో లాగిన్ అవ్వడానికి మీ కోడ్:
+
+{code}
+
+ఇది 10 నిమిషాలు పని చేస్తుంది. దీన్ని ఎవరికీ చెప్పకండి — మస్జిద్ నుండి గానీ {app} నుండి గానీ ఎవరూ ఈ కోడ్‌ను ఎప్పుడూ అడగరు.
+
+మీరు ఈ కోడ్ అడగకపోతే, ఈ ఈ-మెయిల్‌ను పట్టించుకోకండి.",no
+mail,addEmailCode.subject,Confirm your e-mail: {code},మీ ఈ-మెయిల్‌ను నిర్ధారించండి: {code},no
+mail,addEmailCode.body,"Assalamu Alaikum, {name}
+
+To log in to {app} with this e-mail address, enter this code:
+
+{code}
+
+It works for 10 minutes. If you did not ask for this, you can ignore this e-mail.","అస్సలాము అలైకుమ్, {name}
+
+ఈ ఈ-మెయిల్ చిరునామాతో {app}లో లాగిన్ అవ్వడానికి ఈ కోడ్ నమోదు చేయండి:
+
+{code}
+
+ఇది 10 నిమిషాలు పని చేస్తుంది. మీరు దీన్ని అడగకపోతే, ఈ ఈ-మెయిల్‌ను పట్టించుకోకండి.",no
 masjid,overview,Overview,సారాంశం,no
 masjid,timings,Prayer Timings,నమాజ్ సమయాలు,no
 masjid,announcements,Announcements,ప్రకటనలు,no

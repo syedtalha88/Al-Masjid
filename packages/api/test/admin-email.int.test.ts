@@ -1,0 +1,267 @@
+// Demo plan D5a (DECISIONS #199) — e-mail login for masjid admins against MongoDB as `mc_admin`: the methods
+// endpoint, 204 for every address (no mail for unknown addresses, the Super Admin, or over the per-address limit),
+// the mailed code logs in once (session cookie), wrong / reused / exhausted codes are one 400, adding an address needs
+// a step-up and a code sent to that address, one admin per address, the last way in cannot be removed — and no
+// address or code ever reaches a log line. Addresses are example.com placeholders.
+import { randomBytes } from 'node:crypto';
+
+import { type DbHandle, newId, superScope } from '@mc/db';
+import { runMigrations } from '@mc/db/migrate';
+import { MIGRATIONS } from '@mc/db/migrations';
+import { createAdmin } from '@mc/db/state';
+import { createTestDatabase, processUserHandle, type TestDatabase } from '@mc/db/testing';
+import { ManualClock } from '@mc/shared/clock';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { createAdminApp } from '../src/app.ts';
+import { SESSION_COOKIE } from '../src/auth/cookies.ts';
+import { EMAIL_CODE_MAX_TRIES, memoryEmailCodeStore } from '../src/auth/email-codes.ts';
+import { sessionAuthenticator } from '../src/auth/session.ts';
+import { encryptField, type FieldKeyRing } from '../src/crypto/field.ts';
+import { memoryRateLimiter } from '../src/http/rate-limit.ts';
+import { memoryMailer } from '../src/mail/mailer.ts';
+import { adminSessionRoutes } from '../src/routes/admin-auth.ts';
+import { adminEmailRoutes, EMAIL_CONTEXT, emailHash } from '../src/routes/admin-email.ts';
+import { captureLogger } from './helpers.ts';
+
+const ORIGIN = 'https://admin.test';
+const CSRF = { Origin: ORIGIN, 'X-MC-CSRF': '1' };
+const pepper = randomBytes(32);
+const keyRing: FieldKeyRing = { currentId: 'k1', keys: new Map([['k1', randomBytes(32)]]) };
+const clock = new ManualClock(new Date('2026-12-17T06:00:00Z'));
+const mailer = memoryMailer();
+const codes = memoryEmailCodeStore(clock, pepper);
+const log = captureLogger();
+
+let test: TestDatabase | undefined;
+let asAdmin: Awaited<ReturnType<typeof processUserHandle>> | undefined;
+const h = (): DbHandle => {
+  if (!asAdmin) throw new Error('no handle');
+  return asAdmin.handle;
+};
+const t = () => {
+  if (!test) throw new Error('no test database');
+  return test;
+};
+type Id = ReturnType<typeof newId>;
+const raw = (name: string) => t().db.collection<{ _id: Id } & Record<string, unknown>>(name);
+
+const build = (withMail: boolean) =>
+  createAdminApp({
+    logger: log.logger,
+    release: 't',
+    trustedProxyMode: 'none',
+    adminOrigin: ORIGIN,
+    clock,
+    rateLimiter: memoryRateLimiter({
+      adminLoginIp: { points: 10_000, durationSec: 600 },
+      adminWrites: { points: 10_000, durationSec: 3600 },
+    }),
+    authenticate: sessionAuthenticator({ db: h(), pepper, clock }),
+    routes: [
+      ...adminSessionRoutes({ db: h(), pepper, adminOrigin: ORIGIN }),
+      ...adminEmailRoutes({
+        db: h(),
+        pepper,
+        keyRing,
+        logger: log.logger,
+        ...(withMail ? { mailer, emailCodes: codes } : {}),
+      }),
+    ],
+  }).app;
+let built: ReturnType<typeof build> | undefined;
+const app = () => (built ??= build(true));
+
+/** Waits until the background send has delivered `count` mails (the start route mails after its 204). */
+async function mailsReach(count: number): Promise<void> {
+  for (let i = 0; i < 100 && mailer.sent.length < count; i += 1) await new Promise((r) => setTimeout(r, 10));
+}
+/** Lets a background lookup finish when no mail is expected. */
+const settle = () => new Promise((r) => setTimeout(r, 100));
+const sessionCookie = (res: request.Response): string => {
+  const header: unknown = res.headers['set-cookie'];
+  const line = (Array.isArray(header) ? (header as string[]) : []).find((c) => c.startsWith(`${SESSION_COOKIE}=`));
+  if (!line) throw new Error('no session cookie');
+  return line.split(';')[0] ?? '';
+};
+const start = (email: string) => request(app()).post('/api/admin/auth/email/start').set(CSRF).send({ email });
+const verify = (email: string, code: string) =>
+  request(app()).post('/api/admin/auth/email/verify').set(CSRF).send({ email, code });
+
+/** An active masjid admin whose proved sign-in address is `email`. */
+async function adminWithEmail(email: string, role: 'masjid_admin' | 'super_admin' = 'masjid_admin') {
+  const adminId = await createAdmin(h(), superScope(newId(), clock.now()), {
+    displayName: 'Test Admin',
+    uiLocale: 'ur',
+  });
+  await raw('admin_users').updateOne(
+    { _id: adminId },
+    {
+      $set: {
+        status: 'active',
+        role,
+        email_hash: emailHash(email, pepper),
+        email_enc: encryptField(keyRing, email, EMAIL_CONTEXT),
+        email_verified_at: clock.now(),
+      },
+    },
+  );
+  return adminId;
+}
+/** Logs in with a fresh code; returns the session cookie. */
+async function login(email: string): Promise<string> {
+  const before = mailer.sent.length;
+  expect((await start(email)).status).toBe(204);
+  await mailsReach(before + 1);
+  const code = codes.last();
+  if (!code) throw new Error('no code');
+  const res = await verify(email, code);
+  expect(res.status).toBe(204);
+  return sessionCookie(res);
+}
+
+beforeAll(async () => {
+  test = await createTestDatabase('admin_email');
+  await runMigrations(t().db, MIGRATIONS);
+  asAdmin = await processUserHandle(t(), 'mc_admin');
+});
+
+afterAll(async () => {
+  await asAdmin?.dispose();
+  await test?.dispose();
+});
+
+describe('GET /auth/methods', () => {
+  it('offers e-mail only while mail is configured (otherwise the e-mail routes answer 503)', async () => {
+    expect((await request(app()).get('/api/admin/auth/methods')).body).toEqual({ email: true, google: false });
+    const off = build(false);
+    expect((await request(off).get('/api/admin/auth/methods')).body).toEqual({ email: false, google: false });
+    const res = await request(off).post('/api/admin/auth/email/start').set(CSRF).send({ email: 'a@example.com' });
+    expect(res.status).toBe(503);
+  });
+});
+
+describe('POST /auth/email/start + /auth/email/verify', () => {
+  it('204 for every address; mails a code (admin’s language) only to an active masjid admin', async () => {
+    const before = mailer.sent.length;
+    expect((await start('nobody@example.com')).status).toBe(204);
+    await settle();
+    expect(mailer.sent.length).toBe(before);
+
+    await adminWithEmail('imam.one@example.com');
+    expect((await start('  Imam.One@Example.com ')).status).toBe(204); // normalized like the stored hash
+    await mailsReach(before + 1);
+    const sent = mailer.sent.at(-1);
+    const code = codes.last() ?? '';
+    expect(sent?.to).toBe('imam.one@example.com');
+    expect(sent?.subject).toContain(code);
+    expect(sent?.text).toContain('السلام علیکم'); // the admin's locale (ur)
+
+    await adminWithEmail('super.one@example.com', 'super_admin');
+    expect((await start('super.one@example.com')).status).toBe(204);
+    await settle();
+    expect(mailer.sent.length).toBe(before + 1); // the Super Admin is passkey-only
+  });
+
+  it('the code logs in once; wrong and reused codes are one 400; the session works', async () => {
+    await adminWithEmail('imam.two@example.com');
+    const before = mailer.sent.length;
+    await start('imam.two@example.com');
+    await mailsReach(before + 1);
+    const code = codes.last() ?? '';
+    const wrong = code === '000000' ? '111111' : '000000';
+    expect((await verify('imam.two@example.com', wrong)).body).toMatchObject({ code: 'CODE_INVALID' });
+    expect((await verify('other@example.com', code)).body).toMatchObject({ code: 'CODE_INVALID' }); // other address
+    const ok = await verify('imam.two@example.com', code);
+    expect(ok.status).toBe(204);
+    const me = await request(app()).get('/api/admin/auth/me').set('Cookie', sessionCookie(ok));
+    expect(me.status).toBe(200);
+    expect(me.body).toMatchObject({ admin: { role: 'masjid_admin', uiLocale: 'ur' } });
+    expect((await verify('imam.two@example.com', code)).body).toMatchObject({ code: 'CODE_INVALID' }); // used
+    expect((await raw('audit_log').findOne({ action: 'auth.login', 'meta.method': 'email' }))?.['meta']).toEqual({
+      method: 'email',
+    });
+  });
+
+  it(`${String(EMAIL_CODE_MAX_TRIES)} wrong tries end the code; malformed input is a 400`, async () => {
+    await adminWithEmail('imam.three@example.com');
+    const before = mailer.sent.length;
+    await start('imam.three@example.com');
+    await mailsReach(before + 1);
+    const code = codes.last() ?? '';
+    const wrong = code === '000000' ? '111111' : '000000';
+    for (let i = 0; i < EMAIL_CODE_MAX_TRIES; i += 1) await verify('imam.three@example.com', wrong);
+    expect((await verify('imam.three@example.com', code)).body).toMatchObject({ code: 'CODE_INVALID' });
+    expect((await verify('imam.three@example.com', '12345')).status).toBe(400);
+    expect((await start('not-an-address')).status).toBe(400);
+  });
+
+  it('a disabled admin’s code opens nothing', async () => {
+    const adminId = await adminWithEmail('imam.four@example.com');
+    const before = mailer.sent.length;
+    await start('imam.four@example.com');
+    await mailsReach(before + 1);
+    await raw('admin_users').updateOne({ _id: adminId }, { $set: { status: 'disabled' } });
+    expect((await verify('imam.four@example.com', codes.last() ?? '')).body).toMatchObject({ code: 'CODE_INVALID' });
+  });
+
+  it('per address: at most 5 codes an hour (then 204 without mail)', async () => {
+    await adminWithEmail('imam.five@example.com');
+    const before = mailer.sent.length;
+    for (let i = 0; i < 6; i += 1) expect((await start('imam.five@example.com')).status).toBe(204);
+    await settle();
+    expect(mailer.sent.length).toBe(before + 5);
+  });
+});
+
+describe('sign-in address on the profile', () => {
+  it('adding needs a step-up and a code mailed to the new address; one admin per address', async () => {
+    const adminId = await adminWithEmail('imam.six@example.com');
+    const cookie = await login('imam.six@example.com');
+    const methods = await request(app()).get('/api/admin/auth/sign-in-methods').set('Cookie', cookie);
+    expect(methods.body).toEqual({ email: 'imam.six@example.com', passkeys: 0 });
+
+    const add = (email: string) =>
+      request(app()).post('/api/admin/auth/email/add/start').set(CSRF).set('Cookie', cookie).send({ email });
+    expect((await add('new.six@example.com')).body).toMatchObject({ code: 'STEP_UP_REQUIRED' });
+    await raw('admin_sessions').updateMany({ admin_id: adminId }, { $set: { step_up_at: clock.now() } });
+
+    const before = mailer.sent.length;
+    expect((await add('New.Six@example.com')).status).toBe(204);
+    expect(mailer.sent.length).toBe(before + 1);
+    expect(mailer.sent.at(-1)?.to).toBe('new.six@example.com');
+    const confirm = (code: string) =>
+      request(app()).post('/api/admin/auth/email/add/verify').set(CSRF).set('Cookie', cookie).send({ code });
+    expect((await confirm(codes.last() ?? '')).status).toBe(204);
+    expect((await request(app()).get('/api/admin/auth/sign-in-methods').set('Cookie', cookie)).body).toEqual({
+      email: 'new.six@example.com',
+      passkeys: 0,
+    });
+    // The old address no longer logs in.
+    const count = mailer.sent.length;
+    await start('imam.six@example.com');
+    await settle();
+    expect(mailer.sent.length).toBe(count);
+
+    await adminWithEmail('taken@example.com');
+    await add('taken@example.com');
+    expect((await confirm(codes.last() ?? '')).body).toMatchObject({ code: 'EMAIL_TAKEN' });
+    expect(await raw('audit_log').countDocuments({ action: 'auth.email_set' })).toBe(1);
+  });
+
+  it('the only way in cannot be removed', async () => {
+    const adminId = await adminWithEmail('imam.seven@example.com');
+    const cookie = await login('imam.seven@example.com');
+    await raw('admin_sessions').updateMany({ admin_id: adminId }, { $set: { step_up_at: clock.now() } });
+    const res = await request(app()).delete('/api/admin/auth/email').set(CSRF).set('Cookie', cookie);
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ code: 'LAST_SIGN_IN_METHOD' });
+  });
+
+  it('no address or code ever reaches a log line', () => {
+    const text = JSON.stringify(log.lines());
+    expect(text).not.toMatch(/@example\.com/i);
+    for (const mail of mailer.sent) expect(text).not.toContain(mail.subject);
+  });
+});

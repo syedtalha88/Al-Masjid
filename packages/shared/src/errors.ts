@@ -27,6 +27,10 @@ export const API_ERRORS = {
   PASSKEY_FAILED: 401,
   INVITE_INVALID: 404, // 03 §4: uniform 404 for unknown, used, superseded and expired invites
   UNDERTAKING_REQUIRED: 403,
+  // E-mail sign-in (demo plan D5, DECISIONS #199): one answer for wrong, expired and used codes.
+  CODE_INVALID: 400,
+  EMAIL_TAKEN: 409,
+  LAST_SIGN_IN_METHOD: 409,
   UNDERTAKING_VERSION_MISMATCH: 409,
   // Admin read-only mode (PHASE_08 T8.9): the Super Admin's kill switch — masjid admins' writes wait.
   READ_ONLY_MODE: 503,

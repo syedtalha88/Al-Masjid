@@ -3695,8 +3695,14 @@ self-registration → **D5f** "new sign-in" e-mails.
   prefix `chal:` (`chal:email:<purpose>:<sha256(binding)>` → hash of code+binding, admin id, tries) — no new collection,
   no Redis ACL change on the server. A new request replaces the open code. Used once (`DEL` must return 1).
 - **No enumeration:** `POST /auth/email/start` answers 204 for every address; the mail is sent in the background only
-  for an active masjid admin with that verified address. Turnstile + rate limits per IP and per address hash
-  (`rl:adm:` prefix). A wrong / expired / used code is one uniform 400 `CODE_INVALID`.
+  for an active masjid admin with that verified address, and only after the response (timing shows nothing). Rate
+  limits per IP (`adminLoginIp`) and per address hash (5 codes / h, 10 / day; ≤ 20 checks / day → at most 20 guesses
+  of 10^6 a day). A wrong / expired / used code is one uniform 400 `CODE_INVALID`. The check is one Redis Lua script
+  that counts the try before comparing (parallel guesses cannot exceed 5).
+  **Deviation from the plan — no Turnstile on the admin e-mail start (for now):** the admin app has no Turnstile widget
+  and the staging widget lists only the musalli app's hostname. The per-address limits bound mail floods to 10 a day
+  per admin address and only admin addresses ever get mail. Turnstile can be added later (owner: add the admin
+  hostname to the widget; CSP `challenges.cloudflare.com` on the admin origin).
 - **Mail:** `nodemailer` 10.6.7 (server dependency only; no app bundle impact) over SMTP from api-admin. Env
   (api-admin, all-or-nothing, optional): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`. While unset
   the e-mail buttons are hidden (`GET /auth/methods`). `SMTP_PASS` is forbidden in every other process. Local: Mailpit

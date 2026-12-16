@@ -73,6 +73,8 @@ const FORBIDDEN: Readonly<Record<ServerProcess, readonly Matcher[]>> = {
     // Other processes' Redis ACL users (security review S-L5): admin/worker reach the job queues.
     'REDIS_URL_ADMIN',
     'REDIS_URL_WORKER',
+    // Sign-in mail is sent by api-admin only (DECISIONS #199).
+    'SMTP_PASS',
   ],
   'api-admin': [
     'MONGODB_URI_SYSTEM',
@@ -85,6 +87,7 @@ const FORBIDDEN: Readonly<Record<ServerProcess, readonly Matcher[]>> = {
   ],
   worker: [
     /^GRIEVANCE_SEAL_/,
+    'SMTP_PASS',
     'MONGODB_URI_PUBLIC',
     'MONGODB_URI_ADMIN',
     'MONGODB_URI_MIGRATOR',
@@ -105,6 +108,7 @@ const FORBIDDEN: Readonly<Record<ServerProcess, readonly Matcher[]>> = {
     'FIELD_ENCRYPTION_OLD_KEYS',
     /^GRIEVANCE_SEAL_/,
     /^REDIS_URL_/,
+    'SMTP_PASS',
   ],
 };
 
@@ -355,6 +359,23 @@ const videoLookupShape = (isLocal: boolean) => ({
     : z.literal('youtube', { error: 'must be youtube outside local' }).default('youtube'),
 });
 
+/**
+ * Outgoing sign-in mail (demo plan D5, DECISIONS #199) — optional, all or nothing: without `SMTP_HOST` the e-mail
+ * sign-in is hidden. Outside local the connection must be TLS (465) or STARTTLS (587) with a user; locally Mailpit
+ * (port 1025, no user) shows the codes.
+ */
+const mailShape = () => ({
+  SMTP_HOST: hostname.optional(),
+  SMTP_PORT: port.optional(),
+  SMTP_USER: nonEmpty.max(200).optional(),
+  SMTP_PASS: nonEmpty.max(500).optional(),
+  MAIL_FROM: nonEmpty
+    .regex(/^[^<>\r\n]{0,80}<[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+>$|^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/, {
+      error: 'must be an address, or a name and <address>',
+    })
+    .optional(),
+});
+
 const SERVER_SCHEMAS = {
   'api-public': (appEnv: AppEnv) => {
     const isLocal = appEnv === 'local';
@@ -383,6 +404,7 @@ const SERVER_SCHEMAS = {
       VAPID_PUBLIC_KEY: vapidPublicKey,
       PAYMENT_HOLD_MINUTES: paymentHoldMinutes(appEnv === 'production'),
       ...grievanceSealPrivateShape(appEnv),
+      ...mailShape(),
       PORT: port,
     });
   },
@@ -454,6 +476,22 @@ function crossFieldProblems(env: Record<string, unknown>): EnvProblem[] {
         name: 'TRUSTED_PROXY_MODE',
         reason: 'must be cloudflare outside local (origin sits behind Cloudflare)',
       });
+    }
+  }
+  if (['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM'].some((name) => env[name] !== undefined)) {
+    const set = (name: string) => typeof env[name] === 'string' || typeof env[name] === 'number';
+    for (const name of ['SMTP_HOST', 'SMTP_PORT', 'MAIL_FROM'])
+      if (!set(name))
+        problems.push({ name, reason: 'missing (sign-in mail needs SMTP_HOST, SMTP_PORT and MAIL_FROM)' });
+    if (set('SMTP_USER') !== set('SMTP_PASS'))
+      problems.push({
+        name: set('SMTP_USER') ? 'SMTP_PASS' : 'SMTP_USER',
+        reason: 'missing (user and password go together)',
+      });
+    if (appEnv !== 'local') {
+      if (env['SMTP_PORT'] !== 465 && env['SMTP_PORT'] !== 587)
+        problems.push({ name: 'SMTP_PORT', reason: 'must be 465 (TLS) or 587 (STARTTLS) outside local' });
+      if (!set('SMTP_USER')) problems.push({ name: 'SMTP_USER', reason: 'missing (required outside local)' });
     }
   }
   if (typeof env['RP_ID'] === 'string' && typeof env['ADMIN_ORIGIN'] === 'string') {

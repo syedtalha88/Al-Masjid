@@ -1,0 +1,10 @@
+{
+  "loginCode": {
+    "subject": "Your login code: {code}",
+    "body": "Assalamu Alaikum, {name}\n\nYour code to log in to {app} is:\n\n{code}\n\nIt works for 10 minutes. Never share it — nobody from the masjid or from {app} will ever ask you for it.\n\nIf you did not ask for this code, you can ignore this e-mail."
+  },
+  "addEmailCode": {
+    "subject": "Confirm your e-mail: {code}",
+    "body": "Assalamu Alaikum, {name}\n\nTo log in to {app} with this e-mail address, enter this code:\n\n{code}\n\nIt works for 10 minutes. If you did not ask for this, you can ignore this e-mail."
+  }
+}

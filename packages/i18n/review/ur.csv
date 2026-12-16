@@ -1273,6 +1273,9 @@ errors,NOT_MEMBER,This person is not an admin of this masjid.,یہ شخص اس �
 errors,INVALID_TRANSITION,This change isn’t possible right now.,یہ تبدیلی ابھی ممکن نہیں ہے۔,no
 errors,ACTIVATION_REQUIREMENTS,This masjid needs an active admin who has accepted the undertaking before it can go live.,مسجد فعال کرنے سے پہلے ایک فعال ایڈمن چاہیے جس نے عہد نامہ قبول کیا ہو۔,no
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,براہِ کرم پہلے ایڈمن عہد نامہ پڑھ کر قبول کریں۔,no
+errors,CODE_INVALID,"That code didn’t work. Check the latest e-mail, or ask for a new code.",یہ کوڈ کام نہیں کیا۔ سب سے نیا ای میل دیکھیں، یا نیا کوڈ مانگیں۔,no
+errors,EMAIL_TAKEN,Another admin already logs in with this e-mail address. Please use a different one.,اس ای میل پتے سے کوئی دوسرا ایڈمن پہلے سے لاگ اِن کرتا ہے۔ براہِ کرم کوئی دوسرا پتہ استعمال کریں۔,no
+errors,LAST_SIGN_IN_METHOD,"This is your only way to log in. First add your phone’s screen lock (My account → Logins), then you can remove it.",لاگ اِن کا یہی آپ کا واحد طریقہ ہے۔ پہلے اپنے فون کا اسکرین لاک شامل کریں (میرا اکاؤنٹ ← لاگ اِن)، پھر اسے ہٹا سکتے ہیں۔,no
 errors,UNDERTAKING_VERSION_MISMATCH,The undertaking was updated. Please read the new version and accept it.,عہد نامہ بدل گیا ہے۔ براہِ کرم نیا عہد نامہ پڑھ کر قبول کریں۔,no
 errors,READ_ONLY_MODE,Changes are paused for a short while for maintenance. Your masjid's page still works. Please try again later.,دیکھ بھال کے لیے تبدیلیاں کچھ دیر کے لیے روکی گئی ہیں۔ آپ کی مسجد کا صفحہ چل رہا ہے۔ براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔,no
 errors,ADMIN_NOT_FOUND,We couldn’t find this admin.,یہ ایڈمن نہیں ملا۔,no
@@ -1385,6 +1388,38 @@ follow,landing.iosNoApp,Don’t have the app yet? Add it to your Home Screen fir
 follow,landing.iosHere,Use it here in Safari instead,اس کے بجائے یہیں Safari میں استعمال کریں,no
 follow,landing.codeLabel,Masjid code,مسجد کا کوڈ,no
 follow,landing.continue,Continue,جاری رکھیں,no
+mail,loginCode.subject,Your login code: {code},آپ کا لاگ اِن کوڈ: {code},no
+mail,loginCode.body,"Assalamu Alaikum, {name}
+
+Your code to log in to {app} is:
+
+{code}
+
+It works for 10 minutes. Never share it — nobody from the masjid or from {app} will ever ask you for it.
+
+If you did not ask for this code, you can ignore this e-mail.","السلام علیکم، {name}
+
+{app} میں لاگ اِن کرنے کے لیے آپ کا کوڈ یہ ہے:
+
+{code}
+
+یہ 10 منٹ تک کام کرے گا۔ یہ کوڈ کسی کو نہ بتائیں — مسجد یا {app} کی طرف سے کوئی بھی آپ سے یہ کوڈ کبھی نہیں مانگے گا۔
+
+اگر آپ نے یہ کوڈ نہیں مانگا تھا تو اس ای میل کو نظرانداز کر دیں۔",no
+mail,addEmailCode.subject,Confirm your e-mail: {code},اپنے ای میل کی تصدیق کریں: {code},no
+mail,addEmailCode.body,"Assalamu Alaikum, {name}
+
+To log in to {app} with this e-mail address, enter this code:
+
+{code}
+
+It works for 10 minutes. If you did not ask for this, you can ignore this e-mail.","السلام علیکم، {name}
+
+اس ای میل پتے سے {app} میں لاگ اِن کرنے کے لیے یہ کوڈ درج کریں:
+
+{code}
+
+یہ 10 منٹ تک کام کرے گا۔ اگر آپ نے یہ نہیں مانگا تھا تو اس ای میل کو نظرانداز کر دیں۔",no
 masjid,overview,Overview,خلاصہ,no
 masjid,timings,Prayer Timings,نماز کے اوقات,no
 masjid,announcements,Announcements,اعلانات,no

@@ -8,10 +8,12 @@ import {
   createJobQueues,
   createLogger,
   keyRingFromEnv,
+  mailerFromEnv,
   mediaStoreFromEnv,
   privateStoreFromEnv,
   pushNotifier,
   redisChallengeStore,
+  redisEmailCodeStore,
   SEAL_MIN_BITS,
   SEAL_MIN_BITS_LOCAL,
   sealKeysFromEnv,
@@ -48,6 +50,7 @@ const connections = openApiConnections(
 // The API only enqueues (after a publish commits); the worker sends (T4.4, 04 R7).
 const queues = createJobQueues(connections.redis);
 const pepper = Buffer.from(env.SESSION_PEPPER, 'base64'); // validated: ≥ 32 bytes (env.ts)
+const mailer = mailerFromEnv(env);
 // e2e hooks only for APP_ENV=local + NODE_ENV=test AND a runtime-test build (10 §3, DECISIONS #31).
 const hooks = await loadTestHooks(env, 'api-admin', logger, undefined, {
   admin: { db: connections.db, pepper, adminOrigin: env.ADMIN_ORIGIN, queues, logger },
@@ -79,6 +82,8 @@ const { app } = createAdminApp({
     // 04 §3: RP ID = the admin host (env.ts checks it equals ADMIN_ORIGIN's hostname), exact origin.
     rp: { id: env.RP_ID, name: BRAND.adminName, origin: env.ADMIN_ORIGIN },
     challenges: redisChallengeStore(connections.redis),
+    // Demo plan D5 (#199): e-mail login codes — only while SMTP is configured (otherwise the buttons hide).
+    ...(mailer ? { mailer, emailCodes: redisEmailCodeStore(connections.redis, pepper) } : {}),
     logger,
     // T3.6: Cloudinary on staging/production, a local directory locally (MEDIA_STORE).
     media: { store: mediaStoreFromEnv(env), origin: env.MEDIA_ORIGIN },
