@@ -20,7 +20,7 @@ export const reportRequestSchema = z
   })
   .refine(
     (body) => (body.targetType === 'item' ? PUBLIC_ID.test(body.targetPublicId) : UUID_TEXT.test(body.targetPublicId)),
-    { message: 'targetPublicId does not match targetType', path: ['targetPublicId'] },
+    { error: 'targetPublicId does not match targetType', path: ['targetPublicId'] },
   );
 export type ReportRequest = z.input<typeof reportRequestSchema>;
 

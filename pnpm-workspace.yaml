@@ -25,8 +25,14 @@ trustPolicy: no-downgrade
 trustPolicyExclude:
   - '@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1' # workbox-build 7.4.1 (vite-plugin-pwa) pins it
   - 'chromium-bidi@157.0.8090-0' # Google; via lighthouse → puppeteer-core
-  - 'semver@6.3.1' # 2023 backport release of semver 6
 # T9.1 dependency audit (DECISIONS #190): patched cross-spawn (Windows command / argument injection) under ESLint —
 # same major, so no parent changes behaviour. Drop once eslint ships it itself.
 overrides:
   'cross-spawn@>=7.0.0 <7.1.1': 7.1.1
+  # Dependency refresh (DECISIONS #194): workbox-build 7.4.1 (latest; vite-plugin-pwa) still asks for glob ^11, which
+  # has three moderate advisories fixed only in 14.0.6. It calls globSync(pattern, { cwd, follow, ignore }) only —
+  # unchanged in 14; the build compares the service-worker precache list before / after. Drop when workbox moves on.
+  'workbox-build>glob': 14.0.6
+  # bullmq pins semver 7.8.5 exactly (Redis version compare, no user input); 7.8.6 is the same-minor patch for
+  # GHSA-rfgr-cjwv-66j6. Drop when bullmq is updated past the pin.
+  'bullmq>semver': 7.8.6

@@ -9,7 +9,7 @@ async function withDatabase<T>(uri: string, appName: string, fn: (client: MongoC
   const client = new MongoClient(uri, {
     serverSelectionTimeoutMS: 10_000,
     appName,
-    w: 'majority',
+    writeConcern: { w: 'majority' },
     readConcernLevel: 'majority',
   });
   try {

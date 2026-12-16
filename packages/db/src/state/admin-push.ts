@@ -3,7 +3,7 @@
 // subscriptions of an alert's recipients, prunes the ones the push service calls gone and notes successful deliveries.
 // Each subscription belongs to the session that saved it (F65, DECISIONS #159): alerts reach a phone only while that
 // session is alive — signed out, revoked or expired, and the phone hears nothing more until someone signs in on it again.
-import type { Db, UUID } from 'mongodb';
+import { type Db, UUID } from 'mongodb';
 
 import { type DbHandle, withTransaction } from '../client.ts';
 import { StateError } from '../effects.ts';
@@ -139,7 +139,10 @@ async function liveSessionIds(
   roleOf: ReadonlyMap<string, AdminRole>,
   now: Date,
 ): Promise<Set<string>> {
-  const ids = rows.flatMap((row) => (row['session_id'] ? [row['session_id'] as UUID] : []));
+  const ids = rows.flatMap((row) => {
+    const id = row['session_id'];
+    return id instanceof UUID ? [id] : [];
+  });
   if (ids.length === 0) return new Set();
   const sessions = await db
     .collection<SessionRow>('admin_sessions')

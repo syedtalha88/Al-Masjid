@@ -60,11 +60,11 @@ export function safeText(
         .min(min)
         .max(max)
         .refine((value) => !hasUnsafeCharacters(value, multiline, arabicSigns), {
-          message: 'contains control or invisible formatting characters',
+          error: 'contains control or invisible formatting characters',
         })
         // A required field needs something readable: not only spaces, punctuation or symbols (review L2).
         .refine((value) => min === 0 || HAS_LETTER_OR_DIGIT.test(value), {
-          message: 'needs at least one letter or digit',
+          error: 'needs at least one letter or digit',
         }),
     )
     .meta({ minLength: min, maxLength: max });
