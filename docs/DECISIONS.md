@@ -3526,3 +3526,33 @@ the package default), checked against the package's own `ZXING_WASM_SHA256` befo
 client bundle change); +3.5 MB unpacked in the server image. `pnpm audit --prod` unchanged (0 high / 0 critical).
 **Tests:** api media (+2: UPI and https QR refused in JPEG / PNG; plain and text-only photos accepted), admin-masjid.int
 (+1: route → 422, nothing stored or audited); writer wasm also from node_modules.
+
+### #194 — Dependency refresh for the December advisories (unblocks `main` CI) — ACCEPTED (Claude Code, 16 Dec 2026)
+**Found (osv-scanner v2.7.0, 16 Dec 2026):** 12 advisories (2 high, 10 medium), and the F47 / F48 time-boxed ignores had
+expired: `ws` 7.5.13 / 8.22.0 (high, lighthouse → puppeteer-core, dev only), `glob` 11.1.0 (workbox-build) / 13.0.6
+(@sentry/node → @sentry/bundler-plugins, server image), `minimatch` 10.2.6 (eslint, typescript-eslint, jsx-a11y-x,
+glob), `semver` 6.3.1 (babel) / 7.8.5 (bullmq pins it), `terser` 5.51.2 (vite, workbox-build). None takes user input.
+**Decision:** fix all of them; no new ignores.
+- Parent upgrades (all older than the 3-day release age): `eslint` 10.12.0 → **10.17.0**, `typescript-eslint` 8.71.1 →
+  **8.75.0** (8.76.0 of 14 Dec is too new), `eslint-plugin-jsx-a11y-x` 0.2.0 → **0.2.1** (drops minimatch),
+  `@sentry/node` + `@sentry/browser` 11.6.0 → **11.27.0** (same major; glob ^14).
+- In-range lockfile refresh: `ws` 7.5.15 / 8.23.2, `terser` 5.51.4, `semver` 6.3.2.
+- Overrides (pnpm-workspace.yaml, both with "drop when" notes): `workbox-build>glob` → **14.0.6** (workbox-build 7.4.1
+  is the latest and still asks for ^11; it only calls `globSync(pattern, { cwd, follow, ignore })`, unchanged in 14 —
+  the app and admin service-worker precache lists were compared before / after: identical, 231 and 232 entries);
+  `bullmq>semver` → **7.8.6** (patch of its exact pin; used to compare Redis versions).
+- `osv-scanner.toml` emptied (F47 / F48 closed — deepmerge 4.3.1 is no longer flagged); the unused `semver@6.3.1`
+  `trustPolicyExclude` entry removed (6.3.2 passes the trust check).
+**Result:** osv-scanner "No issues found"; `pnpm audit --prod` none. To bring this to `main` without Phase 9 code
+(migration 0028 needs O60), the same change is cherry-picked onto `main` with #190's `31fb4e8`.
+**Images (Trivy, same day):** the server runtime had 4 HIGH in the distroless base (glibc CVE-2026-136270, OpenSSL
+CVE-2026-107494 / 124709, zstd CVE-2026-124851) → distroless `nodejs24-debian13:nonroot` re-pinned to the Debian 13.8
+digest (Node **24.24.0**; build stage `node:24.24.0-trixie-slim` to match). Caddy had 5 HIGH in the Go 1.27.3 stdlib
+(CVE-2026-97044 … 97053) → builder image `caddy:2.11.9-builder-alpine` (Go **1.27.5**), still building Caddy **v2.11.7**
+with go-jose 4.1.6 and, new, x/net **0.64.0** (CVE-2026-97044) + klauspost/compress **1.20.2** (CVE-2026-116591) replaces
+(the official 2.11.9 binary is not clean: Go 1.27.3, x/net 0.60.0, klauspost/compress 1.20.1 — F24 stays open). Trivy
+HIGH/CRITICAL fixable on both images: 0. Also fixed: the commit-msg hook in a git worktree (repo path with a space —
+lefthook split `{1}`); `scripts/check-commit-msg.mjs` now asks git for `COMMIT_EDITMSG` itself.
+**Later the same day:** osv-scanner newly reported **vite 8.3.3** (GHSA-p4f5-76q4-ffq7, CVSS 9.1, fixed 8.3.7) → `vite`
+**8.3.8** (latest 8.3.x patch, 11 Nov 2026) in app / admin / ui / i18n. The build now emits a separate
+`rolldown-runtime` chunk (precache +1 file per app); size budgets pass.
