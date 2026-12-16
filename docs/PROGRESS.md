@@ -32,6 +32,13 @@ real site key) → give the owner the "go" for O8 Part 4. Commit-msg hook fixed 
 **Next after that: owner's demo-readiness request (16 Dec 2026) — plan in `docs/plans/DEMO_READINESS.md`; it comes
 before T9.8.**
 
+**DEMO PLAN CHECKPOINT (17 Dec 2026):** D1 voice notes ✅ `cb049ae` (#195) · D2 library ✅ `16376e5` + content
+`4313e1d` (1,670 draft entries in `content/library/`, #196) · D3 grouped home ✅ + D4 Super Admin ✅ `3c7f34c` (#197,
+#198) · **next D5** (e-mail / Google sign-in, self-registration — #199) → D6 demo masjid (#200) → D7 close.
+`main` CI: advisories fixed (`438876c`); the Security job then failed once at "VPS env files" (does not reproduce
+locally, 25/25 green, Node 24.15 and 24.24) — re-run on `1323405` (grep `--` hardening) being watched. Local e2e of
+D1–D3 green (voice, usability, adhkar, profile, screens en). The test stack is up (`pnpm stack:up:test`).
+
 **CHECKPOINT 15 Dec 2026 (owner setup session — START HERE next session):**
 1. **~~Blocker — `main` CI is red (new advisories), so staging can't get a new build.~~ (done 16 Dec, see above)** Push `0df3942` (O8 trigger, docs
    only) failed: osv-scanner + Trivy. `main`'s lockfile: mongodb 7.6.0 (2 critical/high, fixed 7.8/7.9), cross-spawn
