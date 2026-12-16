@@ -5,21 +5,24 @@
 #   docker build -f infra/docker/caddy.Dockerfile --target runtime .   (staging/production: dist baked in — T0.14)
 
 ARG CADDY_IMAGE=caddy:2.11.7-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f
-ARG NODE_IMAGE=node:24.21.0-trixie-slim@sha256:173f125896c3b47ddf056734c7ea789d04595a6a08769a8f78e0df642781fb66
-ARG CADDY_BUILDER_IMAGE=caddy:2.11.7-builder-alpine@sha256:d718a1d1431403c4a46698f33ad1c0f9dd5dd7fe2bae654d1027d275b6fb5fd7
+ARG NODE_IMAGE=node:24.24.0-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7
+ARG CADDY_BUILDER_IMAGE=caddy:2.11.9-builder-alpine@sha256:9b3b78b3c3217d80a9c3b1ed0bef225f88a08b13b6ab49d2acb9c25236ce2d8b
 
 # ---------------------------------------------------------------------------------------------------
 # Caddy 2.11.7 compiled from source (DECISIONS #49): the official 2.11.7 binary is built with Go 1.26.8 and
-# golang.org/x/net 0.59.0, which carry HIGH HTTP/2 + Range-header DoS CVEs (Trivy, 14 Oct 2026). The builder
-# image ships Go 1.27.3 (re-pinned 22 Oct 2026: Go 1.27.2 has CVE-2026-111943, crypto/x509); x/net is raised to the
-# fixed 0.62.0 (0.60.0 for the HTTP/2 CVEs; 0.62.0 for CVE-2026-78661, x/net/html DoS — Trivy, 8 Nov 2026), and go-jose
-# to 4.1.6 (CVE-2026-116587, JWK RSA parsing DoS — Trivy, 28 Oct 2026). Back to the official binary once a Caddy release
+# golang.org/x/net 0.59.0, which carry HIGH HTTP/2 + Range-header DoS CVEs (Trivy, 14 Oct 2026). The builder image
+# (2.11.9-builder, still building v2.11.7) ships Go 1.27.5 (16 Dec 2026: Go 1.27.3 stdlib CVE-2026-97044 … 97053 —
+# DECISIONS #194; the official 2.11.9 binary is not clean either). x/net is raised to 0.64.0 (0.60.0 for the HTTP/2
+# CVEs; 0.62.0 for CVE-2026-78661, x/net/html DoS — 8 Nov 2026; 0.64.0 for CVE-2026-97044 IDNA — 16 Dec 2026), go-jose
+# to 4.1.6 (CVE-2026-116587, JWK RSA parsing DoS — Trivy, 28 Oct 2026) and klauspost/compress to 1.20.2
+# (CVE-2026-116591 — 16 Dec 2026). Back to the official binary once a Caddy release
 # includes the fixes (PROGRESS F24).
 FROM ${CADDY_BUILDER_IMAGE} AS caddy-build
 RUN xcaddy build v2.11.7 \
       --output /usr/bin/caddy \
-      --replace golang.org/x/net=golang.org/x/net@v0.62.0 \
-      --replace github.com/go-jose/go-jose/v4=github.com/go-jose/go-jose/v4@v4.1.6
+      --replace golang.org/x/net=golang.org/x/net@v0.64.0 \
+      --replace github.com/go-jose/go-jose/v4=github.com/go-jose/go-jose/v4@v4.1.6 \
+      --replace github.com/klauspost/compress=github.com/klauspost/compress@v1.20.2
 
 FROM ${CADDY_IMAGE} AS base
 COPY --from=caddy-build /usr/bin/caddy /usr/bin/caddy
