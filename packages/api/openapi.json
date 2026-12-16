@@ -5435,6 +5435,59 @@
           "updatedAt"
         ]
       },
+      "SuperLibraryBatches": {
+        "type": "object",
+        "properties": {
+          "batches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "batchId": {
+                  "type": "string"
+                },
+                "importedAt": {
+                  "type": "string"
+                },
+                "entries": {
+                  "type": "integer"
+                },
+                "draft": {
+                  "type": "integer"
+                },
+                "verified": {
+                  "type": "integer"
+                },
+                "retired": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "batchId",
+                "importedAt",
+                "entries",
+                "draft",
+                "verified",
+                "retired"
+              ]
+            }
+          }
+        },
+        "required": [
+          "batches"
+        ]
+      },
+      "SuperLibraryVerifyBatch": {
+        "type": "object",
+        "properties": {
+          "verified": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "verified"
+        ]
+      },
       "SuperLibraryEntryResponse": {
         "type": "object",
         "properties": {
@@ -16695,6 +16748,15 @@
           {
             "schema": {
               "type": "string",
+              "maxLength": 40
+            },
+            "required": false,
+            "name": "batch",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "maxLength": 200
             },
             "required": false,
@@ -16709,6 +16771,136 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SuperLibraryList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/library/batches": {
+      "get": {
+        "summary": "Every import batch, newest first, with draft / verified / retired counts (C8)",
+        "tags": [
+          "super"
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuperLibraryBatches"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/library/batches/{id}/verify": {
+      "post": {
+        "summary": "★ Verify every draft entry of one import batch with the reviewer's name",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "verifiedBy": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "verifiedBy"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuperLibraryVerifyBatch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/library/export.csv": {
+      "get": {
+        "summary": "Review pack as CSV — Arabic, every translation, reference, source and empty review columns",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "required": false,
+            "name": "batch",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "verified",
+                "retired"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hadith",
+                "ayah",
+                "dua",
+                "dhikr"
+              ]
+            },
+            "required": false,
+            "name": "kind",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }

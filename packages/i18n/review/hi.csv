@@ -1860,6 +1860,33 @@ super,library.retire,Retire,हटाएँ,no
 super,library.retireTitle,Retire this entry?,यह प्रविष्टि हटाएँ?,no
 super,library.retireBody,Admins can no longer choose it and it disappears from the app. This cannot be undone.,एडमिन इसे अब नहीं चुन पाएँगे और यह ऐप से हट जाएगी। इसे वापस नहीं किया जा सकता।,no
 super,library.retired,Entry retired.,प्रविष्टि हटा दी गई।,no
+super,library.batches,Imported files,इम्पोर्ट की गई फ़ाइलें,no
+super,library.batchCounts,{entries} entries · {draft} draft · {verified} verified,{entries} एंट्री · {draft} ड्राफ़्ट · {verified} वेरिफ़ाइड,no
+super,library.batchProgress,Reviewed,जाँची गई,no
+super,library.reviewCsv,Review pack (CSV),रिव्यू पैक (CSV),no
+super,library.reviewPrint,Print review pack,रिव्यू पैक प्रिंट करें,no
+super,library.showBatch,Show entries,एंट्री दिखाएँ,no
+super,library.verifyBatch,"{count, plural, one {Verify # draft} other {Verify # drafts}}","{count, plural, one {# ड्राफ़्ट वेरिफ़ाई करें} other {# ड्राफ़्ट वेरिफ़ाई करें}}",no
+super,library.verifyBatchTitle,Verify this file,यह फ़ाइल वेरिफ़ाई करें,no
+super,library.verifyBatchHint,Only after a scholar has checked the whole review pack against the sources. Write the name of the scholar or reviewer — it is saved on every entry.,"सिर्फ़ तब, जब किसी आलिम ने पूरा रिव्यू पैक स्रोतों से मिलाकर जाँच लिया हो। आलिम या रिव्यू करने वाले का नाम लिखें — यह हर एंट्री पर सेव होगा।",no
+super,library.batchVerified,"{count, plural, one {# entry verified. Admins can choose it now.} other {# entries verified. Admins can choose them now.}}","{count, plural, one {# एंट्री वेरिफ़ाई हुई। एडमिन अब इसे चुन सकते हैं।} other {# एंट्री वेरिफ़ाई हुईं। एडमिन अब इन्हें चुन सकते हैं।}}",no
+super,library.reviewTitle,Review pack,रिव्यू पैक,no
+super,library.reviewIntro,"{count, plural, one {# entry} other {# entries}}. Tick one box per entry and write a note where something must change.","{count, plural, one {# एंट्री} other {# एंट्री}}। हर एंट्री पर एक बॉक्स पर निशान लगाएँ और जहाँ बदलाव ज़रूरी हो वहाँ नोट लिखें।",no
+super,library.reviewHint,Print this pack (or download the CSV) and give it to the scholar who checks the texts. Verify the file only after their review.,यह पैक प्रिंट करें (या CSV डाउनलोड करें) और टेक्स्ट जाँचने वाले आलिम को दें। उनकी जाँच के बाद ही फ़ाइल वेरिफ़ाई करें।,no
+super,library.reviewNoBatch,Choose an imported file in the Library first.,पहले लाइब्रेरी में कोई इम्पोर्ट की गई फ़ाइल चुनें।,no
+super,library.reviewPrintNow,Print,प्रिंट करें,no
+super,library.reviewCorrect,Correct,सही है,no
+super,library.reviewChange,Needs a change,बदलाव चाहिए,no
+super,library.reviewNote,Note:,नोट:,no
+super,library.editDetails,Edit details,विवरण बदलें,no
+super,library.saveDetails,Save,सेव करें,no
+super,library.detailsSaved,Details saved.,विवरण सेव हो गया।,no
+super,library.tagsHint,"Lower-case words, separated by spaces (for example: sabr after-fajr).","छोटे अक्षरों वाले शब्द, स्पेस से अलग (जैसे: sabr after-fajr)।",no
+super,library.noCategory,No category,कोई श्रेणी नहीं,no
+super,library.repeatLabel,Said how many times,कितनी बार पढ़ा जाता है,no
+super,library.repeatHint,Leave empty if the source does not say.,अगर स्रोत में नहीं लिखा है तो खाली छोड़ दें।,no
+super,library.repeatInvalid,Enter a number from 1 to 1000.,1 से 1000 तक की संख्या लिखें।,no
+super,library.occasionsLabel,When it is said,कब पढ़ा जाता है,no
 super,templates.new,New template,नया टेम्पलेट,no
 super,templates.addStarters,Add starter templates,शुरुआती टेम्पलेट जोड़ें,no
 super,templates.startersAdded,"{count, plural, =0 {All starter templates are already there.} one {# starter template added as draft.} other {# starter templates added as draft.}}","{count, plural, =0 {सभी शुरुआती टेम्पलेट पहले से मौजूद हैं।} one {# शुरुआती टेम्पलेट ड्राफ़्ट के रूप में जोड़ा गया।} other {# शुरुआती टेम्पलेट ड्राफ़्ट के रूप में जोड़े गए।}}",no

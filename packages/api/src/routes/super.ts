@@ -111,6 +111,7 @@ import { z } from 'zod';
 import { decryptField, encryptField, type FieldKeyRing, hashToken, newToken } from '../crypto/field.ts';
 import { decryptFile, encryptFile, PRIVATE_FILE_TYPES, sniffPrivateFile } from '../crypto/file.ts';
 import { openSealed, type SealKeys } from '../crypto/seal.ts';
+import { csvCell } from '../http/csv.ts';
 import { defineRoute, fileBodySchema, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
 import { newLegalDocumentKey, type PrivateFileStore } from '../media/private-store.ts';
@@ -209,13 +210,6 @@ function idOr404(
 }
 
 const inviteUrl = (adminOrigin: string, token: string) => `${new URL('/invite', adminOrigin).toString()}#${token}`;
-
-/** CSV cell: quoted, quotes doubled, and formula-leading characters neutralised (CSV injection). */
-const csvCell = (value: unknown): string => {
-  const raw = value === undefined || value === null ? '' : typeof value === 'string' ? value : JSON.stringify(value);
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return `"${safe.replace(/"/g, '""')}"`;
-};
 
 const auditFilters = (query: z.infer<typeof AuditQuery>) => {
   const actorId = query.actor ? parseId(query.actor) : undefined;

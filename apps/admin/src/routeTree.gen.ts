@@ -54,6 +54,7 @@ import { Route as VideosNewRouteImport } from './routes/videos.new'
 import { Route as SuperLibraryIndexRouteImport } from './routes/super.library.index'
 import { Route as SuperLibraryIdRouteImport } from './routes/super.library.$id'
 import { Route as SuperLibraryImportRouteImport } from './routes/super.library.import'
+import { Route as SuperLibraryReviewRouteImport } from './routes/super.library.review'
 import { Route as SuperMasjidsIndexRouteImport } from './routes/super.masjids.index'
 import { Route as SuperMasjidsIdRouteImport } from './routes/super.masjids.$id'
 import { Route as SuperMasjidsNewRouteImport } from './routes/super.masjids.new'
@@ -288,6 +289,11 @@ const SuperLibraryImportRoute = SuperLibraryImportRouteImport.update({
   path: '/super/library/import',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SuperLibraryReviewRoute = SuperLibraryReviewRouteImport.update({
+  id: '/super/library/review',
+  path: '/super/library/review',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SuperMasjidsIndexRoute = SuperMasjidsIndexRouteImport.update({
   id: '/super/masjids/',
   path: '/super/masjids/',
@@ -374,6 +380,7 @@ export interface FileRoutesByFullPath {
   '/videos/': typeof VideosIndexRoute
   '/super/library/$id': typeof SuperLibraryIdRoute
   '/super/library/import': typeof SuperLibraryImportRoute
+  '/super/library/review': typeof SuperLibraryReviewRoute
   '/super/masjids/$id': typeof SuperMasjidsIdRouteWithChildren
   '/super/masjids/new': typeof SuperMasjidsNewRoute
   '/super/templates/$key': typeof SuperTemplatesKeyRoute
@@ -429,6 +436,7 @@ export interface FileRoutesByTo {
   '/videos': typeof VideosIndexRoute
   '/super/library/$id': typeof SuperLibraryIdRoute
   '/super/library/import': typeof SuperLibraryImportRoute
+  '/super/library/review': typeof SuperLibraryReviewRoute
   '/super/masjids/$id': typeof SuperMasjidsIdRouteWithChildren
   '/super/masjids/new': typeof SuperMasjidsNewRoute
   '/super/templates/$key': typeof SuperTemplatesKeyRoute
@@ -485,6 +493,7 @@ export interface FileRoutesById {
   '/videos/': typeof VideosIndexRoute
   '/super/library/$id': typeof SuperLibraryIdRoute
   '/super/library/import': typeof SuperLibraryImportRoute
+  '/super/library/review': typeof SuperLibraryReviewRoute
   '/super/masjids/$id': typeof SuperMasjidsIdRouteWithChildren
   '/super/masjids/new': typeof SuperMasjidsNewRoute
   '/super/templates/$key': typeof SuperTemplatesKeyRoute
@@ -542,6 +551,7 @@ export interface FileRouteTypes {
     | '/videos/'
     | '/super/library/$id'
     | '/super/library/import'
+    | '/super/library/review'
     | '/super/masjids/$id'
     | '/super/masjids/new'
     | '/super/templates/$key'
@@ -597,6 +607,7 @@ export interface FileRouteTypes {
     | '/videos'
     | '/super/library/$id'
     | '/super/library/import'
+    | '/super/library/review'
     | '/super/masjids/$id'
     | '/super/masjids/new'
     | '/super/templates/$key'
@@ -652,6 +663,7 @@ export interface FileRouteTypes {
     | '/videos/'
     | '/super/library/$id'
     | '/super/library/import'
+    | '/super/library/review'
     | '/super/masjids/$id'
     | '/super/masjids/new'
     | '/super/templates/$key'
@@ -708,6 +720,7 @@ export interface RootRouteChildren {
   VideosIndexRoute: typeof VideosIndexRoute
   SuperLibraryIdRoute: typeof SuperLibraryIdRoute
   SuperLibraryImportRoute: typeof SuperLibraryImportRoute
+  SuperLibraryReviewRoute: typeof SuperLibraryReviewRoute
   SuperMasjidsIdRoute: typeof SuperMasjidsIdRouteWithChildren
   SuperMasjidsNewRoute: typeof SuperMasjidsNewRoute
   SuperTemplatesKeyRoute: typeof SuperTemplatesKeyRoute
@@ -1034,6 +1047,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuperLibraryImportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/super/library/review': {
+      id: '/super/library/review'
+      path: '/super/library/review'
+      fullPath: '/super/library/review'
+      preLoaderRoute: typeof SuperLibraryReviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/super/masjids/': {
       id: '/super/masjids/'
       path: '/super/masjids'
@@ -1152,6 +1172,7 @@ const rootRouteChildren: RootRouteChildren = {
   VideosIndexRoute: VideosIndexRoute,
   SuperLibraryIdRoute: SuperLibraryIdRoute,
   SuperLibraryImportRoute: SuperLibraryImportRoute,
+  SuperLibraryReviewRoute: SuperLibraryReviewRoute,
   SuperMasjidsIdRoute: SuperMasjidsIdRouteWithChildren,
   SuperMasjidsNewRoute: SuperMasjidsNewRoute,
   SuperTemplatesKeyRoute: SuperTemplatesKeyRoute,

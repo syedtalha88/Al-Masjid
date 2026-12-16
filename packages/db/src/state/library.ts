@@ -6,10 +6,10 @@ import { UUID } from 'mongodb';
 
 import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { bumpMasjidVersion, StateError, writeAudit } from '../effects.ts';
-import type { DHIKR_OCCASION, DUA_CATEGORY, LIBRARY_KIND } from '../schema/enums.ts';
+import { type DHIKR_OCCASION, type DUA_CATEGORY, type LIBRARY_KIND, LIBRARY_STATUS } from '../schema/enums.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
-import { idText, newId } from '../values.ts';
+import { idText, newId, parseId } from '../values.ts';
 import { requireSuper } from './guards.ts';
 
 /** Texts per locale; an `undefined` value means "absent" (dropped before writing — the validator wants strings). */
@@ -319,6 +319,94 @@ export async function verifyLibraryEntry(
       targetId: idText(input.id),
       ...(input.requestId ? { requestId: input.requestId } : {}),
     });
+  });
+}
+
+/** One import file as C8 shows it: when, how many, and how far its review is (demo plan D2, DECISIONS #196). */
+export interface LibraryBatch {
+  readonly batchId: UUID;
+  readonly importedAt: Date;
+  readonly entries: number;
+  readonly draft: number;
+  readonly verified: number;
+  readonly retired: number;
+}
+
+/**
+ * Every import batch, newest first — from the `library.import` audit entries (one per import), with live status counts.
+ *
+ * @throws StateError FORBIDDEN (not super).
+ */
+export async function listLibraryBatches(handle: DbHandle, scope: Scope): Promise<LibraryBatch[]> {
+  requireSuper(scope);
+  const db = await handle.db();
+  const imports = await scoped({ scope, db }, 'audit_log').find(
+    { action: 'library.import' },
+    { sort: { at: -1 }, limit: 200 },
+  );
+  const library = scoped({ scope, db }, 'content_library');
+  const batches: LibraryBatch[] = [];
+  for (const doc of imports) {
+    const batchId = parseId(typeof doc['target_id'] === 'string' ? doc['target_id'] : '');
+    const at: unknown = doc['at'];
+    if (!batchId || !(at instanceof Date)) continue;
+    const [draft, verified, retired] = await Promise.all(
+      LIBRARY_STATUS.map((status) => library.count({ import_batch_id: batchId, status })),
+    );
+    batches.push({
+      batchId,
+      importedAt: at,
+      entries: (draft ?? 0) + (verified ?? 0) + (retired ?? 0),
+      draft: draft ?? 0,
+      verified: verified ?? 0,
+      retired: retired ?? 0,
+    });
+  }
+  return batches;
+}
+
+/**
+ * ★ Verifies every draft entry of one import batch with the reviewer's name (the scholar who checked the review pack
+ * against the sources, 05 §9) — one transaction, one `library.verify_batch` audit entry. Entries already verified or
+ * retired are left alone.
+ *
+ * @returns how many entries were verified.
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, LIBRARY_BATCH_NOT_FOUND (no draft or verified entry has this batch).
+ */
+export async function verifyLibraryBatch(
+  handle: DbHandle,
+  scope: Scope,
+  input: { batchId: UUID; verifiedBy: string; requestId?: string; now?: Date },
+): Promise<{ verified: number }> {
+  requireSuper(scope, { stepUp: true, ...(input.now ? { now: input.now } : {}) });
+  const now = input.now ?? new Date();
+  return withTransaction(handle, scope, async (ctx) => {
+    const library = scoped(ctx, 'content_library');
+    if ((await library.count({ import_batch_id: input.batchId })) === 0) {
+      throw new StateError('LIBRARY_BATCH_NOT_FOUND');
+    }
+    // Entries verified before and sent back to draft by an edit may be quoted by masjids: their versions are bumped.
+    const reverified = await library.find({
+      import_batch_id: input.batchId,
+      status: 'draft',
+      verified_at: { $exists: true },
+    });
+    const verified = await library.updateMany(
+      { import_batch_id: input.batchId, status: 'draft' },
+      { $set: { status: 'verified', verified_by: input.verifiedBy, verified_at: now, updated_at: now } },
+    );
+    for (const doc of reverified) {
+      const id: unknown = doc['_id'];
+      if (id instanceof UUID) await bumpMasjidsUsing(ctx, id);
+    }
+    await writeAudit(ctx, {
+      action: 'library.verify_batch',
+      targetType: 'library_batch',
+      targetId: idText(input.batchId),
+      meta: { batch: idText(input.batchId), entries: verified },
+      ...(input.requestId ? { requestId: input.requestId } : {}),
+    });
+    return { verified };
   });
 }
 

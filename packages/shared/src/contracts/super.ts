@@ -317,6 +317,7 @@ export const AUDIT_ACTION_NAMES = [
   'library.retire',
   'library.update',
   'library.verify',
+  'library.verify_batch',
   'masjid.activate',
   'masjid.change_request',
   'masjid.create',

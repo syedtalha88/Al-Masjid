@@ -3578,3 +3578,35 @@ left open); every `getUserMedia` error said "not allowed"; MP4 files were judged
 **Still needed on staging:** O25 (`audio_m4a` named transformation) — without it uploads work but playback links fail.
 **Tests:** admin use-recorder (+9: each DOMException, no MediaRecorder, start failure releases the mic, no Web Audio),
 api audio (+3: compatible brands, image brands, box-size bound), e2e voice.spec (dialog → tick → file picker).
+
+### #196 — Content Library filled from QuranEnc / HadeethEnc; review pack; ★ Verify batch (demo plan D2) — ACCEPTED (Claude Code, owner request 16 Dec 2026)
+**Owner (16 Dec 2026):** fill the libraries with trusted, free sources; the complete library must be reviewable by
+someone the owner chooses; no dummy content for the client demo. CLAUDE.md §2.3 stays in force: **no religious text
+is written by hand** — the owner asked for the import to be done by Claude Code, so it is done by a script that copies
+the sources verbatim (this resolves "imported by the owner" in CLAUDE.md §2.3 / 05 §9 for this case; the scholar review
+and the human "Verify" stay).
+**Sources (terms read 16 Dec 2026, no key, free):**
+- **QuranEnc.com** (Rowwad Translation Center): Uthmani Arabic + `english_saheeh`, `hindi_omari`, `urdu_junagarhi`,
+  `telugu_muhammad`. Terms: republish without modification, credit QuranEnc + version, report notes, stay on the
+  latest version, no inappropriate ads. Footnote markers ("[1]") are dropped because the footnotes are not carried.
+- **HadeethEnc.com** (same publisher): Arabic, translation, attribution and grade in en / hi / ur / te. Terms: keep
+  the text intact, credit HadeethEnc, no inappropriate ads; offline storage and use in free apps allowed.
+- Not used: Tanzil (no Telugu, non-commercial translations), Quran Foundation API (OAuth client + 7-day re-sync), sunnah.com
+  (key on request, no hi/te), hisnmuslim.com (no stated terms, no hi/ur/te).
+**Selection (references only):** Al-Fatiha, 2:255, 2:285–286, Al-Kahf, Yasin, Al-Mulk, Juz 30 as `ayah`; 24 Quranic
+supplications as `dua` (illness / inteqal / other suggested — the reviewer confirms); every HadeethEnc hadith that has a
+Telugu translation — kind from its HadeethEnc categories (Reported Supplications, Ruqyah → `dua`; dhikr categories →
+`dhikr`, morning/evening occasions where the category says so; everything else `hadith`), tags from the category names.
+Fields the sources don't give (dhikr repeat counts, most dua categories) stay empty for the reviewer.
+**Tooling:** `scripts/library-fetch.ts` (cached, ≈ 4 requests/s, validates every row with the import schema) writes
+`content/library/*.json` + `REPORT.md`; the files are imported through the normal ★ import as **draft**.
+**C8 additions:** import batches with review progress (`GET /library/batches` from the `library.import` audit entries);
+the review pack as CSV (`GET /library/export.csv`, UTF-8 BOM, formula cells neutralised, empty reviewer columns) and a
+printable page (`/super/library/review?batch=`); **★ Verify batch** (`POST /library/batches/:id/verify`, step-up,
+reviewer name on every entry, one `library.verify_batch` audit entry, re-verified entries bump the masjids using them);
+"Edit details" for metadata only (tags, dua category, repeat, occasions) — the sourced text is deliberately not
+editable in the app (no-modification terms); dua-category chips and a batch filter on the list.
+**Owner:** O63 — scholar review of the pack, then Verify batch with the reviewer's name. Until then admins see none of
+it (only verified entries are selectable — unchanged).
+**Tests:** db library.int (+3: batches + counts + batch filter, verify batch only drafts + audit, step-up / super /
+unknown batch), api library-routes.int (+1: batches, CSV BOM + languages + injection, step-up, 404s), admin tagsOf (+2).

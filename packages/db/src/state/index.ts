@@ -143,12 +143,15 @@ export {
 export {
   findLibraryDuplicates,
   importLibraryEntries,
+  type LibraryBatch,
   type LibraryEntryInput,
   type LibraryKey,
   libraryKey,
   type LibraryPatch,
+  listLibraryBatches,
   retireLibraryEntry,
   updateLibraryEntry,
+  verifyLibraryBatch,
   verifyLibraryEntry,
 } from './library.ts';
 export {

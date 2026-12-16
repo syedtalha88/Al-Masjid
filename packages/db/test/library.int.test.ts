@@ -22,8 +22,10 @@ import {
   importLibraryEntries,
   type LibraryEntryInput,
   libraryKey,
+  listLibraryBatches,
   retireLibraryEntry,
   updateLibraryEntry,
+  verifyLibraryBatch,
   verifyLibraryEntry,
 } from '../src/state/index.ts';
 import { createTestDatabase, type TestDatabase, testMongoUri } from '../src/testing/index.ts';
@@ -239,6 +241,60 @@ describe('verify, edit, retire (DECISIONS #108)', () => {
     expect(await code(verifyLibraryEntry(h(), admin, { id, verifiedBy: 'Test Reviewer' }))).toBe('FORBIDDEN');
     expect(await code(updateLibraryEntry(h(), admin, { id, patch: { tags: [] } }))).toBe('FORBIDDEN');
     expect(await code(retireLibraryEntry(h(), admin, { id }))).toBe('FORBIDDEN');
+  });
+});
+
+describe('import batches: list, review list per batch, ★ verify batch (demo plan D2, DECISIONS #196)', () => {
+  it('lists batches newest first with live counts; the review list filters by batch', async () => {
+    const first = await importLibraryEntries(h(), fresh(), { entries: [entry(), entry()] });
+    const second = await importLibraryEntries(h(), fresh(), { entries: [entry(), entry(), entry()] });
+    const one = await byReference(`DEV-SAMPLE-${String(counter).padStart(3, '0')}`);
+    if (!one) throw new Error('not imported');
+    await verifyLibraryEntry(h(), stale(), { id: one._id, verifiedBy: 'Test Reviewer' });
+    const batches = await listLibraryBatches(h(), stale());
+    const mine = batches.filter((batch) => [first.batchId, second.batchId].some((id) => id.equals(batch.batchId)));
+    expect(mine.map((batch) => batch.batchId.toHexString())).toEqual([
+      second.batchId.toHexString(),
+      first.batchId.toHexString(),
+    ]);
+    expect(mine[0]).toMatchObject({ entries: 3, draft: 2, verified: 1, retired: 0 });
+    expect(mine[1]).toMatchObject({ entries: 2, draft: 2, verified: 0, retired: 0 });
+    const page = await listLibraryForSuper(h(), stale(), { batch: second.batchId });
+    expect(page.rows).toHaveLength(3);
+  });
+
+  it('verifies every draft of the batch with the reviewer — one audit entry; other batches untouched', async () => {
+    const target = await importLibraryEntries(h(), fresh(), { entries: [entry(), entry(), entry()] });
+    const other = await importLibraryEntries(h(), fresh(), { entries: [entry()] });
+    const retiredOne = await raw('content_library').findOne({ import_batch_id: target.batchId });
+    if (!retiredOne) throw new Error('not imported');
+    await retireLibraryEntry(h(), stale(), { id: retiredOne._id });
+    const result = await verifyLibraryBatch(h(), fresh(), {
+      batchId: target.batchId,
+      verifiedBy: 'Test Reviewer',
+      requestId: 'req-batch',
+    });
+    expect(result).toEqual({ verified: 2 });
+    const docs = await raw('content_library').find({ import_batch_id: target.batchId }).toArray();
+    expect(docs.map((doc) => doc['status']).sort()).toEqual(['retired', 'verified', 'verified']);
+    expect(
+      docs.filter((doc) => doc['status'] === 'verified').every((doc) => doc['verified_by'] === 'Test Reviewer'),
+    ).toBe(true);
+    expect(await raw('content_library').findOne({ import_batch_id: other.batchId })).toMatchObject({ status: 'draft' });
+    const audit = await audits('library.verify_batch');
+    expect(audit.at(-1)).toMatchObject({ target_id: target.batchId.toHexString(true), meta: { entries: 2 } });
+  });
+
+  it('needs a fresh step-up and the Super Admin; an unknown batch is refused', async () => {
+    const batch = await importLibraryEntries(h(), fresh(), { entries: [entry()] });
+    const input = { batchId: batch.batchId, verifiedBy: 'Test Reviewer' };
+    expect(await code(verifyLibraryBatch(h(), stale(), input))).toBe('STEP_UP_REQUIRED');
+    expect(await code(verifyLibraryBatch(h(), anAdmin(), input))).toBe('FORBIDDEN');
+    expect(await code(listLibraryBatches(h(), anAdmin()))).toBe('FORBIDDEN');
+    expect(await code(verifyLibraryBatch(h(), fresh(), { ...input, batchId: newId() }))).toBe(
+      'LIBRARY_BATCH_NOT_FOUND',
+    );
+    expect(await raw('content_library').findOne({ import_batch_id: batch.batchId })).toMatchObject({ status: 'draft' });
   });
 });
 

@@ -91,6 +91,8 @@ export interface LibraryFilter {
   readonly category?: (typeof DUA_CATEGORY)[number];
   readonly tag?: string;
   readonly q?: string;
+  /** Super Admin only (review pack, verify batch): one import batch. */
+  readonly batch?: UUID;
 }
 
 /** The query for a filter; `terms` non-empty → `$text` with every word quoted (AND). */
@@ -103,6 +105,7 @@ function filterOf(filter: LibraryFilter & { status?: (typeof LIBRARY_STATUS)[num
       ...(filter.kind ? { kind: filter.kind } : {}),
       ...(filter.category ? { dua_category: filter.category } : {}),
       ...(filter.tag ? { tags: filter.tag } : {}),
+      ...(filter.batch ? { import_batch_id: filter.batch } : {}),
       ...(terms.length > 0 ? { $text: { $search: terms.map((term) => `"${term}"`).join(' ') } } : {}),
     },
   };

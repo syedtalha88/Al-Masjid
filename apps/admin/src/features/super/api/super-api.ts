@@ -10,7 +10,9 @@ import {
   inviteLinkSchema,
   type LIBRARY_KINDS,
   type LIBRARY_STATUSES,
+  libraryBatchesSchema,
   libraryImportReportSchema,
+  libraryVerifyBatchResultSchema,
   moderationQueueSchema,
   moderationResultSchema,
   noContentSchema,
@@ -26,6 +28,7 @@ import {
   superDashboardSchema,
   superLibraryEntryResponseSchema,
   superLibraryListSchema,
+  type SuperLibraryPatch,
   type SuperMasjidCreate,
   superMasjidCreatedSchema,
   superMasjidDetailSchema,
@@ -197,7 +200,15 @@ export const superApi = {
   audit: (params: AuditQuery, signal?: AbortSignal) =>
     call(`${SUPER_API}/audit${query(params)}`, auditPageSchema, signal ? { signal } : {}),
   library: (
-    params: { status?: LibraryStatus; kind?: LibraryKind; q?: string; cursor?: string },
+    params: {
+      status?: LibraryStatus;
+      kind?: LibraryKind;
+      category?: 'illness' | 'inteqal' | 'other';
+      tag?: string;
+      q?: string;
+      batch?: string;
+      cursor?: string;
+    },
     signal?: AbortSignal,
   ) => call(`${SUPER_API}/library${query(params)}`, superLibraryListSchema, signal ? { signal } : {}),
   libraryEntry: (entryId: string, signal?: AbortSignal) =>
@@ -216,6 +227,18 @@ export const superApi = {
       method: 'POST',
       body: { verifiedBy },
     }),
+  /** Import batches with their review progress (demo plan D2, DECISIONS #196). */
+  libraryBatches: (signal?: AbortSignal) =>
+    call(`${SUPER_API}/library/batches`, libraryBatchesSchema, signal ? { signal } : {}),
+  /** ★ Verifies every draft of a batch with the reviewer's name. */
+  verifyLibraryBatch: (batchId: string, verifiedBy: string) =>
+    call(`${SUPER_API}/library/batches/${id(batchId)}/verify`, libraryVerifyBatchResultSchema, {
+      method: 'POST',
+      body: { verifiedBy },
+    }),
+  /** Edits an entry's metadata (tags, dua category, repeat, occasions) — the sourced text is never edited here. */
+  updateLibraryEntry: (entryId: string, body: SuperLibraryPatch) =>
+    call(`${SUPER_API}/library/${id(entryId)}`, superLibraryEntryResponseSchema, { method: 'PATCH', body }),
   retireLibraryEntry: (entryId: string) =>
     call(`${SUPER_API}/library/${id(entryId)}/retire`, superLibraryEntryResponseSchema, { method: 'POST' }),
   templates: (signal?: AbortSignal) =>
@@ -227,18 +250,24 @@ export const superApi = {
   updateTemplate: (key: string, body: SuperTemplatePatch) =>
     call(`${SUPER_API}/templates/${id(key)}`, superTemplateResponseSchema, { method: 'PATCH', body }),
   addStarterTemplates: () => call(`${SUPER_API}/templates/starters`, starterTemplatesAddedSchema, { method: 'POST' }),
+  /** The library review pack (one batch) as CSV. */
+  libraryCsv: (params: { batch?: string; status?: LibraryStatus }) =>
+    csv(`${SUPER_API}/library/export.csv${query(params)}`),
   /** CSV export (★): fetched with the session cookie and handed to the browser as a download. */
-  async auditCsv(params: Omit<AuditQuery, 'cursor'>): Promise<Blob> {
-    const response = await fetch(`${SUPER_API}/audit/export.csv${query(params)}`, {
-      headers: { Accept: 'text/csv, application/problem+json' },
-    });
-    const requestId = response.headers.get('x-request-id') ?? undefined;
-    if (!response.ok) {
-      // A problem+json answer (STEP_UP_REQUIRED, …) becomes the same typed error the JSON client throws.
-      const problem = problemSchema.safeParse(await response.json().catch(() => null));
-      if (problem.success) throw new ProblemError(problem.data, requestId);
-      throw new ResponseError(response.status, 'unexpected-status', requestId);
-    }
-    return response.blob();
-  },
+  auditCsv: (params: Omit<AuditQuery, 'cursor'>) => csv(`${SUPER_API}/audit/export.csv${query(params)}`),
 };
+
+/** A CSV answer as a Blob; a problem+json answer (STEP_UP_REQUIRED, …) becomes the same typed error the JSON client throws. */
+async function csv(url: string): Promise<Blob> {
+  const response = await fetch(url, {
+    headers: { Accept: 'text/csv, application/problem+json' },
+  });
+  const requestId = response.headers.get('x-request-id') ?? undefined;
+  if (!response.ok) {
+    // A problem+json answer (STEP_UP_REQUIRED, …) becomes the same typed error the JSON client throws.
+    const problem = problemSchema.safeParse(await response.json().catch(() => null));
+    if (problem.success) throw new ProblemError(problem.data, requestId);
+    throw new ResponseError(response.status, 'unexpected-status', requestId);
+  }
+  return response.blob();
+}

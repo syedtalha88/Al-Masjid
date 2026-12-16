@@ -122,6 +122,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'library.import': ['batch', 'entries'],
   'library.update': ['fields', 'back_to_draft'],
   'library.verify': [],
+  'library.verify_batch': ['batch', 'entries'],
   'library.retire': ['from'],
   'template.create': [],
   'template.update': ['fields', 'status'],

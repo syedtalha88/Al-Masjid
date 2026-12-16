@@ -8,6 +8,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useDeferredValue, useState } from 'react';
 
 import { type LibraryKind, type LibraryStatus, superApi } from '../features/super/api/super-api.ts';
+import { LibraryBatches } from '../features/super/components/LibraryBatches.tsx';
 import { LibraryStatusTag } from '../features/super/components/LibraryStatusTag.tsx';
 import { SuperFrame } from '../features/super/components/SuperFrame.tsx';
 
@@ -17,24 +18,32 @@ export const Route = createFileRoute('/super/library/')({
 
 type StatusFilter = 'all' | LibraryStatus;
 type KindFilter = 'all' | LibraryKind;
+type CategoryFilter = 'all' | 'illness' | 'inteqal' | 'other';
 const KINDS: readonly LibraryKind[] = ['hadith', 'ayah', 'dua', 'dhikr'];
 
-/** C8 Content Library: status and kind chips, search (reference, words, tags), newest change first, import. */
+/**
+ * C8 Content Library: import batches with the review pack and ★ Verify batch (demo plan D2, DECISIONS #196), status /
+ * kind / dua-category chips, search (reference, words, tags), newest change first, import.
+ */
 function Library() {
   const { t } = useTranslation('super');
   const navigator = useNavigator();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<StatusFilter>('draft');
   const [kind, setKind] = useState<KindFilter>('all');
+  const [category, setCategory] = useState<CategoryFilter>('all');
+  const [batch, setBatch] = useState<string | undefined>(undefined);
   const search = useDeferredValue(q.trim());
   const list = useInfiniteQuery({
-    queryKey: ['super', 'library', search, status, kind],
+    queryKey: ['super', 'library', search, status, kind, category, batch],
     queryFn: ({ pageParam, signal }) =>
       superApi.library(
         {
           ...(search ? { q: search } : {}),
           ...(status === 'all' ? {} : { status }),
           ...(kind === 'all' ? {} : { kind }),
+          ...(kind === 'dua' && category !== 'all' ? { category } : {}),
+          ...(batch ? { batch } : {}),
           ...(pageParam ? { cursor: pageParam } : {}),
         },
         signal,
@@ -60,7 +69,14 @@ function Library() {
         </Button>
       }
     >
-      <div className="flex flex-col gap-3">
+      <LibraryBatches
+        shown={batch}
+        onShow={(next) => {
+          setBatch(next);
+          if (next) setStatus('all');
+        }}
+      />
+      <div className="mt-6 flex flex-col gap-3">
         <SearchField label={t('library.search')} placeholder={t('library.search')} value={q} onChange={setQ} />
         <ChipGroup<StatusFilter>
           label={t('library.statusFilter')}
@@ -82,6 +98,19 @@ function Library() {
             ...KINDS.map((id) => ({ id, label: t(`library.kinds.${id}`) })),
           ]}
         />
+        {kind === 'dua' ? (
+          <ChipGroup<CategoryFilter>
+            label={t('library.category')}
+            value={category}
+            onChange={setCategory}
+            chips={[
+              { id: 'all', label: t('library.all') },
+              { id: 'illness', label: t('library.categories.illness') },
+              { id: 'inteqal', label: t('library.categories.inteqal') },
+              { id: 'other', label: t('library.categories.other') },
+            ]}
+          />
+        ) : null}
       </div>
       <div className="mt-4">
         {list.isPending ? (

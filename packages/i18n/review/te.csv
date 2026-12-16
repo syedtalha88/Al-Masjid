@@ -1860,6 +1860,33 @@ super,library.retire,Retire,తొలగించు,no
 super,library.retireTitle,Retire this entry?,ఈ ఎంట్రీని తొలగించాలా?,no
 super,library.retireBody,Admins can no longer choose it and it disappears from the app. This cannot be undone.,"అడ్మిన్‌లు ఇకపై దీన్ని ఎంచుకోలేరు, ఇది యాప్ నుండి తొలగిపోతుంది. దీన్ని వెనక్కి తీసుకోలేం.",no
 super,library.retired,Entry retired.,ఎంట్రీ తొలగించబడింది.,no
+super,library.batches,Imported files,దిగుమతి చేసిన ఫైళ్లు,no
+super,library.batchCounts,{entries} entries · {draft} draft · {verified} verified,{entries} ఎంట్రీలు · {draft} డ్రాఫ్ట్ · {verified} ధృవీకరించినవి,no
+super,library.batchProgress,Reviewed,పరిశీలించినవి,no
+super,library.reviewCsv,Review pack (CSV),సమీక్ష ప్యాక్ (CSV),no
+super,library.reviewPrint,Print review pack,సమీక్ష ప్యాక్ ప్రింట్ చేయండి,no
+super,library.showBatch,Show entries,ఎంట్రీలు చూపించు,no
+super,library.verifyBatch,"{count, plural, one {Verify # draft} other {Verify # drafts}}","{count, plural, one {# డ్రాఫ్ట్‌ను ధృవీకరించండి} other {# డ్రాఫ్ట్‌లను ధృవీకరించండి}}",no
+super,library.verifyBatchTitle,Verify this file,ఈ ఫైల్‌ను ధృవీకరించండి,no
+super,library.verifyBatchHint,Only after a scholar has checked the whole review pack against the sources. Write the name of the scholar or reviewer — it is saved on every entry.,ఒక ఆలిమ్ మొత్తం సమీక్ష ప్యాక్‌ను మూలాలతో పోల్చి పరిశీలించిన తర్వాత మాత్రమే. ఆలిమ్ లేదా సమీక్షకుడి పేరు రాయండి — అది ప్రతి ఎంట్రీలో సేవ్ అవుతుంది.,no
+super,library.batchVerified,"{count, plural, one {# entry verified. Admins can choose it now.} other {# entries verified. Admins can choose them now.}}","{count, plural, one {# ఎంట్రీ ధృవీకరించబడింది. అడ్మిన్‌లు ఇప్పుడు దాన్ని ఎంచుకోవచ్చు.} other {# ఎంట్రీలు ధృవీకరించబడ్డాయి. అడ్మిన్‌లు ఇప్పుడు వాటిని ఎంచుకోవచ్చు.}}",no
+super,library.reviewTitle,Review pack,సమీక్ష ప్యాక్,no
+super,library.reviewIntro,"{count, plural, one {# entry} other {# entries}}. Tick one box per entry and write a note where something must change.","{count, plural, one {# ఎంట్రీ} other {# ఎంట్రీలు}}. ప్రతి ఎంట్రీకి ఒక పెట్టెలో గుర్తు పెట్టండి, మార్పు అవసరమైన చోట నోట్ రాయండి.",no
+super,library.reviewHint,Print this pack (or download the CSV) and give it to the scholar who checks the texts. Verify the file only after their review.,ఈ ప్యాక్‌ను ప్రింట్ చేసి (లేదా CSV డౌన్‌లోడ్ చేసి) పాఠాలను పరిశీలించే ఆలిమ్‌కు ఇవ్వండి. వారి సమీక్ష తర్వాతే ఫైల్‌ను ధృవీకరించండి.,no
+super,library.reviewNoBatch,Choose an imported file in the Library first.,ముందుగా లైబ్రరీలో దిగుమతి చేసిన ఫైల్‌ను ఎంచుకోండి.,no
+super,library.reviewPrintNow,Print,ప్రింట్ చేయండి,no
+super,library.reviewCorrect,Correct,సరైనది,no
+super,library.reviewChange,Needs a change,మార్పు అవసరం,no
+super,library.reviewNote,Note:,నోట్:,no
+super,library.editDetails,Edit details,వివరాలు మార్చండి,no
+super,library.saveDetails,Save,సేవ్ చేయండి,no
+super,library.detailsSaved,Details saved.,వివరాలు సేవ్ అయ్యాయి.,no
+super,library.tagsHint,"Lower-case words, separated by spaces (for example: sabr after-fajr).","చిన్న అక్షరాల పదాలు, స్పేస్‌తో వేరు చేయండి (ఉదా: sabr after-fajr).",no
+super,library.noCategory,No category,వర్గం లేదు,no
+super,library.repeatLabel,Said how many times,ఎన్నిసార్లు చదువుతారు,no
+super,library.repeatHint,Leave empty if the source does not say.,మూలంలో చెప్పకపోతే ఖాళీగా వదిలేయండి.,no
+super,library.repeatInvalid,Enter a number from 1 to 1000.,1 నుండి 1000 వరకు సంఖ్య రాయండి.,no
+super,library.occasionsLabel,When it is said,ఎప్పుడు చదువుతారు,no
 super,templates.new,New template,కొత్త టెంప్లేట్,no
 super,templates.addStarters,Add starter templates,ప్రారంభ టెంప్లేట్‌లను జోడించండి,no
 super,templates.startersAdded,"{count, plural, =0 {All starter templates are already there.} one {# starter template added as draft.} other {# starter templates added as draft.}}","{count, plural, =0 {ప్రారంభ టెంప్లేట్‌లన్నీ ఇప్పటికే ఉన్నాయి.} one {# ప్రారంభ టెంప్లేట్ డ్రాఫ్ట్‌గా జోడించబడింది.} other {# ప్రారంభ టెంప్లేట్‌లు డ్రాఫ్ట్‌గా జోడించబడ్డాయి.}}",no

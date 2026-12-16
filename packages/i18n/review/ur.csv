@@ -1860,6 +1860,33 @@ super,library.retire,Retire,ہٹائیں,no
 super,library.retireTitle,Retire this entry?,یہ اندراج ہٹائیں؟,no
 super,library.retireBody,Admins can no longer choose it and it disappears from the app. This cannot be undone.,ایڈمن اسے مزید نہیں چن سکیں گے اور یہ ایپ سے ہٹ جائے گا۔ یہ واپس نہیں ہو سکتا۔,no
 super,library.retired,Entry retired.,اندراج ہٹا دیا گیا۔,no
+super,library.batches,Imported files,امپورٹ کی گئی فائلیں,no
+super,library.batchCounts,{entries} entries · {draft} draft · {verified} verified,{entries} اندراجات · {draft} ڈرافٹ · {verified} تصدیق شدہ,no
+super,library.batchProgress,Reviewed,جانچ ہو چکی,no
+super,library.reviewCsv,Review pack (CSV),ریویو پیک (CSV),no
+super,library.reviewPrint,Print review pack,ریویو پیک پرنٹ کریں,no
+super,library.showBatch,Show entries,اندراجات دکھائیں,no
+super,library.verifyBatch,"{count, plural, one {Verify # draft} other {Verify # drafts}}","{count, plural, one {# ڈرافٹ کی تصدیق کریں} other {# ڈرافٹ کی تصدیق کریں}}",no
+super,library.verifyBatchTitle,Verify this file,اس فائل کی تصدیق کریں,no
+super,library.verifyBatchHint,Only after a scholar has checked the whole review pack against the sources. Write the name of the scholar or reviewer — it is saved on every entry.,صرف اس وقت جب کسی عالم نے پورا ریویو پیک ماخذوں سے ملا کر جانچ لیا ہو۔ عالم یا جانچنے والے کا نام لکھیں — یہ ہر اندراج پر محفوظ ہوگا۔,no
+super,library.batchVerified,"{count, plural, one {# entry verified. Admins can choose it now.} other {# entries verified. Admins can choose them now.}}","{count, plural, one {# اندراج کی تصدیق ہو گئی۔ ایڈمن اب اسے چن سکتے ہیں۔} other {# اندراجات کی تصدیق ہو گئی۔ ایڈمن اب انہیں چن سکتے ہیں۔}}",no
+super,library.reviewTitle,Review pack,ریویو پیک,no
+super,library.reviewIntro,"{count, plural, one {# entry} other {# entries}}. Tick one box per entry and write a note where something must change.","{count, plural, one {# اندراج} other {# اندراجات}}۔ ہر اندراج پر ایک خانے پر نشان لگائیں اور جہاں تبدیلی ضروری ہو وہاں نوٹ لکھیں۔",no
+super,library.reviewHint,Print this pack (or download the CSV) and give it to the scholar who checks the texts. Verify the file only after their review.,یہ پیک پرنٹ کریں (یا CSV ڈاؤن لوڈ کریں) اور متن جانچنے والے عالم کو دیں۔ ان کی جانچ کے بعد ہی فائل کی تصدیق کریں۔,no
+super,library.reviewNoBatch,Choose an imported file in the Library first.,پہلے لائبریری میں کوئی امپورٹ کی گئی فائل چنیں۔,no
+super,library.reviewPrintNow,Print,پرنٹ کریں,no
+super,library.reviewCorrect,Correct,درست ہے,no
+super,library.reviewChange,Needs a change,تبدیلی چاہیے,no
+super,library.reviewNote,Note:,نوٹ:,no
+super,library.editDetails,Edit details,تفصیلات بدلیں,no
+super,library.saveDetails,Save,محفوظ کریں,no
+super,library.detailsSaved,Details saved.,تفصیلات محفوظ ہو گئیں۔,no
+super,library.tagsHint,"Lower-case words, separated by spaces (for example: sabr after-fajr).",چھوٹے حروف والے الفاظ، اسپیس سے الگ (جیسے: sabr after-fajr)۔,no
+super,library.noCategory,No category,کوئی زمرہ نہیں,no
+super,library.repeatLabel,Said how many times,کتنی بار پڑھا جاتا ہے,no
+super,library.repeatHint,Leave empty if the source does not say.,اگر ماخذ میں نہیں لکھا تو خالی چھوڑ دیں۔,no
+super,library.repeatInvalid,Enter a number from 1 to 1000.,1 سے 1000 تک کا نمبر لکھیں۔,no
+super,library.occasionsLabel,When it is said,کب پڑھا جاتا ہے,no
 super,templates.new,New template,نیا ٹیمپلیٹ,no
 super,templates.addStarters,Add starter templates,ابتدائی ٹیمپلیٹ شامل کریں,no
 super,templates.startersAdded,"{count, plural, =0 {All starter templates are already there.} one {# starter template added as draft.} other {# starter templates added as draft.}}","{count, plural, =0 {تمام ابتدائی ٹیمپلیٹ پہلے سے موجود ہیں۔} one {# ابتدائی ٹیمپلیٹ مسودے کے طور پر شامل ہوا۔} other {# ابتدائی ٹیمپلیٹ مسودے کے طور پر شامل ہوئے۔}}",no

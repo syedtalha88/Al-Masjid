@@ -144,6 +144,8 @@ export const superLibraryListQuerySchema = z.object({
   category: z.enum(DUA_CATEGORIES).optional(),
   tag: libraryTagSchema.optional(),
   q: z.string().max(200).optional(),
+  /** One import batch (the review pack and "Verify batch" work per batch — demo plan D2, DECISIONS #196). */
+  batch: z.string().max(40).optional(),
   cursor: z.string().max(200).optional(),
 });
 export const superLibraryListSchema = z
@@ -173,6 +175,33 @@ export type SuperLibraryPatch = z.output<typeof superLibraryPatchSchema>;
 
 /** `POST /library/:id/verify` — the scholar or reviewer who checked the entry against its source (05 §9). */
 export const libraryVerifySchema = z.strictObject({ verifiedBy: safeText(120, { min: 2 }) });
+
+/** `GET /library/batches` — every import, newest first, with how far its review is (C8). */
+export const libraryBatchesSchema = z
+  .object({
+    batches: z.array(
+      z.object({
+        batchId: z.string(),
+        importedAt: z.string(),
+        entries: z.int(),
+        draft: z.int(),
+        verified: z.int(),
+        retired: z.int(),
+      }),
+    ),
+  })
+  .meta({ id: 'SuperLibraryBatches' });
+export type LibraryBatches = z.infer<typeof libraryBatchesSchema>;
+
+/** `POST /library/batches/:id/verify` (★) — every draft of the batch, with the reviewer's name. */
+export const libraryVerifyBatchResultSchema = z.object({ verified: z.int() }).meta({ id: 'SuperLibraryVerifyBatch' });
+
+/** `GET /library/export.csv` — the review pack: one batch or status, every language side by side. */
+export const libraryExportQuerySchema = z.object({
+  batch: z.string().max(40).optional(),
+  status: z.enum(LIBRARY_STATUSES).optional(),
+  kind: z.enum(LIBRARY_KINDS).optional(),
+});
 
 export const superLibraryEntryResponseSchema = z
   .object({ entry: superLibraryEntrySchema })
