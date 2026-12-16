@@ -72,6 +72,10 @@
 | O41 | **Second Super Admin passkey** on another phone (Account → Add device), and **a backup person for grievances** | 15 min |
 | O33 | **Grievance Officer details**: name, email and address in Super Admin → Settings (the app hides the contact link while the "NOT SET" placeholders are there) | 5 min |
 | O60 | **Atlas roles for Phase 9 (F70, DECISIONS #188)** — the live UPI details move to a new collection only the worker may write. Same steps as **"O59 — step by step"** below, with the newest `main` commit (Claude Code gives you the commit and its fingerprint when Phase 9 is merged). **Due before Phase 9 reaches staging**: without it the new database migration is refused and staging simply stays on the old release. Later the same for production | 20 min |
+| O61 | **Google sign-in (demo plan D5)**: a free OAuth client in Google Cloud (Web application) for the admin app. Claude Code writes the exact steps (redirect URL, consent screen) when D5 is built; nothing to do before then | 15 min |
+| O62 | **E-mail sending (demo plan D5)**: a free SMTP account (Brevo or Resend) + the sender DNS records (SPF/DKIM) in Cloudflare; keys go into the API env file on the server. Steps follow when D5 is built | 20 min |
+| O63 | **Library review (demo plan D2)**: give the review pack (Super Admin → Library → Export for review) to a scholar; then "Verify batch" with the reviewer's name. Until verified, admins can't pick the entries | your reviewer's time |
+| O64 | **Demo masjid (demo plan D6)**: confirm the bayan video list Claude Code proposes (also closes O49) and record 2 short voice notes (an announcement and a dua request) on your phone | 10 min |
 
 ### B — Checks, testing and reviews (later: one pass after Phase 9 / post-launch — DECISIONS #183)
 
