@@ -271,7 +271,7 @@ describe('views hide what they must (02 §4.2)', () => {
 describe('db:schema:check notices drift', () => {
   it('a validator changed by hand, an extra index and a changed view are all reported', async () => {
     await t().db.command({ collMod: 'grievance_seq', validator: { $jsonSchema: { bsonType: 'object' } } });
-    await t().db.collection('devices').createIndex({ platform: 1 }, { name: 'sneaky' });
+    await t().db.collection('devices').createIndex({ platform: 1 }, { name: 'sneaky' }, undefined);
     await t().db.command({ collMod: 'v_pub_library', viewOn: 'content_library', pipeline: [{ $match: {} }] });
     const drift = await schemaDrift(t().db);
     expect(drift).toEqual(
