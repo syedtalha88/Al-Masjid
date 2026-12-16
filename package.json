@@ -15,6 +15,7 @@
     "db:start": "node scripts/compose.mjs dev up",
     "db:reset": "node scripts/db-reset.ts && node scripts/seed-dev.ts",
     "db:seed": "node scripts/seed-dev.ts",
+    "db:seed:demo": "node scripts/seed-demo.ts",
     "db:migrate": "node scripts/db-migrate.ts",
     "bootstrap:super-admin": "node scripts/bootstrap-super-admin.ts",
     "db:test": "pnpm --filter @mc/db test:int",

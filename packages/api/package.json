@@ -10,6 +10,7 @@
     "./test-hooks": "./src/test-hooks/index.ts",
     "./jobs/bootstrap-super-admin": "./src/jobs/bootstrap-super-admin.ts",
     "./jobs/seed": "./src/jobs/seed.ts",
+    "./jobs/demo": "./src/jobs/demo.ts",
     "./jobs/worker": "./src/jobs/worker.ts"
   },
   "scripts": {

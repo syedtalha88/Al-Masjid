@@ -9,6 +9,7 @@ import {
   createPushSender,
   redisSendLedger,
 } from '@mc/api';
+import { ensureDemoMasjid } from '@mc/api/jobs/demo';
 import { ensureDevSeed } from '@mc/api/jobs/seed';
 import { startJobWorkers } from '@mc/api/jobs/worker';
 import { createDbHandle } from '@mc/db';
@@ -111,6 +112,24 @@ const checkSeed = async () => {
     logger.info({ result }, 'staging seed checked');
   } catch (error) {
     logger.error({ err: error }, 'staging seed failed');
+    sentry?.report(error);
+  }
+  // Demo plan D6 (DECISIONS #200): the demo masjid "Masjid-e-Noor", its photo through the worker's Cloudinary key.
+  try {
+    const result = await ensureDemoMasjid(seedDb, env.APP_ENV, new Date(), {
+      ...(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET
+        ? {
+            media: cloudinaryMediaStore({
+              cloudName: env.CLOUDINARY_CLOUD_NAME,
+              apiKey: env.CLOUDINARY_API_KEY,
+              apiSecret: env.CLOUDINARY_API_SECRET,
+            }),
+          }
+        : {}),
+    });
+    logger.info({ result }, 'demo masjid checked');
+  } catch (error) {
+    logger.error({ err: error }, 'demo masjid failed');
     sentry?.report(error);
   }
 };

@@ -1118,7 +1118,14 @@ export async function writeDevSeed(handle: DbHandle, scope: Scope, seed: DevSeed
             effective_at: payment['effective_at'],
             updated_at: payment['updated_at'],
           },
-          $setOnInsert: { _id: seedId('payment-live-delta') },
+          // One live record per masjid; Delta keeps its historical id (demo plan D6 adds a second masjid).
+          $setOnInsert: {
+            _id: seedId(
+              idOf(payment).toString() === SEED_PAYMENT.id.toString()
+                ? 'payment-live-delta'
+                : `payment-live-${idOf(payment).toString()}`,
+            ),
+          },
         },
         { upsert: true },
       );
