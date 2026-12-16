@@ -21,4 +21,6 @@ pre-commit:
 commit-msg:
   jobs:
     - name: conventional commit
-      run: node scripts/check-commit-msg.mjs {1}
+      # No {1}: lefthook splits a message-file path with a space (worktrees under "C:/AL Masjid/.git") — the script
+      # asks git for the path itself.
+      run: node scripts/check-commit-msg.mjs
