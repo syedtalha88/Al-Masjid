@@ -168,7 +168,7 @@ export const superLibraryPatchSchema = z
     repeat: entryFields.repeat.nullable(),
     occasions: entryFields.occasions.nullable(),
   })
-  .refine((patch) => Object.keys(patch).length > 0, { message: 'nothing to change' });
+  .refine((patch) => Object.keys(patch).length > 0, { error: 'nothing to change' });
 export type SuperLibraryPatch = z.output<typeof superLibraryPatchSchema>;
 
 /** `POST /library/:id/verify` — the scholar or reviewer who checked the entry against its source (05 §9). */

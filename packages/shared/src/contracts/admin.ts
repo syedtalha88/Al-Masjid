@@ -139,7 +139,7 @@ export const timingsSaveSchema = z
       .min(1)
       .max(3)
       .refine((slots) => new Set(slots.map((slot) => slot.seq)).size === slots.length, {
-        message: 'seq must be unique',
+        error: 'seq must be unique',
       }),
     /** "Notify followers": publishes a timing update (counts against today's quota). */
     notify: z.boolean(),
@@ -240,7 +240,7 @@ export type Ramadan = z.infer<typeof ramadanSchema>;
 export const ramadanSaveSchema = z
   .strictObject(ramadanFields)
   .refine((value) => (value.start === null) === (value.end === null), {
-    message: 'start and end are set together',
+    error: 'start and end are set together',
     path: ['end'],
   })
   .meta({ id: 'RamadanSave' });
@@ -574,7 +574,7 @@ export const adhkarPutSchema = z
   .strictObject({ enabled: z.boolean(), libraryIds: z.array(z.string().regex(UUID_V4)).max(ADHKAR_MAX) })
   .refine((body) => new Set(body.libraryIds).size === body.libraryIds.length, {
     path: ['libraryIds'],
-    message: 'an entry is listed twice',
+    error: 'an entry is listed twice',
   })
   .meta({ id: 'AdhkarPut' });
 export type AdhkarPut = z.infer<typeof adhkarPutSchema>;
@@ -681,7 +681,7 @@ export const ruqyahSavedSchema = z.object({ id: z.string() }).meta({ id: 'Ruqyah
 /** `PUT /ruqyah/order` — every active entry exactly once, in the new order. */
 export const ruqyahOrderSchema = z
   .strictObject({ ids: z.array(z.string().regex(UUID_V4)).min(1).max(RUQYAH_MAX) })
-  .refine((body) => new Set(body.ids).size === body.ids.length, { path: ['ids'], message: 'an entry is listed twice' })
+  .refine((body) => new Set(body.ids).size === body.ids.length, { path: ['ids'], error: 'an entry is listed twice' })
   .meta({ id: 'RuqyahOrder' });
 export type RuqyahOrder = z.infer<typeof ruqyahOrderSchema>;
 

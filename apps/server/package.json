@@ -24,14 +24,14 @@
     "@mc/db": "workspace:*",
     "@mc/shared": "workspace:*",
     "@types/node": "24.19.1",
-    "eslint": "10.12.0",
+    "eslint": "10.17.0",
     "tsdown": "0.23.0",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
     "vitest": "5.0.3"
   },
   "dependencies": {
-    "@sentry/node": "11.6.0",
+    "@sentry/node": "11.27.0",
     "bullmq": "6.3.11",
     "ioredis": "6.0.0",
     "sharp": "0.35.5",

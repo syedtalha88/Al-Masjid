@@ -40,7 +40,7 @@ export const templateParamSchema = z.strictObject({
 const params = z
   .array(templateParamSchema)
   .max(TEMPLATE_MAX_PARAMS)
-  .refine((list) => new Set(list.map((param) => param.name)).size === list.length, { message: 'repeated param name' });
+  .refine((list) => new Set(list.map((param) => param.name)).size === list.length, { error: 'repeated param name' });
 
 const fields = {
   category: z.enum(TEMPLATE_CATEGORIES),
@@ -75,7 +75,7 @@ export const superTemplatePatchSchema = z
     translationReviewed: fields.translationReviewed.optional(),
     status: z.enum(['active', 'retired']).optional(),
   })
-  .refine((patch) => Object.keys(patch).length > 0, { message: 'nothing to change' });
+  .refine((patch) => Object.keys(patch).length > 0, { error: 'nothing to change' });
 export type SuperTemplatePatch = z.output<typeof superTemplatePatchSchema>;
 
 const fourOut = z.object({ en: z.string(), hi: z.string(), ur: z.string(), te: z.string() });

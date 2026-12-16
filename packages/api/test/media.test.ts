@@ -160,7 +160,7 @@ describe('QR codes in photos (F68)', () => {
 
   /** A 900 × 600 photo with a QR code (white quiet zone) placed in it. */
   const withQr = async (text: string, side: number) => {
-    const { svg } = await writeBarcode(text, { format: 'QRCode', withQuietZones: true });
+    const { svg } = await writeBarcode(text, { format: 'QRCode', addQuietZones: true });
     const qr = await sharp(Buffer.from(svg)).resize(side).flatten({ background: '#ffffff' }).png().toBuffer();
     return picture(900, 600).composite([{ input: qr, left: 560, top: 260 }]);
   };

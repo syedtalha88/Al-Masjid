@@ -470,7 +470,7 @@ describe('photo upload (T3.6)', () => {
     });
     const { svg } = await writeBarcode('upi://pay?pa=test@okexample&pn=Test', {
       format: 'QRCode',
-      withQuietZones: true,
+      addQuietZones: true,
     });
     const qr = await sharp(Buffer.from(svg)).resize(240).flatten({ background: '#ffffff' }).png().toBuffer();
     const poster = await sharp(await photo())

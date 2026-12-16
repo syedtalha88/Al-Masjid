@@ -1,7 +1,7 @@
 // One MongoClient per process (01 §5.1, PHASE_01 T1.5): lazy, module-scoped, the process's OWN user only, options
 // from 01 §5.1 (pool sizes, majority concerns, timeouts, TLS outside local), health ping, graceful close; plus the
 // transaction helper every multi-document write uses (02 §0).
-import { type ClientSession, type Db, MongoClient, type MongoClientOptions } from 'mongodb';
+import { type ClientSession, type Db, MongoClient, type MongoClientOptions, WriteConcern } from 'mongodb';
 
 import type { Scope } from './scope.ts';
 
@@ -26,7 +26,7 @@ export function clientOptions(config: Pick<DbConfig, 'process' | 'local'>): Mong
     serverSelectionTimeoutMS: 5_000,
     retryWrites: true,
     retryReads: true,
-    w: 'majority',
+    writeConcern: { w: 'majority' },
     readConcernLevel: 'majority',
     ...(config.local ? {} : { tls: true }),
   };
@@ -107,7 +107,7 @@ export async function withTransaction<T>(
   try {
     return await session.withTransaction(async (txSession) => fn({ scope, db, session: txSession }), {
       readConcern: { level: 'majority' },
-      writeConcern: { w: 'majority' },
+      writeConcern: new WriteConcern('majority'),
       readPreference: 'primary',
     });
   } finally {

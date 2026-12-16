@@ -64,7 +64,7 @@ describe('client options (01 §5.1)', () => {
       serverSelectionTimeoutMS: 5_000,
       retryWrites: true,
       retryReads: true,
-      w: 'majority',
+      writeConcern: { w: 'majority' },
       readConcernLevel: 'majority',
       tls: true,
     });
