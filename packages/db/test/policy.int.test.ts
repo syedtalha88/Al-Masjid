@@ -22,6 +22,7 @@ const SPEC: Readonly<Partial<Record<Namespace, Partial<Record<Column, string>>>>
   webauthn_credentials: { super: 'S' },
   admin_invites: { super: 'S' },
   admin_sessions: { super: 'S' },
+  masjid_registrations: { public: 'I', super: 'SU' },
   masjid_timings: { admin: 'SIUD', super: 'SIUD' },
   special_timings: { admin: 'SIUD', super: 'SIUD' },
   items: { admin: 'SIU', super: 'SIUD' },
@@ -175,11 +176,11 @@ describe('policy matrix (02 §4.1): every cell, allowed and denied', () => {
       expect(wrong).toEqual([]);
     });
   }
-  it('the generated checklist covered 49 namespaces × 6 scopes × 4 operations (minus what MongoDB decides)', () => {
-    expect(NAMESPACES).toHaveLength(49);
+  it('the generated checklist covered 50 namespaces × 6 scopes × 4 operations (minus what MongoDB decides)', () => {
+    expect(NAMESPACES).toHaveLength(50);
     // System scope: _migrations × 4 and 14 views × 3 write operations are left to MongoDB / the DB users.
     expect(skipped).toBe(4 + 14 * 3);
-    expect(tested).toBe(49 * 6 * 4 - skipped); // only cells really attempted are counted (phase-verifier nit)
+    expect(tested).toBe(50 * 6 * 4 - skipped); // only cells really attempted are counted (phase-verifier nit)
   });
 });
 

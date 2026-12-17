@@ -4,12 +4,14 @@ import { documentSchema, f, opt } from './dsl.ts';
 import {
   ADMIN_ROLE,
   ADMIN_STATUS,
+  APPLICANT_ROLE,
   ASR_MADHAB,
   CALC_METHOD,
   INVITE_PURPOSE,
   LOCALE,
   MASJID_ADMIN_ROLE,
   MASJID_STATUS,
+  REGISTRATION_STATUS,
 } from './enums.ts';
 import type { CollectionSpec } from './types.ts';
 
@@ -84,6 +86,38 @@ const adminUsers = documentSchema({
   last_login_at: opt(f.instant()),
   removed_at: opt(f.instant()),
   ...timestamps,
+});
+
+/** `https://` links to Google Maps or OpenStreetMap only (DECISIONS #201) — never shown as a raw link elsewhere. */
+export const MAP_URL_PATTERN =
+  '^https://(maps\\.app\\.goo\\.gl|goo\\.gl/maps|(www\\.)?google\\.(com|co\\.in)/maps|maps\\.google\\.(com|co\\.in)|(www\\.)?openstreetmap\\.org)([/?#][^\\s]*)?$';
+
+/**
+ * A masjid's self-registration request (DECISIONS #199 D5e / #201). The applicant has no account yet: the proved
+ * sign-in address rides encrypted (+ peppered hash), like `admin_users`; approval creates the masjid and its admin.
+ */
+const masjidRegistrations = documentSchema({
+  _id: f.uuid(),
+  status: f.enum(REGISTRATION_STATUS),
+  masjid_name: f.string(120, { minLength: 1 }),
+  area: f.string(80),
+  city: f.string(80, { minLength: 1 }),
+  state: f.string(80, { minLength: 1 }),
+  address: f.string(300),
+  map_url: opt(f.string(500, { pattern: MAP_URL_PATTERN })),
+  applicant_name: f.string(80, { minLength: 1 }),
+  applicant_role: f.enum(APPLICANT_ROLE),
+  phone_enc: f.string(400, { pattern: ENCRYPTED_PATTERN }),
+  email_enc: f.string(600, { pattern: ENCRYPTED_PATTERN }),
+  email_hash: f.bytes(32),
+  ui_locale: f.enum(LOCALE),
+  note: opt(f.string(500)),
+  created_at: f.instant(),
+  decided_at: opt(f.instant()),
+  decided_by: opt(f.uuid()),
+  reject_reason: opt(f.string(300)),
+  masjid_id: opt(f.uuid()),
+  admin_id: opt(f.uuid()),
 });
 
 const masjidAdmins = documentSchema({
@@ -192,6 +226,21 @@ export const MASJID_COLLECTIONS: readonly CollectionSpec[] = [
         unique: true,
         partialFilterExpression: { open: true },
       },
+    ],
+  },
+  {
+    name: 'masjid_registrations',
+    ...masjidRegistrations,
+    indexes: [
+      { name: 'status_created', key: { status: 1, created_at: -1 } },
+      // One open request per proved address (DECISIONS #201).
+      {
+        name: 'open_email_unique',
+        key: { email_hash: 1 },
+        unique: true,
+        partialFilterExpression: { status: 'open' },
+      },
+      { name: 'decided', key: { decided_at: 1 }, partialFilterExpression: { decided_at: { $exists: true } } },
     ],
   },
   {

@@ -143,6 +143,13 @@ describe('retention (T8.7)', () => {
       { admin_id: newId(), token_hash: randomBytes(32), used_at: ago(RETENTION.adminInviteMs), mark: 'old' },
       { admin_id: newId(), token_hash: randomBytes(32), expires_at: within(RETENTION.adminInviteMs), mark: 'keep' },
     ]);
+    // Self-registration requests (DECISIONS #201): approved after 30 days, rejected after 90, open never.
+    await plant('masjid_registrations', [
+      { status: 'approved', decided_at: ago(RETENTION.approvedRegistrationMs), mark: 'old' },
+      { status: 'rejected', decided_at: ago(RETENTION.rejectedRegistrationMs), mark: 'old' },
+      { status: 'rejected', decided_at: ago(RETENTION.approvedRegistrationMs), mark: 'keep' },
+      { status: 'open', created_at: ago(RETENTION.rejectedRegistrationMs), mark: 'keep' },
+    ]);
     await plant('reports', [
       { status: 'dismissed', closed_at: ago(RETENTION.reportMs), mark: 'old' },
       { status: 'actioned', closed_at: within(RETENTION.reportMs), mark: 'keep' },
@@ -247,6 +254,7 @@ describe('retention (T8.7)', () => {
       deadPush: 1,
       adminSessions: 2,
       adminInvites: 1,
+      registrations: 2,
       reports: 1,
       grievances: 1,
       audit: 1,
@@ -271,6 +279,7 @@ describe('retention (T8.7)', () => {
       deadPush: 1,
       adminSessions: 2,
       adminInvites: 1,
+      registrations: 2,
       reports: 1,
       grievances: 1,
       audit: 1,
@@ -285,6 +294,7 @@ describe('retention (T8.7)', () => {
     for (const name of [
       'admin_sessions',
       'admin_invites',
+      'masjid_registrations',
       'reports',
       'grievances',
       'audit_log',

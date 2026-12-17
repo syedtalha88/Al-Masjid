@@ -11,6 +11,7 @@ export const COLLECTIONS = [
   'webauthn_credentials',
   'admin_invites',
   'admin_sessions',
+  'masjid_registrations',
   // timings
   'masjid_timings',
   'special_timings',

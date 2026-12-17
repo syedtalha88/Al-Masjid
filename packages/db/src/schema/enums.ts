@@ -5,6 +5,9 @@ export const ADMIN_ROLE = ['super_admin', 'masjid_admin'] as const;
 export const MASJID_ADMIN_ROLE = ['owner', 'editor'] as const;
 export const ADMIN_STATUS = ['invited', 'active', 'disabled'] as const;
 export const INVITE_PURPOSE = ['register', 'add_device', 'recovery'] as const;
+/** Masjid self-registration (DECISIONS #199 D5e / #201): a request waits for the Super Admin's decision. */
+export const REGISTRATION_STATUS = ['open', 'approved', 'rejected'] as const;
+export const APPLICANT_ROLE = ['imam', 'mutawalli', 'committee', 'other'] as const;
 export const CALC_METHOD = ['karachi', 'mwl', 'isna', 'egypt', 'umm_al_qura', 'other_custom'] as const;
 export const ASR_MADHAB = ['hanafi', 'shafi'] as const;
 export const PRAYER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'] as const;

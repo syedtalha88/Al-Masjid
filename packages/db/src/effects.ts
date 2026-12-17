@@ -102,6 +102,10 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'admin.remove_from_masjid': [],
   'admin.invite': ['purpose'],
   'admin.phone_view': [],
+  // Masjid self-registration (DECISIONS #199 D5e / #201): the ids are the request's; never name, phone or address.
+  'registration.phone_view': [],
+  'registration.approve': [],
+  'registration.reject': [],
   'audit.export': ['filters', 'rows', 'truncated'],
   'admin.undertaking_accept': ['version'],
   'invite.consume': ['purpose'],

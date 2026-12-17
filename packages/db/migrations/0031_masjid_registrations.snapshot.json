@@ -1,0 +1,182 @@
+{
+  "collections": [
+    {
+      "name": "masjid_registrations",
+      "jsonSchema": {
+        "bsonType": "object",
+        "required": [
+          "_id",
+          "status",
+          "masjid_name",
+          "area",
+          "city",
+          "state",
+          "address",
+          "applicant_name",
+          "applicant_role",
+          "phone_enc",
+          "email_enc",
+          "email_hash",
+          "ui_locale",
+          "created_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "_id": {
+            "bsonType": "binData"
+          },
+          "status": {
+            "bsonType": "string",
+            "enum": ["open", "approved", "rejected"]
+          },
+          "masjid_name": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "120"
+            },
+            "minLength": {
+              "$numberInt": "1"
+            }
+          },
+          "area": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "80"
+            }
+          },
+          "city": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "80"
+            },
+            "minLength": {
+              "$numberInt": "1"
+            }
+          },
+          "state": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "80"
+            },
+            "minLength": {
+              "$numberInt": "1"
+            }
+          },
+          "address": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "300"
+            }
+          },
+          "map_url": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "500"
+            },
+            "pattern": "^https://(maps\\.app\\.goo\\.gl|goo\\.gl/maps|(www\\.)?google\\.(com|co\\.in)/maps|maps\\.google\\.(com|co\\.in)|(www\\.)?openstreetmap\\.org)([/?#][^\\s]*)?$"
+          },
+          "applicant_name": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "80"
+            },
+            "minLength": {
+              "$numberInt": "1"
+            }
+          },
+          "applicant_role": {
+            "bsonType": "string",
+            "enum": ["imam", "mutawalli", "committee", "other"]
+          },
+          "phone_enc": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "400"
+            },
+            "pattern": "^v1:[A-Za-z0-9_-]{1,32}:[A-Za-z0-9_-]{16}:[A-Za-z0-9_-]{22,}$"
+          },
+          "email_enc": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "600"
+            },
+            "pattern": "^v1:[A-Za-z0-9_-]{1,32}:[A-Za-z0-9_-]{16}:[A-Za-z0-9_-]{22,}$"
+          },
+          "email_hash": {
+            "bsonType": "binData"
+          },
+          "ui_locale": {
+            "bsonType": "string",
+            "enum": ["en", "hi", "ur", "te"]
+          },
+          "note": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "500"
+            }
+          },
+          "created_at": {
+            "bsonType": "date"
+          },
+          "decided_at": {
+            "bsonType": "date"
+          },
+          "decided_by": {
+            "bsonType": "binData"
+          },
+          "reject_reason": {
+            "bsonType": "string",
+            "maxLength": {
+              "$numberInt": "300"
+            }
+          },
+          "masjid_id": {
+            "bsonType": "binData"
+          },
+          "admin_id": {
+            "bsonType": "binData"
+          }
+        }
+      },
+      "indexes": [
+        {
+          "name": "status_created",
+          "key": {
+            "status": {
+              "$numberInt": "1"
+            },
+            "created_at": {
+              "$numberInt": "-1"
+            }
+          }
+        },
+        {
+          "name": "open_email_unique",
+          "key": {
+            "email_hash": {
+              "$numberInt": "1"
+            }
+          },
+          "unique": true,
+          "partialFilterExpression": {
+            "status": "open"
+          }
+        },
+        {
+          "name": "decided",
+          "key": {
+            "decided_at": {
+              "$numberInt": "1"
+            }
+          },
+          "partialFilterExpression": {
+            "decided_at": {
+              "$exists": true
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "views": []
+}

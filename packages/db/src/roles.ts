@@ -49,6 +49,8 @@ const ADMIN_WRITABLE: readonly CollectionName[] = [
   'webauthn_credentials',
   'admin_invites',
   'admin_sessions',
+  // Self-registration requests (DECISIONS #199 D5e): api-admin inserts and decides; the worker's retention deletes.
+  'masjid_registrations',
   'admin_push_subscriptions',
   'notification_jobs',
   'push_quota_usage',

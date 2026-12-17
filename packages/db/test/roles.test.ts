@@ -41,6 +41,7 @@ const SPEC: Readonly<Record<Exclude<DbUser, 'mc_migrator'>, Readonly<Partial<Rec
     webauthn_credentials: FIU,
     admin_invites: FIU,
     admin_sessions: FIU,
+    masjid_registrations: FIU,
     admin_push_subscriptions: 'fiur',
     notification_jobs: FIU,
     push_quota_usage: FIU,

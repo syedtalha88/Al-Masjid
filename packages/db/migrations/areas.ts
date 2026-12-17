@@ -95,4 +95,6 @@ export const SCHEMA_AREAS: Readonly<
   '0028_payment_live': { collections: ['payment_live'], views: ['v_pub_payment_profiles'] },
   // Demo plan D5 (DECISIONS #199): admin e-mail sign-in — encrypted address, peppered hash (unique), verified time.
   '0030_admin_email': { collections: ['admin_users'] },
+  // DECISIONS #199 D5e / #201: masjid self-registration requests.
+  '0031_masjid_registrations': { collections: ['masjid_registrations'] },
 };

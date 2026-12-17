@@ -295,6 +295,10 @@
               },
               {
                 "db": "masjid_connect",
+                "collection": "masjid_registrations"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "admin_push_subscriptions"
               },
               {
@@ -416,6 +420,10 @@
               },
               {
                 "db": "masjid_connect",
+                "collection": "masjid_registrations"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "admin_push_subscriptions"
               },
               {
@@ -527,6 +535,10 @@
               {
                 "db": "masjid_connect",
                 "collection": "admin_sessions"
+              },
+              {
+                "db": "masjid_connect",
+                "collection": "masjid_registrations"
               },
               {
                 "db": "masjid_connect",
@@ -693,6 +705,10 @@
               },
               {
                 "db": "masjid_connect",
+                "collection": "masjid_registrations"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "admin_push_subscriptions"
               },
               {
@@ -831,6 +847,10 @@
               {
                 "db": "masjid_connect",
                 "collection": "admin_sessions"
+              },
+              {
+                "db": "masjid_connect",
+                "collection": "masjid_registrations"
               },
               {
                 "db": "masjid_connect",
@@ -975,6 +995,10 @@
               },
               {
                 "db": "masjid_connect",
+                "collection": "masjid_registrations"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "admin_push_subscriptions"
               },
               {
@@ -1116,6 +1140,10 @@
               },
               {
                 "db": "masjid_connect",
+                "collection": "masjid_registrations"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "admin_push_subscriptions"
               },
               {
@@ -1252,6 +1280,10 @@
               {
                 "db": "masjid_connect",
                 "collection": "admin_sessions"
+              },
+              {
+                "db": "masjid_connect",
+                "collection": "masjid_registrations"
               },
               {
                 "db": "masjid_connect",
@@ -1456,6 +1488,10 @@
               },
               {
                 "db": "masjid_connect",
+                "collection": "masjid_registrations"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "admin_push_subscriptions"
               },
               {
@@ -1654,6 +1690,10 @@
               {
                 "db": "masjid_connect",
                 "collection": "admin_sessions"
+              },
+              {
+                "db": "masjid_connect",
+                "collection": "masjid_registrations"
               },
               {
                 "db": "masjid_connect",
@@ -1858,6 +1898,10 @@
               },
               {
                 "db": "masjid_connect",
+                "collection": "masjid_registrations"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "admin_push_subscriptions"
               },
               {
@@ -2056,6 +2100,10 @@
               {
                 "db": "masjid_connect",
                 "collection": "admin_sessions"
+              },
+              {
+                "db": "masjid_connect",
+                "collection": "masjid_registrations"
               },
               {
                 "db": "masjid_connect",
@@ -2304,6 +2352,10 @@
               {
                 "db": "masjid_connect",
                 "collection": "admin_sessions"
+              },
+              {
+                "db": "masjid_connect",
+                "collection": "masjid_registrations"
               },
               {
                 "db": "masjid_connect",

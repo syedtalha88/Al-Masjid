@@ -215,6 +215,7 @@ export {
   type StuckCandidate,
   touchJobProgress,
 } from './push.ts';
+export * from './registrations.ts';
 export {
   autoHideItem,
   countRecentReporters,

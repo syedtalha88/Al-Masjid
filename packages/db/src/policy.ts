@@ -294,6 +294,15 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
   webauthn_credentials: { super: { find: { hidden: ['public_key'] } } },
   admin_invites: { super: { find: { hidden: ['token_hash'] } } },
   admin_sessions: { super: { find: { hidden: ['token_hash'] } } },
+  masjid_registrations: {
+    // Self-registration (DECISIONS #199 D5e / #201): an applicant has no session — api-admin's public routes insert the
+    // request; the Super Admin reads the queue (phone via the audited ★ reveal, the address never) and decides.
+    public: { insert: S },
+    super: {
+      find: { hidden: ['phone_enc', 'email_enc', 'email_hash'] },
+      update: { writable: ['status', 'decided_at', 'decided_by', 'reject_reason', 'masjid_id', 'admin_id'] },
+    },
+  },
   masjid_timings: {
     admin: {
       find: { filter: own('_id') },
