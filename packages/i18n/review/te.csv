@@ -42,6 +42,39 @@ admin,invite.withScreenLock,Use the screen lock instead,బదులుగా �
 admin,invite.emailLead,We will send a code to your e-mail. After that you log in with this e-mail — no screen lock needed.,మీ ఈ-మెయిల్‌కు ఒక కోడ్ పంపుతాము. ఆ తర్వాత మీరు ఈ ఈ-మెయిల్‌తోనే లాగిన్ అవుతారు — స్క్రీన్ లాక్ అవసరం లేదు.,no
 admin,invite.noMail,"No e-mail? Check your spam folder, or send a new code.","ఈ-మెయిల్ రాలేదా? స్పామ్ ఫోల్డర్ చూడండి, లేదా కొత్త కోడ్ పంపండి.",no
 admin,invite.withGoogle,Use my Google account,నా Google ఖాతా వాడండి,no
+admin,register.entry,Register your masjid,మీ మస్జిద్‌ను నమోదు చేయండి,no
+admin,register.title,Register your masjid,మీ మస్జిద్‌ను నమోదు చేయండి,no
+admin,register.lead,First confirm your e-mail address — you will log in with it once your masjid is approved.,ముందుగా మీ ఈ-మెయిల్ చిరునామాను నిర్ధారించండి — మస్జిద్ ఆమోదం పొందిన తర్వాత మీరు దీనితోనే లాగిన్ అవుతారు.,no
+admin,register.withGoogle,Continue with Google,Googleతో కొనసాగండి,no
+admin,register.confirmEmail,Confirm e-mail,ఈ-మెయిల్ నిర్ధారించండి,no
+admin,register.formTitle,About your masjid,మీ మస్జిద్ గురించి,no
+admin,register.confirmed,Confirmed: {email},నిర్ధారించబడింది: {email},no
+admin,register.masjidName,Masjid name,మస్జిద్ పేరు,no
+admin,register.area,Area / locality,ప్రాంతం / వీధి,no
+admin,register.city,City or town,నగరం లేదా పట్టణం,no
+admin,register.state,State,రాష్ట్రం,no
+admin,register.address,Address,చిరునామా,no
+admin,register.mapUrl,Google Maps link,Google Maps లింక్,no
+admin,register.mapUrlHint,"In Google Maps: open the masjid → Share → Copy link, then paste it here.","Google Mapsలో: మస్జిద్‌ను తెరిచి → Share → Copy link, ఆపై ఇక్కడ పేస్ట్ చేయండి.",no
+admin,register.mapUrlInvalid,Paste a Google Maps or OpenStreetMap link.,Google Maps లేదా OpenStreetMap లింక్‌ను పేస్ట్ చేయండి.,no
+admin,register.yourName,Your name,మీ పేరు,no
+admin,register.yourRole,Your role at the masjid,మస్జిద్‌లో మీ పాత్ర,no
+admin,register.roleImam,Imam,ఇమామ్,no
+admin,register.roleMutawalli,Mutawalli,ముతవల్లి,no
+admin,register.roleCommittee,Committee member,కమిటీ సభ్యుడు,no
+admin,register.roleOther,Other,ఇతర,no
+admin,register.phone,Your mobile number,మీ మొబైల్ నంబర్,no
+admin,register.phoneHint,The Masjid Connect team may call you to check the masjid. It is not shown to anyone else.,మస్జిద్‌ను తనిఖీ చేయడానికి Masjid Connect బృందం మీకు కాల్ చేయవచ్చు. ఇది ఇంకెవరికీ కనబడదు.,no
+admin,register.phoneInvalid,Enter a 10-digit Indian mobile number.,10 అంకెల భారతీయ మొబైల్ నంబర్ నమోదు చేయండి.,no
+admin,register.note,Anything else we should know?,ఇంకేమైనా చెప్పాలా?,no
+admin,register.required,Please fill this in.,దయచేసి దీన్ని నింపండి.,no
+admin,register.send,Send request,అభ్యర్థన పంపండి,no
+admin,register.doneTitle,Request sent,అభ్యర్థన పంపబడింది,no
+admin,register.doneBody,Thank you. We will check your masjid and e-mail {email} as soon as it is decided.,"ధన్యవాదాలు. మేము మీ మస్జిద్‌ను తనిఖీ చేసి, నిర్ణయం తీసుకున్న వెంటనే {email}కు ఈ-మెయిల్ చేస్తాము.",no
+admin,register.backToLogin,Back to login,లాగిన్‌కు తిరిగి,no
+admin,register.taken,This e-mail already logs in as a masjid admin. Please log in instead.,ఈ ఈ-మెయిల్‌తో ఇప్పటికే ఒక మస్జిద్ అడ్మిన్ లాగిన్ అవుతున్నారు. దయచేసి లాగిన్ అవ్వండి.,no
+admin,register.logIn,Log in instead,లాగిన్ అవ్వండి,no
+admin,register.expired,Please confirm your e-mail again.,దయచేసి మీ ఈ-మెయిల్‌ను మళ్లీ నిర్ధారించండి.,no
 admin,undertaking.title,Before you start,మొదలుపెట్టే ముందు,no
 admin,undertaking.lead,Please read these points. They keep your masjid’s page trustworthy.,దయచేసి ఈ విషయాలు చదవండి. ఇవి మీ మస్జిద్ పేజీని నమ్మదగినదిగా ఉంచుతాయి.,no
 admin,undertaking.agree,I have read and I agree,"నేను చదివాను, అంగీకరిస్తున్నాను",no
@@ -1309,6 +1342,10 @@ errors,ACTIVATION_REQUIREMENTS,This masjid needs an active admin who has accepte
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,దయచేసి ముందుగా అడ్మిన్ హామీ పత్రాన్ని చదివి అంగీకరించండి.,no
 errors,CODE_INVALID,"That code didn’t work. Check the latest e-mail, or ask for a new code.","ఈ కోడ్ పని చేయలేదు. తాజా ఈ-మెయిల్ చూడండి, లేదా కొత్త కోడ్ అడగండి.",no
 errors,EMAIL_TAKEN,Another admin already logs in with this e-mail address. Please use a different one.,ఈ ఈ-మెయిల్ చిరునామాతో మరో అడ్మిన్ ఇప్పటికే లాగిన్ అవుతున్నారు. దయచేసి వేరే చిరునామా వాడండి.,no
+errors,REGISTRATION_EXPIRED,Please confirm your e-mail again — the confirmation lasts 30 minutes.,దయచేసి మీ ఈ-మెయిల్‌ను మళ్లీ నిర్ధారించండి — నిర్ధారణ 30 నిమిషాలు ఉంటుంది.,no
+errors,REGISTRATION_OPEN,You have already sent a request with this e-mail. We will e-mail you when it is decided.,మీరు ఈ ఈ-మెయిల్‌తో ఇప్పటికే అభ్యర్థన పంపారు. నిర్ణయం తీసుకున్నప్పుడు మీకు ఈ-మెయిల్ చేస్తాము.,no
+errors,REGISTRATIONS_FULL,We are checking many requests right now. Please try again tomorrow.,ప్రస్తుతం మేము చాలా అభ్యర్థనలను తనిఖీ చేస్తున్నాము. దయచేసి రేపు మళ్లీ ప్రయత్నించండి.,no
+errors,REGISTRATION_NOT_FOUND,"This request was not found, or it has already been decided.","ఈ అభ్యర్థన కనబడలేదు, లేదా దీనిపై ఇప్పటికే నిర్ణయం తీసుకున్నారు.",no
 errors,LAST_SIGN_IN_METHOD,"This is your only way to log in. First add your phone’s screen lock (My account → Logins), then you can remove it.","లాగిన్ అవ్వడానికి మీకు ఉన్న ఒకే మార్గం ఇది. ముందుగా మీ ఫోన్ స్క్రీన్ లాక్‌ను జోడించండి (నా ఖాతా → లాగిన్‌లు), తర్వాత దీన్ని తీసేయవచ్చు.",no
 errors,UNDERTAKING_VERSION_MISMATCH,The undertaking was updated. Please read the new version and accept it.,హామీ పత్రం మారింది. దయచేసి కొత్తదాన్ని చదివి అంగీకరించండి.,no
 errors,READ_ONLY_MODE,Changes are paused for a short while for maintenance. Your masjid's page still works. Please try again later.,నిర్వహణ కోసం మార్పులు కొద్దిసేపు ఆపివేయబడ్డాయి. మీ మసీదు పేజీ పనిచేస్తోంది. దయచేసి కొంతసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.,no
@@ -1490,6 +1527,54 @@ If it was not you: open {app} → My account → ""Log out all devices"", and te
 అది మీరే అయితే, ఏమీ చేయనవసరం లేదు.
 
 మీరు కాకపోతే: {app} తెరవండి → నా ఖాతా → ""అన్ని పరికరాల నుండి లాగౌట్"", మరియు Masjid Connect టీమ్‌కు చెప్పండి.",no
+mail,registerCode.subject,Your code to register a masjid: {code},మస్జిద్ నమోదు చేయడానికి మీ కోడ్: {code},no
+mail,registerCode.body,"Assalamu Alaikum
+
+To register your masjid on {app}, enter this code:
+
+{code}
+
+It works for 10 minutes. If you did not ask for this, you can ignore this e-mail.","అస్సలాము అలైకుమ్
+
+{app}లో మీ మస్జిద్‌ను నమోదు చేయడానికి ఈ కోడ్ నమోదు చేయండి:
+
+{code}
+
+ఇది 10 నిమిషాలు పని చేస్తుంది. మీరు దీన్ని అడగకపోతే, ఈ ఈ-మెయిల్‌ను పట్టించుకోకండి.",no
+mail,registrationReceived.subject,We received your request for {masjid},{masjid} కోసం మీ అభ్యర్థన అందింది,no
+mail,registrationReceived.body,"Assalamu Alaikum, {name}
+
+Thank you for registering {masjid} on {app}. The Masjid Connect team checks every masjid before it goes live, and may call you on the phone number you gave.
+
+You will get an e-mail as soon as it is decided.","అస్సలాము అలైకుమ్, {name}
+
+{app}లో {masjid}ను నమోదు చేసినందుకు ధన్యవాదాలు. Masjid Connect బృందం ప్రతి మస్జిద్‌ను ప్రారంభించే ముందు తనిఖీ చేస్తుంది, మీరు ఇచ్చిన ఫోన్ నంబర్‌కు కాల్ చేయవచ్చు.
+
+నిర్ణయం తీసుకున్న వెంటనే మీకు ఈ-మెయిల్ వస్తుంది.",no
+mail,registrationApproved.subject,{masjid} is approved on {app},{app}లో {masjid}కు ఆమోదం లభించింది,no
+mail,registrationApproved.body,"Assalamu Alaikum, {name}
+
+Good news: {masjid} has been added to {app}, and you are its admin.
+
+Open {link}, tap ""Log in with e-mail"" and enter this e-mail address. After a short first-time step, the Masjid Connect team switches the masjid on and you can publish timings and notices.","అస్సలాము అలైకుమ్, {name}
+
+శుభవార్త: {masjid}ను {app}లో చేర్చాము, మీరు దీని అడ్మిన్.
+
+{link} తెరిచి, ""ఈ-మెయిల్‌తో లాగిన్ అవ్వండి"" నొక్కి, ఇదే ఈ-మెయిల్ చిరునామాను నమోదు చేయండి. మొదటిసారి ఒక చిన్న దశ తర్వాత Masjid Connect బృందం మస్జిద్‌ను ప్రారంభిస్తుంది, మీరు సమయాలు, ప్రకటనలు ప్రచురించవచ్చు.",no
+mail,registrationRejected.subject,About your request for {masjid},{masjid} కోసం మీ అభ్యర్థన గురించి,no
+mail,registrationRejected.body,"Assalamu Alaikum, {name}
+
+We could not add {masjid} to {app} this time.
+
+{reason}
+
+If you think this is a mistake, send a new request with the details corrected, or contact the Masjid Connect team.","అస్సలాము అలైకుమ్, {name}
+
+ఈసారి {masjid}ను {app}లో చేర్చలేకపోయాము.
+
+{reason}
+
+ఇది పొరపాటు అని మీరు భావిస్తే, సరైన వివరాలతో కొత్త అభ్యర్థన పంపండి, లేదా Masjid Connect బృందాన్ని సంప్రదించండి.",no
 masjid,overview,Overview,సారాంశం,no
 masjid,timings,Prayer Timings,నమాజ్ సమయాలు,no
 masjid,announcements,Announcements,ప్రకటనలు,no
@@ -1782,6 +1867,7 @@ super,nav.templates,Notice templates,నోటీసు టెంప్లేట
 super,nav.payments,Payment approvals,చెల్లింపు ఆమోదాలు,no
 super,nav.legal,Legal orders,చట్టపరమైన ఆదేశాలు,no
 super,nav.stats,Stats,గణాంకాలు,no
+super,nav.registrations,Registrations,నమోదులు,no
 super,status.pending,Pending,పెండింగ్,no
 super,status.active,Active,యాక్టివ్,no
 super,status.suspended,Suspended,నిలిపివేయబడింది,no
@@ -1806,6 +1892,7 @@ super,dashboard.attentionItems.payments,UPI changes to check,పరిశీల�
 super,dashboard.attentionItems.reports,Open reports,తెరిచి ఉన్న రిపోర్ట్‌లు,no
 super,dashboard.attentionItems.grievances,Open grievances,తెరిచి ఉన్న ఫిర్యాదులు,no
 super,dashboard.attentionItems.libraryDrafts,Library entries to review,సమీక్షించాల్సిన లైబ్రరీ ఎంట్రీలు,no
+super,dashboard.attentionItems.registrations,Masjids asking to join,చేరాలనుకుంటున్న మస్జిద్‌లు,no
 super,dashboard.allClear,All clear,అంతా సరిగా ఉంది,no
 super,dashboard.allClearBody,Nothing is waiting for you right now.,ప్రస్తుతం మీ కోసం ఏమీ వేచి లేదు.,no
 super,dashboard.recent,Recent activity,ఇటీవలి కార్యకలాపం,no
@@ -2318,6 +2405,36 @@ super,photo.saved,Photo saved. Musallis see it within a few minutes.,ఫోట�
 super,photo.rightsTitle,May this photo be shared?,ఈ ఫోటోను పంచుకోవచ్చా?,no
 super,photo.rightsBody,Use only a photo the masjid gave you or that may be shared. Photos showing a QR code are refused — donations use the masjid's UPI details.,మస్జిద్ మీకు ఇచ్చిన లేదా పంచుకోగల ఫోటోను మాత్రమే వాడండి. QR కోడ్ ఉన్న ఫోటోలు తిరస్కరించబడతాయి — విరాళాలు మస్జిద్ UPI వివరాలతో వెళ్తాయి.,no
 super,photo.rightsYes,"Yes, choose photo","అవును, ఫోటో ఎంచుకోండి",no
+super,registrations.empty,No requests here.,ఇక్కడ అభ్యర్థనలు లేవు.,no
+super,registrations.emptyBody,"When a masjid registers itself, its request appears here for you to check.","ఏదైనా మస్జిద్ స్వయంగా నమోదు చేసుకున్నప్పుడు, దాని అభ్యర్థన తనిఖీ కోసం ఇక్కడ కనిపిస్తుంది.",no
+super,registrations.statusOpen,Waiting,వేచి ఉంది,no
+super,registrations.statusApproved,Approved,ఆమోదించబడింది,no
+super,registrations.statusRejected,Rejected,తిరస్కరించబడింది,no
+super,registrations.applicant,Applicant,దరఖాస్తుదారు,no
+super,registrations.role,Role,పాత్ర,no
+super,registrations.roles.imam,Imam,ఇమామ్,no
+super,registrations.roles.mutawalli,Mutawalli,ముతవల్లి,no
+super,registrations.roles.committee,Committee member,కమిటీ సభ్యుడు,no
+super,registrations.roles.other,Other,ఇతర,no
+super,registrations.language,Mail language,ఈ-మెయిల్ భాష,no
+super,registrations.received,Received,అందింది,no
+super,registrations.decided,Decided,నిర్ణయం,no
+super,registrations.mapLink,Open the map link,మ్యాప్ లింక్ తెరవండి,no
+super,registrations.note,Note,గమనిక,no
+super,registrations.showPhone,Show phone,ఫోన్ చూపించు,no
+super,registrations.call,Call {phone},{phone}కు కాల్ చేయండి,no
+super,registrations.reason,Reason,కారణం,no
+super,registrations.approve,Approve…,ఆమోదించండి…,no
+super,registrations.approveTitle,Check and approve,తనిఖీ చేసి ఆమోదించండి,no
+super,registrations.approveHint,Check the details and set the exact location (paste the map link or type the coordinates). The masjid starts as pending; the applicant becomes its admin and logs in with their e-mail.,"వివరాలు తనిఖీ చేసి సరైన స్థానాన్ని నిర్ణయించండి (మ్యాప్ లింక్ పేస్ట్ చేయండి లేదా కోఆర్డినేట్లు టైప్ చేయండి). మస్జిద్ పెండింగ్‌గా మొదలవుతుంది; దరఖాస్తుదారు దాని అడ్మిన్ అవుతారు, తమ ఈ-మెయిల్‌తో లాగిన్ అవుతారు.",no
+super,registrations.approveSubmit,Approve and create the masjid,ఆమోదించి మస్జిద్‌ను సృష్టించండి,no
+super,registrations.approved,Approved — the masjid was created as pending.,ఆమోదించబడింది — మస్జిద్ పెండింగ్‌గా సృష్టించబడింది.,no
+super,registrations.reject,Reject…,తిరస్కరించండి…,no
+super,registrations.rejectTitle,Reject this request?,ఈ అభ్యర్థనను తిరస్కరించాలా?,no
+super,registrations.rejectReason,Reason (sent to the applicant),కారణం (దరఖాస్తుదారుకు పంపబడుతుంది),no
+super,registrations.rejectSubmit,Reject request,అభ్యర్థనను తిరస్కరించండి,no
+super,registrations.rejected,Request rejected.,అభ్యర్థన తిరస్కరించబడింది.,no
+super,registrations.openMasjid,Open the masjid,మస్జిద్‌ను తెరవండి,no
 templates,no_water_time_range.title,No water supply,నీటి సరఫరా నిలిపివేత,no
 templates,no_water_time_range.body,Water will not be available from {hours_start} to {hours_end}.,{hours_start} నుండి {hours_end} వరకు నీరు అందుబాటులో ఉండదు.,no
 templates,electricity_cut_time_range.title,Power cut,విద్యుత్ నిలిపివేత,no

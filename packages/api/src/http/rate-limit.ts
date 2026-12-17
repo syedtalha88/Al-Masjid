@@ -43,6 +43,7 @@ export const RATE_LIMITS = {
   adminEmailCodeHour: { points: 5, durationSec: HOUR },
   adminEmailCodeDay: { points: 10, durationSec: DAY },
   adminEmailCheckDay: { points: 20, durationSec: DAY },
+  adminRegisterIp: { points: 5, durationSec: DAY }, // self-registration requests per IP (DECISIONS #201)
   adminWrites: { points: 120, durationSec: HOUR }, // per session
   adminUploads: { points: 30, durationSec: HOUR }, // per masjid
   superWrites: { points: 600, durationSec: HOUR }, // per session

@@ -8,6 +8,7 @@ import { type AdminGoogleDeps, adminGoogleRoutes } from './admin-google.ts';
 import { adminLibraryRoutes } from './admin-library.ts';
 import { type AdminMasjidRouteDeps, adminMasjidRoutes } from './admin-masjid.ts';
 import { type AdminPasskeyDeps, adminPasskeyRoutes } from './admin-passkeys.ts';
+import { adminRegistrationRoutes, type RegistrationRouteDeps, superRegistrationRoutes } from './admin-registration.ts';
 import { adminRuqyahRoutes } from './admin-ruqyah.ts';
 import { adminBeneficiaryRoutes } from './beneficiaries.ts';
 import { adminCampaignRoutes } from './campaigns.ts';
@@ -23,6 +24,7 @@ import { adminVideoRoutes, type VideoRouteDeps } from './videos.ts';
 export type AdminRouteDeps = AdminAuthDeps &
   AdminPasskeyDeps &
   AdminEmailDeps &
+  Pick<RegistrationRouteDeps, 'registrationTickets'> &
   Omit<AdminGoogleDeps, 'adminOrigin'> &
   SuperRouteDeps &
   PaymentRouteDeps &
@@ -46,6 +48,7 @@ export function adminRoutes(deps: AdminRouteDeps): { routes: RouteDefinition[]; 
       ...adminPasskeyRoutes(deps),
       ...adminEmailRoutes(deps),
       ...adminGoogleRoutes(deps),
+      ...adminRegistrationRoutes(deps),
       ...adminMasjidRoutes(deps),
       ...adminLibraryRoutes(deps),
       ...adminRuqyahRoutes(deps),
@@ -59,6 +62,7 @@ export function adminRoutes(deps: AdminRouteDeps): { routes: RouteDefinition[]; 
     superRoutes: [
       ...superRoutes(deps),
       ...superLibraryRoutes(deps),
+      ...superRegistrationRoutes(deps),
       ...superTemplateRoutes(deps),
       ...superPaymentRoutes(deps),
     ],

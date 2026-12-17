@@ -21,7 +21,7 @@ export function mailText(
   locale: Locale,
   // `code` for the code mails; `time` and `device` for the new-login alert (D5f).
   values: { readonly name: string; readonly app: string } & Readonly<
-    Partial<Record<'code' | 'time' | 'device', string>>
+    Partial<Record<'code' | 'time' | 'device' | 'masjid' | 'link' | 'reason', string>>
   >,
 ): { readonly subject: string; readonly text: string } {
   const message = MAIL[locale][kind];

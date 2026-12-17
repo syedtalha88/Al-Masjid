@@ -18,12 +18,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createAdminApp } from '../src/app.ts';
 import { GOOGLE_FLOW_COOKIE, SESSION_COOKIE } from '../src/auth/cookies.ts';
 import { type GoogleFetch, memoryGoogleFlowStore } from '../src/auth/google.ts';
+import { memoryRegistrationTicketStore } from '../src/auth/registration-tickets.ts';
 import { sessionAuthenticator } from '../src/auth/session.ts';
 import { encryptField, type FieldKeyRing, hashToken, newToken } from '../src/crypto/field.ts';
 import { memoryRateLimiter } from '../src/http/rate-limit.ts';
 import { adminSessionRoutes } from '../src/routes/admin-auth.ts';
 import { adminEmailRoutes, EMAIL_CONTEXT, emailHash } from '../src/routes/admin-email.ts';
 import { adminGoogleRoutes } from '../src/routes/admin-google.ts';
+import { adminRegistrationRoutes } from '../src/routes/admin-registration.ts';
 import { captureLogger } from './helpers.ts';
 
 const ORIGIN = 'https://admin.test';
@@ -73,6 +75,14 @@ const build = (withGoogle: boolean) =>
     routes: [
       ...adminSessionRoutes({ db: h(), pepper, adminOrigin: ORIGIN }),
       ...adminEmailRoutes({ db: h(), pepper, keyRing, logger: log.logger, ...(withGoogle ? { google: true } : {}) }),
+      ...adminRegistrationRoutes({
+        db: h(),
+        pepper,
+        keyRing,
+        adminOrigin: ORIGIN,
+        logger: log.logger,
+        registrationTickets: tickets,
+      }),
       ...adminGoogleRoutes({
         db: h(),
         pepper,
@@ -80,6 +90,7 @@ const build = (withGoogle: boolean) =>
         adminOrigin: ORIGIN,
         logger: log.logger,
         signInAlert: (adminId) => signInAlerts.push(adminId.toHexString()),
+        registrationTickets: tickets,
         ...(withGoogle
           ? {
               google: {
@@ -96,6 +107,8 @@ const build = (withGoogle: boolean) =>
       }),
     ],
   }).app;
+/** Self-registration tickets (D5e). */
+const tickets = memoryRegistrationTicketStore(clock);
 /** New-login alerts asked for (D5f): admin ids, recorded, never sent. */
 const signInAlerts: string[] = [];
 let built: ReturnType<typeof build> | undefined;
@@ -330,6 +343,24 @@ describe('Google sign-in (D5d)', () => {
     expect((await request(app()).get(`/api/admin/auth/invite/${taken.token}`)).status).toBe(404);
     // The address now logs in with Google too.
     expect(outcome((await signIn({ purpose: 'login' }, { email: 'google.new@example.com' })).res)).toBe(`${ORIGIN}/`);
+  });
+
+  it('register (D5e): the verified address opens the form ticket — no session; a signed-in address is "taken"', async () => {
+    const { res } = await signIn({ purpose: 'register' }, { email: 'google.applicant@example.com' });
+    expect(outcome(res)).toBe(`${ORIGIN}/register`);
+    expect(cookie(res, SESSION_COOKIE)).toBeUndefined();
+    const ticket = cookie(res, '__Host-mc_reg') ?? '';
+    expect(ticket).not.toBe('');
+    const status = await request(app()).get('/api/admin/auth/register/status').set('Cookie', ticket);
+    expect(status.body).toEqual({ email: 'google.applicant@example.com' });
+
+    await adminWithEmail('google.admin.reg@example.com');
+    const taken = await signIn({ purpose: 'register' }, { email: 'google.admin.reg@example.com' });
+    expect(outcome(taken.res)).toBe(`${ORIGIN}/register?google=taken`);
+    expect(cookie(taken.res, '__Host-mc_reg')).toBeUndefined();
+
+    const cancelled = await signIn({ purpose: 'register' }, {}, { extra: '&error=access_denied' });
+    expect(outcome(cancelled.res)).toBe(`${ORIGIN}/register?google=cancelled`);
   });
 
   it('not configured: hidden, start 503, a stray callback goes back with "failed"', async () => {

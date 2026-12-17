@@ -1,6 +1,7 @@
 // api-admin client for the auth endpoints (03 §4). Same-origin requests (cookie session); every state-changing call
 // carries `X-MC-CSRF: 1` — the browser adds the `Origin` the server checks (03 §1). Responses are parsed with the
 // shared contracts, so a server/client mismatch fails loudly instead of rendering wrong data.
+import type { Locale } from '@mc/i18n/locales';
 import {
   type AdminMe,
   adminMeSchema,
@@ -17,6 +18,10 @@ import {
   type InviteLink,
   inviteLinkSchema,
   noContentSchema,
+  type RegisterRequest,
+  registerResponseSchema,
+  type RegisterStatus,
+  registerStatusSchema,
   requestOptionsSchema,
   type SignInMethods,
   signInMethodsSchema,
@@ -98,11 +103,20 @@ export const authApi = {
   inviteEmailVerify: (inviteToken: string, code: string): Promise<undefined> =>
     call(`${ADMIN_API}/auth/invite/email/verify`, noContent, { method: 'POST', body: { inviteToken, code } }),
   /** Google sign-in (DECISIONS #199 D5d): sets the flow cookie, returns Google's consent URL to open. */
-  googleStart: (purpose: 'login' | 'invite', inviteToken?: string): Promise<{ url: string }> =>
+  googleStart: (purpose: 'login' | 'invite' | 'register', inviteToken?: string): Promise<{ url: string }> =>
     call(`${ADMIN_API}/auth/google/start`, googleStartResponseSchema, {
       method: 'POST',
       body: inviteToken === undefined ? { purpose } : { purpose, inviteToken },
     }),
+  /** Masjid self-registration (DECISIONS #199 D5e, DECISIONS #201): prove the address, then send the short form. */
+  registerEmailStart: (email: string, uiLocale: Locale): Promise<undefined> =>
+    call(`${ADMIN_API}/auth/register/email/start`, noContent, { method: 'POST', body: { email, uiLocale } }),
+  registerEmailVerify: (email: string, code: string): Promise<undefined> =>
+    call(`${ADMIN_API}/auth/register/email/verify`, noContent, { method: 'POST', body: { email, code } }),
+  registerStatus: (signal?: AbortSignal): Promise<RegisterStatus> =>
+    call(`${ADMIN_API}/auth/register/status`, registerStatusSchema, signal ? { signal } : {}),
+  register: (body: RegisterRequest): Promise<{ id: string }> =>
+    call(`${ADMIN_API}/auth/register`, registerResponseSchema, { method: 'POST', body }),
   /** Step-up with an e-mail code: a masjid admin without a passkey (DECISIONS #199 D5c). */
   stepUpEmailStart: (): Promise<undefined> =>
     call(`${ADMIN_API}/auth/step-up/email/start`, noContent, { method: 'POST' }),

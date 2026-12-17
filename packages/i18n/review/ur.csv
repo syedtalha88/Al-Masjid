@@ -42,6 +42,39 @@ admin,invite.withScreenLock,Use the screen lock instead,اس کے بجائے ا�
 admin,invite.emailLead,We will send a code to your e-mail. After that you log in with this e-mail — no screen lock needed.,ہم آپ کے ای میل پر ایک کوڈ بھیجیں گے۔ اس کے بعد آپ اسی ای میل سے لاگ اِن کریں گے — اسکرین لاک کی ضرورت نہیں۔,no
 admin,invite.noMail,"No e-mail? Check your spam folder, or send a new code.",ای میل نہیں آیا؟ اسپام فولڈر دیکھیں، یا نیا کوڈ بھیجیں۔,no
 admin,invite.withGoogle,Use my Google account,میرا Google اکاؤنٹ استعمال کریں,no
+admin,register.entry,Register your masjid,اپنی مسجد رجسٹر کریں,no
+admin,register.title,Register your masjid,اپنی مسجد رجسٹر کریں,no
+admin,register.lead,First confirm your e-mail address — you will log in with it once your masjid is approved.,پہلے اپنا ای میل پتہ تصدیق کریں — مسجد منظور ہونے کے بعد آپ اسی سے لاگ اِن کریں گے۔,no
+admin,register.withGoogle,Continue with Google,Google سے آگے بڑھیں,no
+admin,register.confirmEmail,Confirm e-mail,ای میل تصدیق کریں,no
+admin,register.formTitle,About your masjid,آپ کی مسجد کے بارے میں,no
+admin,register.confirmed,Confirmed: {email},تصدیق شدہ: {email},no
+admin,register.masjidName,Masjid name,مسجد کا نام,no
+admin,register.area,Area / locality,علاقہ / محلہ,no
+admin,register.city,City or town,شہر یا قصبہ,no
+admin,register.state,State,ریاست,no
+admin,register.address,Address,پتہ,no
+admin,register.mapUrl,Google Maps link,Google Maps لنک,no
+admin,register.mapUrlHint,"In Google Maps: open the masjid → Share → Copy link, then paste it here.",Google Maps میں: مسجد کھولیں ← Share ← Copy link، پھر یہاں پیسٹ کریں۔,no
+admin,register.mapUrlInvalid,Paste a Google Maps or OpenStreetMap link.,Google Maps یا OpenStreetMap کا لنک پیسٹ کریں۔,no
+admin,register.yourName,Your name,آپ کا نام,no
+admin,register.yourRole,Your role at the masjid,مسجد میں آپ کا کردار,no
+admin,register.roleImam,Imam,امام,no
+admin,register.roleMutawalli,Mutawalli,متولی,no
+admin,register.roleCommittee,Committee member,کمیٹی رکن,no
+admin,register.roleOther,Other,دیگر,no
+admin,register.phone,Your mobile number,آپ کا موبائل نمبر,no
+admin,register.phoneHint,The Masjid Connect team may call you to check the masjid. It is not shown to anyone else.,Masjid Connect ٹیم مسجد کی جانچ کے لیے آپ کو کال کر سکتی ہے۔ یہ کسی اور کو نہیں دکھایا جاتا۔,no
+admin,register.phoneInvalid,Enter a 10-digit Indian mobile number.,10 ہندسوں کا ہندوستانی موبائل نمبر درج کریں۔,no
+admin,register.note,Anything else we should know?,کچھ اور بتانا چاہیں؟,no
+admin,register.required,Please fill this in.,براہِ کرم یہ بھریں۔,no
+admin,register.send,Send request,درخواست بھیجیں,no
+admin,register.doneTitle,Request sent,درخواست بھیج دی گئی,no
+admin,register.doneBody,Thank you. We will check your masjid and e-mail {email} as soon as it is decided.,شکریہ۔ ہم آپ کی مسجد کی جانچ کریں گے اور فیصلہ ہوتے ہی {email} پر ای میل کریں گے۔,no
+admin,register.backToLogin,Back to login,لاگ اِن پر واپس,no
+admin,register.taken,This e-mail already logs in as a masjid admin. Please log in instead.,اس ای میل سے پہلے سے ایک مسجد ایڈمن لاگ اِن کرتا ہے۔ براہِ کرم لاگ اِن کریں۔,no
+admin,register.logIn,Log in instead,لاگ اِن کریں,no
+admin,register.expired,Please confirm your e-mail again.,براہِ کرم اپنا ای میل دوبارہ تصدیق کریں۔,no
 admin,undertaking.title,Before you start,شروع کرنے سے پہلے,no
 admin,undertaking.lead,Please read these points. They keep your masjid’s page trustworthy.,براہِ کرم یہ باتیں پڑھیں۔ ان سے آپ کی مسجد کا صفحہ قابلِ بھروسہ رہتا ہے۔,no
 admin,undertaking.agree,I have read and I agree,میں نے پڑھ لیا ہے اور میں متفق ہوں,no
@@ -1309,6 +1342,10 @@ errors,ACTIVATION_REQUIREMENTS,This masjid needs an active admin who has accepte
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,براہِ کرم پہلے ایڈمن عہد نامہ پڑھ کر قبول کریں۔,no
 errors,CODE_INVALID,"That code didn’t work. Check the latest e-mail, or ask for a new code.",یہ کوڈ کام نہیں کیا۔ سب سے نیا ای میل دیکھیں، یا نیا کوڈ مانگیں۔,no
 errors,EMAIL_TAKEN,Another admin already logs in with this e-mail address. Please use a different one.,اس ای میل پتے سے کوئی دوسرا ایڈمن پہلے سے لاگ اِن کرتا ہے۔ براہِ کرم کوئی دوسرا پتہ استعمال کریں۔,no
+errors,REGISTRATION_EXPIRED,Please confirm your e-mail again — the confirmation lasts 30 minutes.,براہِ کرم اپنا ای میل دوبارہ تصدیق کریں — تصدیق 30 منٹ تک رہتی ہے۔,no
+errors,REGISTRATION_OPEN,You have already sent a request with this e-mail. We will e-mail you when it is decided.,آپ اس ای میل سے پہلے ہی درخواست بھیج چکے ہیں۔ فیصلہ ہونے پر ہم آپ کو ای میل کریں گے۔,no
+errors,REGISTRATIONS_FULL,We are checking many requests right now. Please try again tomorrow.,ابھی ہم بہت سی درخواستیں جانچ رہے ہیں۔ براہِ کرم کل دوبارہ کوشش کریں۔,no
+errors,REGISTRATION_NOT_FOUND,"This request was not found, or it has already been decided.",یہ درخواست نہیں ملی، یا اس پر پہلے ہی فیصلہ ہو چکا ہے۔,no
 errors,LAST_SIGN_IN_METHOD,"This is your only way to log in. First add your phone’s screen lock (My account → Logins), then you can remove it.",لاگ اِن کا یہی آپ کا واحد طریقہ ہے۔ پہلے اپنے فون کا اسکرین لاک شامل کریں (میرا اکاؤنٹ ← لاگ اِن)، پھر اسے ہٹا سکتے ہیں۔,no
 errors,UNDERTAKING_VERSION_MISMATCH,The undertaking was updated. Please read the new version and accept it.,عہد نامہ بدل گیا ہے۔ براہِ کرم نیا عہد نامہ پڑھ کر قبول کریں۔,no
 errors,READ_ONLY_MODE,Changes are paused for a short while for maintenance. Your masjid's page still works. Please try again later.,دیکھ بھال کے لیے تبدیلیاں کچھ دیر کے لیے روکی گئی ہیں۔ آپ کی مسجد کا صفحہ چل رہا ہے۔ براہِ کرم کچھ دیر بعد دوبارہ کوشش کریں۔,no
@@ -1490,6 +1527,54 @@ If it was not you: open {app} → My account → ""Log out all devices"", and te
 اگر یہ آپ تھے تو کچھ کرنے کی ضرورت نہیں۔
 
 اگر یہ آپ نہیں تھے: {app} کھولیں → میرا اکاؤنٹ → ""تمام ڈیوائسز سے لاگ آؤٹ کریں""، اور Masjid Connect ٹیم کو بتائیں۔",no
+mail,registerCode.subject,Your code to register a masjid: {code},مسجد رجسٹر کرنے کا آپ کا کوڈ: {code},no
+mail,registerCode.body,"Assalamu Alaikum
+
+To register your masjid on {app}, enter this code:
+
+{code}
+
+It works for 10 minutes. If you did not ask for this, you can ignore this e-mail.","السلام علیکم
+
+{app} پر اپنی مسجد رجسٹر کرنے کے لیے یہ کوڈ درج کریں:
+
+{code}
+
+یہ 10 منٹ تک کام کرے گا۔ اگر آپ نے یہ نہیں مانگا تھا تو اس ای میل کو نظرانداز کر دیں۔",no
+mail,registrationReceived.subject,We received your request for {masjid},{masjid} کے لیے آپ کی درخواست مل گئی,no
+mail,registrationReceived.body,"Assalamu Alaikum, {name}
+
+Thank you for registering {masjid} on {app}. The Masjid Connect team checks every masjid before it goes live, and may call you on the phone number you gave.
+
+You will get an e-mail as soon as it is decided.","السلام علیکم، {name}
+
+{app} پر {masjid} رجسٹر کرنے کا شکریہ۔ Masjid Connect ٹیم ہر مسجد کو لائیو کرنے سے پہلے جانچتی ہے، اور آپ کے دیے ہوئے فون نمبر پر آپ کو کال کر سکتی ہے۔
+
+فیصلہ ہوتے ہی آپ کو ای میل ملے گی۔",no
+mail,registrationApproved.subject,{masjid} is approved on {app},{masjid} کو {app} پر منظوری مل گئی,no
+mail,registrationApproved.body,"Assalamu Alaikum, {name}
+
+Good news: {masjid} has been added to {app}, and you are its admin.
+
+Open {link}, tap ""Log in with e-mail"" and enter this e-mail address. After a short first-time step, the Masjid Connect team switches the masjid on and you can publish timings and notices.","السلام علیکم، {name}
+
+خوشخبری: {masjid} کو {app} میں شامل کر دیا گیا ہے، اور آپ اس کے ایڈمن ہیں۔
+
+{link} کھولیں، ""ای میل سے لاگ اِن کریں"" دبائیں اور یہی ای میل پتہ درج کریں۔ پہلی بار کے ایک مختصر قدم کے بعد Masjid Connect ٹیم مسجد کو چالو کر دے گی اور آپ اوقات اور اعلانات شائع کر سکیں گے۔",no
+mail,registrationRejected.subject,About your request for {masjid},{masjid} کے لیے آپ کی درخواست کے بارے میں,no
+mail,registrationRejected.body,"Assalamu Alaikum, {name}
+
+We could not add {masjid} to {app} this time.
+
+{reason}
+
+If you think this is a mistake, send a new request with the details corrected, or contact the Masjid Connect team.","السلام علیکم، {name}
+
+اس بار ہم {masjid} کو {app} میں شامل نہیں کر سکے۔
+
+{reason}
+
+اگر آپ کو لگتا ہے کہ یہ غلطی ہے تو درست تفصیلات کے ساتھ نئی درخواست بھیجیں، یا Masjid Connect ٹیم سے رابطہ کریں۔",no
 masjid,overview,Overview,خلاصہ,no
 masjid,timings,Prayer Timings,نماز کے اوقات,no
 masjid,announcements,Announcements,اعلانات,no
@@ -1782,6 +1867,7 @@ super,nav.templates,Notice templates,اطلاع کے ٹیمپلیٹ,no
 super,nav.payments,Payment approvals,ادائیگی کی منظوری,no
 super,nav.legal,Legal orders,قانونی احکامات,no
 super,nav.stats,Stats,اعداد و شمار,no
+super,nav.registrations,Registrations,رجسٹریشن,no
 super,status.pending,Pending,زیرِ التوا,no
 super,status.active,Active,فعال,no
 super,status.suspended,Suspended,معطل,no
@@ -1806,6 +1892,7 @@ super,dashboard.attentionItems.payments,UPI changes to check,جانچنے وال
 super,dashboard.attentionItems.reports,Open reports,کھلی رپورٹس,no
 super,dashboard.attentionItems.grievances,Open grievances,کھلی شکایات,no
 super,dashboard.attentionItems.libraryDrafts,Library entries to review,جانچنے والے لائبریری اندراجات,no
+super,dashboard.attentionItems.registrations,Masjids asking to join,شامل ہونا چاہنے والی مساجد,no
 super,dashboard.allClear,All clear,سب ٹھیک ہے,no
 super,dashboard.allClearBody,Nothing is waiting for you right now.,ابھی آپ کے لیے کچھ بھی باقی نہیں۔,no
 super,dashboard.recent,Recent activity,حالیہ سرگرمی,no
@@ -2318,6 +2405,36 @@ super,photo.saved,Photo saved. Musallis see it within a few minutes.,تصویر 
 super,photo.rightsTitle,May this photo be shared?,کیا یہ تصویر شیئر کی جا سکتی ہے؟,no
 super,photo.rightsBody,Use only a photo the masjid gave you or that may be shared. Photos showing a QR code are refused — donations use the masjid's UPI details.,صرف وہی تصویر لگائیں جو مسجد نے آپ کو دی ہو یا جسے شیئر کیا جا سکتا ہو۔ QR کوڈ والی تصویر قبول نہیں کی جاتی — چندہ مسجد کی UPI تفصیلات سے جاتا ہے۔,no
 super,photo.rightsYes,"Yes, choose photo",ہاں، تصویر چنیں,no
+super,registrations.empty,No requests here.,یہاں کوئی درخواست نہیں۔,no
+super,registrations.emptyBody,"When a masjid registers itself, its request appears here for you to check.",جب کوئی مسجد خود رجسٹر کرتی ہے تو اس کی درخواست جانچ کے لیے یہاں آتی ہے۔,no
+super,registrations.statusOpen,Waiting,انتظار میں,no
+super,registrations.statusApproved,Approved,منظور,no
+super,registrations.statusRejected,Rejected,نامنظور,no
+super,registrations.applicant,Applicant,درخواست گزار,no
+super,registrations.role,Role,کردار,no
+super,registrations.roles.imam,Imam,امام,no
+super,registrations.roles.mutawalli,Mutawalli,متولی,no
+super,registrations.roles.committee,Committee member,کمیٹی رکن,no
+super,registrations.roles.other,Other,دیگر,no
+super,registrations.language,Mail language,ای میل کی زبان,no
+super,registrations.received,Received,موصول,no
+super,registrations.decided,Decided,فیصلہ,no
+super,registrations.mapLink,Open the map link,نقشے کا لنک کھولیں,no
+super,registrations.note,Note,نوٹ,no
+super,registrations.showPhone,Show phone,فون دکھائیں,no
+super,registrations.call,Call {phone},{phone} پر کال کریں,no
+super,registrations.reason,Reason,وجہ,no
+super,registrations.approve,Approve…,منظور کریں…,no
+super,registrations.approveTitle,Check and approve,جانچیں اور منظور کریں,no
+super,registrations.approveHint,Check the details and set the exact location (paste the map link or type the coordinates). The masjid starts as pending; the applicant becomes its admin and logs in with their e-mail.,تفصیلات جانچیں اور درست جگہ طے کریں (نقشے کا لنک پیسٹ کریں یا کوآرڈینیٹس لکھیں)۔ مسجد زیرِ التوا سے شروع ہوگی؛ درخواست گزار اس کا ایڈمن بنے گا اور اپنے ای میل سے لاگ اِن کرے گا۔,no
+super,registrations.approveSubmit,Approve and create the masjid,منظور کریں اور مسجد بنائیں,no
+super,registrations.approved,Approved — the masjid was created as pending.,منظور — مسجد زیرِ التوا کے طور پر بن گئی۔,no
+super,registrations.reject,Reject…,نامنظور کریں…,no
+super,registrations.rejectTitle,Reject this request?,یہ درخواست نامنظور کریں؟,no
+super,registrations.rejectReason,Reason (sent to the applicant),وجہ (درخواست گزار کو بھیجی جائے گی),no
+super,registrations.rejectSubmit,Reject request,درخواست نامنظور کریں,no
+super,registrations.rejected,Request rejected.,درخواست نامنظور کر دی گئی۔,no
+super,registrations.openMasjid,Open the masjid,مسجد کھولیں,no
 templates,no_water_time_range.title,No water supply,پانی کی فراہمی بند,no
 templates,no_water_time_range.body,Water will not be available from {hours_start} to {hours_end}.,{hours_start} سے {hours_end} تک پانی دستیاب نہیں ہوگا۔,no
 templates,electricity_cut_time_range.title,Power cut,بجلی بند,no

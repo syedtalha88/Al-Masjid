@@ -13,6 +13,9 @@ export const CHALLENGE_COOKIE = '__Host-mc_chal';
  */
 export const GOOGLE_FLOW_COOKIE = '__Host-mc_google';
 
+/** Self-registration ticket (30 minutes, DECISIONS #201): a proved applicant address, by reference only. */
+export const REGISTRATION_COOKIE = '__Host-mc_reg';
+
 /** Our cookie values are base64url tokens; anything else is ignored rather than parsed. */
 const TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
 

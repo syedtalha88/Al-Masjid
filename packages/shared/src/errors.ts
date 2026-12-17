@@ -31,6 +31,11 @@ export const API_ERRORS = {
   CODE_INVALID: 400,
   EMAIL_TAKEN: 409,
   LAST_SIGN_IN_METHOD: 409,
+  // Masjid self-registration (demo plan D5e, DECISIONS #201).
+  REGISTRATION_EXPIRED: 401, // no proved address in this browser (or older than 30 minutes)
+  REGISTRATION_OPEN: 409, // this address already has a request waiting
+  REGISTRATIONS_FULL: 503, // the queue is full for now
+  REGISTRATION_NOT_FOUND: 404,
   UNDERTAKING_VERSION_MISMATCH: 409,
   // Admin read-only mode (PHASE_08 T8.9): the Super Admin's kill switch — masjid admins' writes wait.
   READ_ONLY_MODE: 503,

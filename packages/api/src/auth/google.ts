@@ -31,7 +31,7 @@ export interface GoogleFlow {
   readonly nonce: string;
   /** PKCE code verifier (the challenge went to Google). */
   readonly verifier: string;
-  readonly purpose: 'login' | 'invite';
+  readonly purpose: 'login' | 'invite' | 'register';
   /** For `invite`: the invite token's hash (base64url) — never the token itself. */
   readonly inviteTokenHash?: string;
 }
@@ -40,7 +40,7 @@ const flowSchema = z.strictObject({
   state: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   nonce: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   verifier: z.string().regex(/^[A-Za-z0-9_-]{43,128}$/),
-  purpose: z.enum(['login', 'invite']),
+  purpose: z.enum(['login', 'invite', 'register']),
   inviteTokenHash: z
     .string()
     .regex(/^[A-Za-z0-9_-]{43}$/)

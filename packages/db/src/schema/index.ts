@@ -15,7 +15,7 @@ export {
 } from './beneficiaries.ts';
 export * from './dsl.ts';
 export * from './enums.ts';
-export { ADHKAR_MAX, INDIA } from './masjids.ts';
+export { ADHKAR_MAX, INDIA, MAP_URL_PATTERN } from './masjids.ts';
 export { CONTACTS_MAX, E164_PATTERN, RUQYAH_MAX } from './sections.ts';
 export type { CollectionSpec, IndexSpec } from './types.ts';
 export { VIEWS, type ViewSpec } from './views.ts';

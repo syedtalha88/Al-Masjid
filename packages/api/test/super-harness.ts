@@ -45,6 +45,9 @@ export function superHarness(
       | 'cdn'
       | 'sealKeys'
       | 'privateFiles'
+      | 'mailer'
+      | 'emailCodes'
+      | 'registrationTickets'
     >
   > = {},
   /**

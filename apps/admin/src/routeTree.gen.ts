@@ -58,6 +58,8 @@ import { Route as SuperLibraryReviewRouteImport } from './routes/super.library.r
 import { Route as SuperMasjidsIndexRouteImport } from './routes/super.masjids.index'
 import { Route as SuperMasjidsIdRouteImport } from './routes/super.masjids.$id'
 import { Route as SuperMasjidsNewRouteImport } from './routes/super.masjids.new'
+import { Route as SuperRegistrationsIndexRouteImport } from './routes/super.registrations.index'
+import { Route as SuperRegistrationsIdRouteImport } from './routes/super.registrations.$id'
 import { Route as SuperTemplatesIndexRouteImport } from './routes/super.templates.index'
 import { Route as SuperTemplatesKeyRouteImport } from './routes/super.templates.$key'
 import { Route as SuperTemplatesNewRouteImport } from './routes/super.templates.new'
@@ -309,6 +311,16 @@ const SuperMasjidsNewRoute = SuperMasjidsNewRouteImport.update({
   path: '/super/masjids/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SuperRegistrationsIndexRoute = SuperRegistrationsIndexRouteImport.update({
+  id: '/super/registrations/',
+  path: '/super/registrations/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SuperRegistrationsIdRoute = SuperRegistrationsIdRouteImport.update({
+  id: '/super/registrations/$id',
+  path: '/super/registrations/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SuperTemplatesIndexRoute = SuperTemplatesIndexRouteImport.update({
   id: '/super/templates/',
   path: '/super/templates/',
@@ -383,10 +395,12 @@ export interface FileRoutesByFullPath {
   '/super/library/review': typeof SuperLibraryReviewRoute
   '/super/masjids/$id': typeof SuperMasjidsIdRouteWithChildren
   '/super/masjids/new': typeof SuperMasjidsNewRoute
+  '/super/registrations/$id': typeof SuperRegistrationsIdRoute
   '/super/templates/$key': typeof SuperTemplatesKeyRoute
   '/super/templates/new': typeof SuperTemplatesNewRoute
   '/super/library/': typeof SuperLibraryIndexRoute
   '/super/masjids/': typeof SuperMasjidsIndexRoute
+  '/super/registrations/': typeof SuperRegistrationsIndexRoute
   '/super/templates/': typeof SuperTemplatesIndexRoute
   '/super/masjids/$id/edit': typeof SuperMasjidsIdEditRoute
   '/super/masjids/$id/poster': typeof SuperMasjidsIdPosterRoute
@@ -439,10 +453,12 @@ export interface FileRoutesByTo {
   '/super/library/review': typeof SuperLibraryReviewRoute
   '/super/masjids/$id': typeof SuperMasjidsIdRouteWithChildren
   '/super/masjids/new': typeof SuperMasjidsNewRoute
+  '/super/registrations/$id': typeof SuperRegistrationsIdRoute
   '/super/templates/$key': typeof SuperTemplatesKeyRoute
   '/super/templates/new': typeof SuperTemplatesNewRoute
   '/super/library': typeof SuperLibraryIndexRoute
   '/super/masjids': typeof SuperMasjidsIndexRoute
+  '/super/registrations': typeof SuperRegistrationsIndexRoute
   '/super/templates': typeof SuperTemplatesIndexRoute
   '/super/masjids/$id/edit': typeof SuperMasjidsIdEditRoute
   '/super/masjids/$id/poster': typeof SuperMasjidsIdPosterRoute
@@ -496,10 +512,12 @@ export interface FileRoutesById {
   '/super/library/review': typeof SuperLibraryReviewRoute
   '/super/masjids/$id': typeof SuperMasjidsIdRouteWithChildren
   '/super/masjids/new': typeof SuperMasjidsNewRoute
+  '/super/registrations/$id': typeof SuperRegistrationsIdRoute
   '/super/templates/$key': typeof SuperTemplatesKeyRoute
   '/super/templates/new': typeof SuperTemplatesNewRoute
   '/super/library/': typeof SuperLibraryIndexRoute
   '/super/masjids/': typeof SuperMasjidsIndexRoute
+  '/super/registrations/': typeof SuperRegistrationsIndexRoute
   '/super/templates/': typeof SuperTemplatesIndexRoute
   '/super/masjids/$id/edit': typeof SuperMasjidsIdEditRoute
   '/super/masjids/$id/poster': typeof SuperMasjidsIdPosterRoute
@@ -554,10 +572,12 @@ export interface FileRouteTypes {
     | '/super/library/review'
     | '/super/masjids/$id'
     | '/super/masjids/new'
+    | '/super/registrations/$id'
     | '/super/templates/$key'
     | '/super/templates/new'
     | '/super/library/'
     | '/super/masjids/'
+    | '/super/registrations/'
     | '/super/templates/'
     | '/super/masjids/$id/edit'
     | '/super/masjids/$id/poster'
@@ -610,10 +630,12 @@ export interface FileRouteTypes {
     | '/super/library/review'
     | '/super/masjids/$id'
     | '/super/masjids/new'
+    | '/super/registrations/$id'
     | '/super/templates/$key'
     | '/super/templates/new'
     | '/super/library'
     | '/super/masjids'
+    | '/super/registrations'
     | '/super/templates'
     | '/super/masjids/$id/edit'
     | '/super/masjids/$id/poster'
@@ -666,10 +688,12 @@ export interface FileRouteTypes {
     | '/super/library/review'
     | '/super/masjids/$id'
     | '/super/masjids/new'
+    | '/super/registrations/$id'
     | '/super/templates/$key'
     | '/super/templates/new'
     | '/super/library/'
     | '/super/masjids/'
+    | '/super/registrations/'
     | '/super/templates/'
     | '/super/masjids/$id/edit'
     | '/super/masjids/$id/poster'
@@ -723,10 +747,12 @@ export interface RootRouteChildren {
   SuperLibraryReviewRoute: typeof SuperLibraryReviewRoute
   SuperMasjidsIdRoute: typeof SuperMasjidsIdRouteWithChildren
   SuperMasjidsNewRoute: typeof SuperMasjidsNewRoute
+  SuperRegistrationsIdRoute: typeof SuperRegistrationsIdRoute
   SuperTemplatesKeyRoute: typeof SuperTemplatesKeyRoute
   SuperTemplatesNewRoute: typeof SuperTemplatesNewRoute
   SuperLibraryIndexRoute: typeof SuperLibraryIndexRoute
   SuperMasjidsIndexRoute: typeof SuperMasjidsIndexRoute
+  SuperRegistrationsIndexRoute: typeof SuperRegistrationsIndexRoute
   SuperTemplatesIndexRoute: typeof SuperTemplatesIndexRoute
 }
 
@@ -1075,6 +1101,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuperMasjidsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/super/registrations/': {
+      id: '/super/registrations/'
+      path: '/super/registrations'
+      fullPath: '/super/registrations/'
+      preLoaderRoute: typeof SuperRegistrationsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/super/registrations/$id': {
+      id: '/super/registrations/$id'
+      path: '/super/registrations/$id'
+      fullPath: '/super/registrations/$id'
+      preLoaderRoute: typeof SuperRegistrationsIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/super/templates/': {
       id: '/super/templates/'
       path: '/super/templates'
@@ -1175,10 +1215,12 @@ const rootRouteChildren: RootRouteChildren = {
   SuperLibraryReviewRoute: SuperLibraryReviewRoute,
   SuperMasjidsIdRoute: SuperMasjidsIdRouteWithChildren,
   SuperMasjidsNewRoute: SuperMasjidsNewRoute,
+  SuperRegistrationsIdRoute: SuperRegistrationsIdRoute,
   SuperTemplatesKeyRoute: SuperTemplatesKeyRoute,
   SuperTemplatesNewRoute: SuperTemplatesNewRoute,
   SuperLibraryIndexRoute: SuperLibraryIndexRoute,
   SuperMasjidsIndexRoute: SuperMasjidsIndexRoute,
+  SuperRegistrationsIndexRoute: SuperRegistrationsIndexRoute,
   SuperTemplatesIndexRoute: SuperTemplatesIndexRoute,
 }
 export const routeTree = rootRouteImport

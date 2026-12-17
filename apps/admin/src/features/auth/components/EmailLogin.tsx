@@ -6,14 +6,17 @@ import type { EmailLogin as EmailLoginState } from '../hooks/use-email-login.ts'
 
 export interface EmailLoginProps {
   readonly login: EmailLoginState;
-  /** `invite` (B1 invite landing, D5b): the code confirms a new address — "We sent…", "Create my login". */
-  readonly variant?: 'login' | 'invite';
+  /**
+   * `invite` (B1 invite landing, D5b): the code confirms a new address — "We sent…", "Create my login". `register`
+   * (D5e): the code confirms the applicant's address — "Confirm e-mail".
+   */
+  readonly variant?: 'login' | 'invite' | 'register';
 }
 
 /** B1 Login — the e-mail way in (DECISIONS #199): address, then the 6-digit code. Renders only; the hook acts. */
 export function EmailLogin({ login, variant = 'login' }: EmailLoginProps) {
   const { t } = useTranslation('admin');
-  const invite = variant === 'invite';
+  const invite = variant === 'invite' || variant === 'register';
   const submit = (event: { preventDefault(): void }) => {
     event.preventDefault();
     void (login.step === 'email' ? login.send() : login.verify());
@@ -60,7 +63,13 @@ export function EmailLogin({ login, variant = 'login' }: EmailLoginProps) {
         </>
       )}
       <Button type="submit" size="lg" fullWidth loading={login.busy} leadingIcon={<EnvelopeIcon />}>
-        {login.step === 'email' ? t('login.sendCode') : invite ? t('invite.create') : t('login.logInWithCode')}
+        {login.step === 'email'
+          ? t('login.sendCode')
+          : variant === 'register'
+            ? t('register.confirmEmail')
+            : invite
+              ? t('invite.create')
+              : t('login.logInWithCode')}
       </Button>
       {login.step === 'code' ? (
         <div className="flex flex-col gap-1">

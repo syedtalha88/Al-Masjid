@@ -15,6 +15,7 @@ import {
   redisChallengeStore,
   redisEmailCodeStore,
   redisGoogleFlowStore,
+  redisRegistrationTicketStore,
   SEAL_MIN_BITS,
   SEAL_MIN_BITS_LOCAL,
   sealKeysFromEnv,
@@ -85,6 +86,8 @@ const { app } = createAdminApp({
     rp: { id: env.RP_ID, name: BRAND.adminName, origin: env.ADMIN_ORIGIN },
     challenges: redisChallengeStore(connections.redis),
     // Demo plan D5 (#199): e-mail login codes — only while SMTP is configured (otherwise the buttons hide).
+    // D5e: masjid self-registration tickets (a proved applicant address, 30 minutes; Redis `chal:reg:`).
+    registrationTickets: redisRegistrationTicketStore(connections.redis),
     // D5f: and the new-login alert to a masjid admin's sign-in address.
     ...(mailer
       ? {

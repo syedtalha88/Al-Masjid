@@ -20,6 +20,7 @@ import {
   problemSchema,
   pushPauseResponseSchema,
   readOnlyResponseSchema,
+  type REGISTRATION_STATUSES,
   type RemoveItemRequest,
   type REPORT_STATUS_VALUES,
   starterTemplatesAddedSchema,
@@ -35,6 +36,9 @@ import {
   superMasjidListSchema,
   type SuperMasjidPatch,
   superPaymentListSchema,
+  superRegistrationApprovedSchema,
+  superRegistrationDetailSchema,
+  superRegistrationListSchema,
   type SuperSettingsPatch,
   superSettingsSchema,
   superStatsSchema,
@@ -118,6 +122,26 @@ export const superApi = {
   removeAdmin: (adminId: string, masjidId: string) =>
     call(`${SUPER_API}/admins/${id(adminId)}/masjids/${id(masjidId)}`, noContentSchema, { method: 'DELETE' }),
   adminPhone: (adminId: string) => call(`${SUPER_API}/admins/${id(adminId)}/phone`, adminPhoneSchema),
+  // Masjid self-registration queue (DECISIONS #199 D5e, DECISIONS #201).
+  registrations: (status: (typeof REGISTRATION_STATUSES)[number], signal?: AbortSignal) =>
+    call(`${SUPER_API}/registrations?status=${status}`, superRegistrationListSchema, signal ? { signal } : {}),
+  registration: (registrationId: string, signal?: AbortSignal) =>
+    call(`${SUPER_API}/registrations/${id(registrationId)}`, superRegistrationDetailSchema, signal ? { signal } : {}),
+  /** ★ */
+  registrationPhone: (registrationId: string) =>
+    call(`${SUPER_API}/registrations/${id(registrationId)}/phone`, adminPhoneSchema),
+  /** ★ */
+  approveRegistration: (registrationId: string, body: SuperMasjidCreate) =>
+    call(`${SUPER_API}/registrations/${id(registrationId)}/approve`, superRegistrationApprovedSchema, {
+      method: 'POST',
+      body,
+    }),
+  /** ★ */
+  rejectRegistration: (registrationId: string, reason?: string) =>
+    call(`${SUPER_API}/registrations/${id(registrationId)}/reject`, noContentSchema, {
+      method: 'POST',
+      body: reason ? { reason } : {},
+    }),
   settings: (signal?: AbortSignal) => call(`${SUPER_API}/settings`, superSettingsSchema, signal ? { signal } : {}),
   updateSettings: (body: SuperSettingsPatch) => call(`${SUPER_API}/settings`, changedSchema, { method: 'PATCH', body }),
   /** ★ The push kill switch (T4.7). */

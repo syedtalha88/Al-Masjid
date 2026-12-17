@@ -42,7 +42,8 @@ function SuperEntry({ className }: { readonly className?: string }) {
       dashboard.data.attention.payments +
       dashboard.data.attention.reports +
       dashboard.data.attention.grievances +
-      dashboard.data.attention.libraryDrafts
+      dashboard.data.attention.libraryDrafts +
+      dashboard.data.attention.registrations
     : 0;
   return (
     <Pressable

@@ -285,7 +285,7 @@ export async function getDashboard(
   passkeyAlerts: number;
   activeCampaigns: number;
   /** What waits for the Super Admin (demo plan D4, DECISIONS #198): counts only. */
-  attention: { payments: number; reports: number; grievances: number; libraryDrafts: number };
+  attention: { payments: number; reports: number; grievances: number; libraryDrafts: number; registrations: number };
   /** The newest audit entries (action, time, masjid) — the full log is C11. */
   recentAudit: readonly { action: string; at: Date; masjidId?: UUID }[];
 }> {
@@ -309,11 +309,13 @@ export async function getDashboard(
     status: 'published',
     masjid_visible: true,
   });
-  const [payments, reports, grievances, libraryDrafts] = await Promise.all([
+  const [payments, reports, grievances, libraryDrafts, registrations] = await Promise.all([
     scoped({ scope, db }, 'payment_profiles').count({ status: 'pending' }),
     scoped({ scope, db }, 'reports').count({ status: 'open' }),
     scoped({ scope, db }, 'grievances').count({ status: { $in: ['open', 'acknowledged'] } }),
     scoped({ scope, db }, 'content_library').count({ status: 'draft' }),
+    // Self-registration requests waiting for a decision (DECISIONS #201).
+    scoped({ scope, db }, 'masjid_registrations').count({ status: 'open' }),
   ]);
   const audit = await scoped({ scope, db }, 'audit_log').find({}, { sort: { at: -1 }, limit: RECENT_AUDIT });
   const recentAudit = audit.flatMap((doc) => {
@@ -329,7 +331,7 @@ export async function getDashboard(
     counts: { pending: pending ?? 0, active: active ?? 0, suspended: suspended ?? 0, deleted: deleted ?? 0 },
     passkeyAlerts,
     activeCampaigns,
-    attention: { payments, reports, grievances, libraryDrafts },
+    attention: { payments, reports, grievances, libraryDrafts, registrations },
     recentAudit,
   };
 }

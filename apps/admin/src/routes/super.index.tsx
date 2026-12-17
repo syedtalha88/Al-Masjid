@@ -53,11 +53,12 @@ const SLA_SCREEN = (kind: keyof typeof SLA_KIND_KEY) =>
 
 /** C1 "Needs your attention" (demo plan D4, DECISIONS #198): one card per queue, its count, and where it leads. */
 const ATTENTION: readonly {
-  key: 'activations' | 'payments' | 'reports' | 'grievances' | 'libraryDrafts';
+  key: 'registrations' | 'activations' | 'payments' | 'reports' | 'grievances' | 'libraryDrafts';
   icon: ReactNode;
   tone: Tone;
   path: string;
 }[] = [
+  { key: 'registrations', icon: <MosqueIcon size={24} />, tone: 'info', path: '/super/registrations' },
   { key: 'activations', icon: <MosqueIcon size={24} />, tone: 'primary', path: '/super/masjids?status=pending' },
   { key: 'payments', icon: <QrCodeIcon size={24} />, tone: 'purple', path: '/super/payments' },
   { key: 'reports', icon: <WarningIcon size={24} />, tone: 'danger', path: '/super/reports' },
@@ -150,6 +151,7 @@ function Dashboard() {
           (() => {
             const data = dashboard.data;
             const counts = {
+              registrations: data.attention.registrations,
               activations: data.counts.pending,
               payments: data.attention.payments,
               reports: data.attention.reports,

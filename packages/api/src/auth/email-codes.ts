@@ -9,7 +9,7 @@ import type { Redis } from 'ioredis';
 
 import { hashToken } from '../crypto/field.ts';
 
-export type EmailCodePurpose = 'login' | 'add_email' | 'step_up' | 'invite';
+export type EmailCodePurpose = 'login' | 'add_email' | 'step_up' | 'invite' | 'register';
 export const EMAIL_CODE_TTL_SEC = 600;
 export const EMAIL_CODE_MAX_TRIES = 5;
 export const EMAIL_CODE_PATTERN = /^\d{6}$/;

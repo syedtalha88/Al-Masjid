@@ -3754,6 +3754,19 @@ admin has just proved the address or is already signed in). Sent only while mail
 logged without the address and never fails the login. No opt-out in the demo: it is the admin's only signal of a
 login they did not make.
 
+**D5e built (17 Dec 2026):** Masjid self-registration end to end. Login screen → "Register your masjid" (`/register`):
+prove the address with an e-mail code (`POST /auth/register/email/start|verify`, code purpose `register`) or Google
+(`/auth/google/start?purpose=register`); either opens a 30-minute registration window (Strict cookie `__Host-mc_reg` +
+Redis `chal:reg:<sha256>`, `auth/registration-tickets.ts`) that holds only the encrypted proved address. The short form
+(`POST /auth/register`, 5 per IP per day) creates an `open` request (`masjid_registrations`, public insert only) and
+mails "received". An address that already belongs to an admin is refused at proof time (EMAIL_TAKEN); one open request
+per address (REGISTRATION_OPEN); at most 50 open requests (REGISTRATIONS_FULL). Super Admin → Registrations (C2b, also a
+"Needs your attention" card): list by status, detail, ★ show phone (audited `registration.phone_view`), ★ Approve opens
+the masjid form pre-filled from the request (the Super Admin sets the exact location) and creates a *pending* masjid
+with the applicant as its active owner admin (e-mail login, no invite needed) — audited `masjid.create` +
+`registration.approve`, mail "approved" with the admin link; ★ Reject with an optional reason (mailed). The masjid
+still goes live only through the normal Activate step.
+
 ### #201 — Self-registration details (demo plan D5e) — OPEN (Claude Code, 17 Dec 2026 night; built with the recommended defaults, each easy to change)
 **Context:** #199 accepted "Register your masjid → sign in with e-mail / Google → short form → Super Admin queue →
 approve creates the masjid and links the admin". These details were not decided:

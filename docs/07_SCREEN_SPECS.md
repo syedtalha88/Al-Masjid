@@ -208,6 +208,11 @@ Design principles: **icons first, words second, numbers by tapping, never a blan
 - Google (D5d, only while configured): Login gets an outline "Continue with Google"; a masjid admin's invite gets "Use my
   Google account". The app comes back signed in, or Login explains why not (cancelled / didn't work / no admin with
   this Google e-mail / address taken / invite no longer valid).
+- Register your masjid (D5e, `/register`; a ghost button on Login): language picker → prove the address ("Confirm
+  e-mail" with a 6-digit code, or "Continue with Google") → short form (masjid name, area, city, state, address, map
+  link, your name, your role as four big cards, mobile number, note) → "Send request" → "Request sent — we will check and
+  write to …". The proved address is kept for 30 minutes; after that the app asks to confirm it again and keeps the
+  typed form. An address that already logs in gets "already registered — log in instead".
 - Login: app logo, big primary "Login" (passkey) + small "Having trouble? Contact the Masjid Connect team" (shows owner's WhatsApp number from settings).
 - Errors in plain language: "Your phone needs a screen lock to log in", "This invite link was already used — ask the Masjid Connect team for a new one".
 
@@ -316,6 +321,9 @@ Cards: **SLA alerts** (legal orders, urgent reports, reports, grievances — sor
 
 ## C2. Masjids
 Table/list with search & status filter → Masjid page: profile edit (all fields incl. map pin picker, names in 4 scripts, calc method, madhab, Hijri offset, quotas), status actions (Activate / Suspend with reason / Delete), admins (invite, re-invite, revoke sessions, revoke passkeys, remove, view phone ★), payment history, follower count, removal history count (90 days), **Generate poster**.
+
+## C2b. Registrations (demo plan D5e, DECISIONS #199 / #201)
+Chips Waiting / Approved / Rejected → list (masjid, area · city, applicant · role · date, status tag) → detail: address, applicant, mail language, note, "Open the map link", **Show phone ★** (then "Call"), **Approve… ★** (masjid form pre-filled from the request; the Super Admin sets the exact location; creates a pending masjid with the applicant as owner admin, then opens it), **Reject… ★** (sheet with an optional reason that is mailed). The dashboard's "Needs your attention" shows the waiting count.
 
 ## C3. Poster generator
 Print-ready HTML page (A4 and A5 toggles) rendered by the browser (complex scripts shape correctly) → user prints / saves as PDF. Layout: app name + logo, masjid name in all provided scripts, large QR (≥ 10 cm on A4, error correction Q, quiet zone), follow code "ABCD-EFGH", 3-step instructions in all 4 languages with icons (Open camera → Scan → Follow), "Free · No ads · No account", small footer with website. Print CSS: exact colors, no browser headers if possible, crop marks optional.

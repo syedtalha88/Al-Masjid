@@ -136,6 +136,17 @@ export function LoginScreen() {
         )}
       </div>
       <p className="text-center type-footnote text-text-tertiary">{t('login.trouble')}</p>
+      {mode === 'passkey' ? (
+        <Button
+          variant="ghost"
+          fullWidth
+          onPress={() => {
+            window.location.assign('/register');
+          }}
+        >
+          {t('register.entry')}
+        </Button>
+      ) : null}
     </FlowLayout>
   );
 }

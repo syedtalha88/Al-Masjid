@@ -12,7 +12,8 @@
     "templates": "Notice templates",
     "payments": "Payment approvals",
     "legal": "Legal orders",
-    "stats": "Stats"
+    "stats": "Stats",
+    "registrations": "Registrations"
   },
   "status": {
     "pending": "Pending",
@@ -41,7 +42,8 @@
       "payments": "UPI changes to check",
       "reports": "Open reports",
       "grievances": "Open grievances",
-      "libraryDrafts": "Library entries to review"
+      "libraryDrafts": "Library entries to review",
+      "registrations": "Masjids asking to join"
     },
     "allClear": "All clear",
     "allClearBody": "Nothing is waiting for you right now.",
@@ -639,5 +641,39 @@
     "rightsTitle": "May this photo be shared?",
     "rightsBody": "Use only a photo the masjid gave you or that may be shared. Photos showing a QR code are refused — donations use the masjid's UPI details.",
     "rightsYes": "Yes, choose photo"
+  },
+  "registrations": {
+    "empty": "No requests here.",
+    "emptyBody": "When a masjid registers itself, its request appears here for you to check.",
+    "statusOpen": "Waiting",
+    "statusApproved": "Approved",
+    "statusRejected": "Rejected",
+    "applicant": "Applicant",
+    "role": "Role",
+    "roles": {
+      "imam": "Imam",
+      "mutawalli": "Mutawalli",
+      "committee": "Committee member",
+      "other": "Other"
+    },
+    "language": "Mail language",
+    "received": "Received",
+    "decided": "Decided",
+    "mapLink": "Open the map link",
+    "note": "Note",
+    "showPhone": "Show phone",
+    "call": "Call {phone}",
+    "reason": "Reason",
+    "approve": "Approve…",
+    "approveTitle": "Check and approve",
+    "approveHint": "Check the details and set the exact location (paste the map link or type the coordinates). The masjid starts as pending; the applicant becomes its admin and logs in with their e-mail.",
+    "approveSubmit": "Approve and create the masjid",
+    "approved": "Approved — the masjid was created as pending.",
+    "reject": "Reject…",
+    "rejectTitle": "Reject this request?",
+    "rejectReason": "Reason (sent to the applicant)",
+    "rejectSubmit": "Reject request",
+    "rejected": "Request rejected.",
+    "openMasjid": "Open the masjid"
   }
 }

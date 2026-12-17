@@ -35,6 +35,7 @@ import {
   GoogleSignInError,
   randomToken,
 } from '../auth/google.ts';
+import type { RegistrationTicketStore } from '../auth/registration-tickets.ts';
 import { uaSummary } from '../auth/user-agent.ts';
 import { encryptField, type FieldKeyRing, hashToken, newToken } from '../crypto/field.ts';
 import { defineRoute, redirectSchema, type RouteDefinition } from '../http/define-route.ts';
@@ -42,6 +43,7 @@ import { ApiProblem } from '../http/problem.ts';
 import type { createLogger } from '../logger.ts';
 import type { SignInAlert } from '../mail/sign-in-alert.ts';
 import { EMAIL_CONTEXT, emailHash } from './admin-email.ts';
+import { openRegistrationTicket } from './admin-registration.ts';
 
 export interface AdminGoogleDeps {
   readonly db: DbHandle;
@@ -51,6 +53,8 @@ export interface AdminGoogleDeps {
   readonly logger: ReturnType<typeof createLogger>;
   /** D5f: the new-login alert mail (absent without mail). */
   readonly signInAlert?: SignInAlert | undefined;
+  /** D5e: the self-registration tickets (purpose `register` answers "failed" without them). */
+  readonly registrationTickets?: RegistrationTicketStore | undefined;
   /** Absent while Google sign-in is not configured: start answers 503 and `GET /auth/methods` says so. */
   readonly google?:
     | {
@@ -138,7 +142,12 @@ export function adminGoogleRoutes(deps: AdminGoogleDeps): RouteDefinition[] {
         // No flow from this browser, or another flow's state: possibly a forged callback (login CSRF).
         if (!flow || query.state === undefined || !same(query.state, flow.state)) return back('failed');
         if (query.iss !== undefined && query.iss !== 'https://accounts.google.com') return back('failed');
-        if (query.error !== undefined || query.code === undefined) return back('cancelled');
+        // A registration flow goes back to its own screen (D5e).
+        const backFor = (outcome: GoogleOutcome) =>
+          flow.purpose === 'register'
+            ? reply(302, { location: `${origin}/register?google=${outcome}` })
+            : back(outcome);
+        if (query.error !== undefined || query.code === undefined) return backFor('cancelled');
 
         let email: string;
         try {
@@ -150,7 +159,19 @@ export function adminGoogleRoutes(deps: AdminGoogleDeps): RouteDefinition[] {
         } catch (error) {
           const reason = error instanceof GoogleSignInError ? error.reason : 'unknown';
           logger.warn({ event: 'google.sign_in_refused', reason, requestId }, 'Google sign-in refused');
-          return back('failed');
+          return backFor('failed');
+        }
+        if (flow.purpose === 'register') {
+          // Self-registration (D5e): the proved address opens the form ticket; no session, no account.
+          const toForm = (outcome?: GoogleOutcome) =>
+            reply(302, { location: outcome ? `${origin}/register?google=${outcome}` : `${origin}/register` });
+          if (!deps.registrationTickets) return toForm('failed');
+          const opened = await openRegistrationTicket(
+            { db, pepper, keyRing: deps.keyRing, tickets: deps.registrationTickets },
+            res,
+            email,
+          );
+          return toForm(opened === 'taken' ? 'taken' : undefined);
         }
         const hash = emailHash(email, pepper);
         const sessionToken = newToken();

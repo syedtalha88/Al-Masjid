@@ -59,8 +59,14 @@ const leaveFor = (url: string) => {
   window.location.assign(url);
 };
 
-/** Starts a Google sign-in for a login, or for accepting the invite `inviteToken` (`go` opens the URL; tests). */
-export function useGoogleSignIn(inviteToken?: string, go: (url: string) => void = leaveFor): GoogleSignIn {
+/**
+ * Starts a Google sign-in for a login, for accepting the invite `target` (its token), or — `{ register: true }` — to
+ * prove a self-registration applicant's address (D5e). `go` opens the URL (tests).
+ */
+export function useGoogleSignIn(
+  target?: string | { readonly register: true },
+  go: (url: string) => void = leaveFor,
+): GoogleSignIn {
   const errorText = useErrorText();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +77,10 @@ export function useGoogleSignIn(inviteToken?: string, go: (url: string) => void 
       setBusy(true);
       setError(null);
       try {
-        const { url } = await authApi.googleStart(inviteToken === undefined ? 'login' : 'invite', inviteToken);
+        const { url } =
+          typeof target === 'object'
+            ? await authApi.googleStart('register')
+            : await authApi.googleStart(target === undefined ? 'login' : 'invite', target);
         go(url);
       } catch (failure) {
         setError(errorText(failure));
