@@ -21,6 +21,10 @@ admin,login.resend,Send a new code,కొత్త కోడ్ పంపండ�
 admin,login.otherEmail,Use a different e-mail,వేరే ఈ-మెయిల్ వాడండి,no
 admin,login.noMail,No e-mail? Check your spam folder. Only an address your account already uses gets a code.,ఈ-మెయిల్ రాలేదా? స్పామ్ ఫోల్డర్ చూడండి. మీ ఖాతాలో ఇప్పటికే ఉన్న చిరునామాకే కోడ్ వస్తుంది.,no
 admin,login.emailLead,Assalamu Alaikum. We will send a login code to your e-mail.,అస్సలాము అలైకుమ్. మీ ఈ-మెయిల్‌కు లాగిన్ కోడ్ పంపుతాము.,no
+admin,login.withGoogle,Continue with Google,Googleతో కొనసాగండి,no
+admin,login.googleCancelled,"Google login was cancelled. Try again, or log in another way.","Google లాగిన్ రద్దయింది. మళ్లీ ప్రయత్నించండి, లేదా వేరే విధంగా లాగిన్ అవ్వండి.",no
+admin,login.googleFailed,Google login didn’t work. Please try again.,Google లాగిన్ పని చేయలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.,no
+admin,login.googleUnknown,"No masjid admin logs in with this Google account’s e-mail. Log in another way and add this e-mail on “My account”, or ask the Masjid Connect team.","ఈ Google ఖాతా ఈ-మెయిల్‌తో ఏ మస్జిద్ అడ్మిన్ లాగిన్ అవ్వరు. వేరే విధంగా లాగిన్ అయి ఈ ఈ-మెయిల్‌ను “నా ఖాతా”లో చేర్చండి, లేదా Masjid Connect టీమ్‌ను అడగండి.",no
 admin,invite.greeting,"Assalamu Alaikum, {name}","అస్సలాము అలైకుమ్, {name}",no
 admin,invite.forMasjids,"{count, plural, one {Admin of this masjid:} other {Admin of these masjids:}}","{count, plural, one {ఈ మస్జిద్ అడ్మిన్:} other {ఈ మస్జిద్‌ల అడ్మిన్:}}",no
 admin,invite.chooseLanguage,Choose your language,మీ భాషను ఎంచుకోండి,no
@@ -37,6 +41,7 @@ admin,invite.withEmail,Use my e-mail instead,బదులుగా నా ఈ-�
 admin,invite.withScreenLock,Use the screen lock instead,బదులుగా స్క్రీన్ లాక్ వాడండి,no
 admin,invite.emailLead,We will send a code to your e-mail. After that you log in with this e-mail — no screen lock needed.,మీ ఈ-మెయిల్‌కు ఒక కోడ్ పంపుతాము. ఆ తర్వాత మీరు ఈ ఈ-మెయిల్‌తోనే లాగిన్ అవుతారు — స్క్రీన్ లాక్ అవసరం లేదు.,no
 admin,invite.noMail,"No e-mail? Check your spam folder, or send a new code.","ఈ-మెయిల్ రాలేదా? స్పామ్ ఫోల్డర్ చూడండి, లేదా కొత్త కోడ్ పంపండి.",no
+admin,invite.withGoogle,Use my Google account,నా Google ఖాతా వాడండి,no
 admin,undertaking.title,Before you start,మొదలుపెట్టే ముందు,no
 admin,undertaking.lead,Please read these points. They keep your masjid’s page trustworthy.,దయచేసి ఈ విషయాలు చదవండి. ఇవి మీ మస్జిద్ పేజీని నమ్మదగినదిగా ఉంచుతాయి.,no
 admin,undertaking.agree,I have read and I agree,"నేను చదివాను, అంగీకరిస్తున్నాను",no

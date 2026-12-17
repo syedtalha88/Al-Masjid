@@ -59,8 +59,9 @@ export async function findEmailSignIn(
 }
 
 /**
- * Opens a session after a correct e-mail code (`POST /auth/email/verify`): the admin must still be an active masjid
- * admin with this address. Audits `auth.login` with `method: 'email'`.
+ * Opens a session after a correct e-mail code (`POST /auth/email/verify`) or a Google sign-in with this verified
+ * address (D5d): the admin must still be an active masjid admin with this address. Audits `auth.login` with
+ * `method: 'email' | 'google'`.
  *
  * @throws StateError SIGN_IN_INVALID (address moved, admin disabled / removed since the code was sent), FORBIDDEN.
  */
@@ -73,6 +74,8 @@ export async function completeEmailLogin(
     readonly sessionTokenHash: Buffer;
     readonly uaSummary?: string | undefined;
     readonly requestId?: string;
+    /** How the address was proved: a mailed code (default) or Google (D5d). Audited, never the address. */
+    readonly method?: 'email' | 'google';
     readonly now: Date;
   },
 ): Promise<{ adminId: UUID; sessionId: UUID; role: AdminRole }> {
@@ -90,7 +93,7 @@ export async function completeEmailLogin(
         action: 'auth.login',
         targetType: 'admin',
         targetId: admin._id.toHexString(),
-        meta: { method: 'email' },
+        meta: { method: input.method ?? 'email' },
         ...(input.requestId ? { requestId: input.requestId } : {}),
       },
       { type: 'admin', id: admin._id },

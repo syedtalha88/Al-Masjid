@@ -110,7 +110,7 @@ kept_line() { # <file> <NAME> — the owner's optional value, kept by --force; n
   if [ -n "$value" ]; then printf '\n%s=%s' "$2" "$value"; fi
 }
 # Sign-in mail (DECISIONS #199, owner step O62): optional, written by the owner, kept here.
-mail_lines() { for name in SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS MAIL_FROM; do kept_line api-admin.env "$name"; done; }
+mail_lines() { for name in SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS MAIL_FROM GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do kept_line api-admin.env "$name"; done; }
 mongo_placeholder() { echo "mongodb+srv://$1:PHASE1-ATLAS-NOT-SET@not-set.invalid/"; }
 turnstile_test=1x0000000000000000000000000000000AA # Cloudflare's documented always-pass test secret
 

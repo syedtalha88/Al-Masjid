@@ -36,7 +36,7 @@ before T9.8.**
 - **D6 demo masjid DONE** (#200): "Masjid-e-Noor (Demo)" — seed + staging job + photo in the server image
   (`infra/docker/server.Dockerfile`), `pnpm db:seed:demo` (moved to `scripts/demo/` with its own Node-only tsconfig);
   refresh keeps `admin_count`; tests db `demo.int` (7) + api `demo-job.int` (4); verify:quick + db:test green.
-- **Needs you (night mode):** O63 (verify library batch — until then the demo shows no daily hadith / ayah, adhkar,
+- **Needs you (night mode):** **O61** (Google OAuth client — "O61 — step by step", Part 1 any time), O63 (verify library batch — until then the demo shows no daily hadith / ayah, adhkar,
   Ruqyah), O64 (2–4 YouTube bayan links you choose + 2 voice notes in `assets/demo/`), O60 / O61 / O62 (unchanged;
   O62 now has its exact env names: SMTP_HOST / SMTP_PORT 465 or 587 / SMTP_USER / SMTP_PASS / MAIL_FROM in
   api-admin.env — steps still to write, and `infra/vps/make-env.sh` must keep them).
@@ -60,7 +60,12 @@ before T9.8.**
     `StepUpProvider` opens `EmailStepUpSheet` when there is no passkey (hook test; e2e: the passkey-less admin changes
     the address — step-up code to the old address, then the new address's code). Mail text `stepUpCode` ×4.
     verify:quick, db:test (472) green.
-  - **Next:** D5d Google → D5e self-registration →
+  - **D5d Google sign-in DONE (17 Dec night):** `auth/google.ts` (code + state + nonce + PKCE S256 + client secret;
+    claims check) + `routes/admin-google.ts` (start → Lax flow cookie + Redis `chal:google:`; callback → login /
+    invite → `/` or `/?google=<outcome>`); env `GOOGLE_CLIENT_ID/SECRET` (api-admin only, both or neither; make-env keeps
+    them); Login "Continue with Google", invite "Use my Google account"; API 7 int tests with a fake token endpoint,
+    env + hook tests. No Google round-trip e2e (owner check after **O61** — steps written in MY_PENDING_TASKS).
+  - **Next:** D5e self-registration →
     D5f new-sign-in mails; **then D7** (verify, security review on D1–D6, merge → staging after O60).
   - Notes for later steps: OAuth callback can't read the SameSite=Strict cookie → flow state in its own Lax cookie;
     ID token from the token endpoint over TLS → claims check only; Super Admin stays passkey-only.

@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { authApi } from '../api/auth-api.ts';
 import { useEmailLogin } from '../hooks/use-email-login.ts';
+import { takeGoogleOutcome, useGoogleOutcomeText, useGoogleSignIn } from '../hooks/use-google-sign-in.ts';
 import { ME_KEY, takeSessionEnded, useErrorText } from '../hooks/use-session.ts';
 import { signIn } from '../lib/flows.ts';
 import { hasScreenLockPasskey, PasskeyError } from '../lib/passkey.ts';
@@ -21,6 +22,9 @@ export function LoginScreen() {
   const queryClient = useQueryClient();
   const errorText = useErrorText();
   const [ended] = useState(takeSessionEnded);
+  const [googleOutcome] = useState(takeGoogleOutcome);
+  const googleOutcomeText = useGoogleOutcomeText();
+  const google = useGoogleSignIn();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [mode, setMode] = useState<'passkey' | 'email'>('passkey');
@@ -55,7 +59,11 @@ export function LoginScreen() {
     }
   };
 
-  const shown = message ?? (ended ? t('login.sessionEnded') : null);
+  const shown =
+    message ??
+    google.error ??
+    (googleOutcome ? googleOutcomeText(googleOutcome) : null) ??
+    (ended ? t('login.sessionEnded') : null);
 
   return (
     <FlowLayout
@@ -96,6 +104,19 @@ export function LoginScreen() {
                 }}
               >
                 {t('login.withEmail')}
+              </Button>
+            ) : null}
+            {methods.data?.google ? (
+              <Button
+                variant="outline"
+                fullWidth
+                loading={google.busy}
+                onPress={() => {
+                  setMessage(null);
+                  void google.start();
+                }}
+              >
+                {t('login.withGoogle')}
               </Button>
             ) : null}
           </>

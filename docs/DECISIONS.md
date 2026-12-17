@@ -3731,3 +3731,17 @@ the code was mailed). The code is bound to the session (purpose `step_up`); veri
 `step_up_at` exactly like the passkey step-up; audit `auth.step_up` gets the allowed meta key `method`. The client's
 `StepUpProvider` reads `GET /auth/sign-in-methods` fresh at each step-up and opens the e-mail sheet ("Send code" → code
 → Confirm) instead of the screen-lock dialog when there is no passkey.
+**D5d built (17 Dec 2026):** `POST /auth/google/start` + `GET /auth/google/callback` (`auth/google.ts`,
+`routes/admin-google.ts`). Checked against Google's discovery document and OIDC guide (17 Dec 2026): endpoints
+`accounts.google.com/o/oauth2/v2/auth` and `oauth2.googleapis.com/token`, issuer `https://accounts.google.com` or
+`accounts.google.com`, `email_verified` boolean or the string "true", `prompt=select_account`. **PKCE:** the discovery
+document lists `S256`; the web-server guide does not mention it for confidential clients — we send it as well as the
+client secret (defence in depth); O61's first staging sign-in confirms Google accepts it (if not: drop the two PKCE
+parameters, the rest stands). The flow cookie holds only a random id (cookie values are short tokens); state, nonce,
+verifier and purpose sit in Redis `chal:google:<sha256(id)>` (no Redis ACL change), `GETDEL` on callback. The callback
+sets the Strict session cookie on Google's cross-site top-level redirect (allowed) and 302s to `/`; the SPA's own
+requests then carry it. A Google address matches an admin's proved sign-in address (so an admin "links" Google by
+adding that address as their e-mail login); Super Admin, disabled and removed admins get `unknown`. Env (api-admin
+only, both or neither): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (forbidden in other processes; kept by
+`make-env.sh --force`). No e2e of the Google round trip (no fake Google in the stack): API integration tests use a fake
+token endpoint; the real round trip is an owner check after O61. The admin privacy notice needs a Google line (O55).

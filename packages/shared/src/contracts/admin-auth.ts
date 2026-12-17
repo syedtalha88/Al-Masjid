@@ -218,6 +218,23 @@ export const inviteEmailVerifyRequestSchema = z.strictObject({
   inviteToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
   code: emailCodeSchema,
 });
+/** `POST /auth/google/start` (#199 D5d): where Google's answer goes — a login, or accepting this invite. */
+export const googleStartRequestSchema = z
+  .strictObject({
+    purpose: z.enum(['login', 'invite']),
+    inviteToken: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{43}$/)
+      .optional(),
+  })
+  .refine((body) => (body.purpose === 'invite') === (body.inviteToken !== undefined), {
+    error: 'inviteToken goes with purpose invite, and only with it',
+    path: ['inviteToken'],
+  });
+export const googleStartResponseSchema = z.object({ url: z.url() }).meta({ id: 'GoogleStart' });
+/** The `?google=` outcome the callback sends the browser back with (none = signed in). */
+export const GOOGLE_OUTCOMES = ['cancelled', 'failed', 'unknown', 'taken', 'invite'] as const;
+export type GoogleOutcome = (typeof GOOGLE_OUTCOMES)[number];
 
 /** `GET /auth/sign-in-methods` — the signed-in admin's own ways in (profile). */
 export const signInMethodsSchema = z

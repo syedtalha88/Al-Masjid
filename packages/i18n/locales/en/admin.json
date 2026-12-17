@@ -21,7 +21,11 @@
     "resend": "Send a new code",
     "otherEmail": "Use a different e-mail",
     "noMail": "No e-mail? Check your spam folder. Only an address your account already uses gets a code.",
-    "emailLead": "Assalamu Alaikum. We will send a login code to your e-mail."
+    "emailLead": "Assalamu Alaikum. We will send a login code to your e-mail.",
+    "withGoogle": "Continue with Google",
+    "googleCancelled": "Google login was cancelled. Try again, or log in another way.",
+    "googleFailed": "Google login didn’t work. Please try again.",
+    "googleUnknown": "No masjid admin logs in with this Google account’s e-mail. Log in another way and add this e-mail on “My account”, or ask the Masjid Connect team."
   },
   "invite": {
     "greeting": "Assalamu Alaikum, {name}",
@@ -39,7 +43,8 @@
     "withEmail": "Use my e-mail instead",
     "withScreenLock": "Use the screen lock instead",
     "emailLead": "We will send a code to your e-mail. After that you log in with this e-mail — no screen lock needed.",
-    "noMail": "No e-mail? Check your spam folder, or send a new code."
+    "noMail": "No e-mail? Check your spam folder, or send a new code.",
+    "withGoogle": "Use my Google account"
   },
   "undertaking": {
     "title": "Before you start",

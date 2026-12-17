@@ -16,6 +16,7 @@ export {
   newDeviceSecret,
 } from './auth/device.ts';
 export { type EmailCodeStore, memoryEmailCodeStore, redisEmailCodeStore } from './auth/email-codes.ts';
+export { type GoogleFlowStore, memoryGoogleFlowStore, redisGoogleFlowStore } from './auth/google.ts';
 export { type AuthedSession, type Authenticate, type RouteAuth, sessionAuthenticator } from './auth/session.ts';
 export { SITEVERIFY_URL, type TurnstileVerifier, turnstileVerifier } from './auth/turnstile.ts';
 export {

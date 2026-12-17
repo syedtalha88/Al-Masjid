@@ -72,7 +72,7 @@
 | O41 | **Second Super Admin passkey** on another phone (Account → Add device), and **a backup person for grievances** | 15 min |
 | O33 | **Grievance Officer details**: name, email and address in Super Admin → Settings (the app hides the contact link while the "NOT SET" placeholders are there) | 5 min |
 | O60 | **Atlas roles for Phase 9 (F70, DECISIONS #188)** — the live UPI details move to a new collection only the worker may write. Same steps as **"O59 — step by step"** below, with the newest `main` commit (Claude Code gives you the commit and its fingerprint when Phase 9 is merged). **Due before Phase 9 reaches staging**: without it the new database migration is refused and staging simply stays on the old release. Later the same for production | 20 min |
-| O61 | **Google sign-in (demo plan D5)**: a free OAuth client in Google Cloud (Web application) for the admin app. Claude Code writes the exact steps (redirect URL, consent screen) when D5 is built; nothing to do before then | 15 min |
+| O61 | **Google sign-in (demo plan D5d — built 17 Dec 2026)**: a free OAuth client in Google Cloud (Web application) for the admin app. Steps: **"O61 — step by step"** below. Part 1 (Google Cloud) any time; Part 2 (server) only when Claude Code says the D5 release is on staging | 15 min |
 | O62 | **E-mail sending (demo plan D5)**: a free SMTP account (Brevo or Resend) + the sender DNS records (SPF/DKIM) in Cloudflare; keys go into the API env file on the server. Steps follow when D5 is built | 20 min |
 | O63 | **Library review (demo plan D2)**: give the review pack (Super Admin → Library → Export for review) to a scholar; then "Verify batch" with the reviewer's name. Until verified, admins can't pick the entries | your reviewer's time |
 | O64 | **Demo masjid (demo plan D6, built 17 Dec 2026)**: (1) send Claude Code 2–4 public YouTube bayan links you are happy to show (also closes O49) — Claude Code does not pick lectures itself; (2) record 2 short voice notes (an announcement and a dua request) on your phone and put them in `assets/demo/`. Until then the demo masjid simply has no videos / voice notes. Daily hadith / ayah, adhkar and Ruqyah appear on the demo only after O63 (verified entries) | 10 min |
@@ -103,7 +103,7 @@
 
 | # | What |
 |---|---|
-| O55 | Lawyer review of the five drafts in `packages/i18n/legal/en/`, plus human Hindi, Urdu and Telugu translations. **Production can't be built until this is done** |
+| O55 | Lawyer review of the five drafts in `packages/i18n/legal/en/`, plus human Hindi, Urdu and Telugu translations. **Production can't be built until this is done**. New for the reviewer (DECISIONS #199): masjid admins may now sign in with an e-mail code or Google — the admin privacy notice needs a line on the sign-in e-mail (stored encrypted) and on Google sign-in (we receive only the verified e-mail address) |
 | O34 | Legal checklist `owner/LEGAL_THINGS_I_NEED_TO_DO_MYSELF.md` |
 | O31 | Translators review `packages/i18n/review/{hi,ur,te}.csv` (≈ 1,758 strings each; Claude Code first runs a consistency check at the start of Phase 09 — DECISIONS #150) |
 | O30 | Notice templates: Add starter templates → review in 4 languages → **Translations reviewed** → **Activate** |
@@ -112,6 +112,52 @@
 | O35 | Hadith/Ayah topic chips: show the tags as written, or translate them (F51) — optional |
 | O7 | Design notes (minor improvements) — optional |
 | O16 | Low-end phone measured check — optional (you said it looks good, 27 Oct 2026) |
+
+## O61 — step by step (Google sign-in for masjid admins, staging, about 15 min)
+
+Masjid admins get a **"Continue with Google"** button. Google only tells us the e-mail address the person proved; it
+matches an admin who has that address as their e-mail login (or accepts their invite). Nothing is paid.
+
+**Part 1 — Google Cloud (10 min, any time)** — in a browser signed in to the Google account that should own this:
+
+1. Open **console.cloud.google.com** → top bar project picker → **New project** → name **`masjid-connect`** → Create →
+   select it.
+2. Menu → **Google Auth Platform** (or "APIs & Services → OAuth consent screen") → **Get started**:
+   - App name: the app's name as admins should see it (e.g. **Masjid Connect Admin**); support e-mail: yours.
+   - Audience: **External**. Contact e-mail: yours. Agree → **Create**.
+3. **Data access** (scopes): you need only **openid** and **…/auth/userinfo.email** (they are basic scopes — no Google
+   review needed). Save.
+4. **Audience** → Publishing status → **Publish app** ("In production"). While it says "Testing", only test users you
+   list can sign in.
+5. **Clients** → **Create client** → Application type **Web application** → name **`admin-staging`**:
+   - Authorized JavaScript origins: leave **empty** (our server talks to Google, not the page).
+   - Authorized redirect URIs → Add: **`https://admin-staging.almasjids.com/api/admin/auth/google/callback`**
+     (exactly this — https, no slash at the end).
+   - **Create**.
+6. A box shows the **Client ID** (ends in `.apps.googleusercontent.com`) and the **Client secret**. Save both in your
+   password manager as **"Google sign-in — staging"**. **Never paste the secret into chat.**
+7. Tell Claude Code **"O61 Part 1 done"** (no values).
+
+**Part 2 — Put them on the server (5 min, only when Claude Code says the D5 release is on staging)**
+
+1. WireGuard → `masjid-server` → `ssh talha@10.66.0.1` → `sudo -i`.
+2. One line at a time (the two `read` lines wait for you to paste; nothing shows while you paste the secret):
+
+```bash
+E=/etc/masjid-connect/staging
+cp -p $E/api-admin.env $E/api-admin.env.bak-o61
+sed -i -e '/^GOOGLE_CLIENT_/d' -e '$a\' $E/api-admin.env
+read -rp 'Client ID: ' GID; read -rsp 'Client secret: ' GSECRET; echo
+printf 'GOOGLE_CLIENT_ID=%s\nGOOGLE_CLIENT_SECRET=%s\n' "$GID" "$GSECRET" >> $E/api-admin.env; unset GID GSECRET
+grep -o '^GOOGLE_CLIENT_[A-Z]*' $E/api-admin.env; ls -l $E/api-admin.env
+/usr/local/lib/masjid-connect/deploy.sh staging --restart
+```
+
+3. `grep` must show exactly `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (names only); `ls -l` `-rw-------` `root root`.
+4. Wait for the line ending with **`deployed …`**. If it says `unhealthy`: the old containers keep running — copy those
+   lines (no secrets) to Claude Code, then put the backup back: `cp -p $E/api-admin.env.bak-o61 $E/api-admin.env`.
+5. `rm $E/api-admin.env.bak-o61` → `exit` → tell Claude Code **"O61 done"**. The check (sign in with Google on a phone)
+   waits for the later testing pass.
 
 ## O59 — step by step (Atlas roles for Phase 08, about 20 min)
 

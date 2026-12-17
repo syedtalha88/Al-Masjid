@@ -60,6 +60,11 @@ printf 'SMTP_HOST=smtp.example.com\nSMTP_PORT=587\nSMTP_USER=fake-user\nSMTP_PAS
 gen staging --force; got=$?
 check "--force keeps the sign-in mail settings (O62), once each" \
   '[ "$got" -eq 0 ] && [ "$(val "$root/staging/api-admin.env" SMTP_PASS)" = fake-smtp-password ] && [ "$(val "$root/staging/api-admin.env" MAIL_FROM)" = "Test <no-reply@example.com>" ] && [ "$(grep -cE "^(SMTP_|MAIL_FROM)" "$root/staging/api-admin.env")" -eq 5 ] && ! grep -q "^SMTP_" "$root/staging/worker.env"'
+# Google sign-in (DECISIONS #199 D5d, O61): kept the same way.
+printf 'GOOGLE_CLIENT_ID=123-abc.apps.googleusercontent.com\nGOOGLE_CLIENT_SECRET=fake-google-secret\n' >>"$root/staging/api-admin.env"
+gen staging --force; got=$?
+check "--force keeps the Google sign-in settings (O61), once each" \
+  '[ "$got" -eq 0 ] && [ "$(val "$root/staging/api-admin.env" GOOGLE_CLIENT_SECRET)" = fake-google-secret ] && [ "$(grep -c "^GOOGLE_" "$root/staging/api-admin.env")" -eq 2 ] && ! grep -q "^GOOGLE_" "$root/staging/worker.env"'
 
 # The owner appends a value below its empty line (re-review N-L5): --force keeps the value, not the empty line.
 sed -i '/^GRIEVANCE_SEAL_PUBLIC_KEY=/d; /^GRIEVANCE_SEAL_KEY_ID=/d' "$root/staging/api-public.env"

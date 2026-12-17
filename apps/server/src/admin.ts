@@ -14,6 +14,7 @@ import {
   pushNotifier,
   redisChallengeStore,
   redisEmailCodeStore,
+  redisGoogleFlowStore,
   SEAL_MIN_BITS,
   SEAL_MIN_BITS_LOCAL,
   sealKeysFromEnv,
@@ -84,6 +85,20 @@ const { app } = createAdminApp({
     challenges: redisChallengeStore(connections.redis),
     // Demo plan D5 (#199): e-mail login codes — only while SMTP is configured (otherwise the buttons hide).
     ...(mailer ? { mailer, emailCodes: redisEmailCodeStore(connections.redis, pepper) } : {}),
+    // D5d (#199): Google sign-in — only with both GOOGLE_* values (otherwise the button hides).
+    ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? {
+          google: {
+            config: {
+              clientId: env.GOOGLE_CLIENT_ID,
+              clientSecret: env.GOOGLE_CLIENT_SECRET,
+              redirectUri: `${env.ADMIN_ORIGIN.replace(/\/$/, '')}/api/admin/auth/google/callback`,
+            },
+            flows: redisGoogleFlowStore(connections.redis),
+            fetch: (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(10_000) }),
+          },
+        }
+      : {}),
     logger,
     // T3.6: Cloudinary on staging/production, a local directory locally (MEDIA_STORE).
     media: { store: mediaStoreFromEnv(env), origin: env.MEDIA_ORIGIN },

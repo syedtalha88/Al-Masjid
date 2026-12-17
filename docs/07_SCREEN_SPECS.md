@@ -205,6 +205,9 @@ Design principles: **icons first, words second, numbers by tapping, never a blan
   back. The proved address becomes the admin's e-mail login.
 - "Confirm it's you" (step-up) for a masjid admin **without a passkey** (D5c): a sheet instead of the screen-lock dialog —
   "To confirm it's you, we will send a 6-digit code to …" → "Send code" → code → "Confirm" (+ "Send a new code").
+- Google (D5d, only while configured): Login gets an outline "Continue with Google"; a masjid admin's invite gets "Use my
+  Google account". The app comes back signed in, or Login explains why not (cancelled / didn't work / no admin with
+  this Google e-mail / address taken / invite no longer valid).
 - Login: app logo, big primary "Login" (passkey) + small "Having trouble? Contact the Masjid Connect team" (shows owner's WhatsApp number from settings).
 - Errors in plain language: "Your phone needs a screen lock to log in", "This invite link was already used — ask the Masjid Connect team for a new one".
 

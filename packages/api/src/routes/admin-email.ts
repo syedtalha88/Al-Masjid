@@ -52,6 +52,8 @@ export interface AdminEmailDeps {
   readonly mailer?: Mailer | undefined;
   /** Absent with the mailer (tests pass a memory store). */
   readonly emailCodes?: EmailCodeStore | undefined;
+  /** Whether Google sign-in is configured (D5d — only reported by `GET /auth/methods` here). */
+  readonly google?: unknown;
 }
 
 /** AES-GCM associated data of `admin_users.email_enc`. */
@@ -110,7 +112,8 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
       tags: ['auth'],
       auth: 'none',
       responses: { 200: authMethodsSchema },
-      handler: ({ reply }) => reply(200, { email: Boolean(deps.mailer && deps.emailCodes), google: false }),
+      handler: ({ reply }) =>
+        reply(200, { email: Boolean(deps.mailer && deps.emailCodes), google: deps.google !== undefined }),
     }),
     defineRoute({
       method: 'post',

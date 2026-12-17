@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { authApi } from '../api/auth-api.ts';
 import { useEmailLogin } from '../hooks/use-email-login.ts';
+import { useGoogleSignIn } from '../hooks/use-google-sign-in.ts';
 import { ME_KEY, useErrorText } from '../hooks/use-session.ts';
 import { deviceLabel, registerWithInvite } from '../lib/flows.ts';
 import { hasScreenLockPasskey, PasskeyError } from '../lib/passkey.ts';
@@ -63,6 +64,7 @@ export function InviteFlow({ onDone }: InviteFlowProps) {
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState(false);
   const [mode, setMode] = useState<'passkey' | 'email'>('passkey');
+  const google = useGoogleSignIn(token ?? undefined);
   const email = useEmailLogin(
     async () => {
       await queryClient.invalidateQueries({ queryKey: ME_KEY });
@@ -128,6 +130,7 @@ export function InviteFlow({ onDone }: InviteFlowProps) {
 
   const { adminDisplayName, masjidNames, purpose, emailAllowed } = invite.data;
   const emailOffered = emailAllowed && methods.data?.email === true;
+  const googleOffered = emailAllowed && methods.data?.google === true;
   if (done) {
     return (
       <FlowLayout>
@@ -204,6 +207,19 @@ export function InviteFlow({ onDone }: InviteFlowProps) {
                 {t('invite.withEmail')}
               </Button>
             ) : null}
+            {googleOffered ? (
+              <Button
+                variant="outline"
+                fullWidth
+                loading={google.busy}
+                onPress={() => {
+                  setMessage(null);
+                  void google.start();
+                }}
+              >
+                {t('invite.withGoogle')}
+              </Button>
+            ) : null}
           </>
         )
       }
@@ -242,7 +258,9 @@ export function InviteFlow({ onDone }: InviteFlowProps) {
         ) : (
           <>
             <LanguagePicker name="invite-language" />
-            <div aria-live="polite">{message ? <InfoNote>{message}</InfoNote> : null}</div>
+            <div aria-live="polite">
+              {(message ?? google.error) ? <InfoNote>{message ?? google.error}</InfoNote> : null}
+            </div>
           </>
         )}
       </div>

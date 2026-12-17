@@ -11,6 +11,7 @@ import {
   type AuthMethods,
   authMethodsSchema,
   creationOptionsSchema,
+  googleStartResponseSchema,
   type InviteInfo,
   inviteInfoSchema,
   type InviteLink,
@@ -96,6 +97,12 @@ export const authApi = {
     call(`${ADMIN_API}/auth/invite/email/start`, noContent, { method: 'POST', body: { inviteToken, email } }),
   inviteEmailVerify: (inviteToken: string, code: string): Promise<undefined> =>
     call(`${ADMIN_API}/auth/invite/email/verify`, noContent, { method: 'POST', body: { inviteToken, code } }),
+  /** Google sign-in (DECISIONS #199 D5d): sets the flow cookie, returns Google's consent URL to open. */
+  googleStart: (purpose: 'login' | 'invite', inviteToken?: string): Promise<{ url: string }> =>
+    call(`${ADMIN_API}/auth/google/start`, googleStartResponseSchema, {
+      method: 'POST',
+      body: inviteToken === undefined ? { purpose } : { purpose, inviteToken },
+    }),
   /** Step-up with an e-mail code: a masjid admin without a passkey (DECISIONS #199 D5c). */
   stepUpEmailStart: (): Promise<undefined> =>
     call(`${ADMIN_API}/auth/step-up/email/start`, noContent, { method: 'POST' }),

@@ -203,6 +203,9 @@ describe('forbidden variables (boot refuses to start — DECISIONS #7)', () => {
     ['api-public', 'SMTP_PASS', 'fake-smtp-password'],
     ['worker', 'SMTP_PASS', 'fake-smtp-password'],
     ['migrate', 'SMTP_PASS', 'fake-smtp-password'],
+    ['api-public', 'GOOGLE_CLIENT_SECRET', 'fake-google-secret'],
+    ['worker', 'GOOGLE_CLIENT_SECRET', 'fake-google-secret'],
+    ['migrate', 'GOOGLE_CLIENT_SECRET', 'fake-google-secret'],
   ];
 
   it.each(cases)('%s refuses to boot with %s', (process, name, value) => {
@@ -525,6 +528,29 @@ describe('sign-in mail (DECISIONS #199)', () => {
     expect(names({ ...MAIL, MAIL_FROM: 'not an address' })).toEqual(['MAIL_FROM']);
     const error = envError(() => loadServerEnv('api-admin', { ...PRODUCTION['api-admin'], ...noFrom }));
     expect(error.message).not.toContain(MAIL.SMTP_PASS);
+  });
+});
+
+describe('Google sign-in (DECISIONS #199 D5d)', () => {
+  const GOOGLE = {
+    GOOGLE_CLIENT_ID: '123456789012-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com',
+    GOOGLE_CLIENT_SECRET: 'fake-google-secret',
+  };
+  const names = (source: Record<string, string>) =>
+    envError(() => loadServerEnv('api-admin', { ...PRODUCTION['api-admin'], ...source })).problems.map(
+      (problem) => problem.name,
+    );
+
+  it('is optional, and both values go together', () => {
+    expect(loadServerEnv('api-admin', PRODUCTION['api-admin']).GOOGLE_CLIENT_ID).toBeUndefined();
+    expect(loadServerEnv('api-admin', { ...PRODUCTION['api-admin'], ...GOOGLE })).toMatchObject(GOOGLE);
+    expect(names({ GOOGLE_CLIENT_ID: GOOGLE.GOOGLE_CLIENT_ID })).toEqual(['GOOGLE_CLIENT_SECRET']);
+    expect(names({ GOOGLE_CLIENT_SECRET: GOOGLE.GOOGLE_CLIENT_SECRET })).toEqual(['GOOGLE_CLIENT_ID']);
+    expect(names({ ...GOOGLE, GOOGLE_CLIENT_ID: 'not-a-client-id' })).toEqual(['GOOGLE_CLIENT_ID']);
+    const error = envError(() =>
+      loadServerEnv('api-admin', { ...PRODUCTION['api-admin'], GOOGLE_CLIENT_SECRET: 'x1' }),
+    );
+    expect(error.message).not.toContain('x1');
   });
 });
 

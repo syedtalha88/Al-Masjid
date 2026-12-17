@@ -21,6 +21,10 @@ admin,login.resend,Send a new code,نیا کوڈ بھیجیں,no
 admin,login.otherEmail,Use a different e-mail,دوسرا ای میل استعمال کریں,no
 admin,login.noMail,No e-mail? Check your spam folder. Only an address your account already uses gets a code.,ای میل نہیں آیا؟ اسپام فولڈر دیکھیں۔ کوڈ صرف اسی پتے پر آتا ہے جو آپ کے اکاؤنٹ میں پہلے سے ہے۔,no
 admin,login.emailLead,Assalamu Alaikum. We will send a login code to your e-mail.,السلام علیکم۔ ہم آپ کے ای میل پر لاگ اِن کوڈ بھیجیں گے۔,no
+admin,login.withGoogle,Continue with Google,Google کے ساتھ جاری رکھیں,no
+admin,login.googleCancelled,"Google login was cancelled. Try again, or log in another way.",Google لاگ اِن منسوخ ہو گیا۔ دوبارہ کوشش کریں، یا کسی اور طریقے سے لاگ اِن کریں۔,no
+admin,login.googleFailed,Google login didn’t work. Please try again.,Google لاگ اِن نہیں ہوا۔ براہِ کرم دوبارہ کوشش کریں۔,no
+admin,login.googleUnknown,"No masjid admin logs in with this Google account’s e-mail. Log in another way and add this e-mail on “My account”, or ask the Masjid Connect team.",اس Google اکاؤنٹ کے ای میل سے کوئی مسجد ایڈمن لاگ اِن نہیں کرتا۔ کسی اور طریقے سے لاگ اِن کر کے یہ ای میل “میرا اکاؤنٹ” میں شامل کریں، یا Masjid Connect ٹیم سے پوچھیں۔,no
 admin,invite.greeting,"Assalamu Alaikum, {name}",السلام علیکم، {name},no
 admin,invite.forMasjids,"{count, plural, one {Admin of this masjid:} other {Admin of these masjids:}}","{count, plural, one {اس مسجد کے ایڈمن:} other {ان مساجد کے ایڈمن:}}",no
 admin,invite.chooseLanguage,Choose your language,اپنی زبان منتخب کریں,no
@@ -37,6 +41,7 @@ admin,invite.withEmail,Use my e-mail instead,اس کے بجائے میرا ای 
 admin,invite.withScreenLock,Use the screen lock instead,اس کے بجائے اسکرین لاک استعمال کریں,no
 admin,invite.emailLead,We will send a code to your e-mail. After that you log in with this e-mail — no screen lock needed.,ہم آپ کے ای میل پر ایک کوڈ بھیجیں گے۔ اس کے بعد آپ اسی ای میل سے لاگ اِن کریں گے — اسکرین لاک کی ضرورت نہیں۔,no
 admin,invite.noMail,"No e-mail? Check your spam folder, or send a new code.",ای میل نہیں آیا؟ اسپام فولڈر دیکھیں، یا نیا کوڈ بھیجیں۔,no
+admin,invite.withGoogle,Use my Google account,میرا Google اکاؤنٹ استعمال کریں,no
 admin,undertaking.title,Before you start,شروع کرنے سے پہلے,no
 admin,undertaking.lead,Please read these points. They keep your masjid’s page trustworthy.,براہِ کرم یہ باتیں پڑھیں۔ ان سے آپ کی مسجد کا صفحہ قابلِ بھروسہ رہتا ہے۔,no
 admin,undertaking.agree,I have read and I agree,میں نے پڑھ لیا ہے اور میں متفق ہوں,no

@@ -73,8 +73,9 @@ const FORBIDDEN: Readonly<Record<ServerProcess, readonly Matcher[]>> = {
     // Other processes' Redis ACL users (security review S-L5): admin/worker reach the job queues.
     'REDIS_URL_ADMIN',
     'REDIS_URL_WORKER',
-    // Sign-in mail is sent by api-admin only (DECISIONS #199).
+    // Sign-in mail and Google sign-in are api-admin's only (DECISIONS #199).
     'SMTP_PASS',
+    'GOOGLE_CLIENT_SECRET',
   ],
   'api-admin': [
     'MONGODB_URI_SYSTEM',
@@ -88,6 +89,7 @@ const FORBIDDEN: Readonly<Record<ServerProcess, readonly Matcher[]>> = {
   worker: [
     /^GRIEVANCE_SEAL_/,
     'SMTP_PASS',
+    'GOOGLE_CLIENT_SECRET',
     'MONGODB_URI_PUBLIC',
     'MONGODB_URI_ADMIN',
     'MONGODB_URI_MIGRATOR',
@@ -109,6 +111,7 @@ const FORBIDDEN: Readonly<Record<ServerProcess, readonly Matcher[]>> = {
     /^GRIEVANCE_SEAL_/,
     /^REDIS_URL_/,
     'SMTP_PASS',
+    'GOOGLE_CLIENT_SECRET',
   ],
 };
 
@@ -376,6 +379,19 @@ const mailShape = () => ({
     .optional(),
 });
 
+/**
+ * Google sign-in for masjid admins (demo plan D5d, DECISIONS #199) — optional, both or neither: a Google Cloud OAuth
+ * "Web application" client whose redirect URI is `<ADMIN_ORIGIN>/api/admin/auth/google/callback`. Without them the
+ * Google button is hidden.
+ */
+const googleShape = () => ({
+  GOOGLE_CLIENT_ID: z
+    .string()
+    .regex(/^[0-9]{1,30}-[a-z0-9]{1,64}\.apps\.googleusercontent\.com$/, { error: 'must be a Google OAuth client ID' })
+    .optional(),
+  GOOGLE_CLIENT_SECRET: nonEmpty.max(200).optional(),
+});
+
 const SERVER_SCHEMAS = {
   'api-public': (appEnv: AppEnv) => {
     const isLocal = appEnv === 'local';
@@ -405,6 +421,7 @@ const SERVER_SCHEMAS = {
       PAYMENT_HOLD_MINUTES: paymentHoldMinutes(appEnv === 'production'),
       ...grievanceSealPrivateShape(appEnv),
       ...mailShape(),
+      ...googleShape(),
       PORT: port,
     });
   },
@@ -493,6 +510,12 @@ function crossFieldProblems(env: Record<string, unknown>): EnvProblem[] {
         problems.push({ name: 'SMTP_PORT', reason: 'must be 465 (TLS) or 587 (STARTTLS) outside local' });
       if (!set('SMTP_USER')) problems.push({ name: 'SMTP_USER', reason: 'missing (required outside local)' });
     }
+  }
+  if ((env['GOOGLE_CLIENT_ID'] === undefined) !== (env['GOOGLE_CLIENT_SECRET'] === undefined)) {
+    problems.push({
+      name: env['GOOGLE_CLIENT_ID'] === undefined ? 'GOOGLE_CLIENT_ID' : 'GOOGLE_CLIENT_SECRET',
+      reason: 'missing (Google sign-in needs the client ID and its secret)',
+    });
   }
   if (typeof env['RP_ID'] === 'string' && typeof env['ADMIN_ORIGIN'] === 'string') {
     if (new URL(env['ADMIN_ORIGIN']).hostname !== env['RP_ID']) {
