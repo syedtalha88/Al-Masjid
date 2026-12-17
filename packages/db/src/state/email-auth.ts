@@ -232,6 +232,39 @@ export async function emailStepUpTarget(
 }
 
 /**
+ * Where a "new login" alert goes (D5f): the sign-in address of an active masjid admin, with their name and language.
+ *
+ * @returns the admin's encrypted address, or `null` (no address, not an active masjid admin).
+ * @throws StateError FORBIDDEN unless the public or system scope.
+ */
+export async function signInAlertTarget(
+  handle: DbHandle,
+  scope: Scope,
+  adminId: UUID,
+): Promise<{
+  readonly emailEnc: string;
+  readonly displayName: string;
+  readonly uiLocale: EmailAdminDoc['ui_locale'];
+} | null> {
+  requirePublicOrSystem(scope);
+  return withTransaction(handle, scope, async (ctx) => {
+    const admin = await ctx.db.collection<EmailAdminDoc & { email_enc?: string }>('admin_users').findOne(
+      {
+        _id: adminId,
+        status: 'active',
+        role: 'masjid_admin',
+        removed_at: { $exists: false },
+        email_hash: { $exists: true },
+      },
+      { session: ctx.session, projection: { email_enc: 1, display_name: 1, ui_locale: 1 } },
+    );
+    return admin?.email_enc
+      ? { emailEnc: admin.email_enc, displayName: admin.display_name, uiLocale: admin.ui_locale }
+      : null;
+  });
+}
+
+/**
  * Completes an e-mail step-up (`POST /auth/step-up/email/verify`, D5c) after a correct code: rotates the session token
  * and opens the 5-minute step-up window, like a passkey step-up. Audits `auth.step_up` with `method: 'email'`.
  *

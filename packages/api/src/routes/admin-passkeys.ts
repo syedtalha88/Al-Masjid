@@ -37,6 +37,7 @@ import { hashToken, newToken } from '../crypto/field.ts';
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
 import { consumeInHandler, type RateLimitRule } from '../http/rate-limit.ts';
+import type { SignInAlert } from '../mail/sign-in-alert.ts';
 import type { AlertService } from '../queue/alerts.ts';
 
 export interface AdminPasskeyDeps {
@@ -49,6 +50,8 @@ export interface AdminPasskeyDeps {
   readonly logger: Logger;
   /** Super Admin alerts (T4.6): a possible cloned passkey, a passkey added to a Super Admin account (04 R4). */
   readonly alerts?: AlertService | undefined;
+  /** D5f: the new-login alert mail to a masjid admin's sign-in address (absent without mail). */
+  readonly signInAlert?: SignInAlert | undefined;
 }
 
 const Empty = z.object({}).meta({ id: 'Empty' });
@@ -246,15 +249,17 @@ export function adminPasskeyRoutes(deps: AdminPasskeyDeps): RouteDefinition[] {
         const { credential, newCounter } = await verifiedAssertion(req, body.response, challenge, requestId);
         const sessionToken = newToken();
         try {
+          const device = uaSummary(req.get('user-agent'));
           const session = await completeAssertion(db, publicScope(), {
             credentialDocId: credential.credentialDocId,
             newCounter,
             sessionTokenHash: hashToken(sessionToken, pepper),
-            uaSummary: uaSummary(req.get('user-agent')),
+            uaSummary: device,
             requestId,
             now: clock.now(),
           });
           setSession(res, sessionToken, session.role);
+          deps.signInAlert?.(session.adminId, clock.now(), device);
         } catch (error) {
           throw assertionRefusal(error, credential.id);
         }

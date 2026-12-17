@@ -10,5 +10,9 @@
   "stepUpCode": {
     "subject": "Your confirm code: {code}",
     "body": "Assalamu Alaikum, {name}\n\nTo confirm a change in {app}, enter this code:\n\n{code}\n\nIt works for 10 minutes. Never share it — nobody from the masjid or from {app} will ever ask you for it.\n\nIf you did not ask for this code, someone may be using your login: tell the Masjid Connect team."
+  },
+  "newSignIn": {
+    "subject": "New login to {app}",
+    "body": "Assalamu Alaikum, {name}\n\nSomeone just logged in to your {app} account:\n\n{time} — {device}\n\nIf this was you, there is nothing to do.\n\nIf it was not you: open {app} → My account → \"Log out all devices\", and tell the Masjid Connect team."
   }
 }

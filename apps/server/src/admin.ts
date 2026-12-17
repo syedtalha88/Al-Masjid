@@ -19,6 +19,7 @@ import {
   SEAL_MIN_BITS_LOCAL,
   sealKeysFromEnv,
   sessionAuthenticator,
+  signInAlerter,
   startHttpServer,
   videoLookupFromEnv,
 } from '@mc/api';
@@ -84,7 +85,14 @@ const { app } = createAdminApp({
     rp: { id: env.RP_ID, name: BRAND.adminName, origin: env.ADMIN_ORIGIN },
     challenges: redisChallengeStore(connections.redis),
     // Demo plan D5 (#199): e-mail login codes — only while SMTP is configured (otherwise the buttons hide).
-    ...(mailer ? { mailer, emailCodes: redisEmailCodeStore(connections.redis, pepper) } : {}),
+    // D5f: and the new-login alert to a masjid admin's sign-in address.
+    ...(mailer
+      ? {
+          mailer,
+          emailCodes: redisEmailCodeStore(connections.redis, pepper),
+          signInAlert: signInAlerter({ db: connections.db, keyRing: keyRingFromEnv(env), mailer, logger }),
+        }
+      : {}),
     // D5d (#199): Google sign-in — only with both GOOGLE_* values (otherwise the button hides).
     ...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
       ? {

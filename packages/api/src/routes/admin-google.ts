@@ -40,6 +40,7 @@ import { encryptField, type FieldKeyRing, hashToken, newToken } from '../crypto/
 import { defineRoute, redirectSchema, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
 import type { createLogger } from '../logger.ts';
+import type { SignInAlert } from '../mail/sign-in-alert.ts';
 import { EMAIL_CONTEXT, emailHash } from './admin-email.ts';
 
 export interface AdminGoogleDeps {
@@ -48,6 +49,8 @@ export interface AdminGoogleDeps {
   readonly keyRing: FieldKeyRing;
   readonly adminOrigin: string;
   readonly logger: ReturnType<typeof createLogger>;
+  /** D5f: the new-login alert mail (absent without mail). */
+  readonly signInAlert?: SignInAlert | undefined;
   /** Absent while Google sign-in is not configured: start answers 503 and `GET /auth/methods` says so. */
   readonly google?:
     | {
@@ -158,7 +161,7 @@ export function adminGoogleRoutes(deps: AdminGoogleDeps): RouteDefinition[] {
           if (flow.purpose === 'login') {
             const admin = await findEmailSignIn(db, publicScope(), hash);
             if (!admin) return back('unknown');
-            ({ role } = await completeEmailLogin(db, publicScope(), {
+            const login = await completeEmailLogin(db, publicScope(), {
               adminId: admin.adminId,
               emailHash: hash,
               sessionTokenHash,
@@ -166,7 +169,9 @@ export function adminGoogleRoutes(deps: AdminGoogleDeps): RouteDefinition[] {
               requestId,
               method: 'google',
               now: clock.now(),
-            }));
+            });
+            role = login.role;
+            deps.signInAlert?.(login.adminId, clock.now(), ua);
           } else {
             const inviteTokenHash = Buffer.from(flow.inviteTokenHash ?? '', 'base64url');
             const invite = await readInvite(db, publicScope(), { tokenHash: inviteTokenHash, now: clock.now() });

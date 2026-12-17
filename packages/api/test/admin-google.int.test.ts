@@ -79,6 +79,7 @@ const build = (withGoogle: boolean) =>
         keyRing,
         adminOrigin: ORIGIN,
         logger: log.logger,
+        signInAlert: (adminId) => signInAlerts.push(adminId.toHexString()),
         ...(withGoogle
           ? {
               google: {
@@ -95,6 +96,8 @@ const build = (withGoogle: boolean) =>
       }),
     ],
   }).app;
+/** New-login alerts asked for (D5f): admin ids, recorded, never sent. */
+const signInAlerts: string[] = [];
 let built: ReturnType<typeof build> | undefined;
 const app = () => (built ??= build(true));
 
@@ -212,6 +215,7 @@ describe('Google sign-in (D5d)', () => {
 
   it('login: a verified address of an active masjid admin → session, audited as Google; the flow works once', async () => {
     const adminId = await adminWithEmail('google.imam@example.com');
+    const alertsBefore = signInAlerts.length;
     const { url, res, flowCookie, query } = await signIn(
       { purpose: 'login' },
       { email: 'Google.Imam@Example.com' },
@@ -221,6 +225,7 @@ describe('Google sign-in (D5d)', () => {
     expect(outcome(res)).toBe(`${ORIGIN}/`);
     const session = cookie(res, SESSION_COOKIE);
     expect(session).toBeDefined();
+    expect(signInAlerts.slice(alertsBefore)).toEqual([adminId.toHexString()]); // D5f: the new-login mail
     expect(cookiesOf(res).some((c) => c.startsWith(`${GOOGLE_FLOW_COOKIE}=;`))).toBe(true);
     expect(res.headers['cache-control']).toBe('no-store');
     expect(
@@ -310,8 +315,10 @@ describe('Google sign-in (D5d)', () => {
     expect(outcome(first.res)).toBe(`${ORIGIN}/?google=taken`);
     expect((await request(app()).get(`/api/admin/auth/invite/${taken.token}`)).status).toBe(200);
 
+    const alertsBefore = signInAlerts.length;
     const { res } = await signIn({ purpose: 'invite', inviteToken: taken.token }, { email: 'google.new@example.com' });
     expect(outcome(res)).toBe(`${ORIGIN}/`);
+    expect(signInAlerts).toHaveLength(alertsBefore); // accepting an invite is not announced (D5f)
     expect(
       (
         await request(app())

@@ -3745,3 +3745,11 @@ adding that address as their e-mail login); Super Admin, disabled and removed ad
 only, both or neither): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (forbidden in other processes; kept by
 `make-env.sh --force`). No e2e of the Google round trip (no fake Google in the stack): API integration tests use a fake
 token endpoint; the real round trip is an owner check after O61. The admin privacy notice needs a Google line (O55).
+**D5f built (17 Dec 2026):** "New login" mails (`mail/sign-in-alert.ts`, mail text `newSignIn` ×4). After every new
+admin session — passkey login, e-mail-code login, Google login — api-admin looks up (in the background, after the
+response) the admin's sign-in address via `signInAlertTarget` (active masjid admin with a proved address; passkey
+holders included, the Super Admin has none) and mails the time (IST) and the device summary (the same `ua_summary` the
+session stores), pointing to My account → "Log out all devices". Step-ups and invite acceptance are not announced (the
+admin has just proved the address or is already signed in). Sent only while mail is configured; a failed send is
+logged without the address and never fails the login. No opt-out in the demo: it is the admin's only signal of a
+login they did not make.

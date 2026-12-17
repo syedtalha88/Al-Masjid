@@ -65,8 +65,12 @@ before T9.8.**
     invite → `/` or `/?google=<outcome>`); env `GOOGLE_CLIENT_ID/SECRET` (api-admin only, both or neither; make-env keeps
     them); Login "Continue with Google", invite "Use my Google account"; API 7 int tests with a fake token endpoint,
     env + hook tests. No Google round-trip e2e (owner check after **O61** — steps written in MY_PENDING_TASKS).
-  - **Next:** D5e self-registration →
-    D5f new-sign-in mails; **then D7** (verify, security review on D1–D6, merge → staging after O60).
+  - **D5f new-login mails DONE (17 Dec night):** `mail/sign-in-alert.ts` — after a passkey, e-mail-code or Google
+    login, a background mail (text `newSignIn` ×4: time IST + device) to the admin's sign-in address
+    (`signInAlertTarget`); not for step-ups / invites. DB 1 + API 3 int assertions; media.test.ts takedown flake fixed
+    (smaller image + 30 s timeout under load). verify:quick green.
+  - **Next:** D5e self-registration (design OPEN items, see Needs you) → **then D7** (verify, security review on D1–D6,
+    merge → staging after O60).
   - Notes for later steps: OAuth callback can't read the SameSite=Strict cookie → flow state in its own Lax cookie;
     ID token from the token endpoint over TLS → claims check only; Super Admin stays passkey-only.
 - **main CI:** watch run for `1323405` (the Security job's "VPS env files" step failed once on `438876c`; 25/25 green

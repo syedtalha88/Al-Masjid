@@ -1472,6 +1472,24 @@ If you did not ask for this code, someone may be using your login: tell the Masj
 ఇది 10 నిమిషాలు పని చేస్తుంది. దీన్ని ఎవరికీ చెప్పకండి — మస్జిద్ నుండి గానీ {app} నుండి గానీ ఎవరూ దీన్ని ఎప్పుడూ అడగరు.
 
 మీరు ఈ కోడ్ అడగకపోతే, ఎవరో మీ లాగిన్ వాడుతూ ఉండవచ్చు: Masjid Connect టీమ్‌కు చెప్పండి.",no
+mail,newSignIn.subject,New login to {app},{app}లో కొత్త లాగిన్,no
+mail,newSignIn.body,"Assalamu Alaikum, {name}
+
+Someone just logged in to your {app} account:
+
+{time} — {device}
+
+If this was you, there is nothing to do.
+
+If it was not you: open {app} → My account → ""Log out all devices"", and tell the Masjid Connect team.","అస్సలాము అలైకుమ్, {name}
+
+ఇప్పుడే మీ {app} ఖాతాలో ఎవరో లాగిన్ అయ్యారు:
+
+{time} — {device}
+
+అది మీరే అయితే, ఏమీ చేయనవసరం లేదు.
+
+మీరు కాకపోతే: {app} తెరవండి → నా ఖాతా → ""అన్ని పరికరాల నుండి లాగౌట్"", మరియు Masjid Connect టీమ్‌కు చెప్పండి.",no
 masjid,overview,Overview,సారాంశం,no
 masjid,timings,Prayer Timings,నమాజ్ సమయాలు,no
 masjid,announcements,Announcements,ప్రకటనలు,no

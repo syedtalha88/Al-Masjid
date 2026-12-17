@@ -115,6 +115,7 @@ export {
   findEmailSignIn,
   removeSignInEmail,
   setSignInEmail,
+  signInAlertTarget,
   signInMethods,
 } from './email-auth.ts';
 export { followMasjid, MAX_FOLLOWS_PER_DEVICE, unfollowMasjid } from './follows.ts';

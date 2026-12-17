@@ -286,7 +286,8 @@ describe('media stores', () => {
     dirs.push(dir);
     const store = fileMediaStore(dir);
     const key = newImageKey(MASJID);
-    const { master } = await sanitizeImage(await picture(800, 600).jpeg().toBuffer());
+    // Just over the 480 width that is checked: every derivative is encoded (sharp, CPU-bound), so keep it small.
+    const { master } = await sanitizeImage(await picture(500, 300).jpeg().toBuffer());
     await store.putImage(key, master);
     const [, , id] = key.split('/');
     const served = join(dir, 'i', '480', 'webp', 'm', MASJID, `${id ?? ''}.webp`);
@@ -299,7 +300,7 @@ describe('media stores', () => {
     await store.deleteImage(key); // retention deletes a restricted file too
     await store.unrestrictImage(key);
     await expect(readFile(served)).rejects.toThrow(/ENOENT/);
-  });
+  }, 30_000); // image encoding is slow while `verify:quick` runs every package's tests at once
 
   it('takedown (F73), Cloudinary: a signed rename to `authenticated` with CDN invalidation; a missing asset is fine', async () => {
     const calls: { url: string; form: FormData }[] = [];

@@ -23,6 +23,7 @@ import {
   readInvite,
   removeSignInEmail,
   setSignInEmail,
+  signInAlertTarget,
   signInMethods,
 } from '../src/state/index.ts';
 import { createTestDatabase, processUserHandle, type TestDatabase } from '../src/testing/index.ts';
@@ -390,5 +391,23 @@ describe('emailStepUpTarget / completeEmailStepUp (D5c)', () => {
         }),
       ),
     ).toBe('FORBIDDEN');
+  });
+});
+
+describe('signInAlertTarget (D5f)', () => {
+  it('an active masjid admin with an address (passkey or not); nobody else', async () => {
+    const { adminId, scope } = await activeAdmin();
+    expect(await signInAlertTarget(h(), publicScope(), adminId)).toBeNull();
+    await setSignInEmail(h(), scope, { emailHash: randomBytes(32), emailEnc: CIPHER, now: NOW });
+    await addPasskey(adminId);
+    expect(await signInAlertTarget(h(), publicScope(), adminId)).toEqual({
+      emailEnc: CIPHER,
+      displayName: 'Test Admin',
+      uiLocale: 'hi',
+    });
+    await raw('admin_users').updateOne({ _id: adminId }, { $set: { status: 'disabled' } });
+    expect(await signInAlertTarget(h(), publicScope(), adminId)).toBeNull();
+    expect(await signInAlertTarget(h(), publicScope(), superId)).toBeNull();
+    expect(await code(signInAlertTarget(h(), scope, adminId))).toBe('FORBIDDEN');
   });
 });

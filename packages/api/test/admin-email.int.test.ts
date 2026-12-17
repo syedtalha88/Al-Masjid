@@ -21,6 +21,7 @@ import { sessionAuthenticator } from '../src/auth/session.ts';
 import { encryptField, type FieldKeyRing, hashToken, newToken } from '../src/crypto/field.ts';
 import { memoryRateLimiter } from '../src/http/rate-limit.ts';
 import { memoryMailer } from '../src/mail/mailer.ts';
+import { signInAlerter } from '../src/mail/sign-in-alert.ts';
 import { adminSessionRoutes } from '../src/routes/admin-auth.ts';
 import { adminEmailRoutes, EMAIL_CONTEXT, emailHash } from '../src/routes/admin-email.ts';
 import { captureLogger } from './helpers.ts';
@@ -31,6 +32,8 @@ const pepper = randomBytes(32);
 const keyRing: FieldKeyRing = { currentId: 'k1', keys: new Map([['k1', randomBytes(32)]]) };
 const clock = new ManualClock(new Date('2026-12-17T06:00:00Z'));
 const mailer = memoryMailer();
+/** D5f: the new-login alerts, kept apart so the code-mail counts above stay exact. */
+const alertMailer = memoryMailer();
 const codes = memoryEmailCodeStore(clock, pepper);
 const log = captureLogger();
 
@@ -66,7 +69,13 @@ const build = (withMail: boolean) =>
         pepper,
         keyRing,
         logger: log.logger,
-        ...(withMail ? { mailer, emailCodes: codes } : {}),
+        ...(withMail
+          ? {
+              mailer,
+              emailCodes: codes,
+              signInAlert: signInAlerter({ db: h(), keyRing, mailer: alertMailer, logger: log.logger }),
+            }
+          : {}),
       }),
     ],
   }).app;
@@ -173,8 +182,15 @@ describe('POST /auth/email/start + /auth/email/verify', () => {
     const wrong = code === '000000' ? '111111' : '000000';
     expect((await verify('imam.two@example.com', wrong)).body).toMatchObject({ code: 'CODE_INVALID' });
     expect((await verify('other@example.com', code)).body).toMatchObject({ code: 'CODE_INVALID' }); // other address
+    const alertsBefore = alertMailer.sent.length;
     const ok = await verify('imam.two@example.com', code);
     expect(ok.status).toBe(204);
+    // D5f: the new login is announced to the sign-in address (the admin's language), with the time in IST.
+    for (let i = 0; i < 300 && alertMailer.sent.length === alertsBefore; i += 1) await settle();
+    const alert = alertMailer.sent.at(-1);
+    expect(alertMailer.sent).toHaveLength(alertsBefore + 1);
+    expect(alert?.to).toBe('imam.two@example.com');
+    expect(alert?.text).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2} IST/);
     const me = await request(app()).get('/api/admin/auth/me').set('Cookie', sessionCookie(ok));
     expect(me.status).toBe(200);
     expect(me.body).toMatchObject({ admin: { role: 'masjid_admin', uiLocale: 'ur' } });
@@ -371,8 +387,12 @@ describe('sign-in address on the profile', () => {
     const other = await login('imam.eight@example.com');
     expect((await confirm(code, other)).body).toMatchObject({ code: 'CODE_INVALID' });
     expect((await confirm(code === '000000' ? '111111' : '000000', cookie)).status).toBe(400);
+    await settle();
+    const alertsBefore = alertMailer.sent.length;
     const ok = await confirm(code, cookie);
     expect(ok.status).toBe(204);
+    await settle();
+    expect(alertMailer.sent).toHaveLength(alertsBefore); // a step-up is not a new login (D5f)
     const rotated = sessionCookie(ok);
     expect(rotated).not.toBe(cookie);
     expect((await request(app()).get('/api/admin/auth/me').set('Cookie', cookie)).status).toBe(401);

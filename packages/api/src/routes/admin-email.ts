@@ -40,6 +40,7 @@ import { ApiProblem } from '../http/problem.ts';
 import { type BucketName, consumeInHandler } from '../http/rate-limit.ts';
 import type { createLogger } from '../logger.ts';
 import type { Mailer } from '../mail/mailer.ts';
+import type { SignInAlert } from '../mail/sign-in-alert.ts';
 
 export interface AdminEmailDeps {
   readonly db: DbHandle;
@@ -52,6 +53,8 @@ export interface AdminEmailDeps {
   readonly mailer?: Mailer | undefined;
   /** Absent with the mailer (tests pass a memory store). */
   readonly emailCodes?: EmailCodeStore | undefined;
+  /** D5f: the new-login alert mail (absent without mail). */
+  readonly signInAlert?: SignInAlert | undefined;
   /** Whether Google sign-in is configured (D5d — only reported by `GET /auth/methods` here). */
   readonly google?: unknown;
 }
@@ -165,15 +168,17 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
         if (!adminId) throw new ApiProblem(400, 'CODE_INVALID');
         const sessionToken = newToken();
         try {
+          const device = uaSummary(req.get('user-agent'));
           const session = await completeEmailLogin(db, publicScope(), {
             adminId,
             emailHash: hash,
             sessionTokenHash: hashToken(sessionToken, pepper),
-            uaSummary: uaSummary(req.get('user-agent')),
+            uaSummary: device,
             requestId,
             now: clock.now(),
           });
           startSession(res, sessionToken, session.role);
+          deps.signInAlert?.(session.adminId, clock.now(), device);
         } catch (error) {
           if (error instanceof StateError && error.code === 'SIGN_IN_INVALID')
             throw new ApiProblem(400, 'CODE_INVALID');

@@ -38,6 +38,8 @@ const clock = new ManualClock(new Date('2026-10-20T06:00:00Z'));
 const authenticator = new SoftAuthenticator(ORIGIN);
 /** Alerts the routes raise (T4.6): recorded, never sent. */
 const raisedAlerts: Parameters<AlertService['raise']>[0][] = [];
+/** New-login alerts the passkey login asks for (D5f): recorded, never sent. */
+const signInAlerts: { adminId: string; at: Date; device: string }[] = [];
 const alerts: AlertService = {
   raise: (input) => {
     raisedAlerts.push(input);
@@ -85,7 +87,13 @@ const app = () => {
     authenticate: sessionAuthenticator({ db: h(), pepper, clock }),
     routes: [
       ...adminSessionRoutes({ db: h(), pepper, adminOrigin: ORIGIN }),
-      ...adminPasskeyRoutes({ db: h(), pepper, ...passkeyDeps(ORIGIN, clock, log.logger), alerts }),
+      ...adminPasskeyRoutes({
+        db: h(),
+        pepper,
+        ...passkeyDeps(ORIGIN, clock, log.logger),
+        alerts,
+        signInAlert: (adminId, at, device) => signInAlerts.push({ adminId: adminId.toHexString(), at, device }),
+      }),
       probe,
     ],
   }).app;
@@ -234,13 +242,17 @@ describe('invite → register → logout → login → step-up → logout (03 §
     expect((await request(app()).post('/api/admin/auth/logout').set(CSRF).set('Cookie', cookie)).status).toBe(204);
     expect((await me(cookie)).status).toBe(401);
 
+    const alertsBefore = signInAlerts.length;
     const signedIn = await login(credential);
     expect(signedIn.res.status).toBe(204);
     expect(cookieValue(signedIn.res, '__Host-mc_chal')).toBe(''); // the challenge cookie is cleared
     expect((await me(signedIn.cookie)).status).toBe(200);
+    expect(signInAlerts).toHaveLength(alertsBefore + 1); // D5f: a new login asks for the alert mail …
+    expect(signInAlerts.at(-1)?.at).toEqual(clock.now());
 
     const stepped = await stepUp(signedIn.cookie, credential);
     expect(stepped.res.status).toBe(204);
+    expect(signInAlerts).toHaveLength(alertsBefore + 1); // … a step-up does not
     expect(stepped.cookie).not.toBe(signedIn.cookie); // rotated
     expect((await me(signedIn.cookie)).status).toBe(401); // the old token is gone
     expect((await me(stepped.cookie)).status).toBe(200);

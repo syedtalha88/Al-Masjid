@@ -1472,6 +1472,24 @@ If you did not ask for this code, someone may be using your login: tell the Masj
 یہ 10 منٹ تک کام کرے گا۔ اسے کسی کو نہ بتائیں — مسجد یا {app} سے کوئی بھی آپ سے یہ کبھی نہیں مانگے گا۔
 
 اگر آپ نے یہ کوڈ نہیں مانگا تھا تو ہو سکتا ہے کوئی آپ کا لاگ اِن استعمال کر رہا ہو: Masjid Connect ٹیم کو بتائیں۔",no
+mail,newSignIn.subject,New login to {app},{app} میں نیا لاگ اِن,no
+mail,newSignIn.body,"Assalamu Alaikum, {name}
+
+Someone just logged in to your {app} account:
+
+{time} — {device}
+
+If this was you, there is nothing to do.
+
+If it was not you: open {app} → My account → ""Log out all devices"", and tell the Masjid Connect team.","السلام علیکم، {name}
+
+ابھی آپ کے {app} اکاؤنٹ میں کسی نے لاگ اِن کیا:
+
+{time} — {device}
+
+اگر یہ آپ تھے تو کچھ کرنے کی ضرورت نہیں۔
+
+اگر یہ آپ نہیں تھے: {app} کھولیں → میرا اکاؤنٹ → ""تمام ڈیوائسز سے لاگ آؤٹ کریں""، اور Masjid Connect ٹیم کو بتائیں۔",no
 masjid,overview,Overview,خلاصہ,no
 masjid,timings,Prayer Timings,نماز کے اوقات,no
 masjid,announcements,Announcements,اعلانات,no

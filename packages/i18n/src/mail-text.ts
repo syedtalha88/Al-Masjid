@@ -12,14 +12,17 @@ export type MailKind = keyof typeof en;
 const MAIL: Readonly<Record<Locale, typeof en>> = { en, hi, ur, te };
 
 /**
- * A mail's subject and body in `locale`, with the code, the admin's name and the app's name filled in.
+ * A mail's subject and body in `locale`, with the admin's name, the app's name and the mail's own values filled in.
  *
  * @throws Error when a catalogue message does not format (caught by `i18n:check` before it ships).
  */
 export function mailText(
   kind: MailKind,
   locale: Locale,
-  values: { readonly code: string; readonly name: string; readonly app: string },
+  // `code` for the code mails; `time` and `device` for the new-login alert (D5f).
+  values: { readonly name: string; readonly app: string } & Readonly<
+    Partial<Record<'code' | 'time' | 'device', string>>
+  >,
 ): { readonly subject: string; readonly text: string } {
   const message = MAIL[locale][kind];
   const subject = formatRuntimeMessage(message.subject, locale, values);
