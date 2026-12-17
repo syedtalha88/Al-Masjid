@@ -107,6 +107,7 @@ export {
 } from './devices.ts';
 export { type DuaRequestInput, type DuaRequestPublished, publishDuaRequest } from './duas.ts';
 export {
+  acceptInviteWithEmail,
   completeEmailLogin,
   type EmailSignInAdmin,
   findEmailSignIn,

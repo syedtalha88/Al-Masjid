@@ -75,7 +75,7 @@ Non-API routes on the app origin: `/m/:code` (SPA route — landing/follow), `/p
 ### Auth
 | Method & path | Purpose |
 |---|---|
-| `GET /auth/invite/:token` | Validate invite (not consumed) → `{adminDisplayName, masjidNames[], purpose, uiLocale}`; uniform 404 for invalid/used/expired |
+| `GET /auth/invite/:token` | Validate invite (not consumed) → `{adminDisplayName, masjidNames[], purpose, uiLocale, emailAllowed}` (`emailAllowed`: a masjid admin's `register` / `recovery` invite — #199 D5b); uniform 404 for invalid/used/expired |
 | `POST /auth/register/options` | `{inviteToken}` → WebAuthn creation options (rp, user handle = random 32 bytes stored per admin, `residentKey: required`, `userVerification: required`, `attestation: none`, exclude existing creds). Challenge stored in Redis 5 min keyed by invite |
 | `POST /auth/register/verify` | `{inviteToken, response, label}` → verify, store credential, consume invite (single txn), create session, set cookie |
 | `POST /auth/login/options` | → options with empty `allowCredentials` (discoverable), `userVerification: required`; challenge id in short-lived `__Host-mc_chal` cookie |
@@ -86,6 +86,7 @@ Non-API routes on the app origin: `/m/:code` (SPA route — landing/follow), `/p
 | `POST /auth/email/verify` | `{email, code}` → new session + cookie; wrong / expired / used / exhausted → one 400 `CODE_INVALID`; ≤ 20 checks per address a day (429). Audit `auth.login` `{method: 'email'}` |
 | `GET /auth/sign-in-methods` | Own `{email (decrypted, to self only) \| null, passkeys}` |
 | `POST /auth/email/add/start` (step-up) / `POST /auth/email/add/verify` | `{email}` → code mailed to the new address (masjid admins only); `{code}` → sets it (replaces an earlier one); 409 `EMAIL_TAKEN` |
+| `POST /auth/invite/email/start` / `POST /auth/invite/email/verify` | Accept an invite with e-mail instead of a passkey (#199 D5b). `{inviteToken, email}` → 204, code mailed to the address (limits per invite: 5 / h, 10 / day); uniform 404 `INVITE_INVALID` for invalid invites, `add_device` and Super Admin invites. `{inviteToken, code}` → consumes the invite, sets the proved address, activates the admin, session cookie (a `recovery` invite also revokes sessions + alert subscriptions); 400 `CODE_INVALID`, 409 `EMAIL_TAKEN` (only after the address is proved; the invite stays usable). 503 while mail is not configured |
 | `DELETE /auth/email` (step-up) | Remove the sign-in address; 409 `LAST_SIGN_IN_METHOD` while no passkey is left |
 | `POST /auth/logout` | Revoke current session |
 | `GET /auth/me` | `{admin, masjids[{id, name, role}], undertakingRequired, undertakingVersion?, readOnly, maintenanceBanner?}` — `readOnly` = the Super Admin's admin read-only mode (T8.9); while on, a masjid admin's non-GET request answers `503 READ_ONLY_MODE` except sign-out, ending sessions, step-up, alert subscription and the undertaking |

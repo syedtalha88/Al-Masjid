@@ -199,6 +199,10 @@ Design principles: **icons first, words second, numbers by tapping, never a blan
 
 ## B1. Invite / Login
 - Invite landing: masjid name(s) + "As-salamu alaykum, <name>" + language picker (4 flags-free text buttons) + big primary "Create my login" + one line "Your phone will ask for your screen lock (PIN, pattern, face or fingerprint)." → success check → Undertaking.
+- Invite landing, e-mail way (DECISIONS #199 D5b): a masjid admin's new-login / recovery invite also shows an outline
+  "Use my e-mail instead" (only while the server can send mail; never for "Add this phone" or the Super Admin) →
+  address → "Send code" → "We sent a 6-digit code to …" → code → "Create my login"; "Use the screen lock instead" goes
+  back. The proved address becomes the admin's e-mail login.
 - Login: app logo, big primary "Login" (passkey) + small "Having trouble? Contact the Masjid Connect team" (shows owner's WhatsApp number from settings).
 - Errors in plain language: "Your phone needs a screen lock to log in", "This invite link was already used — ask the Masjid Connect team for a new one".
 

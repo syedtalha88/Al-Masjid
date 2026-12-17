@@ -15,7 +15,8 @@ import {
 } from './helpers.ts';
 
 // Demo plan D5a (DECISIONS #199) — e-mail login end to end: a masjid admin adds an e-mail address on "My account" (screen
-// lock again, then the code from the mail), logs out, and logs back in with a code mailed to that address. Mail goes
+// lock again, then the code from the mail), logs out, and logs back in with a code mailed to that address; and (D5b) a
+// new admin accepts the invite with an e-mail code on a phone without passkeys. Mail goes
 // to the local Mailpit container (`infra/compose/docker-compose.dev.yml`, http://localhost:8025). Needs the
 // runtime-test stack. Addresses are example.com placeholders.
 
@@ -53,6 +54,32 @@ async function adminOn(browser: Browser, inviteUrl: string, name: string): Promi
   return admin;
 }
 
+/** Super Admin (registered with a passkey on `page`) creates a masjid and invites its owner; returns the link. */
+async function ownerInvite(page: Page, tag: string): Promise<string> {
+  await virtualAuthenticator(page);
+  const token = await seedSuperAdminInvite(page.request, 'Test Owner', 'en');
+  await registerWithInvite(page, `${ADMIN_URL}/invite#${token}`, 'Test Owner', 'en');
+  const created = await page.request.post(`${ADMIN_URL}/api/super/masjids`, {
+    headers: CSRF,
+    data: {
+      name: `Test Masjid Mail ${run} ${tag}`,
+      area: 'Test Area',
+      city: 'Hyderabad',
+      state: 'Telangana',
+      address: 'Test address 1',
+      lat: 17.385,
+      lng: 78.4867,
+    },
+  });
+  const { id: masjidId } = (await created.json()) as { id: string };
+  const invited = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
+    headers: CSRF,
+    data: { displayName: 'Test Imam', uiLocale: 'en', masjidId, role: 'owner' },
+  });
+  const { inviteUrl } = (await invited.json()) as { inviteUrl: string };
+  return inviteUrl;
+}
+
 test.describe('E-mail login (#199)', () => {
   test.skip(!HOOKS, 'needs the runtime-test stack: E2E_TEST_HOOKS=1 and `pnpm stack:up:test`');
 
@@ -66,28 +93,7 @@ test.describe('E-mail login (#199)', () => {
     const mailpit = await page.request.get(`${MAILPIT}/api/v1/messages?limit=1`).catch(() => null);
     test.skip(mailpit?.ok() !== true, 'needs the local Mailpit container (pnpm db:start)');
     await resetRateLimits(page.request);
-
-    await virtualAuthenticator(page);
-    const token = await seedSuperAdminInvite(page.request, 'Test Owner', 'en');
-    await registerWithInvite(page, `${ADMIN_URL}/invite#${token}`, 'Test Owner', 'en');
-    const created = await page.request.post(`${ADMIN_URL}/api/super/masjids`, {
-      headers: CSRF,
-      data: {
-        name: `Test Masjid Mail ${run}`,
-        area: 'Test Area',
-        city: 'Hyderabad',
-        state: 'Telangana',
-        address: 'Test address 1',
-        lat: 17.385,
-        lng: 78.4867,
-      },
-    });
-    const { id: masjidId } = (await created.json()) as { id: string };
-    const invited = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
-      headers: CSRF,
-      data: { displayName: 'Test Imam', uiLocale: 'en', masjidId, role: 'owner' },
-    });
-    const { inviteUrl } = (await invited.json()) as { inviteUrl: string };
+    const inviteUrl = await ownerInvite(page, 'login');
     const admin = await adminOn(browser, inviteUrl, 'Test Imam');
 
     // My account → E-mail login → Add e-mail: screen lock again, then the code mailed to the new address.
@@ -129,5 +135,42 @@ test.describe('E-mail login (#199)', () => {
     await expect(admin.getByText(ADDRESS, { exact: true })).toBeVisible();
     expect((await admin.request.get(`${ADMIN_URL}/api/admin/auth/me`)).status()).toBe(200);
     await admin.context().close();
+  });
+
+  test('accept an invite with an e-mail code instead of the screen lock (D5b)', async ({
+    page,
+    browser,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'the Super Admin setup uses the Chromium virtual authenticator');
+    test.setTimeout(240_000);
+    const mailpit = await page.request.get(`${MAILPIT}/api/v1/messages?limit=1`).catch(() => null);
+    test.skip(mailpit?.ok() !== true, 'needs the local Mailpit container (pnpm db:start)');
+    await resetRateLimits(page.request);
+    const inviteUrl = await ownerInvite(page, 'invite');
+    const address = `owner.${run}@example.com`;
+
+    // A phone with no passkey support at all: the e-mail way is enough.
+    const phone = await browser.newContext({ ...devices['Pixel 7'], ignoreHTTPSErrors: true });
+    const admin = await phone.newPage();
+    await admin.goto(inviteUrl);
+    await expect(admin.getByRole('heading', { name: 'Assalamu Alaikum, Test Imam' })).toBeVisible();
+    await admin.getByRole('button', { name: 'Use my e-mail instead' }).click();
+    await admin.getByLabel('Your e-mail address').fill(address);
+    await admin.getByRole('button', { name: 'Send code' }).click();
+    await expect(admin.getByText(`We sent a 6-digit code to ${address}`)).toBeVisible();
+    const code = await codeFor(page.request, address);
+    await admin.getByLabel('6-digit code from the e-mail').fill(code);
+    await admin.getByRole('button', { name: 'Create my login' }).click();
+    await admin.getByRole('checkbox', { name: 'I have read and I agree' }).check();
+    await admin.getByRole('button', { name: 'Continue' }).click();
+    await expect(homeReady(admin)).toBeVisible();
+
+    // The link is used up; the address now logs in.
+    await admin.goto(inviteUrl);
+    await expect(admin.getByText('This invite link can’t be used')).toBeVisible();
+    await admin.goto(`${ADMIN_URL}/account`);
+    await expect(admin.getByText(address, { exact: true })).toBeVisible();
+    await phone.close();
   });
 });

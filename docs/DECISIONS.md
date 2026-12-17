@@ -3717,3 +3717,11 @@ self-registration → **D5f** "new sign-in" e-mails.
   Super Admin queue; approve creates the masjid (pending → active as today) and links the admin as owner. New
   collection with policy cells, DB-privilege tests and Atlas role grants (owner re-applies `atlas-roles.json`, folded
   into O60).
+**D5b built (17 Dec 2026):** `POST /auth/invite/email/start` (`{inviteToken, email}`) mails a code bound to the invite
+(code purpose `invite`, per-invite limits 5 / h, 10 / day; the address rides encrypted in the code's claim) and
+`POST /auth/invite/email/verify` (`{inviteToken, code}`) runs `acceptInviteWithEmail` — one transaction: consume the
+invite, set the address, activate, session, audits `invite.consume` + `auth.email_set`; a `recovery` invite also revokes
+sessions and alert subscriptions like the passkey path. Only a masjid admin's `register` / `recovery` invite qualifies
+(`GET /auth/invite/:token` now returns `emailAllowed`); `add_device` and Super Admin invites get the uniform 404. A taken
+address answers 409 `EMAIL_TAKEN` only after the code proved it (no enumeration through an invite link) and the invite
+stays usable.

@@ -33,6 +33,10 @@ admin,invite.invalidBody,It was already used or has expired. Ask the Masjid Conn
 admin,invite.missingTitle,Open your invite link,अपना आमंत्रण लिंक खोलें,no
 admin,invite.missingBody,"Open the link the Masjid Connect team sent you, on the phone you will use as admin.",मस्जिद कनेक्ट टीम का भेजा लिंक उसी फ़ोन पर खोलें जिसे आप एडमिन के लिए इस्तेमाल करेंगे।,no
 admin,invite.done,Your login is ready,आपका लॉग इन तैयार है,no
+admin,invite.withEmail,Use my e-mail instead,इसके बजाय मेरा ई-मेल इस्तेमाल करें,no
+admin,invite.withScreenLock,Use the screen lock instead,इसके बजाय स्क्रीन लॉक इस्तेमाल करें,no
+admin,invite.emailLead,We will send a code to your e-mail. After that you log in with this e-mail — no screen lock needed.,हम आपके ई-मेल पर एक कोड भेजेंगे। उसके बाद आप इसी ई-मेल से लॉग इन करेंगे — स्क्रीन लॉक की ज़रूरत नहीं।,no
+admin,invite.noMail,"No e-mail? Check your spam folder, or send a new code.","ई-मेल नहीं आया? स्पैम फ़ोल्डर देखें, या नया कोड भेजें।",no
 admin,undertaking.title,Before you start,शुरू करने से पहले,no
 admin,undertaking.lead,Please read these points. They keep your masjid’s page trustworthy.,कृपया ये बातें पढ़ें। इनसे आपकी मस्जिद का पेज भरोसेमंद रहता है।,no
 admin,undertaking.agree,I have read and I agree,मैंने पढ़ लिया है और मैं सहमत हूँ,no

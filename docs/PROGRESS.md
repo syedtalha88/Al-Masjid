@@ -46,7 +46,16 @@ before T9.8.**
     env SMTP_*, mail text ×4; `admin-email.int` 9, `email-codes.int` 4) · UI (login "Log in with e-mail", My account
     "E-mail login", `use-email-login.test` 2) + local Mailpit (dev compose, `setup:local` adds SMTP_* to the local
     admin env files) + e2e `e2e/admin/email-login.spec.ts` — **DONE 17 Dec night** (e2e 2/2 green on Pixel 7, WebKit skips: no virtual authenticator). The 500 was only the local dev DB missing migration 0030 (`pnpm db:migrate` — run it after pulling a migration); spec fixes: toast vs its live-region copy, address `exact`, and after an e-mail login the app stays on the screen it logged out from (same as passkey). verify:quick green. make-env.sh test: 0 failures.
-  - **Next:** D5b accept an invite with e-mail → D5c step-up by e-mail code → D5d Google → D5e self-registration →
+  - **D5b invite with e-mail DONE (17 Dec night):** `acceptInviteWithEmail` (DB, 4 int tests) · `POST /auth/invite/email/start|verify`
+    + `emailAllowed` on invite info (API, 4 int tests) · B1 "Use my e-mail instead" (hook test + e2e `email-login.spec.ts`
+    second test: invite accepted on a phone with no passkey). verify:quick, db:test (470) green.
+  - **Pre-existing e2e failures found by the full admin run (fix in D7, before the merge):** (1) `payment.spec` — the
+    api-admin hook `/test/payment-activate` gets "not authorized" on `payment_live` since #188 (`mc_admin` may not write it
+    by design; the hook needs another way, e.g. run in the worker); (2) `kill-switches-stats` + `poster` — admin CSP blocks
+    seed photos at `https://app.localhost:8443/i/…` (setup-local stack `MEDIA_ORIGIN` = app origin; since D4 photo thumbs);
+    (3) `screens.spec` hi/ur/te "Phase 05 … seed Delta" → 409 on re-invite when run on a used DB. Fixed tonight:
+    "Log in" locators now `exact` (D5a added "Log in with e-mail"). Other failures of the 6-worker run passed alone (load).
+  - **Next:** D5c step-up by e-mail code → D5d Google → D5e self-registration →
     D5f new-sign-in mails; **then D7** (verify, security review on D1–D6, merge → staging after O60).
   - Notes for later steps: OAuth callback can't read the SameSite=Strict cookie → flow state in its own Lax cookie;
     ID token from the token endpoint over TLS → claims check only; Super Admin stays passkey-only.

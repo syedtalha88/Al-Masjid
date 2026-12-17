@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Demo plan D5a (DECISIONS #199) — the e-mail login hook: a bad address or code never reaches the server, the address
 // is normalized, the code field keeps 6 digits only, a server refusal becomes the translated message, and a correct
-// code runs `onDone` (the session cookie is set by the server).
+// code runs `onDone` (the session cookie is set by the server). The invite screen (D5b) passes its own two calls.
 import { ProblemError } from '@mc/shared/http';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -81,5 +81,28 @@ describe('useEmailLogin', () => {
       result.current.restart();
     });
     expect(result.current).toMatchObject({ step: 'email', code: '', error: null });
+  });
+
+  it('uses the calls it is given (accepting an invite) instead of the login endpoints', async () => {
+    const calls = { start: vi.fn(() => Promise.resolve()), verify: vi.fn(() => Promise.resolve()) };
+    const done = vi.fn(() => Promise.resolve());
+    const { result } = renderHook(() => useEmailLogin(done, calls));
+    act(() => {
+      result.current.setEmail('New.Imam@example.com');
+    });
+    await act(() => result.current.send());
+    expect(calls.start).toHaveBeenCalledWith('new.imam@example.com');
+
+    calls.verify.mockRejectedValueOnce(problem(409, 'EMAIL_TAKEN'));
+    act(() => {
+      result.current.setCode('123456');
+    });
+    await act(() => result.current.verify());
+    expect(result.current.error).toBe('msg:EMAIL_TAKEN');
+    await act(() => result.current.verify());
+    expect(calls.verify).toHaveBeenLastCalledWith('new.imam@example.com', '123456');
+    expect(done).toHaveBeenCalledOnce();
+    expect(start).not.toHaveBeenCalled();
+    expect(verify).not.toHaveBeenCalled();
   });
 });

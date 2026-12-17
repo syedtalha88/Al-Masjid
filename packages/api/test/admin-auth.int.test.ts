@@ -141,6 +141,7 @@ describe('GET /auth/invite/:token', () => {
       masjidNames: ['Test Masjid Gamma'],
       purpose: 'register',
       uiLocale: 'ur',
+      emailAllowed: true,
     });
     expect((await request(app()).get(`/api/admin/auth/invite/${token}`)).status).toBe(200); // not consumed
     const bodies: string[] = [];

@@ -87,6 +87,8 @@ function requirePublicOrSystem(scope: Scope): void {
 export interface InviteView {
   readonly adminId: UUID;
   readonly purpose: InvitePurpose;
+  /** Masjid admin or Super Admin (only a masjid admin may accept with an e-mail code — DECISIONS #199). */
+  readonly role: AdminRole;
   readonly adminDisplayName: string;
   readonly uiLocale: AdminDoc['ui_locale'];
   readonly masjidNames: readonly string[];
@@ -139,6 +141,7 @@ export async function readInvite(
     return {
       adminId: admin._id,
       purpose: invite.purpose,
+      role: admin.role,
       adminDisplayName: admin.display_name,
       uiLocale: admin.ui_locale,
       masjidNames: masjids.map((m) => m.name).sort(),
@@ -181,7 +184,13 @@ export async function insertSession(
   return id;
 }
 
-async function revokeAllSessions(ctx: TxContext, adminId: UUID, reason: string, now: Date): Promise<number> {
+/**
+ * Revokes every open session of `adminId` inside the caller's transaction. Shared by the passkey and e-mail invite
+ * paths (DECISIONS #199) — not exported from the package.
+ *
+ * @returns how many sessions were revoked.
+ */
+export async function revokeAllSessions(ctx: TxContext, adminId: UUID, reason: string, now: Date): Promise<number> {
   const result = await ctx.db
     .collection<SessionDoc>('admin_sessions')
     .updateMany(

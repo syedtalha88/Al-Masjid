@@ -1,5 +1,6 @@
 // E-mail login (demo plan D5, DECISIONS #199): address → "Send code" → 6-digit code → session. The server answers the
-// same for every address, so the screen never says whether one belongs to an admin.
+// same for every address, so the screen never says whether one belongs to an admin. The invite screen (D5b) uses the
+// same steps with its own two calls (the code proves the address, then the invite is accepted).
 import { useTranslation } from '@mc/i18n/react';
 import { emailAddressSchema, emailCodeSchema } from '@mc/shared/contracts';
 import { useState } from 'react';
@@ -27,8 +28,15 @@ export interface EmailLogin {
   restart(): void;
 }
 
-/** State and actions of the e-mail login (the component only renders). */
-export function useEmailLogin(onDone: () => Promise<void>): EmailLogin {
+/** The two server calls behind the steps: mail a code to an address, then use the code. */
+export interface EmailCodeCalls {
+  start(email: string): Promise<unknown>;
+  verify(email: string, code: string): Promise<unknown>;
+}
+const LOGIN_CALLS: EmailCodeCalls = { start: authApi.emailStart, verify: authApi.emailVerify };
+
+/** State and actions of the e-mail login (the component only renders); `calls` defaults to the login endpoints. */
+export function useEmailLogin(onDone: () => Promise<void>, calls: EmailCodeCalls = LOGIN_CALLS): EmailLogin {
   const { t } = useTranslation('admin');
   const errorText = useErrorText();
   const [step, setStep] = useState<EmailLoginStep>('email');
@@ -68,7 +76,7 @@ export function useEmailLogin(onDone: () => Promise<void>): EmailLogin {
         return;
       }
       await run(async () => {
-        await authApi.emailStart(parsed.data);
+        await calls.start(parsed.data);
         setSentTo(parsed.data);
         setCode('');
         setStep('code');
@@ -80,7 +88,7 @@ export function useEmailLogin(onDone: () => Promise<void>): EmailLogin {
         return;
       }
       await run(async () => {
-        await authApi.emailVerify(sentTo, code);
+        await calls.verify(sentTo, code);
         await onDone();
       });
     },

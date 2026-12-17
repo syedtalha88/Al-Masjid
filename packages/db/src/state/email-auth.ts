@@ -7,7 +7,7 @@ import { Binary, type UUID } from 'mongodb';
 import { type DbHandle, withTransaction } from '../client.ts';
 import { StateError, writeAudit } from '../effects.ts';
 import type { Scope } from '../scope.ts';
-import { type AdminRole, insertSession } from './auth.ts';
+import { type AdminRole, insertSession, revokeAllSessions } from './auth.ts';
 
 interface EmailAdminDoc {
   _id: UUID;
@@ -95,6 +95,96 @@ export async function completeEmailLogin(
       },
       { type: 'admin', id: admin._id },
     );
+    return { adminId: admin._id, sessionId, role: admin.role };
+  });
+}
+
+/**
+ * Accepts a masjid admin's invite with a proved e-mail address instead of a passkey (`POST /auth/invite/email/verify`,
+ * demo plan D5b) in ONE transaction: consumes the invite, sets the sign-in address, activates the admin, opens a
+ * session and audits `invite.consume` + `auth.email_set` (never the address). A `recovery` invite also revokes the
+ * admin's sessions and alert subscriptions, like the passkey path. Only `register` and `recovery` invites of a masjid
+ * admin qualify: `add_device` adds a passkey by definition and the Super Admin stays passkey-only. A taken address
+ * aborts everything (the invite stays usable).
+ *
+ * @param input.adminId - the admin the e-mailed code was issued for (must own the invite).
+ * @throws StateError INVITE_INVALID (unknown / used / expired invite, wrong purpose or role, disabled or removed admin —
+ *   uniform, 04 R3), EMAIL_TAKEN (another admin signs in with this address), FORBIDDEN (not the public or system scope).
+ */
+export async function acceptInviteWithEmail(
+  handle: DbHandle,
+  scope: Scope,
+  input: {
+    readonly inviteTokenHash: Buffer;
+    readonly adminId: UUID;
+    readonly emailHash: Buffer;
+    readonly emailEnc: string;
+    readonly sessionTokenHash: Buffer;
+    readonly uaSummary?: string | undefined;
+    readonly requestId?: string;
+    readonly now: Date;
+  },
+): Promise<{ adminId: UUID; sessionId: UUID; role: AdminRole }> {
+  requirePublicOrSystem(scope);
+  return withTransaction(handle, scope, async (ctx) => {
+    const session = { session: ctx.session };
+    const { now } = input;
+    const invite = await ctx.db
+      .collection<{ _id: UUID; admin_id: UUID; purpose: 'register' | 'add_device' | 'recovery' }>('admin_invites')
+      .findOneAndUpdate(
+        {
+          token_hash: binary(input.inviteTokenHash),
+          admin_id: input.adminId,
+          purpose: { $in: ['register', 'recovery'] },
+          open: true,
+          used_at: { $exists: false },
+          expires_at: { $gt: now },
+        },
+        { $set: { used_at: now, open: false } },
+        { ...session, returnDocument: 'after' },
+      );
+    if (!invite) throw new StateError('INVITE_INVALID');
+    const users = ctx.db.collection<EmailAdminDoc>('admin_users');
+    const admin = await users.findOne(
+      { _id: invite.admin_id, role: 'masjid_admin', status: { $ne: 'disabled' }, removed_at: { $exists: false } },
+      session,
+    );
+    if (!admin) throw new StateError('INVITE_INVALID');
+    const taken = await users.countDocuments(
+      { email_hash: binary(input.emailHash), _id: { $ne: admin._id } },
+      { ...session, limit: 1 },
+    );
+    if (taken > 0) throw new StateError('EMAIL_TAKEN');
+    if (invite.purpose === 'recovery') {
+      await revokeAllSessions(ctx, admin._id, 'recovery', now);
+      await ctx.db
+        .collection<{ admin_id: UUID }>('admin_push_subscriptions')
+        .deleteMany({ admin_id: admin._id }, session);
+    }
+    await users.updateOne(
+      { _id: admin._id },
+      {
+        $set: {
+          status: 'active',
+          email_enc: input.emailEnc,
+          email_hash: binary(input.emailHash),
+          email_verified_at: now,
+          last_login_at: now,
+          updated_at: now,
+        },
+      },
+      session,
+    );
+    const sessionId = await insertSession(ctx, admin, input.sessionTokenHash, input.uaSummary, now);
+    const actor = { type: 'admin' as const, id: admin._id };
+    const requestId = input.requestId ? { requestId: input.requestId } : {};
+    const target = { targetType: 'admin' as const, targetId: admin._id.toHexString() };
+    await writeAudit(
+      ctx,
+      { action: 'invite.consume', ...target, meta: { purpose: invite.purpose }, ...requestId },
+      actor,
+    );
+    await writeAudit(ctx, { action: 'auth.email_set', ...target, ...requestId }, actor);
     return { adminId: admin._id, sessionId, role: admin.role };
   });
 }

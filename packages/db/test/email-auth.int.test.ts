@@ -13,9 +13,12 @@ import { StateError } from '../src/effects.ts';
 import { runMigrations } from '../src/migrate/index.ts';
 import { adminScope, publicScope, superScope } from '../src/scope.ts';
 import {
+  acceptInviteWithEmail,
   completeEmailLogin,
   createAdmin,
+  createInvite,
   findEmailSignIn,
+  readInvite,
   removeSignInEmail,
   setSignInEmail,
   signInMethods,
@@ -200,5 +203,119 @@ describe('removeSignInEmail', () => {
     expect(
       await raw('audit_log').countDocuments({ action: 'auth.email_remove', target_id: adminId.toHexString() }),
     ).toBe(1);
+  });
+});
+
+describe('acceptInviteWithEmail (D5b)', () => {
+  /** An invited masjid admin with an open invite of `purpose`. */
+  async function invited(purpose: 'register' | 'add_device' | 'recovery' = 'register') {
+    const adminId = await createAdmin(h(), superScope(superId, NOW), { displayName: 'Test Invitee', uiLocale: 'ur' });
+    const inviteTokenHash = randomBytes(32);
+    await createInvite(h(), superScope(superId, NOW), { adminId, purpose, tokenHash: inviteTokenHash, now: NOW });
+    return { adminId, inviteTokenHash };
+  }
+  const accept = (input: { adminId: UUID; inviteTokenHash: Buffer }, emailHash = randomBytes(32)) =>
+    acceptInviteWithEmail(h(), publicScope(), {
+      ...input,
+      emailHash,
+      emailEnc: CIPHER,
+      sessionTokenHash: randomBytes(32),
+      requestId: 'r-invite',
+      now: NOW,
+    });
+
+  it('consumes a register invite, sets the address, activates the admin and opens a session', async () => {
+    const invite = await invited();
+    expect((await readInvite(h(), publicScope(), { tokenHash: invite.inviteTokenHash, now: NOW }))?.role).toBe(
+      'masjid_admin',
+    );
+    const emailHash = randomBytes(32);
+    const result = await accept(invite, emailHash);
+    expect(result).toMatchObject({ adminId: invite.adminId, role: 'masjid_admin' });
+    const admin = await raw('admin_users').findOne({ _id: invite.adminId });
+    expect(admin).toMatchObject({ status: 'active', email_enc: CIPHER, email_verified_at: NOW, last_login_at: NOW });
+    expect(await findEmailSignIn(h(), publicScope(), emailHash)).toMatchObject({ adminId: invite.adminId });
+    expect(await raw('admin_sessions').countDocuments({ _id: result.sessionId, admin_id: invite.adminId })).toBe(1);
+    const audits = await raw('audit_log')
+      .find({ target_id: invite.adminId.toHexString(), action: { $in: ['invite.consume', 'auth.email_set'] } })
+      .toArray();
+    expect(audits.map((a) => a['action']).sort()).toEqual(['auth.email_set', 'invite.consume']);
+    expect(JSON.stringify(audits)).not.toContain(CIPHER);
+    // Used once.
+    expect(await code(accept(invite))).toBe('INVITE_INVALID');
+  });
+
+  it('a recovery invite also ends the old sessions and alert subscriptions', async () => {
+    const invite = await invited();
+    const first = await accept(invite);
+    await raw('admin_push_subscriptions').insertOne(
+      {
+        _id: newId(),
+        admin_id: invite.adminId,
+        endpoint: `https://fcm.googleapis.com/fcm/send/lost-${invite.adminId.toHexString()}`,
+        created_at: NOW,
+      },
+      { bypassDocumentValidation: true },
+    );
+    const recoveryHash = randomBytes(32);
+    await createInvite(h(), superScope(superId, NOW), {
+      adminId: invite.adminId,
+      purpose: 'recovery',
+      tokenHash: recoveryHash,
+      now: NOW,
+    });
+    const second = await accept({ adminId: invite.adminId, inviteTokenHash: recoveryHash });
+    expect(await raw('admin_sessions').findOne({ _id: first.sessionId })).toMatchObject({ revoked_reason: 'recovery' });
+    expect(await raw('admin_sessions').findOne({ _id: second.sessionId })).not.toHaveProperty('revoked_at');
+    expect(await raw('admin_push_subscriptions').countDocuments({ admin_id: invite.adminId })).toBe(0);
+  });
+
+  it('refuses add-device invites, the Super Admin, another admin’s claim, disabled admins and wrong scopes', async () => {
+    expect(await code(accept(await invited('add_device')))).toBe('INVITE_INVALID');
+
+    const superHash = randomBytes(32);
+    await createInvite(h(), superScope(superId, NOW), {
+      adminId: superId,
+      purpose: 'recovery',
+      tokenHash: superHash,
+      now: NOW,
+    });
+    expect(await code(accept({ adminId: superId, inviteTokenHash: superHash }))).toBe('INVITE_INVALID');
+
+    const invite = await invited();
+    const other = await invited();
+    expect(await code(accept({ adminId: other.adminId, inviteTokenHash: invite.inviteTokenHash }))).toBe(
+      'INVITE_INVALID',
+    );
+
+    const disabled = await invited();
+    await raw('admin_users').updateOne({ _id: disabled.adminId }, { $set: { status: 'disabled' } });
+    expect(await code(accept(disabled))).toBe('INVITE_INVALID');
+
+    const { scope } = await activeAdmin();
+    expect(
+      await code(
+        acceptInviteWithEmail(h(), scope, {
+          ...invite,
+          emailHash: randomBytes(32),
+          emailEnc: CIPHER,
+          sessionTokenHash: randomBytes(32),
+          now: NOW,
+        }),
+      ),
+    ).toBe('FORBIDDEN');
+    // None of the refusals used the invite.
+    expect(await readInvite(h(), publicScope(), { tokenHash: invite.inviteTokenHash, now: NOW })).not.toBeNull();
+  });
+
+  it('a taken address changes nothing (the invite stays usable)', async () => {
+    const { scope } = await activeAdmin();
+    const takenHash = randomBytes(32);
+    await setSignInEmail(h(), scope, { emailHash: takenHash, emailEnc: CIPHER, now: NOW });
+    const invite = await invited();
+    expect(await code(accept(invite, takenHash))).toBe('EMAIL_TAKEN');
+    expect(await raw('admin_users').findOne({ _id: invite.adminId })).toMatchObject({ status: 'invited' });
+    expect(await readInvite(h(), publicScope(), { tokenHash: invite.inviteTokenHash, now: NOW })).not.toBeNull();
+    expect(await accept(invite)).toMatchObject({ adminId: invite.adminId });
   });
 });

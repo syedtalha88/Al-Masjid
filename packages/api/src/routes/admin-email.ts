@@ -1,11 +1,13 @@
-// E-mail sign-in for masjid admins (demo plan D5a, DECISIONS #199): ask for a 6-digit code, log in with it, and add /
-// remove the sign-in address on the profile. No enumeration: `POST /auth/email/start` answers 204 for every address and
+// E-mail sign-in for masjid admins (demo plan D5a / D5b, DECISIONS #199): ask for a 6-digit code, log in with it, add /
+// remove the sign-in address on the profile, and accept an invite with a proved address instead of a passkey. No enumeration: `POST /auth/email/start` answers 204 for every address and
 // looks the address up only after the response (its timing tells nothing). Codes: `auth/email-codes.ts`; the address
 // is kept encrypted with a peppered lookup hash (`@mc/db/state` email-auth). Addresses and codes are never logged.
 import { type DbHandle, idText, parseId, publicScope, StateError } from '@mc/db';
 import {
+  acceptInviteWithEmail,
   completeEmailLogin,
   findEmailSignIn,
+  readInvite,
   removeSignInEmail,
   SESSION_LIFETIMES,
   setSignInEmail,
@@ -19,6 +21,8 @@ import {
   emailAddVerifyRequestSchema,
   emailStartRequestSchema,
   emailVerifyRequestSchema,
+  inviteEmailStartRequestSchema,
+  inviteEmailVerifyRequestSchema,
   signInMethodsSchema,
 } from '@mc/shared/contracts';
 import type { Request, Response } from 'express';
@@ -168,6 +172,75 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
           if (error instanceof StateError && error.code === 'SIGN_IN_INVALID')
             throw new ApiProblem(400, 'CODE_INVALID');
           throw error;
+        }
+        return reply(204, {});
+      },
+    }),
+    defineRoute({
+      method: 'post',
+      path: '/auth/invite/email/start',
+      summary: 'Accept an invite with e-mail: mail a confirm code to the address (masjid admin register / recovery)',
+      tags: ['auth'],
+      auth: 'none',
+      rateLimit: LOGIN_LIMITS,
+      request: { body: inviteEmailStartRequestSchema },
+      responses: { 204: Empty },
+      handler: async ({ body, clock, req, reply }) => {
+        const { mailer, codes } = ready();
+        const inviteHash = hashToken(body.inviteToken, pepper);
+        const invite = await readInvite(db, publicScope(), { tokenHash: inviteHash, now: clock.now() });
+        // The same 404 as every other invalid invite (04 R3); the Super Admin and "add another phone" stay passkey-only.
+        if (invite?.role !== 'masjid_admin' || invite.purpose === 'add_device') {
+          throw new ApiProblem(404, 'INVITE_INVALID');
+        }
+        const binding = inviteHash.toString('base64url');
+        const wait = await limited(req, ['adminEmailCodeHour', 'adminEmailCodeDay'], binding);
+        if (wait > 0) throw new ApiProblem(429, 'RATE_LIMITED', undefined, undefined, { 'Retry-After': String(wait) });
+        // The address travels inside the claim, encrypted. Whether it is taken shows only after it is proved (no
+        // enumeration through an invite link).
+        const code = await codes.issue('invite', binding, {
+          adminId: idText(invite.adminId),
+          data: encryptField(deps.keyRing, body.email, EMAIL_CONTEXT),
+        });
+        mail(mailer, body.email, 'addEmailCode', invite.uiLocale, { code, name: invite.adminDisplayName });
+        return reply(204, {});
+      },
+    }),
+    defineRoute({
+      method: 'post',
+      path: '/auth/invite/email/verify',
+      summary: 'Accept the invite with the e-mailed code: sets the sign-in address, activates the admin, new session',
+      tags: ['auth'],
+      auth: 'none',
+      rateLimit: LOGIN_LIMITS,
+      request: { body: inviteEmailVerifyRequestSchema },
+      responses: { 204: Empty },
+      handler: async ({ body, clock, req, requestId, res, reply }) => {
+        const { codes } = ready();
+        const inviteHash = hashToken(body.inviteToken, pepper);
+        const binding = inviteHash.toString('base64url');
+        const wait = await limited(req, ['adminEmailCheckDay'], binding);
+        if (wait > 0) throw new ApiProblem(429, 'RATE_LIMITED', undefined, undefined, { 'Retry-After': String(wait) });
+        const claim = await codes.take('invite', binding, body.code);
+        const adminId = claim ? parseId(claim.adminId) : null;
+        if (!claim?.data || !adminId) throw new ApiProblem(400, 'CODE_INVALID');
+        const email = decryptField(deps.keyRing, claim.data, EMAIL_CONTEXT);
+        const sessionToken = newToken();
+        try {
+          const session = await acceptInviteWithEmail(db, publicScope(), {
+            inviteTokenHash: inviteHash,
+            adminId,
+            emailHash: emailHash(email, pepper),
+            emailEnc: encryptField(deps.keyRing, email, EMAIL_CONTEXT),
+            sessionTokenHash: hashToken(sessionToken, pepper),
+            uaSummary: uaSummary(req.get('user-agent')),
+            requestId,
+            now: clock.now(),
+          });
+          startSession(res, sessionToken, session.role);
+        } catch (error) {
+          if (error instanceof StateError && error.code === 'EMAIL_TAKEN') throw new ApiProblem(409, 'EMAIL_TAKEN');
+          throw error; // INVITE_INVALID → the uniform 404 (http/errors.ts)
         }
         return reply(204, {});
       },

@@ -2,15 +2,17 @@ import { isLocale } from '@mc/i18n';
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import { ProblemError } from '@mc/shared/http';
 import { Button, EmptyState, InfoNote, SkeletonText } from '@mc/ui/components';
-import { FingerprintIcon, MasjidTile } from '@mc/ui/icons';
+import { EnvelopeIcon, FingerprintIcon, MasjidTile } from '@mc/ui/icons';
 import { SuccessCheck } from '@mc/ui/motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
 import { authApi } from '../api/auth-api.ts';
+import { useEmailLogin } from '../hooks/use-email-login.ts';
 import { ME_KEY, useErrorText } from '../hooks/use-session.ts';
 import { deviceLabel, registerWithInvite } from '../lib/flows.ts';
 import { hasScreenLockPasskey, PasskeyError } from '../lib/passkey.ts';
+import { EmailLogin } from './EmailLogin.tsx';
 import { FlowLayout } from './FlowLayout.tsx';
 import { LanguagePicker } from './LanguagePicker.tsx';
 
@@ -33,7 +35,9 @@ export interface InviteFlowProps {
 
 /**
  * B1 Invite landing: greeting with the admin's name, their masjid(s), language picker, one big "Create my login".
- * Every invalid link (unknown, used, expired) shows the same friendly message (04 R3).
+ * A masjid admin's new-login / recovery invite can also be accepted with an e-mail code instead of the screen lock
+ * (DECISIONS #199 D5b) while the server can send mail. Every invalid link (unknown, used, expired) shows the same friendly
+ * message (04 R3).
  */
 export function InviteFlow({ onDone }: InviteFlowProps) {
   const { t } = useTranslation('admin');
@@ -49,9 +53,26 @@ export function InviteFlow({ onDone }: InviteFlowProps) {
     retry: (count, error) => !(error instanceof ProblemError) && count < 2,
     staleTime: Infinity,
   });
+  const methods = useQuery({
+    queryKey: ['auth', 'methods'],
+    queryFn: ({ signal }) => authApi.methods(signal),
+    staleTime: Infinity,
+    retry: false,
+  });
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [mode, setMode] = useState<'passkey' | 'email'>('passkey');
+  const email = useEmailLogin(
+    async () => {
+      await queryClient.invalidateQueries({ queryKey: ME_KEY });
+      setDone(true);
+    },
+    {
+      start: (address) => authApi.inviteEmailStart(token ?? '', address),
+      verify: (_address, code) => authApi.inviteEmailVerify(token ?? '', code),
+    },
+  );
 
   // First view: the language the Super Admin chose for this admin.
   const appliedLocale = useRef(false);
@@ -105,7 +126,8 @@ export function InviteFlow({ onDone }: InviteFlowProps) {
     );
   }
 
-  const { adminDisplayName, masjidNames, purpose } = invite.data;
+  const { adminDisplayName, masjidNames, purpose, emailAllowed } = invite.data;
+  const emailOffered = emailAllowed && methods.data?.email === true;
   if (done) {
     return (
       <FlowLayout>
@@ -144,20 +166,46 @@ export function InviteFlow({ onDone }: InviteFlowProps) {
   return (
     <FlowLayout
       footer={
-        <>
+        mode === 'email' ? (
           <Button
-            size="lg"
+            variant="ghost"
             fullWidth
-            loading={busy}
             leadingIcon={<FingerprintIcon />}
             onPress={() => {
-              void create();
+              setMode('passkey');
             }}
           >
-            {purpose === 'add_device' ? t('invite.addDevice') : t('invite.create')}
+            {t('invite.withScreenLock')}
           </Button>
-          <p className="text-center type-footnote text-text-secondary">{t('login.screenLockHint')}</p>
-        </>
+        ) : (
+          <>
+            <Button
+              size="lg"
+              fullWidth
+              loading={busy}
+              leadingIcon={<FingerprintIcon />}
+              onPress={() => {
+                void create();
+              }}
+            >
+              {purpose === 'add_device' ? t('invite.addDevice') : t('invite.create')}
+            </Button>
+            <p className="text-center type-footnote text-text-secondary">{t('login.screenLockHint')}</p>
+            {emailOffered ? (
+              <Button
+                variant="outline"
+                fullWidth
+                leadingIcon={<EnvelopeIcon />}
+                onPress={() => {
+                  setMessage(null);
+                  setMode('email');
+                }}
+              >
+                {t('invite.withEmail')}
+              </Button>
+            ) : null}
+          </>
+        )
       }
     >
       <div className="flex flex-col gap-6">
@@ -186,8 +234,17 @@ export function InviteFlow({ onDone }: InviteFlowProps) {
             </ul>
           </section>
         ) : null}
-        <LanguagePicker name="invite-language" />
-        <div aria-live="polite">{message ? <InfoNote>{message}</InfoNote> : null}</div>
+        {mode === 'email' ? (
+          <section className="flex flex-col gap-4">
+            <p className="type-body text-text-secondary">{t('invite.emailLead')}</p>
+            <EmailLogin login={email} variant="invite" />
+          </section>
+        ) : (
+          <>
+            <LanguagePicker name="invite-language" />
+            <div aria-live="polite">{message ? <InfoNote>{message}</InfoNote> : null}</div>
+          </>
+        )}
       </div>
     </FlowLayout>
   );

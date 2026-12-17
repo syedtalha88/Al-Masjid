@@ -13,6 +13,8 @@ export const inviteInfoSchema = z
     masjidNames: z.array(z.string()),
     purpose: z.enum(['register', 'add_device', 'recovery']),
     uiLocale: LOCALE,
+    /** This invite may be accepted with an e-mail code (a masjid admin's register / recovery invite — #199 D5b). */
+    emailAllowed: z.boolean(),
   })
   .meta({ id: 'InviteInfo' });
 export type InviteInfo = z.infer<typeof inviteInfoSchema>;
@@ -207,6 +209,15 @@ export type AuthMethods = z.infer<typeof authMethodsSchema>;
 export const emailStartRequestSchema = z.strictObject({ email: emailAddressSchema });
 export const emailVerifyRequestSchema = z.strictObject({ email: emailAddressSchema, code: emailCodeSchema });
 export const emailAddVerifyRequestSchema = z.strictObject({ code: emailCodeSchema });
+/** `POST /auth/invite/email/start` / `…/verify` (accept an invite with an e-mail code — #199 D5b). */
+export const inviteEmailStartRequestSchema = z.strictObject({
+  inviteToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  email: emailAddressSchema,
+});
+export const inviteEmailVerifyRequestSchema = z.strictObject({
+  inviteToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  code: emailCodeSchema,
+});
 
 /** `GET /auth/sign-in-methods` — the signed-in admin's own ways in (profile). */
 export const signInMethodsSchema = z

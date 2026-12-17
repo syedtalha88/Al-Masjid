@@ -1,14 +1,14 @@
 // Demo plan D5a (DECISIONS #199) — e-mail login for masjid admins against MongoDB as `mc_admin`: the methods
 // endpoint, 204 for every address (no mail for unknown addresses, the Super Admin, or over the per-address limit),
 // the mailed code logs in once (session cookie), wrong / reused / exhausted codes are one 400, adding an address needs
-// a step-up and a code sent to that address, one admin per address, the last way in cannot be removed — and no
-// address or code ever reaches a log line. Addresses are example.com placeholders.
+// a step-up and a code sent to that address, one admin per address, the last way in cannot be removed, an invite can be
+// accepted with a mailed code instead of a passkey (D5b) — and no address or code ever reaches a log line. Addresses are example.com placeholders.
 import { randomBytes } from 'node:crypto';
 
 import { type DbHandle, newId, superScope } from '@mc/db';
 import { runMigrations } from '@mc/db/migrate';
 import { MIGRATIONS } from '@mc/db/migrations';
-import { createAdmin } from '@mc/db/state';
+import { createAdmin, createInvite } from '@mc/db/state';
 import { createTestDatabase, processUserHandle, type TestDatabase } from '@mc/db/testing';
 import { ManualClock } from '@mc/shared/clock';
 import request from 'supertest';
@@ -18,7 +18,7 @@ import { createAdminApp } from '../src/app.ts';
 import { SESSION_COOKIE } from '../src/auth/cookies.ts';
 import { EMAIL_CODE_MAX_TRIES, memoryEmailCodeStore } from '../src/auth/email-codes.ts';
 import { sessionAuthenticator } from '../src/auth/session.ts';
-import { encryptField, type FieldKeyRing } from '../src/crypto/field.ts';
+import { encryptField, type FieldKeyRing, hashToken, newToken } from '../src/crypto/field.ts';
 import { memoryRateLimiter } from '../src/http/rate-limit.ts';
 import { memoryMailer } from '../src/mail/mailer.ts';
 import { adminSessionRoutes } from '../src/routes/admin-auth.ts';
@@ -75,7 +75,7 @@ const app = () => (built ??= build(true));
 
 /** Waits until the background send has delivered `count` mails (the start route mails after its 204). */
 async function mailsReach(count: number): Promise<void> {
-  for (let i = 0; i < 100 && mailer.sent.length < count; i += 1) await new Promise((r) => setTimeout(r, 10));
+  for (let i = 0; i < 300 && mailer.sent.length < count; i += 1) await new Promise((r) => setTimeout(r, 10));
 }
 /** Lets a background lookup finish when no mail is expected. */
 const settle = () => new Promise((r) => setTimeout(r, 100));
@@ -210,8 +210,98 @@ describe('POST /auth/email/start + /auth/email/verify', () => {
     await adminWithEmail('imam.five@example.com');
     const before = mailer.sent.length;
     for (let i = 0; i < 6; i += 1) expect((await start('imam.five@example.com')).status).toBe(204);
-    await settle();
+    await mailsReach(before + 5); // the mails leave in the background (slow under load)
+    await settle(); // room for a 6th that must not come
     expect(mailer.sent.length).toBe(before + 5);
+  });
+});
+
+describe('accept an invite with e-mail (D5b)', () => {
+  /** An invited admin with an open invite; returns the plain token. */
+  async function invite(purpose: 'register' | 'add_device' | 'recovery', role: 'masjid_admin' | 'super_admin') {
+    const adminId = await createAdmin(h(), superScope(newId(), clock.now()), {
+      displayName: 'Test Invitee',
+      uiLocale: 'te',
+    });
+    if (role === 'super_admin') await raw('admin_users').updateOne({ _id: adminId }, { $set: { role } });
+    const token = newToken();
+    await createInvite(h(), superScope(newId(), clock.now()), {
+      adminId,
+      purpose,
+      tokenHash: hashToken(token, pepper),
+      now: clock.now(),
+    });
+    return { adminId, token };
+  }
+  const info = (token: string) => request(app()).get(`/api/admin/auth/invite/${token}`);
+  const inviteStart = (inviteToken: string, email: string) =>
+    request(app()).post('/api/admin/auth/invite/email/start').set(CSRF).send({ inviteToken, email });
+  const inviteVerify = (inviteToken: string, code: string) =>
+    request(app()).post('/api/admin/auth/invite/email/verify').set(CSRF).send({ inviteToken, code });
+
+  it('a register invite: code to the address, wrong code 400, right code → session; then e-mail login works', async () => {
+    const { adminId, token } = await invite('register', 'masjid_admin');
+    expect((await info(token)).body).toMatchObject({ purpose: 'register', emailAllowed: true });
+    const before = mailer.sent.length;
+    expect((await inviteStart(token, ' New.Imam@Example.com')).status).toBe(204);
+    expect(mailer.sent.length).toBe(before + 1);
+    const sent = mailer.sent.at(-1);
+    const code = codes.last() ?? '';
+    expect(sent?.to).toBe('new.imam@example.com');
+    expect(sent?.subject).toContain(code);
+    expect(sent?.text).toContain('Test Invitee');
+
+    const wrong = await inviteVerify(token, code === '000000' ? '111111' : '000000');
+    expect(wrong.status).toBe(400);
+    expect(wrong.body).toMatchObject({ code: 'CODE_INVALID' });
+    const res = await inviteVerify(token, code);
+    expect(res.status).toBe(204);
+    const me = await request(app()).get('/api/admin/auth/me').set('Cookie', sessionCookie(res));
+    expect(me.status).toBe(200);
+    expect(await raw('admin_users').findOne({ _id: adminId })).toMatchObject({ status: 'active' });
+
+    // The invite is used; the proved address now logs in.
+    expect((await info(token)).status).toBe(404);
+    expect((await inviteStart(token, 'new.imam@example.com')).body).toMatchObject({ code: 'INVITE_INVALID' });
+    expect(await login('new.imam@example.com')).toContain(SESSION_COOKIE);
+  });
+
+  it('"add another phone", Super Admin and malformed invites stay passkey-only (the uniform 404)', async () => {
+    const addDevice = await invite('add_device', 'masjid_admin');
+    expect((await info(addDevice.token)).body).toMatchObject({ emailAllowed: false });
+    const superInvite = await invite('recovery', 'super_admin');
+    expect((await info(superInvite.token)).body).toMatchObject({ emailAllowed: false });
+    const before = mailer.sent.length;
+    for (const token of [addDevice.token, superInvite.token, newToken()]) {
+      const res = await inviteStart(token, 'someone@example.com');
+      expect(res.status).toBe(404);
+      expect(res.body).toMatchObject({ code: 'INVITE_INVALID' });
+    }
+    expect(mailer.sent.length).toBe(before);
+    expect((await inviteStart('short', 'someone@example.com')).status).toBe(400);
+    expect((await inviteVerify(newToken(), '123456')).body).toMatchObject({ code: 'CODE_INVALID' });
+  });
+
+  it('a taken address shows only after it is proved, and the invite stays usable', async () => {
+    await adminWithEmail('taken.imam@example.com');
+    const { token } = await invite('register', 'masjid_admin');
+    expect((await inviteStart(token, 'taken.imam@example.com')).status).toBe(204);
+    const taken = await inviteVerify(token, codes.last() ?? '');
+    expect(taken.status).toBe(409);
+    expect(taken.body).toMatchObject({ code: 'EMAIL_TAKEN' });
+    expect((await info(token)).status).toBe(200);
+    expect((await inviteStart(token, 'free.imam@example.com')).status).toBe(204);
+    expect((await inviteVerify(token, codes.last() ?? '')).status).toBe(204);
+  });
+
+  it('without mail configured the invite routes answer 503', async () => {
+    const { token } = await invite('register', 'masjid_admin');
+    const off = build(false);
+    const res = await request(off)
+      .post('/api/admin/auth/invite/email/start')
+      .set(CSRF)
+      .send({ inviteToken: token, email: 'a@example.com' });
+    expect(res.status).toBe(503);
   });
 });
 
@@ -247,7 +337,9 @@ describe('sign-in address on the profile', () => {
     await adminWithEmail('taken@example.com');
     await add('taken@example.com');
     expect((await confirm(codes.last() ?? '')).body).toMatchObject({ code: 'EMAIL_TAKEN' });
-    expect(await raw('audit_log').countDocuments({ action: 'auth.email_set' })).toBe(1);
+    expect(await raw('audit_log').countDocuments({ action: 'auth.email_set', target_id: adminId.toHexString() })).toBe(
+      1,
+    );
   });
 
   it('the only way in cannot be removed', async () => {

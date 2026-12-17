@@ -33,6 +33,10 @@ admin,invite.invalidBody,It was already used or has expired. Ask the Masjid Conn
 admin,invite.missingTitle,Open your invite link,మీ ఆహ్వాన లింక్‌ను తెరవండి,no
 admin,invite.missingBody,"Open the link the Masjid Connect team sent you, on the phone you will use as admin.",మస్జిద్ కనెక్ట్ టీమ్ పంపిన లింక్‌ను మీరు అడ్మిన్‌గా ఉపయోగించే ఫోన్‌లోనే తెరవండి.,no
 admin,invite.done,Your login is ready,మీ లాగిన్ సిద్ధంగా ఉంది,no
+admin,invite.withEmail,Use my e-mail instead,బదులుగా నా ఈ-మెయిల్ వాడండి,no
+admin,invite.withScreenLock,Use the screen lock instead,బదులుగా స్క్రీన్ లాక్ వాడండి,no
+admin,invite.emailLead,We will send a code to your e-mail. After that you log in with this e-mail — no screen lock needed.,మీ ఈ-మెయిల్‌కు ఒక కోడ్ పంపుతాము. ఆ తర్వాత మీరు ఈ ఈ-మెయిల్‌తోనే లాగిన్ అవుతారు — స్క్రీన్ లాక్ అవసరం లేదు.,no
+admin,invite.noMail,"No e-mail? Check your spam folder, or send a new code.","ఈ-మెయిల్ రాలేదా? స్పామ్ ఫోల్డర్ చూడండి, లేదా కొత్త కోడ్ పంపండి.",no
 admin,undertaking.title,Before you start,మొదలుపెట్టే ముందు,no
 admin,undertaking.lead,Please read these points. They keep your masjid’s page trustworthy.,దయచేసి ఈ విషయాలు చదవండి. ఇవి మీ మస్జిద్ పేజీని నమ్మదగినదిగా ఉంచుతాయి.,no
 admin,undertaking.agree,I have read and I agree,"నేను చదివాను, అంగీకరిస్తున్నాను",no

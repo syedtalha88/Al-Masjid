@@ -35,7 +35,11 @@
     "invalidBody": "It was already used or has expired. Ask the Masjid Connect team for a new link.",
     "missingTitle": "Open your invite link",
     "missingBody": "Open the link the Masjid Connect team sent you, on the phone you will use as admin.",
-    "done": "Your login is ready"
+    "done": "Your login is ready",
+    "withEmail": "Use my e-mail instead",
+    "withScreenLock": "Use the screen lock instead",
+    "emailLead": "We will send a code to your e-mail. After that you log in with this e-mail — no screen lock needed.",
+    "noMail": "No e-mail? Check your spam folder, or send a new code."
   },
   "undertaking": {
     "title": "Before you start",

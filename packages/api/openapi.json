@@ -76,13 +76,17 @@
               "ur",
               "te"
             ]
+          },
+          "emailAllowed": {
+            "type": "boolean"
           }
         },
         "required": [
           "adminDisplayName",
           "masjidNames",
           "purpose",
-          "uiLocale"
+          "uiLocale",
+          "emailAllowed"
         ]
       },
       "AdminMe": {
@@ -10675,6 +10679,83 @@
                 },
                 "required": [
                   "email",
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/invite/email/start": {
+      "post": {
+        "summary": "Accept an invite with e-mail: mail a confirm code to the address (masjid admin register / recovery)",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "inviteToken": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$"
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "pattern": "^[^@\\s<>\"]{1,64}@[^@\\s<>\"]+\\.[^@\\s<>\"]{2,}$"
+                  }
+                },
+                "required": [
+                  "inviteToken",
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/invite/email/verify": {
+      "post": {
+        "summary": "Accept the invite with the e-mailed code: sets the sign-in address, activates the admin, new session",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "inviteToken": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "inviteToken",
                   "code"
                 ],
                 "additionalProperties": false

@@ -144,6 +144,7 @@ describe('invites', () => {
     expect(view).toMatchObject({
       adminId,
       purpose: 'register',
+      role: 'masjid_admin',
       adminDisplayName: 'Test Admin',
       uiLocale: 'te',
       masjidNames: ['Test Masjid Beta'],

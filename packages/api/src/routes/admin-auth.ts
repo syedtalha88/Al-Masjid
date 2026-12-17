@@ -69,6 +69,8 @@ export function adminSessionRoutes(deps: AdminAuthDeps): RouteDefinition[] {
           masjidNames: [...invite.masjidNames],
           purpose: invite.purpose,
           uiLocale: invite.uiLocale,
+          // The Super Admin stays passkey-only; "add another phone" adds a passkey by definition (#199 D5b).
+          emailAllowed: invite.role === 'masjid_admin' && invite.purpose !== 'add_device',
         });
       },
     }),

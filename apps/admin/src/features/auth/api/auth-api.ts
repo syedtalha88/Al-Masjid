@@ -88,6 +88,11 @@ export const authApi = {
     call(`${ADMIN_API}/auth/email/start`, noContent, { method: 'POST', body: { email } }),
   emailVerify: (email: string, code: string): Promise<undefined> =>
     call(`${ADMIN_API}/auth/email/verify`, noContent, { method: 'POST', body: { email, code } }),
+  /** Accept an invite with e-mail instead of a passkey (DECISIONS #199 D5b). */
+  inviteEmailStart: (inviteToken: string, email: string): Promise<undefined> =>
+    call(`${ADMIN_API}/auth/invite/email/start`, noContent, { method: 'POST', body: { inviteToken, email } }),
+  inviteEmailVerify: (inviteToken: string, code: string): Promise<undefined> =>
+    call(`${ADMIN_API}/auth/invite/email/verify`, noContent, { method: 'POST', body: { inviteToken, code } }),
   signInMethods: (signal?: AbortSignal): Promise<SignInMethods> =>
     call(`${ADMIN_API}/auth/sign-in-methods`, signInMethodsSchema, signal ? { signal } : {}),
   emailAddStart: (email: string): Promise<undefined> =>

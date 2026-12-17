@@ -4,9 +4,16 @@ import { EnvelopeIcon } from '@mc/ui/icons';
 
 import type { EmailLogin as EmailLoginState } from '../hooks/use-email-login.ts';
 
+export interface EmailLoginProps {
+  readonly login: EmailLoginState;
+  /** `invite` (B1 invite landing, D5b): the code confirms a new address — "We sent…", "Create my login". */
+  readonly variant?: 'login' | 'invite';
+}
+
 /** B1 Login — the e-mail way in (DECISIONS #199): address, then the 6-digit code. Renders only; the hook acts. */
-export function EmailLogin({ login }: { readonly login: EmailLoginState }) {
+export function EmailLogin({ login, variant = 'login' }: EmailLoginProps) {
   const { t } = useTranslation('admin');
+  const invite = variant === 'invite';
   const submit = (event: { preventDefault(): void }) => {
     event.preventDefault();
     void (login.step === 'email' ? login.send() : login.verify());
@@ -31,7 +38,11 @@ export function EmailLogin({ login }: { readonly login: EmailLoginState }) {
         />
       ) : (
         <>
-          <InfoNote>{t('login.codeSent', { email: login.sentTo })}</InfoNote>
+          <InfoNote>
+            {invite
+              ? t('account.emailCodeSent', { email: login.sentTo })
+              : t('login.codeSent', { email: login.sentTo })}
+          </InfoNote>
           <TextField
             label={t('login.codeLabel')}
             inputMode="numeric"
@@ -41,7 +52,7 @@ export function EmailLogin({ login }: { readonly login: EmailLoginState }) {
             dir="ltr"
             value={login.code}
             error={login.error ?? undefined}
-            hint={t('login.noMail')}
+            hint={invite ? t('invite.noMail') : t('login.noMail')}
             onChange={(event) => {
               login.setCode(event.target.value);
             }}
@@ -49,7 +60,7 @@ export function EmailLogin({ login }: { readonly login: EmailLoginState }) {
         </>
       )}
       <Button type="submit" size="lg" fullWidth loading={login.busy} leadingIcon={<EnvelopeIcon />}>
-        {login.step === 'email' ? t('login.sendCode') : t('login.logInWithCode')}
+        {login.step === 'email' ? t('login.sendCode') : invite ? t('invite.create') : t('login.logInWithCode')}
       </Button>
       {login.step === 'code' ? (
         <div className="flex flex-col gap-1">

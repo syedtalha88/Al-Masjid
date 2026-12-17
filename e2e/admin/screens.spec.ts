@@ -543,7 +543,9 @@ for (const locale of LOCALES) {
       // B1 login (signed out).
       await page.request.post(`${ADMIN_URL}/api/admin/auth/logout`, { headers: CSRF });
       await settled(page, '/');
-      await expect(page.getByRole('button', { name: label(locale, 'admin', 'login.button') })).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: label(locale, 'admin', 'login.button'), exact: true }),
+      ).toBeVisible();
       await shot('b1-login');
     });
 

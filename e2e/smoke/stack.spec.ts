@@ -85,7 +85,7 @@ test.describe('admin app (admin origin)', () => {
     expect(response?.headers()['x-robots-tag']).toBe('noindex, nofollow');
     await expect(page).toHaveTitle('Masjid Connect Admin');
     await expect(page.getByRole('heading', { level: 1, name: 'Masjid Admin' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible();
   });
 
   test('admin API health through Caddy; public API is not served here', async ({ request }) => {
