@@ -131,6 +131,7 @@ admin,account.emailAdd,Add e-mail,ఈ-మెయిల్ జోడించం�
 admin,account.emailChange,Change e-mail,ఈ-మెయిల్ మార్చండి,no
 admin,account.emailRemove,Remove e-mail login,ఈ-మెయిల్ లాగిన్ తీసేయండి,no
 admin,account.emailCodeSent,We sent a 6-digit code to {email}. Enter it below.,{email}కు 6 అంకెల కోడ్ పంపాము. దాన్ని కింద నమోదు చేయండి.,no
+admin,account.stepUpEmailLead,"To confirm it’s you, we will send a 6-digit code to {email}.","ఇది మీరేనని నిర్ధారించడానికి, {email}కు 6 అంకెల కోడ్ పంపుతాము.",no
 admin,account.emailConfirm,Confirm,నిర్ధారించండి,no
 admin,account.emailSaved,E-mail login is ready.,ఈ-మెయిల్ లాగిన్ సిద్ధంగా ఉంది.,no
 admin,account.emailRemoved,E-mail login removed.,ఈ-మెయిల్ లాగిన్ తీసేశాము.,no
@@ -1448,6 +1449,24 @@ It works for 10 minutes. If you did not ask for this, you can ignore this e-mail
 {code}
 
 ఇది 10 నిమిషాలు పని చేస్తుంది. మీరు దీన్ని అడగకపోతే, ఈ ఈ-మెయిల్‌ను పట్టించుకోకండి.",no
+mail,stepUpCode.subject,Your confirm code: {code},మీ నిర్ధారణ కోడ్: {code},no
+mail,stepUpCode.body,"Assalamu Alaikum, {name}
+
+To confirm a change in {app}, enter this code:
+
+{code}
+
+It works for 10 minutes. Never share it — nobody from the masjid or from {app} will ever ask you for it.
+
+If you did not ask for this code, someone may be using your login: tell the Masjid Connect team.","అస్సలాము అలైకుమ్, {name}
+
+{app}లో ఒక మార్పును నిర్ధారించడానికి ఈ కోడ్ నమోదు చేయండి:
+
+{code}
+
+ఇది 10 నిమిషాలు పని చేస్తుంది. దీన్ని ఎవరికీ చెప్పకండి — మస్జిద్ నుండి గానీ {app} నుండి గానీ ఎవరూ దీన్ని ఎప్పుడూ అడగరు.
+
+మీరు ఈ కోడ్ అడగకపోతే, ఎవరో మీ లాగిన్ వాడుతూ ఉండవచ్చు: Masjid Connect టీమ్‌కు చెప్పండి.",no
 masjid,overview,Overview,సారాంశం,no
 masjid,timings,Prayer Timings,నమాజ్ సమయాలు,no
 masjid,announcements,Announcements,ప్రకటనలు,no

@@ -3725,3 +3725,9 @@ sessions and alert subscriptions like the passkey path. Only a masjid admin's `r
 (`GET /auth/invite/:token` now returns `emailAllowed`); `add_device` and Super Admin invites get the uniform 404. A taken
 address answers 409 `EMAIL_TAKEN` only after the code proved it (no enumeration through an invite link) and the invite
 stays usable.
+**D5c built (17 Dec 2026):** `POST /auth/step-up/email/start|verify` — only for a masjid admin with a sign-in address
+and no unrevoked passkey (`emailStepUpTarget`; refused again in `completeEmailStepUp` in case a passkey was added since
+the code was mailed). The code is bound to the session (purpose `step_up`); verify rotates the session token and sets
+`step_up_at` exactly like the passkey step-up; audit `auth.step_up` gets the allowed meta key `method`. The client's
+`StepUpProvider` reads `GET /auth/sign-in-methods` fresh at each step-up and opens the e-mail sheet ("Send code" → code
+→ Confirm) instead of the screen-lock dialog when there is no passkey.

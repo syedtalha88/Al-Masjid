@@ -109,7 +109,9 @@ export { type DuaRequestInput, type DuaRequestPublished, publishDuaRequest } fro
 export {
   acceptInviteWithEmail,
   completeEmailLogin,
+  completeEmailStepUp,
   type EmailSignInAdmin,
+  emailStepUpTarget,
   findEmailSignIn,
   removeSignInEmail,
   setSignInEmail,

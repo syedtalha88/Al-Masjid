@@ -137,7 +137,7 @@ test.describe('E-mail login (#199)', () => {
     await admin.context().close();
   });
 
-  test('accept an invite with an e-mail code instead of the screen lock (D5b)', async ({
+  test('accept an invite with an e-mail code; without a passkey, confirm a change with an e-mail code (D5b, D5c)', async ({
     page,
     browser,
     browserName,
@@ -171,6 +171,27 @@ test.describe('E-mail login (#199)', () => {
     await expect(admin.getByText('This invite link can’t be used')).toBeVisible();
     await admin.goto(`${ADMIN_URL}/account`);
     await expect(admin.getByText(address, { exact: true })).toBeVisible();
+
+    // D5c: no passkey, so changing the address is confirmed with a code mailed to the CURRENT address first.
+    const next = `owner.new.${run}@example.com`;
+    await admin.getByRole('button', { name: 'Change e-mail' }).click();
+    const changeSheet = admin.getByRole('dialog', { name: 'Change e-mail' });
+    await changeSheet.getByLabel('Your e-mail address').fill(next);
+    await changeSheet.getByRole('button', { name: 'Send code' }).click();
+    const stepUp = admin.getByRole('dialog', { name: 'Confirm it’s you' });
+    await expect(stepUp.getByText(`we will send a 6-digit code to ${address}`)).toBeVisible();
+    await stepUp.getByRole('button', { name: 'Send code' }).click();
+    const stepUpCode = await codeFor(page.request, address, [code]);
+    await stepUp.getByLabel('6-digit code from the e-mail').fill(stepUpCode);
+    await stepUp.getByRole('button', { name: 'Confirm', exact: true }).click();
+    await expect(stepUp).toBeHidden();
+    // The add-address step ran again by itself: its code went to the new address.
+    await expect(changeSheet.getByText(`We sent a 6-digit code to ${next}`)).toBeVisible();
+    await changeSheet.getByLabel('6-digit code from the e-mail').fill(await codeFor(page.request, next));
+    await changeSheet.getByRole('button', { name: 'Confirm', exact: true }).click();
+    await expect(admin.locator('p', { hasText: 'E-mail login is ready.' })).toBeVisible();
+    await expect(changeSheet).toBeHidden();
+    await expect(admin.getByText(next, { exact: true })).toBeVisible();
     await phone.close();
   });
 });

@@ -1,11 +1,14 @@
-// E-mail sign-in for masjid admins (demo plan D5a / D5b, DECISIONS #199): ask for a 6-digit code, log in with it, add /
-// remove the sign-in address on the profile, and accept an invite with a proved address instead of a passkey. No enumeration: `POST /auth/email/start` answers 204 for every address and
+// E-mail sign-in for masjid admins (demo plan D5a – D5c, DECISIONS #199): ask for a 6-digit code, log in with it, add /
+// remove the sign-in address on the profile, accept an invite with a proved address instead of a passkey, and confirm a
+// sensitive action (step-up) with a code when the admin has no passkey. No enumeration: `POST /auth/email/start` answers 204 for every address and
 // looks the address up only after the response (its timing tells nothing). Codes: `auth/email-codes.ts`; the address
 // is kept encrypted with a peppered lookup hash (`@mc/db/state` email-auth). Addresses and codes are never logged.
 import { type DbHandle, idText, parseId, publicScope, StateError } from '@mc/db';
 import {
   acceptInviteWithEmail,
   completeEmailLogin,
+  completeEmailStepUp,
+  emailStepUpTarget,
   findEmailSignIn,
   readInvite,
   removeSignInEmail,
@@ -241,6 +244,70 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
         } catch (error) {
           if (error instanceof StateError && error.code === 'EMAIL_TAKEN') throw new ApiProblem(409, 'EMAIL_TAKEN');
           throw error; // INVITE_INVALID → the uniform 404 (http/errors.ts)
+        }
+        return reply(204, {});
+      },
+    }),
+    defineRoute({
+      method: 'post',
+      path: '/auth/step-up/email/start',
+      summary: 'Mail a step-up code to the signed-in admin’s address (only a masjid admin without a passkey)',
+      tags: ['auth'],
+      auth: 'session',
+      // Confirms who is there and writes no content — like the passkey step-up (T1.10, T8.9).
+      undertaking: 'exempt',
+      readOnly: 'exempt',
+      rateLimit: WRITE_LIMITS,
+      responses: { 204: Empty },
+      handler: async ({ auth, req, reply }) => {
+        const { mailer, codes } = ready();
+        // A passkey holder confirms with the passkey: a mailbox must not become a weaker second way past it.
+        const target = await emailStepUpTarget(db, publicScope(), auth.session.adminId);
+        if (!target) throw new ApiProblem(403, 'FORBIDDEN');
+        const binding = auth.session.sessionId.toHexString();
+        const wait = await limited(req, ['adminEmailCodeHour', 'adminEmailCodeDay'], binding);
+        if (wait > 0) throw new ApiProblem(429, 'RATE_LIMITED', undefined, undefined, { 'Retry-After': String(wait) });
+        const code = await codes.issue('step_up', binding, { adminId: idText(auth.session.adminId) });
+        const to = decryptField(deps.keyRing, target.emailEnc, EMAIL_CONTEXT);
+        mail(mailer, to, 'stepUpCode', target.uiLocale, { code, name: target.displayName });
+        return reply(204, {});
+      },
+    }),
+    defineRoute({
+      method: 'post',
+      path: '/auth/step-up/email/verify',
+      summary: 'Confirm with the mailed step-up code: rotates the session and opens the 5-minute window',
+      tags: ['auth'],
+      auth: 'session',
+      undertaking: 'exempt',
+      readOnly: 'exempt',
+      rateLimit: WRITE_LIMITS,
+      request: { body: emailAddVerifyRequestSchema },
+      responses: { 204: Empty },
+      handler: async ({ auth, body, clock, req, requestId, res, reply }) => {
+        const { codes } = ready();
+        const binding = auth.session.sessionId.toHexString();
+        const wait = await limited(req, ['adminEmailCheckDay'], binding);
+        if (wait > 0) throw new ApiProblem(429, 'RATE_LIMITED', undefined, undefined, { 'Retry-After': String(wait) });
+        const claim = await codes.take('step_up', binding, body.code);
+        if (claim?.adminId !== idText(auth.session.adminId)) throw new ApiProblem(400, 'CODE_INVALID');
+        const sessionToken = newToken();
+        try {
+          const session = await completeEmailStepUp(db, publicScope(), {
+            adminId: auth.session.adminId,
+            sessionId: auth.session.sessionId,
+            sessionTokenHash: hashToken(sessionToken, pepper),
+            requestId,
+            now: clock.now(),
+          });
+          startSession(res, sessionToken, session.role);
+        } catch (error) {
+          if (error instanceof StateError && error.code === 'FORBIDDEN') throw new ApiProblem(403, 'FORBIDDEN');
+          // Revoked or expired between the session check and here (a race): sign in again.
+          if (error instanceof StateError && error.code === 'SESSION_INVALID') {
+            throw new ApiProblem(401, 'SESSION_REQUIRED');
+          }
+          throw error;
         }
         return reply(204, {});
       },

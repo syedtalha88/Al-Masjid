@@ -111,7 +111,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'auth.email_set': [],
   'auth.email_remove': [],
   'auth.login_failed': ['credential_hash', 'capped'],
-  'auth.step_up': [],
+  'auth.step_up': ['method'], // 'email' for an e-mail code (D5c); absent = passkey
   'auth.logout': [],
   'credential.revoke': ['reason', 'credential'],
   'session.revoke': ['reason', 'count'],

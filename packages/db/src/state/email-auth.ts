@@ -7,7 +7,7 @@ import { Binary, type UUID } from 'mongodb';
 import { type DbHandle, withTransaction } from '../client.ts';
 import { StateError, writeAudit } from '../effects.ts';
 import type { Scope } from '../scope.ts';
-import { type AdminRole, insertSession, revokeAllSessions } from './auth.ts';
+import { type AdminRole, insertSession, revokeAllSessions, SESSION_LIFETIMES } from './auth.ts';
 
 interface EmailAdminDoc {
   _id: UUID;
@@ -186,6 +186,116 @@ export async function acceptInviteWithEmail(
     );
     await writeAudit(ctx, { action: 'auth.email_set', ...target, ...requestId }, actor);
     return { adminId: admin._id, sessionId, role: admin.role };
+  });
+}
+
+/**
+ * Whether the admin confirms a sensitive action with an e-mail code (D5c): an active masjid admin with a proved sign-in
+ * address and no usable passkey. An admin who has a passkey must confirm with it (a mailbox is weaker than the phone).
+ *
+ * @returns the admin's encrypted address when e-mail step-up applies, else `null`.
+ * @throws StateError FORBIDDEN unless the public or system scope.
+ */
+export async function emailStepUpTarget(
+  handle: DbHandle,
+  scope: Scope,
+  adminId: UUID,
+): Promise<{
+  readonly emailEnc: string;
+  readonly displayName: string;
+  readonly uiLocale: EmailAdminDoc['ui_locale'];
+} | null> {
+  requirePublicOrSystem(scope);
+  return withTransaction(handle, scope, async (ctx) => {
+    const session = { session: ctx.session };
+    const admin = await ctx.db.collection<EmailAdminDoc & { email_enc?: string }>('admin_users').findOne(
+      {
+        _id: adminId,
+        status: 'active',
+        role: 'masjid_admin',
+        removed_at: { $exists: false },
+        email_hash: { $exists: true },
+      },
+      { ...session, projection: { email_enc: 1, display_name: 1, ui_locale: 1 } },
+    );
+    if (!admin?.email_enc) return null;
+    const passkeys = await ctx.db
+      .collection<{ admin_id: UUID }>('webauthn_credentials')
+      .countDocuments({ admin_id: adminId, revoked_at: { $exists: false } }, { ...session, limit: 1 });
+    return passkeys > 0
+      ? null
+      : { emailEnc: admin.email_enc, displayName: admin.display_name, uiLocale: admin.ui_locale };
+  });
+}
+
+/**
+ * Completes an e-mail step-up (`POST /auth/step-up/email/verify`, D5c) after a correct code: rotates the session token
+ * and opens the 5-minute step-up window, like a passkey step-up. Audits `auth.step_up` with `method: 'email'`.
+ *
+ * @throws StateError SESSION_INVALID (session revoked / expired / not the admin's), FORBIDDEN (the admin no longer
+ *   qualifies — a passkey was added, the address removed, or the admin disabled since the code was sent; or wrong scope).
+ */
+export async function completeEmailStepUp(
+  handle: DbHandle,
+  scope: Scope,
+  input: {
+    readonly adminId: UUID;
+    readonly sessionId: UUID;
+    readonly sessionTokenHash: Buffer;
+    readonly requestId?: string;
+    readonly now: Date;
+  },
+): Promise<{ readonly sessionId: UUID; readonly role: AdminRole }> {
+  requirePublicOrSystem(scope);
+  return withTransaction(handle, scope, async (ctx) => {
+    const session = { session: ctx.session };
+    const { now } = input;
+    const admin = await ctx.db.collection<EmailAdminDoc>('admin_users').findOne(
+      {
+        _id: input.adminId,
+        status: 'active',
+        role: 'masjid_admin',
+        removed_at: { $exists: false },
+        email_hash: { $exists: true },
+      },
+      session,
+    );
+    const passkeys = await ctx.db
+      .collection<{ admin_id: UUID }>('webauthn_credentials')
+      .countDocuments({ admin_id: input.adminId, revoked_at: { $exists: false } }, { ...session, limit: 1 });
+    if (!admin || passkeys > 0) throw new StateError('FORBIDDEN');
+    const life = SESSION_LIFETIMES[admin.role];
+    const rotated = await ctx.db.collection<{ _id: UUID }>('admin_sessions').findOneAndUpdate(
+      {
+        _id: input.sessionId,
+        admin_id: admin._id,
+        revoked_at: { $exists: false },
+        idle_expires_at: { $gt: now },
+        absolute_expires_at: { $gt: now },
+      },
+      {
+        $set: {
+          token_hash: binary(input.sessionTokenHash),
+          step_up_at: now,
+          last_seen_at: now,
+          idle_expires_at: new Date(now.getTime() + life.idleMs),
+        },
+      },
+      { ...session, returnDocument: 'after' },
+    );
+    if (!rotated) throw new StateError('SESSION_INVALID');
+    await writeAudit(
+      ctx,
+      {
+        action: 'auth.step_up',
+        targetType: 'admin',
+        targetId: admin._id.toHexString(),
+        meta: { method: 'email' },
+        ...(input.requestId ? { requestId: input.requestId } : {}),
+      },
+      { type: 'admin', id: admin._id },
+    );
+    return { sessionId: rotated._id, role: admin.role };
   });
 }
 

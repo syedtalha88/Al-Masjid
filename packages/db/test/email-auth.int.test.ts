@@ -15,8 +15,10 @@ import { adminScope, publicScope, superScope } from '../src/scope.ts';
 import {
   acceptInviteWithEmail,
   completeEmailLogin,
+  completeEmailStepUp,
   createAdmin,
   createInvite,
+  emailStepUpTarget,
   findEmailSignIn,
   readInvite,
   removeSignInEmail,
@@ -317,5 +319,76 @@ describe('acceptInviteWithEmail (D5b)', () => {
     expect(await raw('admin_users').findOne({ _id: invite.adminId })).toMatchObject({ status: 'invited' });
     expect(await readInvite(h(), publicScope(), { tokenHash: invite.inviteTokenHash, now: NOW })).not.toBeNull();
     expect(await accept(invite)).toMatchObject({ adminId: invite.adminId });
+  });
+});
+
+describe('emailStepUpTarget / completeEmailStepUp (D5c)', () => {
+  /** An active masjid admin with a proved address and one open session; returns ids. */
+  async function signedIn() {
+    const { adminId, scope } = await activeAdmin();
+    const emailHash = randomBytes(32);
+    await setSignInEmail(h(), scope, { emailHash, emailEnc: CIPHER, now: NOW });
+    const { sessionId } = await completeEmailLogin(h(), publicScope(), {
+      adminId,
+      emailHash,
+      sessionTokenHash: randomBytes(32),
+      now: NOW,
+    });
+    return { adminId, sessionId };
+  }
+  const stepUp = (adminId: UUID, sessionId: UUID, now = new Date(NOW.getTime() + 60_000)) =>
+    completeEmailStepUp(h(), publicScope(), {
+      adminId,
+      sessionId,
+      sessionTokenHash: randomBytes(32),
+      requestId: 'r-step',
+      now,
+    });
+
+  it('an admin without a passkey: target found; the step-up rotates the session and opens the window', async () => {
+    const { adminId, sessionId } = await signedIn();
+    expect(await emailStepUpTarget(h(), publicScope(), adminId)).toEqual({
+      emailEnc: CIPHER,
+      displayName: 'Test Admin',
+      uiLocale: 'hi',
+    });
+    const before = await raw('admin_sessions').findOne({ _id: sessionId });
+    const at = new Date(NOW.getTime() + 60_000);
+    expect(await stepUp(adminId, sessionId, at)).toEqual({ sessionId, role: 'masjid_admin' });
+    const after = await raw('admin_sessions').findOne({ _id: sessionId });
+    expect(after).toMatchObject({ step_up_at: at, last_seen_at: at });
+    expect(after?.['token_hash']).not.toEqual(before?.['token_hash']);
+    const audit = await raw('audit_log').findOne({ action: 'auth.step_up', target_id: adminId.toHexString() });
+    expect(audit?.['meta']).toEqual({ method: 'email' });
+  });
+
+  it('a passkey holder, an admin without an address, the Super Admin and other sessions are refused', async () => {
+    const withPasskey = await signedIn();
+    await addPasskey(withPasskey.adminId);
+    expect(await emailStepUpTarget(h(), publicScope(), withPasskey.adminId)).toBeNull();
+    expect(await code(stepUp(withPasskey.adminId, withPasskey.sessionId))).toBe('FORBIDDEN');
+
+    const { adminId: noAddress } = await activeAdmin();
+    expect(await emailStepUpTarget(h(), publicScope(), noAddress)).toBeNull();
+    expect(await emailStepUpTarget(h(), publicScope(), superId)).toBeNull();
+
+    const a = await signedIn();
+    const b = await signedIn();
+    expect(await code(stepUp(a.adminId, b.sessionId))).toBe('SESSION_INVALID');
+    await raw('admin_sessions').updateOne({ _id: a.sessionId }, { $set: { revoked_at: NOW } });
+    expect(await code(stepUp(a.adminId, a.sessionId))).toBe('SESSION_INVALID');
+
+    const { scope } = await activeAdmin();
+    expect(await code(emailStepUpTarget(h(), scope, a.adminId))).toBe('FORBIDDEN');
+    expect(
+      await code(
+        completeEmailStepUp(h(), scope, {
+          adminId: a.adminId,
+          sessionId: a.sessionId,
+          sessionTokenHash: randomBytes(32),
+          now: NOW,
+        }),
+      ),
+    ).toBe('FORBIDDEN');
   });
 });

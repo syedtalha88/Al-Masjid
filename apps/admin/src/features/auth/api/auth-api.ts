@@ -51,6 +51,9 @@ export function call<T>(
   });
 }
 
+/** Query key of the signed-in admin's ways in (`GET /auth/sign-in-methods`). */
+export const SIGN_IN_METHODS_KEY = ['auth', 'sign-in-methods'] as const;
+
 export const authApi = {
   me: (signal?: AbortSignal): Promise<AdminMe> => call(`${ADMIN_API}/auth/me`, adminMeSchema, signal ? { signal } : {}),
   invite: (token: string, signal?: AbortSignal): Promise<InviteInfo> =>
@@ -93,6 +96,11 @@ export const authApi = {
     call(`${ADMIN_API}/auth/invite/email/start`, noContent, { method: 'POST', body: { inviteToken, email } }),
   inviteEmailVerify: (inviteToken: string, code: string): Promise<undefined> =>
     call(`${ADMIN_API}/auth/invite/email/verify`, noContent, { method: 'POST', body: { inviteToken, code } }),
+  /** Step-up with an e-mail code: a masjid admin without a passkey (DECISIONS #199 D5c). */
+  stepUpEmailStart: (): Promise<undefined> =>
+    call(`${ADMIN_API}/auth/step-up/email/start`, noContent, { method: 'POST' }),
+  stepUpEmailVerify: (code: string): Promise<undefined> =>
+    call(`${ADMIN_API}/auth/step-up/email/verify`, noContent, { method: 'POST', body: { code } }),
   signInMethods: (signal?: AbortSignal): Promise<SignInMethods> =>
     call(`${ADMIN_API}/auth/sign-in-methods`, signInMethodsSchema, signal ? { signal } : {}),
   emailAddStart: (email: string): Promise<undefined> =>

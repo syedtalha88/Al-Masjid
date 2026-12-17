@@ -7,11 +7,11 @@ import { useToast } from '@mc/ui/components';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { authApi } from '../api/auth-api.ts';
+import { authApi, SIGN_IN_METHODS_KEY } from '../api/auth-api.ts';
 import { StepUpCancelled, useStepUp } from '../components/StepUpProvider.tsx';
 import { useErrorText } from './use-session.ts';
 
-export const SIGN_IN_METHODS_KEY = ['auth', 'sign-in-methods'] as const;
+export { SIGN_IN_METHODS_KEY };
 export type SignInEmailStep = 'closed' | 'address' | 'code';
 
 /** State and actions of the "E-mail login" section (the component only renders). */

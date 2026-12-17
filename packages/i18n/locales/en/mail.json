@@ -6,5 +6,9 @@
   "addEmailCode": {
     "subject": "Confirm your e-mail: {code}",
     "body": "Assalamu Alaikum, {name}\n\nTo log in to {app} with this e-mail address, enter this code:\n\n{code}\n\nIt works for 10 minutes. If you did not ask for this, you can ignore this e-mail."
+  },
+  "stepUpCode": {
+    "subject": "Your confirm code: {code}",
+    "body": "Assalamu Alaikum, {name}\n\nTo confirm a change in {app}, enter this code:\n\n{code}\n\nIt works for 10 minutes. Never share it — nobody from the masjid or from {app} will ever ask you for it.\n\nIf you did not ask for this code, someone may be using your login: tell the Masjid Connect team."
   }
 }

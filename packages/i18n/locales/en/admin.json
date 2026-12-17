@@ -150,6 +150,7 @@
     "emailChange": "Change e-mail",
     "emailRemove": "Remove e-mail login",
     "emailCodeSent": "We sent a 6-digit code to {email}. Enter it below.",
+    "stepUpEmailLead": "To confirm it’s you, we will send a 6-digit code to {email}.",
     "emailConfirm": "Confirm",
     "emailSaved": "E-mail login is ready.",
     "emailRemoved": "E-mail login removed.",

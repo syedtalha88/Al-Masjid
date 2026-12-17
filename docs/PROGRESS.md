@@ -55,7 +55,12 @@ before T9.8.**
     seed photos at `https://app.localhost:8443/i/…` (setup-local stack `MEDIA_ORIGIN` = app origin; since D4 photo thumbs);
     (3) `screens.spec` hi/ur/te "Phase 05 … seed Delta" → 409 on re-invite when run on a used DB. Fixed tonight:
     "Log in" locators now `exact` (D5a added "Log in with e-mail"). Other failures of the 6-worker run passed alone (load).
-  - **Next:** D5c step-up by e-mail code → D5d Google → D5e self-registration →
+  - **D5c e-mail step-up DONE (17 Dec night):** `emailStepUpTarget` / `completeEmailStepUp` (DB, 2 int tests; audit
+    `auth.step_up` meta `method`) · `POST /auth/step-up/email/start|verify` (only without a passkey; API 2 int tests) ·
+    `StepUpProvider` opens `EmailStepUpSheet` when there is no passkey (hook test; e2e: the passkey-less admin changes
+    the address — step-up code to the old address, then the new address's code). Mail text `stepUpCode` ×4.
+    verify:quick, db:test (472) green.
+  - **Next:** D5d Google → D5e self-registration →
     D5f new-sign-in mails; **then D7** (verify, security review on D1–D6, merge → staging after O60).
   - Notes for later steps: OAuth callback can't read the SameSite=Strict cookie → flow state in its own Lax cookie;
     ID token from the token endpoint over TLS → claims check only; Super Admin stays passkey-only.

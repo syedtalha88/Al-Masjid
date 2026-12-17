@@ -351,6 +351,67 @@ describe('sign-in address on the profile', () => {
     expect(res.body).toMatchObject({ code: 'LAST_SIGN_IN_METHOD' });
   });
 
+  it('step-up by e-mail code (D5c): no passkey → code to the address → new cookie and an open window', async () => {
+    const adminId = await adminWithEmail('imam.eight@example.com');
+    const cookie = await login('imam.eight@example.com');
+    const del = () => request(app()).delete('/api/admin/auth/email').set(CSRF);
+    expect((await del().set('Cookie', cookie)).body).toMatchObject({ code: 'STEP_UP_REQUIRED' });
+
+    const before = mailer.sent.length;
+    const startRes = await request(app()).post('/api/admin/auth/step-up/email/start').set(CSRF).set('Cookie', cookie);
+    expect(startRes.status).toBe(204);
+    expect(mailer.sent.length).toBe(before + 1);
+    const code = codes.last() ?? '';
+    expect(mailer.sent.at(-1)).toMatchObject({ to: 'imam.eight@example.com' });
+    expect(mailer.sent.at(-1)?.subject).toContain(code);
+
+    const confirm = (c: string, with_: string) =>
+      request(app()).post('/api/admin/auth/step-up/email/verify').set(CSRF).set('Cookie', with_).send({ code: c });
+    // Another session of the same admin cannot use this session's code.
+    const other = await login('imam.eight@example.com');
+    expect((await confirm(code, other)).body).toMatchObject({ code: 'CODE_INVALID' });
+    expect((await confirm(code === '000000' ? '111111' : '000000', cookie)).status).toBe(400);
+    const ok = await confirm(code, cookie);
+    expect(ok.status).toBe(204);
+    const rotated = sessionCookie(ok);
+    expect(rotated).not.toBe(cookie);
+    expect((await request(app()).get('/api/admin/auth/me').set('Cookie', cookie)).status).toBe(401);
+    // The window is open: the ★ route now answers for itself (the last way in stays).
+    expect((await del().set('Cookie', rotated)).body).toMatchObject({ code: 'LAST_SIGN_IN_METHOD' });
+    expect(
+      await raw('audit_log').countDocuments({
+        action: 'auth.step_up',
+        target_id: adminId.toHexString(),
+        'meta.method': 'email',
+      }),
+    ).toBe(1);
+  });
+
+  it('a passkey holder confirms with the passkey: no e-mail step-up, no mail', async () => {
+    const adminId = await adminWithEmail('imam.nine@example.com');
+    const cookie = await login('imam.nine@example.com');
+    await raw('webauthn_credentials').insertOne(
+      {
+        _id: newId(),
+        admin_id: adminId,
+        credential_id: randomBytes(32),
+        public_key: randomBytes(77),
+        sign_count: 0,
+        transports: ['internal'],
+        backed_up: true,
+        device_type: 'multiDevice',
+        label: 'Test phone',
+        created_at: clock.now(),
+      },
+      { bypassDocumentValidation: true },
+    );
+    const before = mailer.sent.length;
+    const res = await request(app()).post('/api/admin/auth/step-up/email/start').set(CSRF).set('Cookie', cookie);
+    expect(res.status).toBe(403);
+    expect(res.body).toMatchObject({ code: 'FORBIDDEN' });
+    expect(mailer.sent.length).toBe(before);
+  });
+
   it('no address or code ever reaches a log line', () => {
     const text = JSON.stringify(log.lines());
     expect(text).not.toMatch(/@example\.com/i);

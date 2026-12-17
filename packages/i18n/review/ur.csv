@@ -131,6 +131,7 @@ admin,account.emailAdd,Add e-mail,ای میل شامل کریں,no
 admin,account.emailChange,Change e-mail,ای میل بدلیں,no
 admin,account.emailRemove,Remove e-mail login,ای میل لاگ اِن ہٹائیں,no
 admin,account.emailCodeSent,We sent a 6-digit code to {email}. Enter it below.,ہم نے {email} پر 6 ہندسوں کا کوڈ بھیجا ہے۔ اسے نیچے درج کریں۔,no
+admin,account.stepUpEmailLead,"To confirm it’s you, we will send a 6-digit code to {email}.",یہ تصدیق کرنے کے لیے کہ یہ آپ ہی ہیں، ہم {email} پر 6 ہندسوں کا کوڈ بھیجیں گے۔,no
 admin,account.emailConfirm,Confirm,تصدیق کریں,no
 admin,account.emailSaved,E-mail login is ready.,ای میل لاگ اِن تیار ہے۔,no
 admin,account.emailRemoved,E-mail login removed.,ای میل لاگ اِن ہٹا دیا گیا۔,no
@@ -1448,6 +1449,24 @@ It works for 10 minutes. If you did not ask for this, you can ignore this e-mail
 {code}
 
 یہ 10 منٹ تک کام کرے گا۔ اگر آپ نے یہ نہیں مانگا تھا تو اس ای میل کو نظرانداز کر دیں۔",no
+mail,stepUpCode.subject,Your confirm code: {code},آپ کا تصدیقی کوڈ: {code},no
+mail,stepUpCode.body,"Assalamu Alaikum, {name}
+
+To confirm a change in {app}, enter this code:
+
+{code}
+
+It works for 10 minutes. Never share it — nobody from the masjid or from {app} will ever ask you for it.
+
+If you did not ask for this code, someone may be using your login: tell the Masjid Connect team.","السلام علیکم، {name}
+
+{app} میں کسی تبدیلی کی تصدیق کے لیے یہ کوڈ درج کریں:
+
+{code}
+
+یہ 10 منٹ تک کام کرے گا۔ اسے کسی کو نہ بتائیں — مسجد یا {app} سے کوئی بھی آپ سے یہ کبھی نہیں مانگے گا۔
+
+اگر آپ نے یہ کوڈ نہیں مانگا تھا تو ہو سکتا ہے کوئی آپ کا لاگ اِن استعمال کر رہا ہو: Masjid Connect ٹیم کو بتائیں۔",no
 masjid,overview,Overview,خلاصہ,no
 masjid,timings,Prayer Timings,نماز کے اوقات,no
 masjid,announcements,Announcements,اعلانات,no

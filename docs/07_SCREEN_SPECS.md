@@ -203,6 +203,8 @@ Design principles: **icons first, words second, numbers by tapping, never a blan
   "Use my e-mail instead" (only while the server can send mail; never for "Add this phone" or the Super Admin) →
   address → "Send code" → "We sent a 6-digit code to …" → code → "Create my login"; "Use the screen lock instead" goes
   back. The proved address becomes the admin's e-mail login.
+- "Confirm it's you" (step-up) for a masjid admin **without a passkey** (D5c): a sheet instead of the screen-lock dialog —
+  "To confirm it's you, we will send a 6-digit code to …" → "Send code" → code → "Confirm" (+ "Send a new code").
 - Login: app logo, big primary "Login" (passkey) + small "Having trouble? Contact the Masjid Connect team" (shows owner's WhatsApp number from settings).
 - Errors in plain language: "Your phone needs a screen lock to log in", "This invite link was already used — ask the Masjid Connect team for a new one".
 

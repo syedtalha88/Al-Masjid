@@ -10770,6 +10770,52 @@
         }
       }
     },
+    "/api/admin/auth/step-up/email/start": {
+      "post": {
+        "summary": "Mail a step-up code to the signed-in admin’s address (only a masjid admin without a passkey)",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/step-up/email/verify": {
+      "post": {
+        "summary": "Confirm with the mailed step-up code: rotates the session and opens the 5-minute window",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
     "/api/admin/auth/sign-in-methods": {
       "get": {
         "summary": "The signed-in admin’s own ways in: the sign-in address (to themselves only) and how many passkeys",
