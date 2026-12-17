@@ -16,8 +16,46 @@
 | 06 | Bayan videos | **DONE — owner checks pending** (12 Nov 2026, DECISIONS #162): CI green on `main` `402e7f8` (run 43237107240), on staging; security review #165, phase-verifier fixes #167 (reach `main` with Phase 07). Waiting: O49 (real YouTube links), O48 (purge token, before May 2027) | [final](reports/PHASE_06_REPORT.md) | – |
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
-| D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6 done (D5a–f, library on for the demo #203); now D8 → D7 → D9 | – | – |
+| D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6 done (D5a–f, library on for the demo #203); next D8 (not started) → D7 → D9 — see CHECKPOINT 18 Dec | – | – |
 | 09 | Hardening, Play Store & pilot launch | **ON HOLD until after the demo** (DECISIONS #202) — started 14 Dec 2026 (#184); T9.1 done (#185 – #193); next T9.8 | – | – |
+
+## ▶ CHECKPOINT 18 Dec 2026, ~00:30 IST — START HERE (newest; the blocks below are older history)
+
+**State:** branch `feat/phase-09`, pushed, working tree clean (except the owner's own `.claude/settings.json`, never
+commit it). Night mode **stopped** by the owner for a new chat (backstop cron deleted). Plan = DECISIONS #202: demo on
+an installed phone **19 Dec 2026**; Phase 9 ON HOLD (resume at T9.8 after the demo).
+
+**Done in the demo plan:** D1–D4, D6, D5a `6a2fc78`, D5b `df55597`, D5c `d986ba8`, D5d `51a16fa`, D5f `749a20b`,
+D5e DB `08e7f84` + D5e API/register flow/Super Admin queue `a776304`, plan `fd5845b`, library on for the demo
+`23a03df` (#203). Last checks on `a776304`: verify:quick 32/32 + prettier clean; db:test 480; api int registration /
+google / dashboard 16; e2e `e2e/admin/registration.spec.ts` PASS (pixel-7, runtime-test stack); i18n:check passed.
+Local dev DB was **reset** (`pnpm db:reset` — the migrator role predated `masjid_registrations`) and `pnpm db:seed:demo`
+re-run; after any new collection, do the same locally.
+
+**NEXT: D8 — nothing looks unfinished** (`docs/plans/DEMO_READINESS.md` §D8). Nothing of D8 is built yet. Plan, in order:
+1. **Staging "demo profile"** (to write as DECISIONS #204, OPEN, recommended default built): staging also carries the
+   dev seed — "Test Masjid Alpha–Delta" with generated gradient "photos", "Test Person" payees, needy "Test A.",
+   placeholder library entries (`PLACEHOLDER.sourceName`, shown in the admin's daily-hadith picker). Proposal: env
+   `STAGING_SEED` = `demo` | `test` (Zod in `packages/shared/src/env.ts`, default `demo` until after the demo, in
+   `.env.example`); in `demo` the worker (`apps/server/src/worker.ts` `checkSeed`) skips `ensureDevSeed` and calls a
+   new `removeDevSeed(handle, systemScope, buildDevSeed(now))` in `packages/db/src/seed/index.ts` — the exact inverse
+   of `writeDevSeed` (delete by the seed's fixed `_id`s in masjids, masjid_timings, special_timings, content_library,
+   notice_templates, items, ruqyah_entries, masjid_contacts, payment_profiles + payment_live, chanda weeks, needy …),
+   never touching other documents. `test` brings the seed back (job rewrites it). Local + e2e keep the dev seed.
+   Tests: db int for removeDevSeed (only seed ids gone), api int for the worker choice. After-demo item: set `test`.
+2. **Screen sweep**: every screen of the musalli app, masjid admin and Super Admin with only the demo masjid, in all
+   4 locales (screens.spec / `scripts/visual.mjs` screenshots); list every empty image box, "Test" text, dead button,
+   "coming soon", empty section; fix or hide the entry point.
+3. **Images**: freely licensed photos (Wikimedia Commons, licence checked via the Commons API, credited in
+   `assets/demo/CREDITS.md`) for demo notices / blood camp / donation drive / needy where the screen shows a photo,
+   through the demo job's media pipeline (`packages/api/src/jobs/demo.ts`).
+4. Then **D7** (fix the 3 known e2e issues — payment-activate hook "not authorized" on payment_live; admin CSP blocks
+   seed photos at app.localhost:8443; screens.spec hi/ur/te re-invite 409 —, security-reviewer on D1–D6 + D8, merge
+   → main, staging after O60) and **D9** (`owner/DEMO_SCRIPT.md`, install steps, Playwright dry run).
+
+**Needs you (before the demo — `owner/MY_PENDING_TASKS.md` "★ 1"):** O62 (Brevo mail + DNS + server env), O61 (Google
+OAuth client), O64 (bayan links + voice notes), O65 (self-registration choices, DECISIONS #201 OPEN — built with the
+recommended defaults), O25, O48, O33, O45, **O60** (staging deploy go-ahead — blocks D7/D9), O30, the demo phone.
 
 ## ▶ Next session — start here (14 Dec 2026 — Phase 09 IN PROGRESS: T9.1 done; next T9.8)
 
