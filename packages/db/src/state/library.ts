@@ -93,6 +93,43 @@ export async function findLibraryDuplicates(
   return existingKeys({ db: await handle.db() }, keys);
 }
 
+/** Inserts `entries` as `draft` with `batchId` in the caller's transaction; a duplicate key refuses all of them. */
+async function insertLibraryEntries(
+  ctx: TxContext,
+  entries: readonly LibraryEntryInput[],
+  batchId: UUID,
+  now: Date,
+): Promise<void> {
+  const library = scoped(ctx, 'content_library');
+  try {
+    for (const entry of entries) {
+      await library.insertOne({
+        _id: newId(),
+        kind: entry.kind,
+        arabic: entry.arabic,
+        transliteration: present(entry.transliteration),
+        translation: present(entry.translation),
+        reference: entry.reference,
+        source_name: entry.sourceName,
+        source_license: entry.sourceLicense,
+        tags: [...(entry.tags ?? [])],
+        ...(entry.duaCategory === undefined ? {} : { dua_category: entry.duaCategory }),
+        ...(entry.repeat === undefined ? {} : { repeat: entry.repeat }),
+        ...(entry.occasions === undefined ? {} : { occasions: [...entry.occasions] }),
+        status: 'draft',
+        import_batch_id: batchId,
+        search_text: searchTextOf(entry),
+        created_at: now,
+        updated_at: now,
+      });
+    }
+  } catch (error) {
+    // Another import inserted the same key in between (unique index) — refuse the whole batch.
+    if (isDuplicateKey(error)) throw new StateError('LIBRARY_DUPLICATE');
+    throw error;
+  }
+}
+
 /**
  * ★ Imports entries as `draft` with one new `import_batch_id` — all or nothing, in one transaction, with one
  * `library.import` audit entry.
@@ -113,34 +150,7 @@ export async function importLibraryEntries(
   const now = input.now ?? new Date();
   await withTransaction(handle, scope, async (ctx) => {
     if ((await existingKeys(ctx, input.entries)).size > 0) throw new StateError('LIBRARY_DUPLICATE');
-    const library = scoped(ctx, 'content_library');
-    try {
-      for (const entry of input.entries) {
-        await library.insertOne({
-          _id: newId(),
-          kind: entry.kind,
-          arabic: entry.arabic,
-          transliteration: present(entry.transliteration),
-          translation: present(entry.translation),
-          reference: entry.reference,
-          source_name: entry.sourceName,
-          source_license: entry.sourceLicense,
-          tags: [...(entry.tags ?? [])],
-          ...(entry.duaCategory === undefined ? {} : { dua_category: entry.duaCategory }),
-          ...(entry.repeat === undefined ? {} : { repeat: entry.repeat }),
-          ...(entry.occasions === undefined ? {} : { occasions: [...entry.occasions] }),
-          status: 'draft',
-          import_batch_id: batchId,
-          search_text: searchTextOf(entry),
-          created_at: now,
-          updated_at: now,
-        });
-      }
-    } catch (error) {
-      // Another import inserted the same key in between (unique index) — refuse the whole batch.
-      if (isDuplicateKey(error)) throw new StateError('LIBRARY_DUPLICATE');
-      throw error;
-    }
+    await insertLibraryEntries(ctx, input.entries, batchId, now);
     await writeAudit(ctx, {
       action: 'library.import',
       targetType: 'library_batch',
@@ -460,5 +470,62 @@ export async function retireLibraryEntry(
       meta: { from: current.status },
       ...(input.requestId ? { requestId: input.requestId } : {}),
     });
+  });
+}
+
+/** `verified_by` of entries switched on for the staging demo without a scholar's review (DECISIONS #203, O63). */
+export const DEMO_LIBRARY_VERIFIER = 'Demo only — scholar review pending (O63)';
+
+/**
+ * Staging / local demo only (DECISIONS #203, owner 17 Dec 2026): imports the entries of the bundled library files that
+ * are not in the library yet, and switches every still-`draft` entry of those sources on, marked
+ * {@link DEMO_LIBRARY_VERIFIER} so nobody mistakes it for a scholar's verification. Never in production: the caller
+ * (the demo job) refuses to run there, and production imports go through C8 and O63. Idempotent.
+ *
+ * @returns how many entries were inserted and how many were switched on (both 0 on a repeat run).
+ * @throws StateError FORBIDDEN outside the system scope; LIBRARY_FIELD_NOT_FOR_KIND for a malformed entry.
+ */
+export async function enableDemoLibrary(
+  handle: DbHandle,
+  scope: Scope,
+  input: { entries: readonly LibraryEntryInput[]; now: Date },
+): Promise<{ inserted: number; enabled: number }> {
+  if (scope.kind !== 'system') throw new StateError('FORBIDDEN');
+  for (const entry of input.entries) assertKindFields(entry);
+  const sources = [...new Set(input.entries.map((entry) => entry.sourceName))];
+  return withTransaction(handle, scope, async (ctx) => {
+    const existing = await existingKeys(ctx, input.entries);
+    const seen = new Set<string>();
+    const fresh = input.entries.filter((entry) => {
+      const key = libraryKey(entry);
+      if (existing.has(key) || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    const batchId = newId();
+    if (fresh.length > 0) {
+      await insertLibraryEntries(ctx, fresh, batchId, input.now);
+      await writeAudit(ctx, {
+        action: 'library.import',
+        targetType: 'library_batch',
+        targetId: idText(batchId),
+        meta: { batch: idText(batchId), entries: fresh.length },
+      });
+    }
+    const enabled = await scoped(ctx, 'content_library').updateMany(
+      { status: 'draft', source_name: { $in: sources } },
+      {
+        $set: {
+          status: 'verified',
+          verified_by: DEMO_LIBRARY_VERIFIER,
+          verified_at: input.now,
+          updated_at: input.now,
+        },
+      },
+    );
+    if (enabled > 0) {
+      await writeAudit(ctx, { action: 'library.demo_enable', targetType: 'library', meta: { entries: enabled } });
+    }
+    return { inserted: fresh.length, enabled };
   });
 }

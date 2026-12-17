@@ -91,7 +91,8 @@ function readImportFile(file: Upload | undefined): unknown[] {
   return envelope.data.entries;
 }
 
-const entryOf = (row: LibraryImportRow): LibraryEntryInput => ({
+/** An import-file row as the state functions take it (also the staging demo's bundled files, DECISIONS #203). */
+export const entryOf = (row: LibraryImportRow): LibraryEntryInput => ({
   kind: row.kind,
   arabic: row.arabic,
   ...(row.transliteration ? { transliteration: row.transliteration } : {}),

@@ -104,6 +104,8 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'admin.phone_view': [],
   // Masjid self-registration (DECISIONS #199 D5e / #201): the ids are the request's; never name, phone or address.
   'registration.phone_view': [],
+  // Staging demo only (DECISIONS #203): imported library entries switched on before the scholar's review (O63).
+  'library.demo_enable': ['entries'],
   'registration.approve': [],
   'registration.reject': [],
   'audit.export': ['filters', 'rows', 'truncated'],

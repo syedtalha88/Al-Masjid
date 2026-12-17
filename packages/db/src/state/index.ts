@@ -153,6 +153,8 @@ export {
   updateLegalOrder,
 } from './legal-orders.ts';
 export {
+  DEMO_LIBRARY_VERIFIER,
+  enableDemoLibrary,
   findLibraryDuplicates,
   importLibraryEntries,
   type LibraryBatch,

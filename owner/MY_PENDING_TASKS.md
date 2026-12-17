@@ -55,42 +55,40 @@
 > translations, legal review, pen test. They move to **one verification pass after Phase 9 / post-launch**; Claude Code
 > doesn't ask for them before then. Tell Claude Code "O<n> done" and it checks.
 
-### ★ Before the client demo on 19 Dec 2026 (DECISIONS #202) — do these first, in this order
+### ★ 1 — Before the client demo on 19 Dec 2026 — do these now, in this order (DECISIONS #202)
 
-| # | What | When | Time |
-|---|---|---|---|
-| O62 | **E-mail sending** — needed for e-mail login, invite / registration mails and new-login alerts. Steps: **"O62 — step by step"** below. Part 1 (Brevo + Cloudflare DNS) **today**; Part 2 (server) when Claude Code says the demo build is on staging | today | 20 min |
-| O61 | **Google sign-in** — Part 1 (Google Cloud) **today**; Part 2 (server) with O62 Part 2 | today | 15 min |
-| O63 | **Library review** — without it the demo shows no daily hadith / ayah, adhkar or Ruqyah (Claude Code may not write religious text; those screens stay hidden, never filled with placeholders) | today / tomorrow | depends on the scholar |
-| O64 | **Bayan links + 2 voice notes** for the demo masjid (send the links; voice notes into `assets/demo/`) | today | 10 min |
-| O65 | **Reply to DECISIONS #201** (self-registration choices) — "#201 OK" or what to change | today | 5 min |
-| O60 | **Atlas roles re-apply** — Claude Code gives you the commit and fingerprint when the demo build is merged (target 18 Dec); without it staging refuses the new migrations | 18 Dec | 20 min |
-| — | **On the demo phone:** Android with Chrome, signed in to nothing special; Claude Code's `owner/DEMO_SCRIPT.md` (18 Dec) says what to install and tap | 18 Dec evening | 30 min dry run |
+| # | What | Time |
+|---|---|---|
+| O62 | **E-mail sending** — e-mail login, invite / registration mails, new-login alerts. Steps: **"O62 — step by step"** below. Part 1 (Brevo + Cloudflare DNS) **today**; Part 2 (server) when Claude Code says the demo build is on staging | 20 min |
+| O61 | **Google sign-in** — steps: **"O61 — step by step"** below. Part 1 (Google Cloud) **today**; Part 2 (server) together with O62 Part 2 | 15 min |
+| O64 | **Bayan links + 2 voice notes** for the demo masjid: send Claude Code 2–4 public YouTube bayan links you are happy to show; record 2 short voice notes (an announcement and a dua request) into `assets/demo/`. **Today** | 10 min |
+| O65 | **Reply to DECISIONS #201** (self-registration choices): "#201 OK" or what to change. **Today** | 5 min |
+| O25 | **Cloudinary for staging (keys are done)**. In the Cloudinary console (Image → Studio), create the 7 transformation **templates** `mc_480_avif`, `mc_480_webp`, `mc_960_avif`, `mc_960_webp`, `mc_1440_avif`, `mc_1440_webp` (text `c_limit,w_<size>,f_<avif or webp>,q_auto`) and `audio_m4a` (text `ac_aac,br_48k`). Mark each one **allowed for strict transformations**. Then Settings → Security → turn **Strict transformations** on. Check the **`media-staging`** DNS record in Cloudflare (A, Proxied, same IP as `app-staging`). While you are in the account settings, note which **region** your Cloudinary data is stored in (the privacy notice needs it — part of O55) | 20 min |
+| O48 | **Cloudflare purge token for the worker**: `CF_API_TOKEN_PURGE` in `/etc/masjid-connect/staging/worker.env` must be a real token (Cloudflare → My Profile → API Tokens → Create → permission **Zone · Cache Purge · Purge**, zone almasjids.com). `CF_ZONE_ID` must be the zone's id (almasjids.com → Overview, right side). Never paste the token into chat (DECISIONS #164) | 10 min |
+| O33 | **Grievance Officer details**: name, email and address in Super Admin → Settings (the app hides the contact link while the "NOT SET" placeholders are there) | 5 min |
+| O45 | **Open the admin app once on each phone that should get alerts.** This links the phone to the new alert setup (F65) | 1 min |
+| O60 | **Atlas roles re-apply** — Claude Code gives you the commit and its fingerprint when the demo build is merged (target **18 Dec**); same steps as **"O59 — step by step"**. Without it staging refuses the new migrations | 20 min |
+| O30 | **Notice templates** (so admins pick a template instead of typing): Super Admin → Templates → **Add starter templates** → glance at the 4 languages → **Translations reviewed** → **Activate**. **Today / tomorrow** | 15 min |
+| — | **The demo phone:** an Android phone with Chrome; Claude Code's `owner/DEMO_SCRIPT.md` (18 Dec) says what to install and tap. Dry run on **18 Dec evening** | 30 min |
 
-### A — Setup (now, in this order)
+> Not needed before the demo (DECISIONS #202, owner 17 Dec 2026): the library review **O63** — the demo shows the
+> imported library entries on staging while they wait for the scholar; production still needs O63 before launch.
+
+### 2 — After the demo: setup (in this order)
 
 | # | What | Time |
 |---|---|---|
 | ~~O59~~ | ✅ **Done 14 Dec 2026 — 17/17 PASS** (evidence `docs/reports/evidence/PHASE_08_O59_verify-roles_2026-12-14.txt`). Atlas roles for Phase 08 re-applied, staging restarted on `69094fd`. Production: the same steps later | – |
 | ~~O53~~ | ✅ **Done 15 Dec 2026** — key `g1` on staging, both APIs healthy. Production: the same steps later (with `production` instead of `staging`) | – |
 | O8 | **Turnstile switch-over**: set the GitHub `staging` environment variable `VITE_PUBLIC_TURNSTILE_SITE_KEY` = `0x4AAAAAAFch5ViHreqwA9Mu`, **and** put the secret into `TURNSTILE_SECRET` of the staging API env files. Do both together, never via chat | 10 min |
-| O25 | **Cloudinary for staging (keys are done)**. In the Cloudinary console (Image → Studio), create the 7 transformation **templates** `mc_480_avif`, `mc_480_webp`, `mc_960_avif`, `mc_960_webp`, `mc_1440_avif`, `mc_1440_webp` (text `c_limit,w_<size>,f_<avif or webp>,q_auto`) and `audio_m4a` (text `ac_aac,br_48k`). Mark each one **allowed for strict transformations**. Then Settings → Security → turn **Strict transformations** on. Check the **`media-staging`** DNS record in Cloudflare (A, Proxied, same IP as `app-staging`). While you are in the account settings, note which **region** your Cloudinary data is stored in (the privacy notice needs it — part of O55) | 20 min |
 | ~~O23~~ | ✅ **Done 15 Dec 2026** — the app rule's path had a hidden leading space (`" /api/v1/"`); fixed. Admin rule changed to **Bypass cache**. Test: app `GET /api/v1/config` MISS → HIT, `/health` BYPASS, admin DYNAMIC, POST DYNAMIC. Production: same two rules with the production hostnames | – |
 | O6 | **Sentry error reporting (0.18)** — steps in the "O6" section below. Required before the pilot. Also note Sentry's data **region** (part of O55) | 15 min |
 | O52 | **Sentry e-mail alert**: Sentry → Settings → your project → Alerts. Keep (or add) the rule that e-mails you about **new issues**. A report past its deadline is sent there as "SLA deadline passed" (DECISIONS #172) | 5 min |
-| O48 | **Cloudflare purge token for the worker**: `CF_API_TOKEN_PURGE` in `/etc/masjid-connect/staging/worker.env` must be a real token (Cloudflare → My Profile → API Tokens → Create → permission **Zone · Cache Purge · Purge**, zone almasjids.com). `CF_ZONE_ID` must be the zone's id (almasjids.com → Overview, right side). Never paste the token into chat (DECISIONS #164) | 10 min |
-| O45 | **Open the admin app once on each phone that should get alerts.** This links the phone to the new alert setup (F65) | 1 min |
 | O40 | **GitHub repository is public**: decide whether to make it private, or keep it public and let Claude Code move the `owner/` notes (host names, SSH user name) out. Check first what going private changes on your GitHub plan (deploy approvals) | 10 min |
 | O41 | **Second Super Admin passkey** on another phone (Account → Add device), and **a backup person for grievances** | 15 min |
-| O33 | **Grievance Officer details**: name, email and address in Super Admin → Settings (the app hides the contact link while the "NOT SET" placeholders are there) | 5 min |
-| O60 | **Atlas roles for Phase 9 (F70, DECISIONS #188)** — the live UPI details move to a new collection only the worker may write. Same steps as **"O59 — step by step"** below, with the newest `main` commit (Claude Code gives you the commit and its fingerprint when Phase 9 is merged). **Due before Phase 9 reaches staging**: without it the new database migration is refused and staging simply stays on the old release. Later the same for production | 20 min |
-| O61 | **Google sign-in (demo plan D5d — built 17 Dec 2026)**: a free OAuth client in Google Cloud (Web application) for the admin app. Steps: **"O61 — step by step"** below. Part 1 (Google Cloud) any time; Part 2 (server) only when Claude Code says the D5 release is on staging | 15 min |
-| O62 | **E-mail sending (demo plan D5)**: a free SMTP account (Brevo or Resend) + the sender DNS records (SPF/DKIM) in Cloudflare; keys go into the API env file on the server. Steps follow when D5 is built | 20 min |
-| O63 | **Library review (demo plan D2)**: give the review pack (Super Admin → Library → Export for review) to a scholar; then "Verify batch" with the reviewer's name. Until verified, admins can't pick the entries | your reviewer's time |
-| O64 | **Demo masjid (demo plan D6, built 17 Dec 2026)**: (1) send Claude Code 2–4 public YouTube bayan links you are happy to show (also closes O49) — Claude Code does not pick lectures itself; (2) record 2 short voice notes (an announcement and a dua request) on your phone and put them in `assets/demo/`. Until then the demo masjid simply has no videos / voice notes. Daily hadith / ayah, adhkar and Ruqyah appear on the demo only after O63 (verified entries) | 10 min |
-| O65 | **Masjid self-registration choices (DECISIONS #201, demo plan D5e)**: read the 5 short choices (who the applicant is before approval, whether the phone stays required, abuse limits, how long requests are kept, what approval does) and reply "#201 OK" or name the ones to change. Claude Code builds the recommended option meanwhile; each is easy to change | 5 min |
+| O63 | **Library review (demo plan D2) — after the demo**: give the review pack (Super Admin → Library → Export for review) to a scholar; then tell Claude Code, which resets the demo-only switch (DECISIONS #203), and "Verify batch" with the reviewer's name. Needed before production, not for the demo | your reviewer's time |
 
-### B — Checks, testing and reviews (later: one pass after Phase 9 / post-launch — DECISIONS #183)
+### 3 — After the demo: checks, testing and reviews (one pass after Phase 9 / post-launch — DECISIONS #183)
 
 > ⚠ Two of these still gate a real launch by design: **O55** (production builds refuse draft legal texts) and the
 > launch-legal items in **O34**. They are listed here because they are reviews, but they must be finished before
@@ -119,7 +117,6 @@
 | O55 | Lawyer review of the five drafts in `packages/i18n/legal/en/`, plus human Hindi, Urdu and Telugu translations. **Production can't be built until this is done**. New for the reviewer (DECISIONS #199): masjid admins may now sign in with an e-mail code or Google — the admin privacy notice needs a line on the sign-in e-mail (stored encrypted) and on Google sign-in (we receive only the verified e-mail address) |
 | O34 | Legal checklist `owner/LEGAL_THINGS_I_NEED_TO_DO_MYSELF.md` |
 | O31 | Translators review `packages/i18n/review/{hi,ur,te}.csv` (≈ 1,758 strings each; Claude Code first runs a consistency check at the start of Phase 09 — DECISIONS #150) |
-| O30 | Notice templates: Add starter templates → review in 4 languages → **Translations reviewed** → **Activate** |
 | O32 | Verified Content Library file (licensed, scholar-checked; `docs/content-library-format.md`) |
 | O42 | Independent penetration test, by a person or firm that didn't build the app |
 | O35 | Hadith/Ayah topic chips: show the tags as written, or translate them (F51) — optional |

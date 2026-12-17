@@ -1,7 +1,8 @@
 // Demo plan D6 (DECISIONS #200) — the demo masjid job: never in production; fresh within a day; the photo goes through
 // the image pipeline ONCE (later runs and a photo the Super Admin replaced keep the stored key); without a media store
-// or without the file the masjid simply has no photo.
-import { mkdtemp, rm } from 'node:fs/promises';
+// or without the file the masjid simply has no photo. DECISIONS #203: the bundled library files are loaded and switched on
+// for the demo, marked "scholar review pending" (fixtures below are fake placeholders, CLAUDE.md §2.3).
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,10 +11,12 @@ import type { newId } from '@mc/db';
 import { runMigrations } from '@mc/db/migrate';
 import { MIGRATIONS } from '@mc/db/migrations';
 import { DEMO_MASJID_ID } from '@mc/db/seed/demo';
+import { DEMO_LIBRARY_VERIFIER } from '@mc/db/state';
 import { createTestDatabase, processUserHandle, type TestDatabase } from '@mc/db/testing';
+import { LIBRARY_IMPORT_FORMAT } from '@mc/shared/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { DEMO_REFRESH_MS, ensureDemoMasjid } from '../src/jobs/demo.ts';
+import { DEMO_REFRESH_MS, ensureDemoMasjid, readLibraryFiles } from '../src/jobs/demo.ts';
 import { fileMediaStore, type MediaStore } from '../src/media/store.ts';
 
 type UUID = ReturnType<typeof newId>;
@@ -101,5 +104,69 @@ describe('ensureDemoMasjid', () => {
     await ensureDemoMasjid(handle(), 'staging', NOW, { media: store(), force: true, photoPath: missing });
     expect(uploaded).toHaveLength(1);
     expect((await masjid())?.['photo_key']).toBeUndefined();
+  });
+});
+
+describe('demo library (DECISIONS #203)', () => {
+  const row = (reference: string, kind = 'hadith') => ({
+    kind,
+    arabic: 'نَصٌّ تجريبي للعرض فقط',
+    translation: { en: 'Sample translation text for development. Not a real hadith.' },
+    reference,
+    source_name: 'Development fixture',
+    source_license: 'N/A — not for production',
+  });
+  const library = () => t().db.collection<{ _id: UUID } & Record<string, unknown>>('content_library');
+
+  it('imports the missing entries, switches drafts on (marked as pending review) and rewrites the demo once', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'mc-demo-lib-'));
+    try {
+      await writeFile(
+        join(dir, 'fixture.json'),
+        JSON.stringify({
+          format: LIBRARY_IMPORT_FORMAT,
+          version: 1,
+          entries: [row('DEV-DEMO-1'), row('DEV-DEMO-2'), row('DEV-DEMO-3', 'dhikr')],
+        }),
+      );
+      await writeFile(join(dir, 'README.md'), 'not an import file');
+      const later = new Date(NOW.getTime() + 5 * DEMO_REFRESH_MS);
+      expect(
+        await ensureDemoMasjid(handle(), 'staging', later, { libraryDir: dir, photoPath: join(dir, 'none.jpg') }),
+      ).toBe('written');
+      const fresh = new Date(later.getTime() + 60_000);
+
+      const docs = await library()
+        .find({ reference: { $regex: '^DEV-DEMO-' } })
+        .toArray();
+      expect(docs).toHaveLength(3);
+      for (const doc of docs) {
+        expect(doc).toMatchObject({ status: 'verified', verified_by: DEMO_LIBRARY_VERIFIER });
+      }
+      expect(await t().db.collection('audit_log').findOne({ action: 'library.demo_enable' })).toMatchObject({
+        actor_type: 'system',
+        meta: { entries: 3 },
+      });
+      // The demo now quotes the switched-on entries (daily hadith, adhkar).
+      const hadith = docs.filter((doc) => doc['kind'] === 'hadith').map((doc) => doc._id);
+      const items = t().db.collection('items');
+      const daily = await items.countDocuments({ masjid_id: DEMO_MASJID_ID, 'daily.kind': 'hadith' });
+      expect(daily).toBeGreaterThan(0);
+      expect(await items.countDocuments({ masjid_id: DEMO_MASJID_ID, 'daily.library_id': { $in: hadith } })).toBe(
+        daily,
+      );
+
+      // Repeat run: nothing new, nothing switched on, the masjid is fresh again.
+      expect(await ensureDemoMasjid(handle(), 'staging', fresh, { libraryDir: dir })).toBe('fresh');
+      expect(await library().countDocuments({ reference: { $regex: '^DEV-DEMO-' } })).toBe(3);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('the bundled library files (content/library) all parse as import files', async () => {
+    const entries = await readLibraryFiles(fileURLToPath(new URL('../../../content/library', import.meta.url)));
+    expect(entries.length).toBeGreaterThan(1000);
+    expect(new Set(entries.map((entry) => entry.kind))).toEqual(new Set(['ayah', 'hadith', 'dua', 'dhikr']));
   });
 });

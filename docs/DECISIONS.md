@@ -3793,3 +3793,18 @@ review, merge, staging) → D9.
 Claude Code, so those sections are hidden until O63 rather than filled with placeholders; bayan videos and voice notes
 come from the owner (O64); staging needs the owner's Atlas roles re-apply (O60) and, for e-mail / Google login, O62 /
 O61.
+
+### #203 — The staging demo shows the imported library before the scholar's review — ACCEPTED (owner, 17 Dec 2026)
+**Owner (17 Dec 2026):** "for the Quran and Hadith ayat … you can enable it, no worries. I will verify with the scholar
+later. We are not launching the app anyhow … I don't want any placeholders."
+**Decision:** the demo job (local / staging only — it throws in production) loads the bundled import files
+`content/library/*.json` (1,670 entries fetched verbatim from QuranEnc / HadeethEnc, #196 — nothing typed by Claude
+Code, so CLAUDE.md §2.3 is untouched) into the library if missing, and switches every still-`draft` entry of those
+sources on: `status: 'verified'`, `verified_by: "Demo only — scholar review pending (O63)"`, audited as
+`library.demo_enable` (system). The demo masjid is rewritten at once so it quotes them. Admins on staging can then pick
+daily hadith / ayah, dua attachments, adhkar and Ruqyah like after a real review.
+**Not changed:** the "verified only" rule in the policy layer and the public view; production (no demo job; library
+only through C8 import + a scholar's "Verify batch", O63 before launch). The server image now carries
+`content/library/*.json` (read only by the demo job).
+**After the demo:** when the scholar has reviewed the pack, staging entries marked with the demo verifier are set back
+to draft (Claude Code, a one-off script) and verified for real in C8 — O63.
