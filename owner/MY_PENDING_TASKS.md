@@ -55,6 +55,18 @@
 > translations, legal review, pen test. They move to **one verification pass after Phase 9 / post-launch**; Claude Code
 > doesn't ask for them before then. Tell Claude Code "O<n> done" and it checks.
 
+### ★ Before the client demo on 19 Dec 2026 (DECISIONS #202) — do these first, in this order
+
+| # | What | When | Time |
+|---|---|---|---|
+| O62 | **E-mail sending** — needed for e-mail login, invite / registration mails and new-login alerts. Steps: **"O62 — step by step"** below. Part 1 (Brevo + Cloudflare DNS) **today**; Part 2 (server) when Claude Code says the demo build is on staging | today | 20 min |
+| O61 | **Google sign-in** — Part 1 (Google Cloud) **today**; Part 2 (server) with O62 Part 2 | today | 15 min |
+| O63 | **Library review** — without it the demo shows no daily hadith / ayah, adhkar or Ruqyah (Claude Code may not write religious text; those screens stay hidden, never filled with placeholders) | today / tomorrow | depends on the scholar |
+| O64 | **Bayan links + 2 voice notes** for the demo masjid (send the links; voice notes into `assets/demo/`) | today | 10 min |
+| O65 | **Reply to DECISIONS #201** (self-registration choices) — "#201 OK" or what to change | today | 5 min |
+| O60 | **Atlas roles re-apply** — Claude Code gives you the commit and fingerprint when the demo build is merged (target 18 Dec); without it staging refuses the new migrations | 18 Dec | 20 min |
+| — | **On the demo phone:** Android with Chrome, signed in to nothing special; Claude Code's `owner/DEMO_SCRIPT.md` (18 Dec) says what to install and tap | 18 Dec evening | 30 min dry run |
+
 ### A — Setup (now, in this order)
 
 | # | What | Time |
@@ -76,6 +88,7 @@
 | O62 | **E-mail sending (demo plan D5)**: a free SMTP account (Brevo or Resend) + the sender DNS records (SPF/DKIM) in Cloudflare; keys go into the API env file on the server. Steps follow when D5 is built | 20 min |
 | O63 | **Library review (demo plan D2)**: give the review pack (Super Admin → Library → Export for review) to a scholar; then "Verify batch" with the reviewer's name. Until verified, admins can't pick the entries | your reviewer's time |
 | O64 | **Demo masjid (demo plan D6, built 17 Dec 2026)**: (1) send Claude Code 2–4 public YouTube bayan links you are happy to show (also closes O49) — Claude Code does not pick lectures itself; (2) record 2 short voice notes (an announcement and a dua request) on your phone and put them in `assets/demo/`. Until then the demo masjid simply has no videos / voice notes. Daily hadith / ayah, adhkar and Ruqyah appear on the demo only after O63 (verified entries) | 10 min |
+| O65 | **Masjid self-registration choices (DECISIONS #201, demo plan D5e)**: read the 5 short choices (who the applicant is before approval, whether the phone stays required, abuse limits, how long requests are kept, what approval does) and reply "#201 OK" or name the ones to change. Claude Code builds the recommended option meanwhile; each is easy to change | 5 min |
 
 ### B — Checks, testing and reviews (later: one pass after Phase 9 / post-launch — DECISIONS #183)
 
@@ -112,6 +125,45 @@
 | O35 | Hadith/Ayah topic chips: show the tags as written, or translate them (F51) — optional |
 | O7 | Design notes (minor improvements) — optional |
 | O16 | Low-end phone measured check — optional (you said it looks good, 27 Oct 2026) |
+
+## O62 — step by step (e-mail sending with Brevo's free plan, staging, about 20 min)
+
+Any SMTP service works; Brevo's free plan (a few hundred mails a day) is plenty for the demo. If Brevo's screens look
+different from these words, follow the same idea: verify the sending domain, then create an SMTP key.
+
+**Part 1 — Brevo + Cloudflare (today, ~15 min)**
+
+1. Sign up at brevo.com with the project e-mail. Skip every marketing / contacts step.
+2. **Senders, Domains & Dedicated IPs → Domains → Add a domain** → `almasjids.com` → choose to add the records
+   yourself. Brevo shows 3–4 DNS records (a `brevo-code` TXT, DKIM, DMARC).
+3. Cloudflare → `almasjids.com` → DNS → **Add record** for each one exactly as Brevo shows it (type, name, value).
+   CNAME records: **DNS only** (grey cloud). If a `_dmarc` TXT record already exists, keep yours and skip Brevo's.
+4. Back in Brevo → **Authenticate this domain** → all ticks green (DNS can take a few minutes).
+5. **Senders → Add a sender:** name `Masjid Connect`, e-mail `no-reply@almasjids.com`.
+6. **SMTP & API → SMTP tab → Generate a new SMTP key** (name it `staging`). Keep this tab open: you need the
+   **SMTP server**, **port** (587), **login** and the **key** in Part 2. Do not paste the key into chat.
+
+**Part 2 — Put them on the server (5 min, only when Claude Code says the demo build is on staging)**
+
+1. WireGuard → `masjid-server` → `ssh talha@10.66.0.1` → `sudo -i`.
+2. One line at a time (the `read` lines wait for you to paste; nothing shows while you paste the key):
+
+```bash
+E=/etc/masjid-connect/staging
+cp -p $E/api-admin.env $E/api-admin.env.bak-o62
+sed -i -e '/^SMTP_/d' -e '/^MAIL_FROM=/d' -e '$a\' $E/api-admin.env
+read -rp 'SMTP server: ' SH; read -rp 'SMTP login: ' SU; read -rsp 'SMTP key: ' SP; echo
+printf 'SMTP_HOST=%s\nSMTP_PORT=587\nSMTP_USER=%s\nSMTP_PASS=%s\nMAIL_FROM=Masjid Connect <no-reply@almasjids.com>\n' "$SH" "$SU" "$SP" >> $E/api-admin.env; unset SH SU SP
+grep -o '^SMTP_[A-Z]*\|^MAIL_FROM' $E/api-admin.env; ls -l $E/api-admin.env
+/usr/local/lib/masjid-connect/deploy.sh staging --restart
+```
+
+3. `grep` must show `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` (names only); `ls -l` `-rw-------`
+   `root root`.
+4. Wait for **`deployed …`**. If it says `unhealthy`: copy those lines (no secrets) to Claude Code and put the backup
+   back: `cp -p $E/api-admin.env.bak-o62 $E/api-admin.env`.
+5. `rm $E/api-admin.env.bak-o62` → `exit` → tell Claude Code **"O62 done"**. If you do O61 Part 2 at the same time, one
+   `deploy.sh … --restart` at the end is enough.
 
 ## O61 — step by step (Google sign-in for masjid admins, staging, about 15 min)
 

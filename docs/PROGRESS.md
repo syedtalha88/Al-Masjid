@@ -16,7 +16,8 @@
 | 06 | Bayan videos | **DONE — owner checks pending** (12 Nov 2026, DECISIONS #162): CI green on `main` `402e7f8` (run 43237107240), on staging; security review #165, phase-verifier fixes #167 (reach `main` with Phase 07). Waiting: O49 (real YouTube links), O48 (purge token, before May 2027) | [final](reports/PHASE_06_REPORT.md) | – |
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
-| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — started 14 Dec 2026 (#184); T9.1 done (#185 – #193); next T9.8; owner O60 before staging | – | – |
+| D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D4, D6, D5a–d, D5f done; now D5e → D8 → D7 → D9 | – | – |
+| 09 | Hardening, Play Store & pilot launch | **ON HOLD until after the demo** (DECISIONS #202) — started 14 Dec 2026 (#184); T9.1 done (#185 – #193); next T9.8 | – | – |
 
 ## ▶ Next session — start here (14 Dec 2026 — Phase 09 IN PROGRESS: T9.1 done; next T9.8)
 
@@ -32,11 +33,17 @@ real site key) → give the owner the "go" for O8 Part 4. Commit-msg hook fixed 
 **Next after that: owner's demo-readiness request (16 Dec 2026) — plan in `docs/plans/DEMO_READINESS.md`; it comes
 before T9.8.**
 
+**▶ 17 Dec 2026 evening — PLAN CHANGE (DECISIONS #202):** client demo on an installed phone on **19 Dec 2026**.
+Phase 9 is ON HOLD. Order now: **D5e** self-registration (DB step done; next API + register flow + Super Admin queue)
+→ **D8** placeholder sweep incl. images → **D7** close (security review, merge, staging after O60) → **D9** demo
+(install on the phone, `owner/DEMO_SCRIPT.md`, dry run). Owner's demo-critical list: MY_PENDING_TASKS "★ Before the
+client demo" (O62, O61, O63, O64, O65, O60).
+
 **▶ START HERE — NIGHT MODE 17 Dec 2026, 2nd night (owner asleep; hourly backstop at :17, reset timers not set — owner gave no reset time):**
 - **D6 demo masjid DONE** (#200): "Masjid-e-Noor (Demo)" — seed + staging job + photo in the server image
   (`infra/docker/server.Dockerfile`), `pnpm db:seed:demo` (moved to `scripts/demo/` with its own Node-only tsconfig);
   refresh keeps `admin_count`; tests db `demo.int` (7) + api `demo-job.int` (4); verify:quick + db:test green.
-- **Needs you (night mode):** **O61** (Google OAuth client — "O61 — step by step", Part 1 any time), O63 (verify library batch — until then the demo shows no daily hadith / ayah, adhkar,
+- **Needs you (night mode):** **O65** (D5e self-registration choices, DECISIONS #201 OPEN — built with the recommended defaults), **O61** (Google OAuth client — "O61 — step by step", Part 1 any time), O63 (verify library batch — until then the demo shows no daily hadith / ayah, adhkar,
   Ruqyah), O64 (2–4 YouTube bayan links you choose + 2 voice notes in `assets/demo/`), O60 / O61 / O62 (unchanged;
   O62 now has its exact env names: SMTP_HOST / SMTP_PORT 465 or 587 / SMTP_USER / SMTP_PASS / MAIL_FROM in
   api-admin.env — steps still to write, and `infra/vps/make-env.sh` must keep them).

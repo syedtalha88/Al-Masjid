@@ -3753,3 +3753,43 @@ session stores), pointing to My account → "Log out all devices". Step-ups and 
 admin has just proved the address or is already signed in). Sent only while mail is configured; a failed send is
 logged without the address and never fails the login. No opt-out in the demo: it is the admin's only signal of a
 login they did not make.
+
+### #201 — Self-registration details (demo plan D5e) — OPEN (Claude Code, 17 Dec 2026 night; built with the recommended defaults, each easy to change)
+**Context:** #199 accepted "Register your masjid → sign in with e-mail / Google → short form → Super Admin queue →
+approve creates the masjid and links the admin". These details were not decided:
+1. **Who the applicant is before approval.** (A, *recommended, built*) nobody yet: the e-mail code / Google proves the
+   address, the request stores it encrypted (`email_enc` + `email_hash`, like `admin_users`); approval creates the
+   admin with that proved address and mails "approved — log in with your e-mail". No session, role or account exists
+   for an unapproved stranger. (B) a "pending" admin account with a restricted session — more states, a new role check
+   on every route, more risk.
+2. **What the form asks** — settled by the plan (`DEMO_READINESS.md` §D5): masjid name, area / address (city, state,
+   address line), map link (optional; only `https://` Google Maps / OpenStreetMap links), the applicant's name and role
+   at the masjid (imam / mutawalli / committee / other) and **phone** (Indian mobile, stored encrypted like admin
+   phones, shown to the Super Admin only to verify the masjid). Optional note. Open: keep phone required (*recommended,
+   built*, the Super Admin verifies by calling) or make it optional.
+3. **Abuse limits** (no Turnstile on the admin origin, same deviation as #199 D5a). (A, *recommended, built*) one open
+   request per address; per IP 5 submissions / day (`adminLoginIp`-style bucket); at most 50 open requests in the
+   queue (then "registrations are closed for today, try tomorrow"); code-mail limits as for login. (B) add Turnstile
+   to the admin app first (owner: add the admin hostname to the widget).
+4. **Retention.** (A, *recommended, built*) approved: the request is deleted 30 days after approval (the masjid and
+   admin now hold the data; the audit log keeps who approved); rejected or withdrawn: deleted 90 days after the
+   decision (room for a grievance), daily purge job; open requests never expire silently — the Super Admin decides.
+   (B) other periods — the owner's call for the privacy notice (O55).
+5. **On approval** (A, *recommended, built*) the masjid is created exactly as the Super Admin's "Add masjid" creates it
+   today (same initial status and verification steps), the applicant becomes its `masjid_admin`; ★ step-up required.
+   Rejection takes an optional reason (mailed to the applicant). (B) approve straight to `active`.
+**Owner:** confirm or change 1–5 (Needs you, night mode).
+
+### #202 — Demo first: Phase 9 on hold until the client demo on 19 Dec 2026; nothing in the demo is a placeholder — ACCEPTED (owner, 17 Dec 2026)
+**Owner (17 Dec 2026):** a full client demo on an installed phone in two days. Finish the changes already asked for
+(demo plan D1 – D6, i.e. the rest of D5e), then make the whole app demo-ready — every feature working, nothing a
+placeholder, not even one image — before any further Phase 9 work. The owner does the demo-critical setup items today /
+tomorrow.
+**Decision:** the demo plan (`docs/plans/DEMO_READINESS.md`) becomes the active "phase D" in PROGRESS; Phase 9 is
+**ON HOLD** (T9.1 stays done; T9.8 onwards after the demo). Added **D8** (placeholder sweep incl. images) and **D9**
+(staging release, install on the phone, `owner/DEMO_SCRIPT.md`, a full dry run). Order: D5e → D8 → D7 (close, security
+review, merge, staging) → D9.
+**Limits that stay (CLAUDE.md §2):** religious text comes only from the owner-verified library (O63) — never written by
+Claude Code, so those sections are hidden until O63 rather than filled with placeholders; bayan videos and voice notes
+come from the owner (O64); staging needs the owner's Atlas roles re-apply (O60) and, for e-mail / Google login, O62 /
+O61.

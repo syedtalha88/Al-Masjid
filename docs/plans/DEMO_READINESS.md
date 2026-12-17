@@ -146,11 +146,30 @@ features, each with an icon, name and one-line "what it's for":
   `assets/demo/`.
 - A demo admin for the masjid (e-mail sign-in once D5 is live; invite link until then).
 
+### D8 — Nothing looks unfinished (owner, 17 Dec 2026 — DECISIONS #202)
+- Walk every screen of the musalli app, the masjid admin and the Super Admin in all four languages and list every
+  placeholder: an empty image box, a grey square, "coming soon" tiles, lorem / "Test" names, fake-looking numbers,
+  dead buttons, empty sections. Fix each one or hide the entry point; no screen in the demo path is empty.
+- **Images:** every masjid on staging gets a real, freely licensed photo (credited in `assets/demo/CREDITS.md`);
+  notices / blood camp / donation drive / needy entries in the demo masjid get a photo where the screen shows one;
+  empty states use the design-system illustrations. No image slot is left blank.
+- Seed names and numbers read like a real masjid (still marked "(Demo)").
+- Religious text stays as CLAUDE.md §2.3 says: only from the owner-verified library (**O63**). Until O63 is done
+  those sections are hidden, never shown with placeholder text.
+
+### D9 — The demo itself (owner, 17 Dec 2026 — demo on 19 Dec 2026)
+- Staging carries the demo build (merge → "Release to staging"; needs **O60** first).
+- The app is installed on a phone from staging (musalli app and admin app) — install steps checked on Android Chrome.
+- `owner/DEMO_SCRIPT.md`: the walk-through in order (scan the poster QR → follow → timings / feed / push → Qibla →
+  donate via UPI → admin logs in by e-mail → publishes a notice → the phone gets the push → Super Admin approves a
+  self-registered masjid …), with what to tap and what the client sees, and a "if something goes wrong" line each.
+- A dry run on staging with Playwright (mobile) of the whole script, screenshots attached to the report.
+
 ### D7 — Close
 - `verify:quick`, `db:test`, `test:int`, e2e (admin + app) and visual baselines.
-- The security-reviewer runs on D1 – D6 and every HIGH / MEDIUM is fixed.
+- The security-reviewer runs on D1 – D6, D8 and every HIGH / MEDIUM is fixed.
 - PROGRESS and MY_PENDING_TASKS updated. Then merge to `main` → staging (needs **O60** + the new Atlas grants first).
-- Then back to T9.8.
+- Then D9 (demo), and only after the demo back to Phase 9 (T9.8) — DECISIONS #202.
 
 ## Owner items this adds (group A, setup only)
 
