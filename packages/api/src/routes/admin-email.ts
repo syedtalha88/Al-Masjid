@@ -12,7 +12,7 @@ import {
   signInMethods,
 } from '@mc/db/state';
 import type { Locale } from '@mc/i18n/locales';
-import { type MailKind,mailText } from '@mc/i18n/mail-text';
+import { type MailKind, mailText } from '@mc/i18n/mail-text';
 import { BRAND } from '@mc/shared/brand';
 import {
   authMethodsSchema,
@@ -80,14 +80,20 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
   ) => {
     const words = mailText(kind, locale, { ...values, app: BRAND.adminName });
     mailer.send({ to, subject: words.subject, text: words.text }).then(
-      () => { logger.info({ event: 'mail.sent', kind }, 'sign-in mail sent'); },
-      (error: unknown) => { logger.warn(
+      () => {
+        logger.info({ event: 'mail.sent', kind }, 'sign-in mail sent');
+      },
+      (error: unknown) => {
+        logger.warn(
           { event: 'mail.failed', kind, err: error instanceof Error ? error.name : 'unknown' },
           'mail failed',
-        ); },
+        );
+      },
     );
   };
-  const startSession = (res: Response, token: string, role: keyof typeof SESSION_LIFETIMES) => { setCookie(res, SESSION_COOKIE, token, SESSION_LIFETIMES[role].absoluteMs / 1000); };
+  const startSession = (res: Response, token: string, role: keyof typeof SESSION_LIFETIMES) => {
+    setCookie(res, SESSION_COOKIE, token, SESSION_LIFETIMES[role].absoluteMs / 1000);
+  };
 
   return [
     defineRoute({
@@ -121,8 +127,9 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
               if (!admin) return;
               const code = await codes.issue('login', binding, { adminId: idText(admin.adminId) });
               mail(mailer, body.email, 'loginCode', admin.uiLocale, { code, name: admin.displayName });
-            })().catch((error: unknown) => { logger.error({ event: 'mail.start_failed', requestId, err: error }, 'login code not sent'); },
-            );
+            })().catch((error: unknown) => {
+              logger.error({ event: 'mail.start_failed', requestId, err: error }, 'login code not sent');
+            });
           });
         }
         return reply(204, {});

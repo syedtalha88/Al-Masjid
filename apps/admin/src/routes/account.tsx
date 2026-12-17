@@ -33,7 +33,7 @@ const SESSIONS_KEY = ['auth', 'sessions'] as const;
 const PASSKEYS_KEY = ['auth', 'passkeys'] as const;
 
 /**
- * B13 "My account": language, logins (passkeys: rename, add another phone; e-mail login — #199), logged-in devices (log out one), log out,
+ * B13 "My account": language, logins (passkeys: rename, add another phone; e-mail login — DECISIONS #199), logged-in devices (log out one), log out,
  * log out everywhere, and the accepted undertaking version.
  */
 /** Adding a passkey needs the screen lock again (security review H1), so the screen has the step-up dialog. */

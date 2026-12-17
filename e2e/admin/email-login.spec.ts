@@ -108,10 +108,11 @@ test.describe('E-mail login (#199)', () => {
     const addSheet = admin.getByRole('dialog', { name: 'Add e-mail' });
     await addSheet.getByLabel('6-digit code from the e-mail').fill(addCode);
     await addSheet.getByRole('button', { name: 'Confirm', exact: true }).click();
-    await expect(admin.getByText('E-mail login is ready.')).toBeVisible();
-    await expect(admin.getByText(ADDRESS)).toBeVisible();
+    await expect(admin.locator('p', { hasText: 'E-mail login is ready.' })).toBeVisible(); // the toast, not its live-region copy
+    await expect(addSheet).toBeHidden();
+    await expect(admin.getByText(ADDRESS, { exact: true })).toBeVisible();
 
-    // Log out, then log in with a code: the address step, the code step, home.
+    // Log out, then log in with a code: the address step, a wrong code, the right code.
     await admin.getByRole('button', { name: 'Log out', exact: true }).click();
     await admin.getByRole('button', { name: 'Log in with e-mail' }).click();
     await admin.getByLabel('Your e-mail address').fill(ADDRESS.toUpperCase());
@@ -123,7 +124,10 @@ test.describe('E-mail login (#199)', () => {
     await expect(admin.getByText('That code didn’t work.', { exact: false })).toBeVisible();
     await admin.getByLabel('6-digit code from the e-mail').fill(loginCode);
     await admin.getByRole('button', { name: 'Log in', exact: true }).click();
-    await expect(homeReady(admin)).toBeVisible();
+    // Like a passkey login, the app stays on the screen the admin logged out from (My account), now signed in again.
+    await expect(admin.getByRole('heading', { name: 'My account' })).toBeVisible();
+    await expect(admin.getByText(ADDRESS, { exact: true })).toBeVisible();
+    expect((await admin.request.get(`${ADMIN_URL}/api/admin/auth/me`)).status()).toBe(200);
     await admin.context().close();
   });
 });
