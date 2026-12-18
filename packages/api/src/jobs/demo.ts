@@ -8,7 +8,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { type DbHandle, idText, scoped, systemScope } from '@mc/db';
-import { DEMO_MASJID_ID, type DemoPhoto, writeDemoSeed } from '@mc/db/seed/demo';
+import { DEMO_BOOKS_DRIVE, DEMO_MASJID_ID, type DemoPhoto, writeDemoSeed } from '@mc/db/seed/demo';
 import { enableDemoLibrary, type LibraryEntryInput } from '@mc/db/state';
 import { calendarDateInZone } from '@mc/domain/time';
 import { libraryImportFileSchema, libraryImportRowSchema } from '@mc/shared/contracts';
@@ -21,6 +21,8 @@ import { entryOf } from '../routes/super-library.ts';
 export const DEMO_REFRESH_MS = 24 * 60 * 60 * 1000;
 /** Where the photo is: the repository root locally, `/app` in the server image (both the working directory). */
 export const DEMO_PHOTO_PATH = join('assets', 'demo', 'masjid.jpg');
+/** The cover of the demo's "Books for the children's madrasa" drive (demo plan D8; credits in the same folder). */
+export const DEMO_BOOKS_PATH = join('assets', 'demo', 'books.jpg');
 
 /** The bundled library import files (the working directory, like the photo). */
 export const DEMO_LIBRARY_DIR = join('content', 'library');
@@ -58,6 +60,7 @@ export async function ensureDemoMasjid(
     readonly media?: MediaStore | undefined;
     readonly force?: boolean;
     readonly photoPath?: string;
+    readonly booksPath?: string;
     /** The library files; `null` = do not load any (tests). Default {@link DEMO_LIBRARY_DIR}. */
     readonly libraryDir?: string | null;
   } = {},
@@ -88,6 +91,33 @@ export async function ensureDemoMasjid(
       photo = { key: stored, thumbhash: image.thumbhash };
     }
   }
-  await writeDemoSeed(handle, scope, { now, today: calendarDateInZone(now), ...(photo ? { photo } : {}) });
+  // The books drive's cover: uploaded once, then the stored key is kept (like the masjid photo).
+  let booksCover: DemoPhoto | undefined;
+  const drive = await scoped({ scope, db: await handle.db() }, 'items').findOne({
+    masjid_id: DEMO_MASJID_ID,
+    type: 'campaign',
+    title: DEMO_BOOKS_DRIVE,
+  });
+  const details: unknown = drive?.['campaign'];
+  const coverKey: unknown = typeof details === 'object' && details !== null ? Reflect.get(details, 'cover_key') : null;
+  const coverHash: unknown =
+    typeof details === 'object' && details !== null ? Reflect.get(details, 'cover_thumbhash') : null;
+  if (typeof coverKey === 'string' && typeof coverHash === 'string') {
+    booksCover = { key: coverKey, thumbhash: coverHash };
+  } else if (input.media) {
+    const bytes = await readFile(input.booksPath ?? DEMO_BOOKS_PATH).catch(() => null);
+    if (bytes) {
+      const image = await sanitizeImage(bytes);
+      const stored = newImageKey(idText(DEMO_MASJID_ID));
+      await input.media.putImage(stored, image.master);
+      booksCover = { key: stored, thumbhash: image.thumbhash };
+    }
+  }
+  await writeDemoSeed(handle, scope, {
+    now,
+    today: calendarDateInZone(now),
+    ...(photo ? { photo } : {}),
+    ...(booksCover ? { booksCover } : {}),
+  });
   return 'written';
 }

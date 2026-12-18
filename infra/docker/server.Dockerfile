@@ -55,6 +55,8 @@ COPY --from=build --chown=65532:65532 /out/package.json ./package.json
 COPY --from=build --chown=65532:65532 /out/dist ./dist
 # Demo masjid photo (DECISIONS #200; CC BY-SA 4.0, assets/demo/CREDITS.md): the worker uploads it on staging only.
 COPY --from=build --chown=65532:65532 /repo/assets/demo/masjid.jpg ./assets/demo/masjid.jpg
+# The books drive's cover (demo plan D8; CC0, assets/demo/CREDITS.md): same, staging only.
+COPY --from=build --chown=65532:65532 /repo/assets/demo/books.jpg ./assets/demo/books.jpg
 # Library import files (QuranEnc / HadeethEnc, #196): the staging demo job loads them (DECISIONS #203), never production.
 COPY --from=build --chown=65532:65532 /repo/content/library/*.json ./content/library/
 USER 65532:65532

@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import type { newId } from '@mc/db';
 import { runMigrations } from '@mc/db/migrate';
 import { MIGRATIONS } from '@mc/db/migrations';
-import { DEMO_MASJID_ID } from '@mc/db/seed/demo';
+import { DEMO_BOOKS_DRIVE, DEMO_MASJID_ID } from '@mc/db/seed/demo';
 import { DEMO_LIBRARY_VERIFIER } from '@mc/db/state';
 import { createTestDatabase, processUserHandle, type TestDatabase } from '@mc/db/testing';
 import { LIBRARY_IMPORT_FORMAT } from '@mc/shared/contracts';
@@ -22,6 +22,7 @@ import { fileMediaStore, type MediaStore } from '../src/media/store.ts';
 type UUID = ReturnType<typeof newId>;
 const NOW = new Date('2026-12-17T06:30:00Z');
 const PHOTO = fileURLToPath(new URL('../../../assets/demo/masjid.jpg', import.meta.url));
+const BOOKS = fileURLToPath(new URL('../../../assets/demo/books.jpg', import.meta.url));
 
 let test: TestDatabase | undefined;
 let asSystem: Awaited<ReturnType<typeof processUserHandle>> | undefined;
@@ -90,7 +91,29 @@ describe('ensureDemoMasjid', () => {
     expect((await masjid())?.['photo_key']).toBe(uploaded[0]);
   });
 
+  it('D8: both drives get a cover — the roof the masjid photo, the books drive its own, uploaded once', async () => {
+    const items = t().db.collection<{ _id: UUID } & Record<string, unknown>>('items');
+    const cover = async (title: string) =>
+      ((await items.findOne({ masjid_id: DEMO_MASJID_ID, type: 'campaign', title }))?.['campaign'] ?? {}) as Record<
+        string,
+        unknown
+      >; // test read of a validator-checked document
+    const before = uploaded.length;
+    const opts = { media: store(), force: true, photoPath: PHOTO, booksPath: BOOKS };
+    expect(await ensureDemoMasjid(handle(), 'staging', NOW, opts)).toBe('written');
+    expect(uploaded).toHaveLength(before + 1);
+    const books = await cover(DEMO_BOOKS_DRIVE);
+    expect(books['cover_key']).toBe(uploaded.at(-1));
+    expect(typeof books['cover_thumbhash']).toBe('string');
+    expect((await cover('Roof repair before the monsoon'))['cover_key']).toBe((await masjid())?.['photo_key']);
+
+    await ensureDemoMasjid(handle(), 'staging', NOW, opts);
+    expect(uploaded).toHaveLength(before + 1); // kept, not uploaded again
+    expect((await cover(DEMO_BOOKS_DRIVE))['cover_key']).toBe(books['cover_key']);
+  });
+
   it('keeps a photo the Super Admin replaced; a missing file means no upload', async () => {
+    const before = uploaded.length;
     await t()
       .db.collection<{ _id: UUID } & Record<string, unknown>>('masjids')
       .updateOne({ _id: DEMO_MASJID_ID }, { $set: { photo_key: 'owner-photo', photo_thumbhash: 'owner-hash' } });
@@ -102,7 +125,7 @@ describe('ensureDemoMasjid', () => {
       .updateOne({ _id: DEMO_MASJID_ID }, { $unset: { photo_key: '', photo_thumbhash: '' } });
     const missing = join(mediaDir, 'none.jpg');
     await ensureDemoMasjid(handle(), 'staging', NOW, { media: store(), force: true, photoPath: missing });
-    expect(uploaded).toHaveLength(1);
+    expect(uploaded).toHaveLength(before);
     expect((await masjid())?.['photo_key']).toBeUndefined();
   });
 });

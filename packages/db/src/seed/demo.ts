@@ -17,6 +17,8 @@ import { type DevSeed, seedId, writeDevSeed } from './index.ts';
 /** Follow code of the demo masjid: musallis may type "NOOR-2026" (O → 0 when typed). */
 export const DEMO_FOLLOW_CODE = 'N00R2026';
 export const DEMO_MASJID_ID = seedId('masjid-demo-noor');
+/** The demo drive with its own cover photo (`assets/demo/books.jpg`, demo plan D8). */
+export const DEMO_BOOKS_DRIVE = 'Books for the children’s madrasa';
 const DEMO_ADMIN = seedId('admin-demo');
 const PAYMENT_ID = seedId('payment-demo-noor');
 const WEEK_START = 5; // Friday
@@ -58,8 +60,10 @@ export function buildDemoSeed(input: {
   readonly today: string;
   readonly library: DemoLibrary;
   readonly photo?: DemoPhoto | undefined;
+  /** The "Books for the children's madrasa" drive's cover, stored by the job (demo plan D8). */
+  readonly booksCover?: DemoPhoto | undefined;
 }): DevSeed {
-  const { now, today, library, photo } = input;
+  const { now, today, library, photo, booksCover } = input;
   const at = (hoursAgo: number) => new Date(now.getTime() - hoursAgo * 3_600_000);
   const masjidId = DEMO_MASJID_ID;
   const ramadanStart = nextHijriDate(today, 9, 1);
@@ -338,6 +342,7 @@ export function buildDemoSeed(input: {
       startsInDays: number;
       endsInDays?: number;
       status: 'active' | 'completed' | 'closed';
+      cover?: DemoPhoto | undefined;
     },
   ) => ({
     ...base(hoursAgo),
@@ -357,6 +362,7 @@ export function buildDemoSeed(input: {
       ...(spec.endsInDays === undefined ? {} : { ends_on: addDays(today, spec.endsInDays) }),
       status: spec.status,
       payment_profile_id: PAYMENT_ID,
+      ...(spec.cover ? { cover_key: spec.cover.key, cover_thumbhash: spec.cover.thumbhash } : {}),
     },
   });
   items.push(
@@ -369,9 +375,10 @@ export function buildDemoSeed(input: {
       startsInDays: -20,
       endsInDays: 40,
       status: 'active',
+      cover: photo, // the masjid's own building (D8: no cover slot left as an icon)
     }),
     campaign(300, {
-      title: 'Books for the children’s madrasa',
+      title: DEMO_BOOKS_DRIVE,
       body: 'New books and notebooks for 60 children in the weekend madrasa.',
       purpose: 'welfare',
       target: 50_000,
@@ -379,6 +386,7 @@ export function buildDemoSeed(input: {
       startsInDays: -60,
       endsInDays: -10,
       status: 'completed',
+      cover: booksCover,
     }),
   );
 
@@ -590,7 +598,12 @@ export async function findDemoLibrary(handle: DbHandle, scope: Scope): Promise<D
 export async function writeDemoSeed(
   handle: DbHandle,
   scope: Scope,
-  input: { readonly now: Date; readonly today: string; readonly photo?: DemoPhoto | undefined },
+  input: {
+    readonly now: Date;
+    readonly today: string;
+    readonly photo?: DemoPhoto | undefined;
+    readonly booksCover?: DemoPhoto | undefined;
+  },
 ): Promise<number> {
   if (scope.kind !== 'system') throw new StateError('FORBIDDEN');
   const library = await findDemoLibrary(handle, scope);
