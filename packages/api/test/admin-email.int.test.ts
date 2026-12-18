@@ -230,6 +230,14 @@ describe('POST /auth/email/start + /auth/email/verify', () => {
     await settle(); // room for a 6th that must not come
     expect(mailer.sent.length).toBe(before + 5);
   });
+
+  it('wrong codes from a stranger never lock the admin out (review D7 M1)', async () => {
+    await adminWithEmail('imam.locked@example.com');
+    for (let i = 0; i < 25; i += 1) {
+      expect((await verify('imam.locked@example.com', '000000')).body).toMatchObject({ code: 'CODE_INVALID' });
+    }
+    expect(await login('imam.locked@example.com')).toContain('='); // the admin's own code still works
+  });
 });
 
 describe('accept an invite with e-mail (D5b)', () => {

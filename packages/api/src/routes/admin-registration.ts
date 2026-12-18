@@ -40,7 +40,7 @@ import { REGISTRATION_TICKET_TTL_SEC, type RegistrationTicketStore } from '../au
 import { decryptField, encryptField, type FieldKeyRing } from '../crypto/field.ts';
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
-import { consumeInHandler } from '../http/rate-limit.ts';
+import { consumeInHandler, requestIpKey } from '../http/rate-limit.ts';
 import type { createLogger } from '../logger.ts';
 import type { Mailer } from '../mail/mailer.ts';
 import { EMAIL_CONTEXT, emailHash } from './admin-email.ts';
@@ -141,14 +141,25 @@ export function adminRegistrationRoutes(deps: RegistrationRouteDeps): RouteDefin
       summary: 'Register a masjid: mail a code to prove the applicant’s address (204 always)',
       tags: ['auth'],
       auth: 'none',
-      rateLimit: LOGIN_LIMITS,
+      rateLimit: [...LOGIN_LIMITS, { bucket: 'adminRegisterCodeIp', key: 'ip' }],
       request: { body: registerEmailStartRequestSchema },
       responses: { 204: Empty },
       handler: async ({ body, req, reply }) => {
         const { codes } = codesReady();
         const binding = emailHash(body.email, pepper).toString('base64url');
-        await limited(req, 'adminEmailCodeHour', binding);
-        await limited(req, 'adminEmailCodeDay', binding);
+        // Per (address, IP), then per address, then the day's total of register mails (review D7 M1 / M3).
+        await limited(req, 'adminEmailCodeHour', `${binding}|${requestIpKey(req)}`);
+        await limited(req, 'adminEmailCodeDay', `${binding}|${requestIpKey(req)}`);
+        await limited(req, 'adminEmailAddressDay', binding);
+        const budget = await consumeInHandler(req, 'adminRegisterMailDay', 'all');
+        if (!budget.allowed) {
+          if (budget.firstRefusal) {
+            deps.logger.error({ event: 'register.mail_budget_spent' }, 'daily register-code mail budget spent');
+          }
+          throw new ApiProblem(429, 'RATE_LIMITED', undefined, undefined, {
+            'Retry-After': String(budget.retryAfterSec),
+          });
+        }
         const code = await codes.issue('register', binding, { adminId: 'applicant' });
         send({ to: body.email, kind: 'registerCode', locale: body.uiLocale ?? 'en', code });
         return reply(204, {});
@@ -163,10 +174,10 @@ export function adminRegistrationRoutes(deps: RegistrationRouteDeps): RouteDefin
       rateLimit: LOGIN_LIMITS,
       request: { body: registerEmailVerifyRequestSchema },
       responses: { 204: Empty },
-      handler: async ({ body, req, res, reply }) => {
+      handler: async ({ body, res, reply }) => {
         const { codes, tickets: store } = codesReady();
         const binding = emailHash(body.email, pepper).toString('base64url');
-        await limited(req, 'adminEmailCheckDay', binding);
+        // No per-address budget for wrong codes (review D7 M1); ≤ 5 tries per code, codes capped per address.
         if (!(await codes.take('register', binding, body.code))) throw new ApiProblem(400, 'CODE_INVALID');
         const opened = await openRegistrationTicket({ ...deps, tickets: store }, res, body.email);
         if (opened === 'taken') throw new ApiProblem(409, 'EMAIL_TAKEN');

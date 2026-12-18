@@ -185,6 +185,39 @@ export async function insertSession(
 }
 
 /**
+ * Drops `adminId`'s sign-in e-mail inside the caller's transaction — e-mail codes and Google (both find the admin by
+ * `email_hash`) stop working until a new address is proved. Used when the Super Admin revokes passkeys or sessions and
+ * when a recovery invite is used: a compromised phone usually means a compromised mailbox too, and an e-mail login
+ * must not undo the lock-out (security review D7 H1). Audited `auth.email_remove` with `reason` when there was one.
+ * Not exported from the package.
+ *
+ * @param actor - the audit actor (default: the scope's).
+ * @returns whether there was an address.
+ */
+export async function dropSignInEmail(
+  ctx: TxContext,
+  adminId: UUID,
+  reason: 'revoked_by_super_admin' | 'recovery',
+  now: Date,
+  actor?: { readonly type: 'admin'; readonly id: UUID },
+): Promise<boolean> {
+  const { modifiedCount } = await ctx.db
+    .collection<{ _id: UUID; email_hash?: unknown }>('admin_users')
+    .updateOne(
+      { _id: adminId, email_hash: { $exists: true } },
+      { $unset: { email_enc: '', email_hash: '', email_verified_at: '' }, $set: { updated_at: now } },
+      { session: ctx.session },
+    );
+  if (modifiedCount === 0) return false;
+  await writeAudit(
+    ctx,
+    { action: 'auth.email_remove', targetType: 'admin', targetId: adminId.toHexString(), meta: { reason } },
+    actor,
+  );
+  return true;
+}
+
+/**
  * Revokes every open session of `adminId` inside the caller's transaction. Shared by the passkey and e-mail invite
  * paths (DECISIONS #199) — not exported from the package.
  *
@@ -274,6 +307,8 @@ export async function registerCredential(
       );
       if (invite.purpose === 'recovery') {
         await revokeAllSessions(ctx, admin._id, 'recovery', now);
+        // The old address may be the attacker's way back in (review D7 H1): it is proved again after a step-up.
+        await dropSignInEmail(ctx, admin._id, 'recovery', now, { type: 'admin', id: admin._id });
         // The lost phone stops receiving alerts too; the new phone subscribes again (#144, re-review M-R1).
         await ctx.db
           .collection<{ admin_id: UUID }>('admin_push_subscriptions')

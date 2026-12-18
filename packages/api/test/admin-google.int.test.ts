@@ -141,6 +141,7 @@ async function signIn(
     sub: '1234567890',
     email: 'google.imam@example.com',
     email_verified: true,
+    hd: 'example.com', // a Workspace account of the address's own domain (review D7 M2)
     ...claims,
   };
   const state = callback.state ?? url.searchParams.get('state') ?? '';
@@ -283,6 +284,11 @@ describe('Google sign-in (D5d)', () => {
       [{ ...ok, email_verified: false }, {}, 'failed'],
       [{ ...ok, email_verified: 'false' }, {}, 'failed'],
       [{ ...ok, email: undefined }, {}, 'failed'],
+      // Google is not authoritative for the address (review D7 M2): no Workspace domain, or another one.
+      [{ ...ok, hd: undefined }, {}, 'failed'],
+      [{ ...ok, hd: 'other.example' }, {}, 'failed'],
+      // Several audiences: only with this client as the authorized party.
+      [{ ...ok, aud: [CLIENT_ID, 'other.apps.googleusercontent.com'] }, {}, 'failed'],
     ];
     for (const [claims, callback, expected] of cases) {
       const { res } = await signIn({ purpose: 'login' }, claims, callback);
@@ -301,6 +307,13 @@ describe('Google sign-in (D5d)', () => {
     const refused = await signIn({ purpose: 'login' }, ok);
     google.ok = true;
     expect(outcome(refused.res)).toBe(`${ORIGIN}/?google=failed`);
+  });
+
+  it('a consumer Gmail account (no Workspace domain) signs in: Google hosts that address', async () => {
+    await adminWithEmail('test.imam.d7@gmail.com');
+    const { res } = await signIn({ purpose: 'login' }, { email: 'test.imam.d7@gmail.com', hd: undefined });
+    expect(outcome(res)).toBe(`${ORIGIN}/`);
+    expect(cookie(res, SESSION_COOKIE)).toBeDefined();
   });
 
   it('an unknown address and the Super Admin get "unknown"; the Super Admin stays passkey-only', async () => {

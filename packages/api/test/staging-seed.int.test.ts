@@ -55,7 +55,7 @@ beforeAll(async () => {
   // The demo masjid written while the placeholders were still in the library: it quotes them.
   await ensureDemoMasjid(handle(), 'staging', NOW, { force: true, libraryDir: null });
   await col('masjid_admins').insertMany([membership(SEED_MASJIDS[0] as UUID), membership(DEMO_MASJID_ID)]);
-});
+}, 120_000); // the whole dev seed + demo masjid: ~9 s alone, > 30 s next to the other suites (D7)
 
 afterAll(async () => {
   await asSystem?.dispose();

@@ -37,7 +37,7 @@ import { uaSummary } from '../auth/user-agent.ts';
 import { decryptField, encryptField, type FieldKeyRing, hashToken, newToken } from '../crypto/field.ts';
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
-import { type BucketName, consumeInHandler } from '../http/rate-limit.ts';
+import { type BucketName, consumeInHandler, requestIpKey } from '../http/rate-limit.ts';
 import type { createLogger } from '../logger.ts';
 import type { Mailer } from '../mail/mailer.ts';
 import type { SignInAlert } from '../mail/sign-in-alert.ts';
@@ -131,8 +131,12 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
         const { mailer, codes } = ready();
         const hash = emailHash(body.email, pepper);
         const binding = hash.toString('base64url');
-        // Over the per-address limit: the same 204, no mail (a flood cannot reach the inbox).
-        if ((await limited(req, ['adminEmailCodeHour', 'adminEmailCodeDay'], binding)) === 0) {
+        // Over a limit: the same 204, no mail (a flood cannot reach the inbox). Per (address, IP) first, so a stranger
+        // spends only their own share (review D7 M1); then the address's daily total.
+        const overLimit =
+          (await limited(req, ['adminEmailCodeHour', 'adminEmailCodeDay'], `${binding}|${requestIpKey(req)}`)) > 0 ||
+          (await limited(req, ['adminEmailAddressDay'], binding)) > 0;
+        if (!overLimit) {
           // After the response: whether the address belongs to an admin never shows in the timing.
           setImmediate(() => {
             void (async () => {
@@ -161,8 +165,8 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
         const { codes } = ready();
         const hash = emailHash(body.email, pepper);
         const binding = hash.toString('base64url');
-        const wait = await limited(req, ['adminEmailCheckDay'], binding);
-        if (wait > 0) throw new ApiProblem(429, 'RATE_LIMITED', undefined, undefined, { 'Retry-After': String(wait) });
+        // No per-address budget for wrong codes (review D7 M1 — it let anyone lock the admin out): each code takes ≤ 5
+        // tries (the code store), and codes per address are capped above. LOGIN_LIMITS bounds each IP.
         const claim = await codes.take('login', binding, body.code);
         const adminId = claim ? parseId(claim.adminId) : null;
         if (!adminId) throw new ApiProblem(400, 'CODE_INVALID');

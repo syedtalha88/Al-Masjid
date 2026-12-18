@@ -319,6 +319,6 @@ Implemented once in `packages/db/src/effects.ts`, invoked inside the same transa
 | Notification jobs | 90 days | delete |
 | Push quota usage | 90 days | delete |
 | Campaign amount history | life of campaign + 1 year | delete |
-| Removed admin users | 1 year after removal | anonymize (display name → "Removed admin", phone removed, credentials/sessions deleted) |
+| Removed admin users | 1 year after removal | anonymize (display name → "Removed admin", phone and sign-in e-mail removed, credentials/sessions deleted) |
 | Stats snapshots | 2 years | delete |
 Batches of ≤ 1,000 documents per operation, looping until done or the time budget ends; `--dry-run` mode reports counts and changes nothing. Application/access logs (outside DB): ≥ 180 days in the encrypted log archive on the VPS (CERT-In, DECISIONS #40).

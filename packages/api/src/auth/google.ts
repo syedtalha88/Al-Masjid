@@ -73,7 +73,8 @@ export function googleAuthUrl(config: GoogleConfig, flow: GoogleFlow): string {
 }
 
 /** Why a Google sign-in was refused (logged as a reason only; the admin sees one friendly message). */
-export type GoogleSignInReason = 'token_request' | 'token_response' | 'claims' | 'email_unverified';
+export type GoogleSignInReason =
+  'token_request' | 'token_response' | 'claims' | 'email_unverified' | 'email_not_google';
 export class GoogleSignInError extends Error {
   override readonly name = 'GoogleSignInError';
   readonly reason: GoogleSignInReason;
@@ -87,7 +88,10 @@ const tokenResponseSchema = z.object({ id_token: z.string().min(10).max(8000) })
 const claimsSchema = z.object({
   iss: z.string(),
   aud: z.union([z.string(), z.array(z.string())]),
+  azp: z.string().optional(),
   exp: z.number(),
+  /** The Google Workspace domain of the account (absent for consumer accounts). */
+  hd: z.string().max(253).optional(),
   nonce: z.string().optional(),
   email: z.string().optional(),
   // Google documents a boolean; examples show the string "true" — accept both, nothing else.
@@ -104,8 +108,8 @@ export type GoogleFetch = (
  *
  * @param fetchImpl - `fetch` (tests pass a fake token endpoint).
  * @returns the verified, normalized e-mail address.
- * @throws GoogleSignInError on any failure (network, refused code, wrong issuer / audience / nonce, expired,
- *   unverified or missing e-mail).
+ * @throws GoogleSignInError on any failure (network, refused code, wrong issuer / audience / azp / nonce, expired,
+ *   unverified or missing e-mail, or an address Google is not authoritative for — neither Gmail nor the `hd` domain).
  */
 export async function exchangeGoogleCode(
   config: GoogleConfig,
@@ -148,6 +152,8 @@ export async function exchangeGoogleCode(
   if (
     !GOOGLE_ISSUERS.has(c.iss) ||
     !audiences.includes(config.clientId) ||
+    // Several audiences: the token must have been issued to this client (OIDC Core §3.1.3.7 step 4-5).
+    (audiences.length > 1 && c.azp !== config.clientId) ||
     c.exp * 1000 <= input.now.getTime() ||
     c.nonce !== input.flow.nonce
   ) {
@@ -157,8 +163,18 @@ export async function exchangeGoogleCode(
   if ((c.email_verified !== true && c.email_verified !== 'true') || !email.success) {
     throw new GoogleSignInError('email_unverified');
   }
+  // Google vouches for an address only on its own mail domains or on the account's Workspace domain (`hd`) — a Google
+  // account made on someone else's address once (a shared committee mailbox, a lapsed domain) stays "verified" for
+  // good (Google's OIDC guide; security review D7 M2). Anything else signs in with an e-mail code instead.
+  const domain = email.data.slice(email.data.lastIndexOf('@') + 1).toLowerCase();
+  if (!GOOGLE_MAIL_DOMAINS.has(domain) && c.hd?.toLowerCase() !== domain) {
+    throw new GoogleSignInError('email_not_google');
+  }
   return email.data;
 }
+
+/** Consumer Google accounts whose address Google itself hosts. */
+const GOOGLE_MAIL_DOMAINS: ReadonlySet<string> = new Set(['gmail.com', 'googlemail.com']);
 
 export interface GoogleFlowStore {
   /** Stores a flow under a new id (the browser's cookie value); returns the id. */

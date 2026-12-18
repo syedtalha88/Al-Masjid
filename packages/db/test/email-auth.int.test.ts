@@ -22,6 +22,8 @@ import {
   findEmailSignIn,
   readInvite,
   removeSignInEmail,
+  revokeAdminPasskeys,
+  revokeAdminSessions,
   setSignInEmail,
   signInAlertTarget,
   signInMethods,
@@ -206,6 +208,46 @@ describe('removeSignInEmail', () => {
     expect(
       await raw('audit_log').countDocuments({ action: 'auth.email_remove', target_id: adminId.toHexString() }),
     ).toBe(1);
+  });
+});
+
+describe('Super Admin revokes (review D7 H1)', () => {
+  it('revoking passkeys or sessions also drops the sign-in e-mail: no e-mail / Google login after it (audited)', async () => {
+    for (const revoke of [revokeAdminPasskeys, revokeAdminSessions]) {
+      const { adminId, scope } = await activeAdmin();
+      await addPasskey(adminId);
+      const hash = randomBytes(32);
+      await setSignInEmail(h(), scope, { emailHash: hash, emailEnc: CIPHER, now: NOW });
+      expect(await findEmailSignIn(h(), publicScope(), hash)).not.toBeNull();
+
+      await revoke(h(), superScope(superId, NOW), { adminId, now: NOW, requestId: 'r-h1' });
+      expect(await findEmailSignIn(h(), publicScope(), hash)).toBeNull();
+      expect(
+        await code(
+          completeEmailLogin(h(), publicScope(), {
+            adminId,
+            emailHash: hash,
+            sessionTokenHash: randomBytes(32),
+            uaSummary: 'Chrome on Android',
+            now: NOW,
+          }),
+        ),
+      ).not.toBe('ok');
+      const user = await raw('admin_users').findOne({ _id: adminId });
+      expect(user).not.toHaveProperty('email_hash');
+      expect(user).not.toHaveProperty('email_enc');
+      const removed = await raw('audit_log').findOne({ target_id: adminId.toHexString(), action: 'auth.email_remove' });
+      expect(removed?.['meta']).toEqual({ reason: 'revoked_by_super_admin' });
+      expect(JSON.stringify(removed)).not.toContain(CIPHER);
+    }
+  });
+
+  it('an admin without an address: the revoke works as before and audits no e-mail removal', async () => {
+    const { adminId } = await activeAdmin();
+    await revokeAdminSessions(h(), superScope(superId, NOW), { adminId, now: NOW });
+    expect(
+      await raw('audit_log').countDocuments({ target_id: adminId.toHexString(), action: 'auth.email_remove' }),
+    ).toBe(0);
   });
 });
 

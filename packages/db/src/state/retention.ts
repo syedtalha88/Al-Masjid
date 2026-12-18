@@ -316,7 +316,8 @@ export async function runRetention(
         { _id: adminId },
         {
           $set: { display_name: REMOVED_ADMIN_NAME, status: 'disabled', undertaking_history: [], updated_at: now },
-          $unset: { phone_enc: '' },
+          // The sign-in e-mail too: kept, it would block the address for good and outlive 02 §6 (review D7 M4).
+          $unset: { phone_enc: '', email_enc: '', email_hash: '', email_verified_at: '' },
         },
         session,
       );

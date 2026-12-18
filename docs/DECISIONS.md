@@ -3844,3 +3844,30 @@ on every collection involved, so no new Atlas grants are needed. Tests: `package
 (as `mc_system`) and `packages/shared/src/env.test.ts`.
 **Owner:** confirm A. **After the demo:** set `STAGING_SEED=test` in the staging worker env (or leave `demo` if the
 Test masjids are no longer wanted on staging). Both are in `owner/MY_PENDING_TASKS.md`.
+
+### #205 — Security review of the demo work (D7): sign-in e-mail follows the lock-out, no lock-out by wrong codes, Google only where it is authoritative, register mail budget — ACCEPTED (Claude Code, 19 Dec 2026)
+**Review:** security-reviewer on `b59b36d..d83d4ae` (D1–D6, D8, D7 hooks): 1 HIGH, 4 MEDIUM, 9 LOW. All HIGH / MEDIUM fixed:
+- **H1** an e-mail (or Google) login undid the Super Admin's lock-out. Now `revokeAdminPasskeys`, `revokeAdminSessions`
+  and a passkey **recovery** invite also drop the sign-in e-mail (`dropSignInEmail`, same transaction, audited
+  `auth.email_remove` with `reason`). The admin comes back with a passkey, or a recovery invite (passkey or a newly
+  proved address). R2 runbook: "revoke passkeys" now also ends e-mail and Google sign-in.
+- **M1** wrong codes spent a per-address daily budget, so anyone could lock an admin out for a day. That budget is gone
+  for login / register verify (each code takes ≤ 5 tries; codes per address are capped), and code requests count per
+  (address, client IP) with a per-address total of 30 a day (≤ 150 guesses / 10^6 a day; ≤ 30 mails an inbox).
+  Residual: a many-IP attacker can still spend an address's 30; Turnstile on the admin sign-in forms is the follow-up
+  (Phase 9, with M3).
+- **M2** Google: the address is accepted only for `@gmail.com` / `@googlemail.com` or when the `hd` claim equals its
+  domain (Google's OIDC guidance); with several audiences `azp` must be our client. Others sign in with an e-mail code.
+- **M3** self-registration mails a code to any address: now ≤ 5 an hour per IP and ≤ 100 register mails a day in all
+  (error log on the first refusal), below the provider's free quota so admins' codes keep arriving. Turnstile on the
+  register / login forms: Phase 9 (needs the admin CSP + a widget hostname).
+- **M4** the retention job's anonymisation of a removed admin now also removes the sign-in e-mail (02 §6 updated).
+**LOW:** L6 fixed (demo camp contact is an unallocated `+9100000000xx` number). **L1 not changed:** the code is in the
+subject on purpose (low-literacy admins read it from the notification); it is also in the first lines of the body, so
+a lock-screen preview would show it either way — Android's "hide sensitive content" is the phone owner's control.
+L2 (audit failed code checks), L3 (stricter address syntax), L4 / L5 (registration queue alert and expiry — with #201),
+L7 (photo upload checks the masjid first), L8 (launch check: grievance officer details filled), L9 (`removeDevSeed`
+own env guard): Phase 9 (T9.8 list).
+**Tests:** db `email-auth.int` +2 (revokes drop the address; none → no audit), `auth-state.int` (recovery drops it),
+`retention.int` (anonymised without e-mail); api `admin-google.int` (+3 refused claim sets, +1 Gmail without `hd`),
+`admin-email.int` +1 (25 wrong codes, then the admin's own code logs in).

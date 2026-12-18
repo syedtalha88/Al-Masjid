@@ -5,7 +5,7 @@
 // handed out for deletion; closed legal orders hand out their document key. Placeholder text only (10 §Fixtures).
 import { createHash, randomBytes } from 'node:crypto';
 
-import type { UUID } from 'mongodb';
+import { Binary, type UUID } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { MIGRATIONS } from '../migrations/index.ts';
@@ -222,6 +222,9 @@ describe('retention (T8.7)', () => {
         $set: {
           removed_at: ago(RETENTION.removedAdminMs),
           phone_enc: 'v1:k1:AAAAAAAAAAAAAAAA:AAAAAAAAAAAAAAAAAAAAAAAA',
+          email_enc: 'v1:k1:AAAAAAAAAAAAAAAA:BBBBBBBBBBBBBBBBBBBBBBBB',
+          email_hash: new Binary(Buffer.alloc(32, 7)),
+          email_verified_at: NOW,
         },
       },
     );
@@ -323,6 +326,8 @@ describe('retention (T8.7)', () => {
     const anonymized = await raw('admin_users').findOne({ _id: removedAdmin });
     expect(anonymized).toMatchObject({ display_name: REMOVED_ADMIN_NAME, status: 'disabled' });
     expect(anonymized?.['phone_enc']).toBeUndefined();
+    // …and the sign-in e-mail: the address is free again and not kept (review D7 M4).
+    for (const field of ['email_enc', 'email_hash', 'email_verified_at']) expect(anonymized).not.toHaveProperty(field);
     expect(await raw('webauthn_credentials').countDocuments({ admin_id: removedAdmin })).toBe(0);
     expect((await raw('admin_users').findOne({ _id: recentlyRemoved }))?.['display_name']).toBe('Test Admin Two');
     expect(await raw('webauthn_credentials').countDocuments({ admin_id: recentlyRemoved })).toBe(1);

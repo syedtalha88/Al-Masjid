@@ -115,7 +115,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   // `method`: 'passkey' (implied when absent) | 'email' | 'google' — never the address (DECISIONS #199).
   'auth.login': ['credential', 'method'],
   'auth.email_set': [],
-  'auth.email_remove': [],
+  'auth.email_remove': ['reason'],
   'auth.login_failed': ['credential_hash', 'capped'],
   'auth.step_up': ['method'], // 'email' for an e-mail code (D5c); absent = passkey
   'auth.logout': [],

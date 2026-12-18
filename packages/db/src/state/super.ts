@@ -7,6 +7,7 @@ import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { contentWrite, StateError, writeAudit } from '../effects.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
+import { dropSignInEmail } from './auth.ts';
 import { requireSuper } from './guards.ts';
 import { closeRequestsOfRemovedAdmin } from './payment.ts';
 
@@ -93,7 +94,9 @@ async function requireAdminExists(ctx: TxContext, adminId: UUID): Promise<void> 
 }
 
 /**
- * ★ Revokes every live session of an admin (Super Admin) — they are logged out on their next request.
+ * ★ Revokes every live session of an admin (Super Admin) — they are logged out on their next request. Their sign-in
+ * e-mail goes too (review D7 H1: an e-mail or Google login would let a thief straight back in); they come back with
+ * a passkey, or a recovery invite when they had none.
  *
  * @returns how many sessions were revoked.
  * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, ADMIN_NOT_FOUND.
@@ -120,6 +123,7 @@ export async function revokeAdminSessions(
       .deleteMany({ admin_id: input.adminId }, { session: ctx.session });
     // Review L3 (#161): a UPI change asked for from a session being shut out never goes live.
     await closeRequestsOfRemovedAdmin(ctx, { adminId: input.adminId, requestId: input.requestId, now });
+    await dropSignInEmail(ctx, input.adminId, 'revoked_by_super_admin', now);
     await writeAudit(ctx, {
       action: 'session.revoke',
       targetType: 'admin',
@@ -132,8 +136,9 @@ export async function revokeAdminSessions(
 }
 
 /**
- * ★ Revokes every passkey of an admin AND their sessions (lost or compromised phone — 04 §3 recovery). The admin
- * needs a new `recovery` invite to sign in again.
+ * ★ Revokes every passkey of an admin AND their sessions AND their sign-in e-mail (lost or compromised phone — 04 §3
+ * recovery; e-mail / Google would otherwise undo it, review D7 H1). The admin needs a new `recovery` invite to sign in
+ * again.
  *
  * @returns how many passkeys were revoked.
  * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, ADMIN_NOT_FOUND.
@@ -163,6 +168,7 @@ export async function revokeAdminPasskeys(
       .collection<{ admin_id: UUID }>('admin_push_subscriptions')
       .deleteMany({ admin_id: input.adminId }, session);
     await closeRequestsOfRemovedAdmin(ctx, { adminId: input.adminId, requestId: input.requestId, now }); // #161
+    await dropSignInEmail(ctx, input.adminId, 'revoked_by_super_admin', now);
     const requestId = input.requestId ? { requestId: input.requestId } : {};
     await writeAudit(ctx, {
       action: 'credential.revoke',

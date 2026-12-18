@@ -235,7 +235,7 @@ export function buildDemoSeed(input: {
         date: addDays(today, 6),
         hours: { start: '09:00', end: '14:00' },
         place: 'Masjid community hall',
-        contact: '+919000000001',
+        contact: '+910000000013',
       },
       'event',
       true,

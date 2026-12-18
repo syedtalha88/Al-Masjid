@@ -38,12 +38,20 @@ export const RATE_LIMITS = {
   grievancesIp: { points: 5, durationSec: DAY },
   adminLoginIp: { points: 30, durationSec: 600, wide: true }, // DECISIONS #81 (several admins on one Wi-Fi)
   adminLoginCredential: { points: 20, durationSec: HOUR },
-  // E-mail codes per address hash (DECISIONS #199): ≤ 10 codes a day and ≤ 20 checks a day, so a 6-digit code cannot
-  // be guessed (≤ 20 guesses / 10^6 a day) and an address cannot be flooded.
+  // E-mail codes (DECISIONS #199, security review D7 M1): sign-in / register codes count per (address hash, client IP),
+  // so a stranger cannot use up an admin's own requests; invite / step-up / add-address codes per invite or session.
   adminEmailCodeHour: { points: 5, durationSec: HOUR },
   adminEmailCodeDay: { points: 10, durationSec: DAY },
+  // …and per address from everywhere: ≤ 30 codes a day × 5 tries each (the code store) = ≤ 150 guesses / 10^6 a day,
+  // and an inbox gets ≤ 30 mails a day. Wrong codes have no daily budget of their own: it let anyone lock an admin out.
+  adminEmailAddressDay: { points: 30, durationSec: DAY },
+  // Checks of invite / step-up / add-address codes (keys an outsider does not hold).
   adminEmailCheckDay: { points: 20, durationSec: DAY },
   adminRegisterIp: { points: 5, durationSec: DAY }, // self-registration requests per IP (DECISIONS #201)
+  // Register codes go to any address (review D7 M3): ≤ 5 an hour per IP, ≤ 100 a day in all — below the mail
+  // provider's daily quota, so registration spam can never stop admins' sign-in codes.
+  adminRegisterCodeIp: { points: 5, durationSec: HOUR },
+  adminRegisterMailDay: { points: 100, durationSec: DAY },
   adminWrites: { points: 120, durationSec: HOUR }, // per session
   adminUploads: { points: 30, durationSec: HOUR }, // per masjid
   superWrites: { points: 600, durationSec: HOUR }, // per session
@@ -306,4 +314,14 @@ export async function consumeInHandler(req: Request, bucket: BucketName, key: st
   const limiter: unknown = req.app.locals[LIMITER];
   if (!isLimiter(limiter)) return { allowed: true };
   return limiter.consume(bucket, key);
+}
+
+/**
+ * The rate-limit key of the request's client IP (the narrow one: IPv4, or the IPv6 /64), for handler-side limits that
+ * combine it with another key (review D7 M1).
+ */
+export function requestIpKey(req: Request): string {
+  const mode = req.app.locals[PROXY_MODE] === 'cloudflare' ? 'cloudflare' : 'none';
+  const ip = clientIp(req, mode);
+  return ip ? rateLimitIpKey(ip) : UNKNOWN_IP_KEY;
 }
