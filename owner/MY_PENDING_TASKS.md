@@ -68,7 +68,7 @@
 | O48 | **Cloudflare purge token for the worker**: `CF_API_TOKEN_PURGE` in `/etc/masjid-connect/staging/worker.env` must be a real token (Cloudflare → My Profile → API Tokens → Create → permission **Zone · Cache Purge · Purge**, zone almasjids.com). `CF_ZONE_ID` must be the zone's id (almasjids.com → Overview, right side). Never paste the token into chat (DECISIONS #164) | 10 min |
 | O33 | **Grievance Officer details**: name, email and address in Super Admin → Settings (the app hides the contact link while the "NOT SET" placeholders are there) | 5 min |
 | O45 | **Open the admin app once on each phone that should get alerts.** This links the phone to the new alert setup (F65) | 1 min |
-| O60 | **Atlas roles re-apply** — Claude Code gives you the commit and its fingerprint when the demo build is merged (target **18 Dec**); same steps as **"O59 — step by step"**. Without it staging refuses the new migrations | 20 min |
+| O60 | **Atlas roles re-apply — do it now (19 Dec):** follow **"O60 — step by step"** below (commit `cb5c11d…`, fingerprint `805c175c…`). Then tell Claude Code **"O60 done"**: only then does the demo build go to `main` → staging. Without it staging refuses the new migrations and keeps the old build | 20 min |
 | O30 | **Notice templates** (so admins pick a template instead of typing): Super Admin → Templates → **Add starter templates** → glance at the 4 languages → **Translations reviewed** → **Activate**. **Today / tomorrow** | 15 min |
 | — | **The demo phone:** an Android phone with Chrome; Claude Code's `owner/DEMO_SCRIPT.md` (18 Dec) says what to install and tap. Dry run on **18 Dec evening** | 30 min |
 
@@ -209,6 +209,26 @@ grep -o '^GOOGLE_CLIENT_[A-Z]*' $E/api-admin.env; ls -l $E/api-admin.env
    lines (no secrets) to Claude Code, then put the backup back: `cp -p $E/api-admin.env.bak-o61 $E/api-admin.env`.
 5. `rm $E/api-admin.env.bak-o61` → `exit` → tell Claude Code **"O61 done"**. The check (sign in with Google on a phone)
    waits for the later testing pass.
+
+## O60 — step by step (Atlas roles for the demo build, about 20 min)
+
+Exactly the **O59 steps below**, with three changes:
+
+- **Step 6:** name the service account `o60-temp`.
+- **Part 4:** use this commit (the demo build, 19 Dec 2026):
+
+  ```bash
+  cd /tmp
+  curl -fsSLO https://raw.githubusercontent.com/syedtalha88/Al-Masjid/cb5c11dec7a554c4c649b0da495e2a6817d1308b/infra/vps/provision.sh
+  sha256sum provision.sh
+  ```
+
+  The output must be exactly `805c175c64055f69fc2c74b10b63619734a04068df7ac2ef3e035aa992a76b96  provision.sh` (the same
+  as O59: the script did not change, the Atlas roles it installs did). Then
+  `sudo bash provision.sh host cb5c11dec7a554c4c649b0da495e2a6817d1308b`.
+- **Part 8:** tell Claude Code **"O60 done"** and paste the `--verify-roles` output. Staging keeps running the old build
+  until Claude Code merges the demo build into `main` right after; the new roles only add permissions, so the old build
+  keeps working in between.
 
 ## O59 — step by step (Atlas roles for Phase 08, about 20 min)
 
