@@ -16,10 +16,48 @@
 | 06 | Bayan videos | **DONE — owner checks pending** (12 Nov 2026, DECISIONS #162): CI green on `main` `402e7f8` (run 43237107240), on staging; security review #165, phase-verifier fixes #167 (reach `main` with Phase 07). Waiting: O49 (real YouTube links), O48 (purge token, before May 2027) | [final](reports/PHASE_06_REPORT.md) | – |
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
-| D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 in progress** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec | – | – |
+| D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
 | 09 | Hardening, Play Store & pilot launch | **ON HOLD until after the demo** (DECISIONS #202) — started 14 Dec 2026 (#184); T9.1 done (#185 – #193); next T9.8 | – | – |
 
-## ▶ CHECKPOINT 19 Dec 2026, ~01:30 IST — START HERE (newest; the blocks below are older history)
+## ▶ CHECKPOINT 19 Dec 2026, ~02:40 IST — START HERE (newest; the blocks below are older history)
+
+**State:** branch `feat/phase-09`, pushed, clean tree (only the owner's own `.claude/settings.json` is modified — never
+commit it). Demo day. Phase 9 still ON HOLD (#202). **Not merged to `main`** — that waits for O60.
+
+**Done since the 01:30 checkpoint:**
+- `a81c149` visual baselines for the intended changes only: `grievance-form.png` (both devices, 4 locales — the
+  grievance-officer card is hidden while unset, a40d812) and `admin-c5-reports.png` (pixel-7, 4 locales — C5 filters,
+  3c7f34c). Reviewed by eye (C5 tabs, Urdu mirrored). Other images that `--update` rewrote within tolerance were reverted.
+- D7 is complete **locally**: e2e fixes `d83d4ae`, security review #205 `cb5c11d`, bayans `691f038`.
+
+**Last checks:** verify:quick ✅ · db:test 482/482 ✅ · test:int per package ✅ (db 482, api 605 + 1 skipped) ·
+e2e **pixel-7 (Chromium) all green** after `pnpm db:reset` + app dev server on :5173 (rerun of failures: every
+pixel-7 test passes, incl. showcase) · visual 40 passed + the 12 updated, 4 skipped ✅.
+
+**Known local-only issue (not an app bug, not blocking the demo):** the `iphone-14` (Playwright WebKit on Windows)
+project fails locally — the musalli app at `https://app.localhost:8443` stays on the RoutePending skeleton
+(`aria-busy`) because ~54 `/assets/*.js` module requests never finish in WebKit. The **same build pattern on staging
+renders fine in WebKit**. Ruled out: HTTP/3 (publishing UDP 8443 changed nothing — reverted), the service worker
+(`serviceWorkers: 'block'` changed nothing), the server (curl + a concurrent Node HTTP/2 client fetch all modules in
+<100 ms with every encoding), `boot.js`. Remaining suspects: WebKit-on-Windows with the local self-signed CA / HTTP/2
+coalescing across `*.localhost` hosts. The CSP "style-src inline at ?:5" reports in those failures are only
+Playwright's screenshot `<style>`. Check again in the D9 dry run on **staging** (Playwright mobile WebKit) — that is the
+real gate; fix locally in Phase 9 if it still matters (probe script idea: `webkit.launch()` → `iPhone 14` context →
+log `requestfailed` / pending requests).
+
+**Local environment:** `pnpm db:reset` done (today's dev seed, codes TESTA001…TESTD004); stack-test images running
+(rebuilt on `cb5c11d` + bayans); app dev server stopped; no cron jobs.
+
+**NEXT:** owner **O60** (commit `cb5c11d…`, fingerprint `805c175c…` — steps in `owner/MY_PENDING_TASKS.md`; the
+commits since only touch tests/docs/demo seed, no new Atlas roles) → merge `feat/phase-09` → `main` (auto CI →
+staging) → tell the owner "the demo build is on staging" → owner O62 / O61 / O48 **Part 2** in one SSH session → **D9**
+dry run on staging with Playwright (mobile Chromium + WebKit) following `owner/DEMO_SCRIPT.md` → owner installs on the
+demo phone. After the demo: back to Phase 9 (T9.8), LOWs L2–L5, L7–L9 from #205, Turnstile on admin forms.
+
+**Needs you (owner):** O60 (Atlas roles) → then O62 / O61 / O48 Part 2 · O66 · O33 · O30 · O45 · demo phone install +
+dry run · O25 last. Voice notes + the Quran recording whenever ready (the demo does not wait for them).
+
+## ▶ CHECKPOINT 19 Dec 2026, ~01:30 IST — (older)
 
 **State:** branch `feat/phase-09`, pushed. Demo day. Phase 9 still ON HOLD (#202).
 

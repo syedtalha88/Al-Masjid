@@ -175,6 +175,8 @@ features, each with an icon, name and one-line "what it's for":
 - The security-reviewer runs on D1 – D6, D8 and every HIGH / MEDIUM is fixed.
 - PROGRESS and MY_PENDING_TASKS updated. Then merge to `main` → staging (needs **O60** + the new Atlas grants first).
 - Then D9 (demo), and only after the demo back to Phase 9 (T9.8) — DECISIONS #202.
+- **Status 19 Dec ~02:40 IST:** done locally (`d83d4ae`, `cb5c11d` #205, `691f038`, `a81c149`); pixel-7 e2e + visual
+  green; local iPhone/WebKit run blocked by a local-only module-loading hang (see PROGRESS). Waiting for O60 → merge.
 
 ## Owner items this adds (group A, setup only)
 
