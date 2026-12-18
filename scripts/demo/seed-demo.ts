@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { ensureDemoMasjid } from '@mc/api/jobs/demo';
+import { applyStagingSeed } from '@mc/api/jobs/seed';
 import { createDbHandle } from '@mc/db';
 import { DEMO_FOLLOW_CODE } from '@mc/db/seed/demo';
 
@@ -24,7 +25,14 @@ if (!['localhost', '127.0.0.1', 'mongo'].includes(host))
 
 const database = process.env['MONGODB_DB_NAME'] ?? 'masjid_connect_dev';
 const handle = createDbHandle({ uri, database, process: 'script', local: true });
+// `--without-test-masjids`: the staging demo profile locally (DECISIONS #204) — the dev seed is taken out first, so the
+// database holds what staging shows at the demo (the demo sweep, `E2E_DEMO_SWEEP=1`). `pnpm db:reset` brings it back.
+const demoOnly = process.argv.includes('--without-test-masjids');
 try {
+  if (demoOnly) {
+    const removed = await applyStagingSeed(handle, 'local', new Date(), 'demo');
+    process.stdout.write(`db:seed:demo — dev seed ${removed}.\n`);
+  }
   await ensureDemoMasjid(handle, 'local', new Date(), { force: true });
   process.stdout.write(
     `db:seed:demo — Masjid-e-Noor (Demo) written to ${database}; follow code ${DEMO_FOLLOW_CODE}.\n`,

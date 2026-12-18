@@ -130,12 +130,13 @@ function Grievance() {
     queryFn: () => loadLegalDoc('grievance', locale),
     staleTime: Number.POSITIVE_INFINITY,
   });
-  // Placeholders ("NOT SET") until the Super Admin fills them in (C10): no mail link to a non-address.
+  // Placeholders ("NOT SET") until the Super Admin fills them in (C10): no mail link to a non-address, and no officer
+  // card at all — "NOT SET" never reaches a screen (demo sweep D8); the grievance form below works either way.
   const email = officer && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(officer.email) ? officer.email : null;
   return (
     <Screen title={t('grievance')}>
       <div className="flex flex-col gap-4 pt-2 pb-8">
-        {officer ? (
+        {officer && !email ? null : officer ? (
           <Card className="flex flex-col gap-1">
             <p className="type-caption text-text-secondary">{t('officer')}</p>
             <p className="type-headline text-text">{officer.name}</p>
@@ -200,7 +201,7 @@ function About() {
   return (
     <Screen title={t('about')}>
       <div className="flex flex-col items-center gap-3 pt-8 pb-8 text-center">
-        <img src="/icon-192.png" alt="" width={96} height={96} className="size-24 rounded-lg shadow-e1" />
+        <img src="/icons/icon-192.png" alt="" width={96} height={96} className="size-24 rounded-lg shadow-e1" />
         <h2 className="type-title2 text-text">{BRAND.name}</h2>
         <p className="type-caption text-text-tertiary">
           <bdi>{t('appVersion', { version: release.slice(0, 7) })}</bdi>
