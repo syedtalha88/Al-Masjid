@@ -10,7 +10,7 @@ import {
   redisSendLedger,
 } from '@mc/api';
 import { ensureDemoMasjid } from '@mc/api/jobs/demo';
-import { ensureDevSeed } from '@mc/api/jobs/seed';
+import { applyStagingSeed } from '@mc/api/jobs/seed';
 import { startJobWorkers } from '@mc/api/jobs/worker';
 import { createDbHandle } from '@mc/db';
 import { Redis } from 'ioredis';
@@ -102,14 +102,18 @@ const jobs = await startJobWorkers({
 });
 await jobs.ready();
 
-// Staging only: keep the dev seed present and its relative dates current (PHASE_02 T2.2, DECISIONS #91).
+// Staging only: keep the dev seed present and its relative dates current (PHASE_02 T2.2, DECISIONS #91) — or, with
+// STAGING_SEED=demo, keep it out so only the demo masjid shows (demo plan D8, DECISIONS #204).
 const SEED_CHECK_MS = 6 * 60 * 60 * 1000;
 const seedDb = env.APP_ENV === 'staging' ? db : undefined;
 const checkSeed = async () => {
   if (!seedDb) return;
+  // Taking the seed out can drop demo items that quoted a placeholder: the demo masjid is then written again at once.
+  let rewriteDemo = false;
   try {
-    const result = await ensureDevSeed(seedDb, env.APP_ENV, new Date());
-    logger.info({ result }, 'staging seed checked');
+    const result = await applyStagingSeed(seedDb, env.APP_ENV, new Date(), env.STAGING_SEED);
+    rewriteDemo = result === 'removed';
+    logger.info({ result, profile: env.STAGING_SEED }, 'staging seed checked');
   } catch (error) {
     logger.error({ err: error }, 'staging seed failed');
     sentry?.report(error);
@@ -117,6 +121,7 @@ const checkSeed = async () => {
   // Demo plan D6 (DECISIONS #200): the demo masjid "Masjid-e-Noor (Demo)", its photo through the worker's Cloudinary key.
   try {
     const result = await ensureDemoMasjid(seedDb, env.APP_ENV, new Date(), {
+      force: rewriteDemo,
       ...(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET
         ? {
             media: cloudinaryMediaStore({

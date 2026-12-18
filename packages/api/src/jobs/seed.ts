@@ -2,7 +2,7 @@
 // written as the system (mc_system user — 02 §4.3). Run by `pnpm db:reset` locally and by the worker image on
 // staging; refuses production outright (10 §5: dev fixtures never reach production data).
 import { type DbHandle, scoped, systemScope } from '@mc/db';
-import { buildDevSeed, SEED_FOLLOW_CODES, writeDevSeed } from '@mc/db/seed';
+import { buildDevSeed, removeDevSeed, SEED_FOLLOW_CODES, writeDevSeed } from '@mc/db/seed';
 import { calendarDateInZone } from '@mc/domain/time';
 
 /**
@@ -36,4 +36,26 @@ export async function ensureDevSeed(handle: DbHandle, appEnv: string, now: Date)
   if (updated instanceof Date && now.getTime() - updated.getTime() < SEED_REFRESH_MS) return 'fresh';
   await runDevSeed(handle, appEnv, now);
   return 'written';
+}
+
+/** What staging carries (demo plan D8, DECISIONS #204): `test` = the dev seed; `demo` = only the demo masjid. */
+export type StagingSeedProfile = 'demo' | 'test';
+
+/**
+ * Staging worker: applies the seed profile. `test` keeps the dev seed written ({@link ensureDevSeed}); `demo` takes it
+ * out again (`removeDevSeed`: the seed masjids with their rows and the placeholder library, nothing else).
+ *
+ * @returns `written` / `fresh` (test), `removed` (demo: something was deleted) or `absent` (demo: already gone).
+ * @throws Error outside local/staging.
+ */
+export async function applyStagingSeed(
+  handle: DbHandle,
+  appEnv: string,
+  now: Date,
+  profile: StagingSeedProfile,
+): Promise<'written' | 'fresh' | 'removed' | 'absent'> {
+  if (appEnv !== 'local' && appEnv !== 'staging') throw new Error(`the dev seed never runs in ${appEnv}`);
+  if (profile === 'test') return ensureDevSeed(handle, appEnv, now);
+  const removed = await removeDevSeed(handle, systemScope(), buildDevSeed({ now, today: calendarDateInZone(now) }));
+  return removed > 0 ? 'removed' : 'absent';
 }

@@ -1155,3 +1155,106 @@ export async function writeDevSeed(handle: DbHandle, scope: Scope, seed: DevSeed
   }
   return written;
 }
+
+/** Rows that belong to exactly one masjid (by `masjid_id`): they go with a removed seed masjid (02 §2). */
+const MASJID_OWNED = [
+  'items',
+  'masjid_timings',
+  'special_timings',
+  'chanda_weeks',
+  'payment_profiles',
+  'payment_live',
+  'ruqyah_entries',
+  'masjid_contacts',
+  'beneficiaries',
+  'beneficiary_amount_history',
+  'campaign_amount_history',
+  'masjid_admins',
+  'admin_invites',
+  'device_follows',
+  'ameens',
+  'notification_jobs',
+  'push_quota_usage',
+] as const;
+
+const seedDocId = (doc: Document): UUID | string => {
+  const id: unknown = doc['_id'];
+  if (id instanceof UUID || typeof id === 'string') return id;
+  throw new Error('seed document without an id');
+};
+
+/**
+ * Staging "demo profile" (demo plan D8, DECISIONS #204): takes the dev seed out again — the exact inverse of
+ * `writeDevSeed`. Removes the seed masjids with every row that only exists for them (timings, items, UPI details,
+ * chanda, needy people, admin memberships and invites, follows, ameens, push jobs and quota) and the placeholder
+ * library entries; anything else that quotes a placeholder (an item, a Ruqyah entry, an adhkar list — e.g. the demo
+ * masjid written while placeholders were in the library) is taken out too and that masjid's version moves on, so no
+ * placeholder text can reach a screen. Never touches the audit log, reports, grievances, legal orders, registrations,
+ * admin accounts or the notice templates (the starter templates are real copy). Idempotent.
+ *
+ * @param seed - `buildDevSeed(...)`: only its masjid and library ids are used, so any `now` gives the same result.
+ * @returns how many documents were deleted (0 when the seed is already gone).
+ * @throws StateError FORBIDDEN unless `scope` is the system scope.
+ */
+export async function removeDevSeed(handle: DbHandle, scope: Scope, seed: DevSeed): Promise<number> {
+  if (scope.kind !== 'system') throw new StateError('FORBIDDEN');
+  const db = await handle.db();
+  const masjidIds = seed.masjids.map(seedDocId);
+  const libraryIds = seed.library.map(seedDocId);
+  let removed = 0;
+  const drop = async (name: string, filter: Document) => {
+    removed += (await db.collection<SeedDoc>(name).deleteMany(filter)).deletedCount;
+  };
+  const itemIdsOf = async (filter: Document) =>
+    (
+      await db
+        .collection<SeedDoc>('items')
+        .find(filter, { projection: { _id: 1 } })
+        .toArray()
+    ).map(seedDocId);
+
+  // 1. The seed masjids and what is theirs (ameen counters are keyed by the dua item's id).
+  await drop('ameen_counters', { _id: { $in: await itemIdsOf({ masjid_id: { $in: masjidIds } }) } });
+  for (const name of MASJID_OWNED) await drop(name, { masjid_id: { $in: masjidIds } });
+  await drop('masjid_stats', { _id: { $in: masjidIds } });
+  await drop('masjids', { _id: { $in: masjidIds } });
+
+  // 2. Whatever still quotes a placeholder entry, in any other masjid.
+  const quotingItems = {
+    $or: [{ 'daily.library_id': { $in: libraryIds } }, { 'dua.library_id': { $in: libraryIds } }],
+  };
+  const touched = new Set<string>();
+  const masjidsOf = async (name: string, filter: Document) => {
+    for (const id of await db.collection<SeedDoc>(name).distinct('masjid_id', filter)) {
+      if (id instanceof UUID) touched.add(id.toHexString());
+    }
+  };
+  await masjidsOf('items', quotingItems);
+  await masjidsOf('ruqyah_entries', { library_id: { $in: libraryIds } });
+  const quotingIds = await itemIdsOf(quotingItems);
+  await drop('ameen_counters', { _id: { $in: quotingIds } });
+  await drop('notification_jobs', { item_id: { $in: quotingIds } });
+  await drop('items', { _id: { $in: quotingIds } });
+  await drop('ruqyah_entries', { library_id: { $in: libraryIds } });
+  const masjids = db.collection<SeedDoc>('masjids');
+  const placeholder = new Set(libraryIds.map(String));
+  for (const masjid of await masjids.find({ 'adhkar.library_ids': { $in: libraryIds } }).toArray()) {
+    const id = seedDocId(masjid);
+    if (id instanceof UUID) touched.add(id.toHexString());
+    const adhkar: unknown = masjid['adhkar'];
+    const listed: unknown = typeof adhkar === 'object' && adhkar !== null ? Reflect.get(adhkar, 'library_ids') : [];
+    const kept = Array.isArray(listed) ? listed.filter((entry) => !placeholder.has(String(entry))) : [];
+    // A list that only held placeholders is switched off rather than left enabled and empty.
+    await masjids.updateOne(
+      { _id: id },
+      kept.length > 0 ? { $set: { 'adhkar.library_ids': kept } } : { $unset: { adhkar: '' } },
+    );
+  }
+  const touchedIds = [...touched].map((hex) => UUID.createFromHexString(hex));
+  await masjids.updateMany(
+    { _id: { $in: touchedIds } },
+    { $inc: { content_version: Long.fromNumber(1) }, $set: { updated_at: new Date() } },
+  );
+  await drop('content_library', { _id: { $in: libraryIds } });
+  return removed;
+}

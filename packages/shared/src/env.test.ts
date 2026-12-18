@@ -688,3 +688,16 @@ describe('RELEASE', () => {
     expect(reasonFor(error, 'RELEASE')).toMatch(/1–64/);
   });
 });
+
+describe('STAGING_SEED (demo plan D8, DECISIONS #204)', () => {
+  it('defaults to demo, also when empty', () => {
+    expect(loadServerEnv('worker', LOCAL.worker).STAGING_SEED).toBe('demo');
+    expect(loadServerEnv('worker', { ...LOCAL.worker, STAGING_SEED: '' }).STAGING_SEED).toBe('demo');
+  });
+
+  it('accepts test and rejects anything else', () => {
+    expect(loadServerEnv('worker', { ...LOCAL.worker, STAGING_SEED: 'test' }).STAGING_SEED).toBe('test');
+    const error = envError(() => loadServerEnv('worker', { ...LOCAL.worker, STAGING_SEED: 'prod' }));
+    expect(reasonFor(error, 'STAGING_SEED')).toMatch(/demo or test/);
+  });
+});

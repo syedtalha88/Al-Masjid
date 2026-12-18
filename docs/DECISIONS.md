@@ -3821,3 +3821,26 @@ only through C8 import + a scholar's "Verify batch", O63 before launch). The ser
 `content/library/*.json` (read only by the demo job).
 **After the demo:** when the scholar has reviewed the pack, staging entries marked with the demo verifier are set back
 to draft (Claude Code, a one-off script) and verified for real in C8 — O63.
+
+### #204 — Staging "demo profile": the dev seed is taken out for the demo (demo plan D8) — OPEN (Claude Code, 18 Dec 2026 night mode; built with the recommended default)
+**Context:** staging also carries the dev seed (#91): "Test Masjid Alpha – Delta" with generated gradient photos,
+"Test Person" payees, needy "Test A." and 13 placeholder library entries. These show up in the Super Admin's masjid
+list, in search and in the admin's daily-hadith picker. The placeholders are also `verified`, so the demo job (#200)
+could quote them instead of the imported library (#203). D8 says nothing in the demo may look unfinished.
+**Options:** (A, *recommended, built*) a worker env `STAGING_SEED` = `demo` | `test` (Zod, default `demo` until after
+the demo). With `demo`, the staging worker runs `removeDevSeed` (`packages/db/src/seed/index.ts`), the inverse of
+`writeDevSeed`. It removes the 4 seed masjids with every row that only exists for them: timings, items, UPI details
+(`payment_profiles` + `payment_live`), chanda, needy people and their history, ameens, push jobs and quota, **admin
+memberships and open invites for those masjids**, and follows. It also removes the placeholder library entries, and
+any item, Ruqyah entry or adhkar list in another masjid that quotes one; that masjid's version moves on. It never touches
+the audit log, reports, grievances, legal orders, registrations, admin accounts or the notice templates (the starter
+templates are real copy). The demo masjid is then written again at once. `test` writes the seed back on the next run
+(6 h, or on a worker restart). Local and e2e keep the dev seed (`APP_ENV=local`: the worker never seeds). (B) rename
+the seed masjids to realistic names: the placeholder library and "Test" payees would remain. (C) suspend them: they
+would still be listed as suspended in C2.
+**Side effect to know:** a staging admin account that was linked only to a Test masjid keeps its login but no longer
+has a masjid; the Super Admin can invite it to the demo masjid. The worker's `mc_system` user already holds `remove`
+on every collection involved, so no new Atlas grants are needed. Tests: `packages/api/test/staging-seed.int.test.ts`
+(as `mc_system`) and `packages/shared/src/env.test.ts`.
+**Owner:** confirm A. **After the demo:** set `STAGING_SEED=test` in the staging worker env (or leave `demo` if the
+Test masjids are no longer wanted on staging). Both are in `owner/MY_PENDING_TASKS.md`.

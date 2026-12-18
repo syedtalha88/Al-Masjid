@@ -444,6 +444,12 @@ const SERVER_SCHEMAS = {
         isLocal,
       ),
       PAYMENT_HOLD_MINUTES: paymentHoldMinutes(appEnv === 'production'),
+      // Staging only (demo plan D8, DECISIONS #204): `demo` takes the dev seed ("Test Masjid …", placeholder library)
+      // out so only the demo masjid shows; `test` keeps it written. Default `demo` until after the 19 Dec 2026 demo.
+      STAGING_SEED: z.preprocess(
+        (value) => (value === '' ? undefined : value),
+        z.enum(['demo', 'test'], { error: 'must be demo or test' }).default('demo'),
+      ),
     });
   },
   migrate: (appEnv: AppEnv) =>
