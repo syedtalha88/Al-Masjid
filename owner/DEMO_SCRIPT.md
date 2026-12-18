@@ -25,7 +25,7 @@
 - **O62 (e-mail account):** without it, admins log in with the **screen lock**, and the self-registration step (step 12)
   cannot send its code. Skip step 12, or show the Super Admin's "Masjids asking to join" screen instead.
 - **O61 (Google sign-in):** without it, the "Continue with Google" button is hidden. Don't mention Google.
-- **O64 (bayan links and voice notes):** without it, the Bayans section is empty. Don't open it.
+- **Voice notes:** none in the demo masjid yet (you add them during final testing). Don't promise one on screen.
 - Legal pages show a "DRAFT, requires legal review" badge until **O55**. If asked, say the lawyer's review is in progress.
 - Hadith, ayah and dua text come from QuranEnc / HadeethEnc. On staging they are switched on for the demo, marked
   "scholar review pending" (DECISIONS #203). If asked, say a scholar reviews every entry before launch.
@@ -40,6 +40,7 @@
 | 2 | 📱 Musalli | Accept **Turn on notifications** → Allow | The phone's own permission prompt | Prompt never appears: Settings → Notifications → turn on. Say it once; don't dwell on it. |
 | 3 | 📱 Musalli | **Home** | Today's five prayers with jamaat times, the next prayer counting down, Hijri date, Jumu'ah times | Times blank: pull down to refresh. Still blank: go to step 4 and come back. |
 | 4 | 📱 Musalli | Scroll the feed: notices, blood camp, dua requests, donation drive with its photo and progress bar | A live masjid's week, all in one place. Point out: no account, no phone number, no ads | Feed empty: check B1 (the old build has no Masjid-e-Noor). |
+| 4b | 📱 Musalli | Masjid page → **Bayans** → tap **Special bayan at Kartarpur** → Play | The bayan plays inside the app. Point out: the musalli chose *Brother* in step 1, so the sisters-only bayan is not listed for him | Doesn't play: check the phone's data; YouTube itself serves the video. Skip to step 5. |
 | 5 | 📱 Musalli | **Settings → Language → اردو**, then **తెలుగు**, then back to English | The whole app switches. Urdu mirrors right-to-left | – |
 | 6 | 📱 Musalli | Home → **Qibla direction** → **Turn on compass** if asked → hold the phone flat and turn | The arrow turns with the phone; "You are facing the Qibla" when it points up; distance to Makkah | Arrow jumps around: move the phone in a figure of 8, away from metal. Location refused: it uses the masjid's location instead. Say: your location stays on the phone. |
 | 7 | 📱 Musalli | Donation drive **Roof repair before the monsoon** → **Donate Now** → **Pay with UPI** | The phone's UPI apps open with the masjid's UPI ID filled in. **Close it, don't pay**: the UPI ID is a fake `…@okexample` | No UPI app opens (laptop / iPhone): tap **Show UPI QR Code** instead. Say: "money goes straight to the masjid's own UPI. We never touch it." |

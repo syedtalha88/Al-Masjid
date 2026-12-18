@@ -2,7 +2,7 @@
 
 > Things only I can do. Tick them as I go and tell Claude Code "O<n> done".
 > The same list is kept in `docs/PROGRESS.md` → "Waiting for the owner".
-> Last updated: 15 Dec 2026 — **O53 done (grievance seal key g1 on staging; both APIs healthy). Next: O8.** 14 Dec 2026 — **O59 done (17/17 PASS). Phase 9 started; T9.1 (security hardening) done on Claude Code's side.
+> Last updated: 19 Dec 2026 — **O65, O64 (bayans) and Part 1 of O62 / O61 / O48 done; next O60.** 15 Dec 2026 — **O53 done (grievance seal key g1 on staging; both APIs healthy). Next: O8.** 14 Dec 2026 — **O59 done (17/17 PASS). Phase 9 started; T9.1 (security hardening) done on Claude Code's side.
 > New setup task O60 (Atlas roles for Phase 9) — needed before Phase 9 reaches staging.** Earlier, 13 Dec 2026: **New split (my rule, DECISIONS #183):** **A — Setup** I do now, one by one, in the
 > order below (starting with **O59**). **B — Checks, testing and reviews** are moved to one verification pass after
 > Phase 9 / post-launch; Claude Code doesn't ask for them before then. Phase 9 waits until I say "start Phase 9".
@@ -59,18 +59,19 @@
 
 | # | What | Time |
 |---|---|---|
-| O62 | **E-mail sending** — e-mail login, invite / registration mails, new-login alerts. Steps: **"O62 — step by step"** below. Part 1 (Brevo + Cloudflare DNS) **today**; Part 2 (server) when Claude Code says the demo build is on staging | 20 min |
-| O61 | **Google sign-in** — steps: **"O61 — step by step"** below. Part 1 (Google Cloud) **today**; Part 2 (server) together with O62 Part 2 | 15 min |
-| O64 | **Bayan links + 2 voice notes** for the demo masjid: send Claude Code 2–4 public YouTube bayan links you are happy to show; record 2 short voice notes (an announcement and a dua request) into `assets/demo/`. **Today** | 10 min |
+| O60 | **Atlas roles re-apply — do it first:** follow **"O60 — step by step"** below (commit `cb5c11d…`, fingerprint `805c175c…` — this commit is final for O60: the roles don't change again before the merge). Then tell Claude Code **"O60 done"** + the `--verify-roles` output. Only then does Claude Code merge the demo build into `main` → staging | 20 min |
+| O62 · O61 · O48 Part 2 | **One SSH session, after Claude Code says "the demo build is on staging":** O62 Part 2 (SMTP in `api-admin.env`), O61 Part 2 (Google id + secret in `api-admin.env`), O48 Part 2 (`CF_ZONE_ID` + `CF_API_TOKEN_PURGE` in `worker.env`), then **one** `deploy.sh staging --restart`. Part 1 of all three: ✅ done 19 Dec | 15 min |
 | O66 | **Reply to DECISIONS #204** (staging demo profile: the "Test Masjid" seed and the placeholder library are taken out of staging for the demo; an admin linked only to a Test masjid loses that masjid). "#204 OK" or what to change. Nothing to set on the server, `demo` is the default | 2 min |
-| O65 | **Reply to DECISIONS #201** (self-registration choices): "#201 OK" or what to change. **Today** | 5 min |
-| O25 | **Cloudinary for staging (keys are done)**. In the Cloudinary console (Image → Studio), create the 7 transformation **templates** `mc_480_avif`, `mc_480_webp`, `mc_960_avif`, `mc_960_webp`, `mc_1440_avif`, `mc_1440_webp` (text `c_limit,w_<size>,f_<avif or webp>,q_auto`) and `audio_m4a` (text `ac_aac,br_48k`). Mark each one **allowed for strict transformations**. Then Settings → Security → turn **Strict transformations** on. Check the **`media-staging`** DNS record in Cloudflare (A, Proxied, same IP as `app-staging`). While you are in the account settings, note which **region** your Cloudinary data is stored in (the privacy notice needs it — part of O55) | 20 min |
-| O48 | **Cloudflare purge token for the worker**: `CF_API_TOKEN_PURGE` in `/etc/masjid-connect/staging/worker.env` must be a real token (Cloudflare → My Profile → API Tokens → Create → permission **Zone · Cache Purge · Purge**, zone almasjids.com). `CF_ZONE_ID` must be the zone's id (almasjids.com → Overview, right side). Never paste the token into chat (DECISIONS #164) | 10 min |
 | O33 | **Grievance Officer details**: name, email and address in Super Admin → Settings (the app hides the contact link while the "NOT SET" placeholders are there) | 5 min |
+| O30 | **Notice templates** (so admins pick a template instead of typing): Super Admin → Templates → **Add starter templates** → glance at the 4 languages → **Translations reviewed** → **Activate** | 15 min |
 | O45 | **Open the admin app once on each phone that should get alerts.** This links the phone to the new alert setup (F65) | 1 min |
-| O60 | **Atlas roles re-apply — do it now (19 Dec):** follow **"O60 — step by step"** below (commit `cb5c11d…`, fingerprint `805c175c…`). Then tell Claude Code **"O60 done"**: only then does the demo build go to `main` → staging. Without it staging refuses the new migrations and keeps the old build | 20 min |
-| O30 | **Notice templates** (so admins pick a template instead of typing): Super Admin → Templates → **Add starter templates** → glance at the 4 languages → **Translations reviewed** → **Activate**. **Today / tomorrow** | 15 min |
-| — | **The demo phone:** an Android phone with Chrome; Claude Code's `owner/DEMO_SCRIPT.md` (18 Dec) says what to install and tap. Dry run on **18 Dec evening** | 30 min |
+| — | **The demo phone:** install both apps from staging and do the dry run with `owner/DEMO_SCRIPT.md` ("Before the demo" first) | 30 min |
+| O25 | **Cloudinary for staging (keys are done)** — moved to the end by the owner (19 Dec). In the Cloudinary console (Image → Studio), create the 7 transformation **templates** `mc_480_avif`, `mc_480_webp`, `mc_960_avif`, `mc_960_webp`, `mc_1440_avif`, `mc_1440_webp` (text `c_limit,w_<size>,f_<avif or webp>,q_auto`) and `audio_m4a` (text `ac_aac,br_48k`). Mark each one **allowed for strict transformations**. Then Settings → Security → turn **Strict transformations** on. Check the **`media-staging`** DNS record in Cloudflare (A, Proxied, same IP as `app-staging`). While you are in the account settings, note which **region** your Cloudinary data is stored in (the privacy notice needs it — part of O55) | 20 min |
+
+**Done 19 Dec 2026:** ✅ O65 (#201 accepted as built) · ✅ O64 bayans (3 links, loaded into the demo masjid with the
+demo build; the voice notes and the Quran recording you add yourself during final testing) · ✅ Part 1 of O62
+(Brevo, almasjids.com DNS green, sender `no-reply@almasjids.com`), O61 (Google project + published consent screen + web
+client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 
 > Not needed before the demo (DECISIONS #202, owner 17 Dec 2026): the library review **O63** — the demo shows the
 > imported library entries on staging while they wait for the scholar; production still needs O63 before launch.

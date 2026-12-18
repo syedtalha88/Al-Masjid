@@ -3767,7 +3767,9 @@ with the applicant as its active owner admin (e-mail login, no invite needed) �
 `registration.approve`, mail "approved" with the admin link; ★ Reject with an optional reason (mailed). The masjid
 still goes live only through the normal Activate step.
 
-### #201 — Self-registration details (demo plan D5e) — OPEN (Claude Code, 17 Dec 2026 night; built with the recommended defaults, each easy to change)
+### #201 — Self-registration details (demo plan D5e) — ACCEPTED (owner, 19 Dec 2026: all five recommended options as built — 1A, 2 phone required, 3A, 4A, 5A; Claude Code, 17 Dec 2026 night)
+**Owner (19 Dec 2026, O65):** accepted as built. For 3A (limits, no Turnstile) the D7 security review added an hourly
+per-IP limit and a daily total for register codes (#205 M3); Turnstile stays a Phase 9 option.
 **Context:** #199 accepted "Register your masjid → sign in with e-mail / Google → short form → Super Admin queue →
 approve creates the masjid and links the admin". These details were not decided:
 1. **Who the applicant is before approval.** (A, *recommended, built*) nobody yet: the e-mail code / Google proves the
