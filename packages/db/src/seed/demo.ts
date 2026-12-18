@@ -39,6 +39,26 @@ export interface DemoPhoto {
   readonly thumbhash: string;
 }
 
+/**
+ * The demo bayans (owner, O64, 19 Dec 2026): public lectures from the speaker's official channel, chosen and checked by
+ * the owner (each plays embedded — oEmbed 200). Claude Code picked none. Their thumbnails are YouTube's own
+ * (`assets/demo/bayan-<id>.jpg`, the copy the app keeps for any bayan link); the job uploads them once.
+ */
+export const DEMO_BAYANS = [
+  { youtubeId: 'l_Iq8rc5Vas', title: 'Special bayan at Kartarpur', audience: 'everyone', hoursAgo: 30 },
+  { youtubeId: 'qdPTjJcEETY', title: 'Exclusive bayan, 27 July 2021', audience: 'everyone', hoursAgo: 75 },
+  { youtubeId: 'zvZA9gJ4jVg', title: 'In remembrance of Asim Jamil', audience: 'sisters', hoursAgo: 120 },
+] as const satisfies readonly {
+  youtubeId: string;
+  title: string;
+  audience: 'everyone' | 'brothers' | 'sisters';
+  hoursAgo: number;
+}[];
+export const DEMO_BAYAN_SPEAKER = 'Maulana Tariq Jamil';
+
+/** A demo bayan's stored thumbnail, by YouTube id (a bayan without one is left out: the thumbnail is required). */
+export type DemoBayanThumbs = Readonly<Record<string, DemoPhoto>>;
+
 /** The next Gregorian date (from `today`, within ~400 days) whose Hijri date is `month`/`day`. */
 export function nextHijriDate(today: string, month: number, day: number): string | null {
   for (let offset = 0; offset < 400; offset += 1) {
@@ -62,6 +82,8 @@ export function buildDemoSeed(input: {
   readonly photo?: DemoPhoto | undefined;
   /** The "Books for the children's madrasa" drive's cover, stored by the job (demo plan D8). */
   readonly booksCover?: DemoPhoto | undefined;
+  /** The bayans' stored thumbnails (O64); a bayan without one is left out. */
+  readonly bayanThumbs?: DemoBayanThumbs | undefined;
 }): DevSeed {
   const { now, today, library, photo, booksCover } = input;
   const at = (hoursAgo: number) => new Date(now.getTime() - hoursAgo * 3_600_000);
@@ -389,6 +411,28 @@ export function buildDemoSeed(input: {
       cover: booksCover,
     }),
   );
+  // Bayans (O64): fixed ids of their own, so the numbered items above keep theirs.
+  DEMO_BAYANS.forEach((bayan, index) => {
+    const thumb = input.bayanThumbs?.[bayan.youtubeId];
+    if (!thumb) return;
+    items.push({
+      ...base(bayan.hoursAgo),
+      _id: seedId(`item-demo-bayan-${bayan.youtubeId}`),
+      public_id: `demoBy${String(index + 1).padStart(6, '0')}`,
+      type: 'video',
+      audience: bayan.audience,
+      title: bayan.title,
+      content_locale: 'en',
+      is_important: false,
+      rights_confirmed: true,
+      video: {
+        youtube_id: bayan.youtubeId,
+        speaker: DEMO_BAYAN_SPEAKER,
+        thumb_key: thumb.key,
+        thumb_thumbhash: thumb.thumbhash,
+      },
+    });
+  });
 
   // Weekly chanda: the last 8 weeks.
   const amounts = [24_500, 21_800, 26_300, 19_900, 23_400, 22_100, 25_750, 20_600];
@@ -603,6 +647,7 @@ export async function writeDemoSeed(
     readonly today: string;
     readonly photo?: DemoPhoto | undefined;
     readonly booksCover?: DemoPhoto | undefined;
+    readonly bayanThumbs?: DemoBayanThumbs | undefined;
   },
 ): Promise<number> {
   if (scope.kind !== 'system') throw new StateError('FORBIDDEN');

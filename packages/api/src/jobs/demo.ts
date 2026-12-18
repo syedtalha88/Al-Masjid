@@ -4,11 +4,11 @@
 // Refuses production outright, like the dev seed. Since DECISIONS #203 (owner, 17 Dec 2026) it also loads the bundled
 // library files (`content/library/`, imported from QuranEnc / HadeethEnc, #196) and switches them on for the demo while
 // the scholar's review (O63) is pending — marked as such, never in production.
-import { readdir, readFile } from 'node:fs/promises';
+import { access, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { type DbHandle, idText, scoped, systemScope } from '@mc/db';
-import { DEMO_BOOKS_DRIVE, DEMO_MASJID_ID, type DemoPhoto, writeDemoSeed } from '@mc/db/seed/demo';
+import { DEMO_BAYANS, DEMO_BOOKS_DRIVE, DEMO_MASJID_ID, type DemoPhoto, writeDemoSeed } from '@mc/db/seed/demo';
 import { enableDemoLibrary, type LibraryEntryInput } from '@mc/db/state';
 import { calendarDateInZone } from '@mc/domain/time';
 import { libraryImportFileSchema, libraryImportRowSchema } from '@mc/shared/contracts';
@@ -23,6 +23,9 @@ export const DEMO_REFRESH_MS = 24 * 60 * 60 * 1000;
 export const DEMO_PHOTO_PATH = join('assets', 'demo', 'masjid.jpg');
 /** The cover of the demo's "Books for the children's madrasa" drive (demo plan D8; credits in the same folder). */
 export const DEMO_BOOKS_PATH = join('assets', 'demo', 'books.jpg');
+
+/** The demo bayans' thumbnails (O64): `bayan-<YouTube id>.jpg`, YouTube's own `hqdefault` image of each video. */
+export const DEMO_BAYAN_DIR = join('assets', 'demo');
 
 /** The bundled library import files (the working directory, like the photo). */
 export const DEMO_LIBRARY_DIR = join('content', 'library');
@@ -61,6 +64,8 @@ export async function ensureDemoMasjid(
     readonly force?: boolean;
     readonly photoPath?: string;
     readonly booksPath?: string;
+    /** Where `bayan-<id>.jpg` are (tests); default {@link DEMO_BAYAN_DIR}. */
+    readonly bayanDir?: string;
     /** The library files; `null` = do not load any (tests). Default {@link DEMO_LIBRARY_DIR}. */
     readonly libraryDir?: string | null;
   } = {},
@@ -75,7 +80,24 @@ export async function ensureDemoMasjid(
   const masjid = await scoped({ scope, db: await handle.db() }, 'masjids').findOne({ _id: DEMO_MASJID_ID });
   const updated: unknown = masjid?.['updated_at'];
   const fresh = updated instanceof Date && now.getTime() - updated.getTime() < DEMO_REFRESH_MS;
-  if (!input.force && !libraryChanged && fresh) return 'fresh';
+  // Bayans added since the last write (O64) are written at once, not a day later — only where they can be (a media store).
+  let bayansMissing = false;
+  if (input.media) {
+    for (const bayan of DEMO_BAYANS) {
+      const written = await scoped({ scope, db: await handle.db() }, 'items').findOne({
+        masjid_id: DEMO_MASJID_ID,
+        type: 'video',
+        'video.youtube_id': bayan.youtubeId,
+      });
+      const file = join(input.bayanDir ?? DEMO_BAYAN_DIR, `bayan-${bayan.youtubeId}.jpg`);
+      const hasFile = await access(file).then(
+        () => true,
+        () => false,
+      );
+      if (!written && hasFile) bayansMissing = true;
+    }
+  }
+  if (!input.force && !libraryChanged && !bayansMissing && fresh) return 'fresh';
 
   let photo: DemoPhoto | undefined;
   const key: unknown = masjid?.['photo_key'];
@@ -113,11 +135,38 @@ export async function ensureDemoMasjid(
       booksCover = { key: stored, thumbhash: image.thumbhash };
     }
   }
+  // The bayans' thumbnails (O64): each uploaded once, then its stored key is kept. Without one the bayan is left out.
+  const bayanThumbs: Record<string, DemoPhoto> = {};
+  for (const bayan of DEMO_BAYANS) {
+    const stored = await scoped({ scope, db: await handle.db() }, 'items').findOne({
+      masjid_id: DEMO_MASJID_ID,
+      type: 'video',
+      'video.youtube_id': bayan.youtubeId,
+    });
+    const video: unknown = stored?.['video'];
+    const thumbKey: unknown = typeof video === 'object' && video !== null ? Reflect.get(video, 'thumb_key') : null;
+    const thumbHash: unknown =
+      typeof video === 'object' && video !== null ? Reflect.get(video, 'thumb_thumbhash') : null;
+    if (typeof thumbKey === 'string' && typeof thumbHash === 'string') {
+      bayanThumbs[bayan.youtubeId] = { key: thumbKey, thumbhash: thumbHash };
+    } else if (input.media) {
+      const bytes = await readFile(join(input.bayanDir ?? DEMO_BAYAN_DIR, `bayan-${bayan.youtubeId}.jpg`)).catch(
+        () => null,
+      );
+      if (bytes) {
+        const image = await sanitizeImage(bytes);
+        const key = newImageKey(idText(DEMO_MASJID_ID));
+        await input.media.putImage(key, image.master);
+        bayanThumbs[bayan.youtubeId] = { key, thumbhash: image.thumbhash };
+      }
+    }
+  }
   await writeDemoSeed(handle, scope, {
     now,
     today: calendarDateInZone(now),
     ...(photo ? { photo } : {}),
     ...(booksCover ? { booksCover } : {}),
+    bayanThumbs,
   });
   return 'written';
 }

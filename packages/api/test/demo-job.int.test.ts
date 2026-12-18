@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import type { newId } from '@mc/db';
 import { runMigrations } from '@mc/db/migrate';
 import { MIGRATIONS } from '@mc/db/migrations';
-import { DEMO_BOOKS_DRIVE, DEMO_MASJID_ID } from '@mc/db/seed/demo';
+import { DEMO_BAYANS, DEMO_BOOKS_DRIVE, DEMO_MASJID_ID } from '@mc/db/seed/demo';
 import { DEMO_LIBRARY_VERIFIER } from '@mc/db/state';
 import { createTestDatabase, processUserHandle, type TestDatabase } from '@mc/db/testing';
 import { LIBRARY_IMPORT_FORMAT } from '@mc/shared/contracts';
@@ -23,6 +23,7 @@ type UUID = ReturnType<typeof newId>;
 const NOW = new Date('2026-12-17T06:30:00Z');
 const PHOTO = fileURLToPath(new URL('../../../assets/demo/masjid.jpg', import.meta.url));
 const BOOKS = fileURLToPath(new URL('../../../assets/demo/books.jpg', import.meta.url));
+const ASSETS = fileURLToPath(new URL('../../../assets/demo', import.meta.url));
 
 let test: TestDatabase | undefined;
 let asSystem: Awaited<ReturnType<typeof processUserHandle>> | undefined;
@@ -110,6 +111,32 @@ describe('ensureDemoMasjid', () => {
     await ensureDemoMasjid(handle(), 'staging', NOW, opts);
     expect(uploaded).toHaveLength(before + 1); // kept, not uploaded again
     expect((await cover(DEMO_BOOKS_DRIVE))['cover_key']).toBe(books['cover_key']);
+  });
+
+  it('O64: the owner’s three bayans with their thumbnails (uploaded once); none without a media store', async () => {
+    const items = t().db.collection<{ _id: UUID } & Record<string, unknown>>('items');
+    const bayans = () => items.find({ masjid_id: DEMO_MASJID_ID, type: 'video' }).toArray();
+    expect(await bayans()).toHaveLength(0); // the earlier runs had no thumbnail files: left out, never half-written
+    const before = uploaded.length;
+    const opts = { media: store(), force: true, photoPath: PHOTO, booksPath: BOOKS, bayanDir: ASSETS };
+    expect(await ensureDemoMasjid(handle(), 'staging', NOW, opts)).toBe('written');
+    expect(uploaded).toHaveLength(before + DEMO_BAYANS.length);
+    const written = await bayans();
+    // test read of validator-checked documents
+    const video = (item: Record<string, unknown>) => item['video'] as { youtube_id: string; thumb_key: string };
+    expect(written.map((item) => `${video(item).youtube_id} ${String(item['audience'])}`).sort()).toEqual(
+      DEMO_BAYANS.map((bayan) => `${bayan.youtubeId} ${bayan.audience}`).sort(),
+    );
+    for (const item of written) expect(uploaded).toContain(video(item).thumb_key);
+
+    await ensureDemoMasjid(handle(), 'staging', NOW, opts);
+    expect(uploaded).toHaveLength(before + DEMO_BAYANS.length); // kept, not uploaded again
+    // Bayans added after the last write appear at the next check, not a day later; then the demo is fresh again.
+    await items.deleteMany({ masjid_id: DEMO_MASJID_ID, type: 'video' });
+    const soon = { media: store(), photoPath: PHOTO, booksPath: BOOKS, bayanDir: ASSETS };
+    expect(await ensureDemoMasjid(handle(), 'staging', NOW, soon)).toBe('written');
+    expect(await ensureDemoMasjid(handle(), 'staging', NOW, soon)).toBe('fresh');
+    expect(await bayans()).toHaveLength(DEMO_BAYANS.length);
   });
 
   it('keeps a photo the Super Admin replaced; a missing file means no upload', async () => {

@@ -21,3 +21,10 @@ Used only by the **demo masjid** seed (local and staging; never production — D
   required — credited anyway). This file is a **cropped and resized** version (1600 × 900, the middle shelves).
 - Used as the cover of the demo masjid's "Books for the children's madrasa" donation drive (demo plan D8). The "Roof
   repair" drive uses `masjid.jpg` (it is about that building).
+
+## bayan-*.jpg
+
+- The YouTube thumbnails (`https://i.ytimg.com/vi/<id>/hqdefault.jpg`) of the three demo bayans the owner chose (O64,
+  19 Dec 2026), all from the speaker's official channel: `l_Iq8rc5Vas`, `qdPTjJcEETY`, `zvZA9gJ4jVg`.
+- © the channel owner. Used exactly as the app uses any bayan link: the thumbnail is copied once through the image
+  pipeline so followers' phones don't contact Google before they tap Play (DECISIONS #39). Staging demo only.

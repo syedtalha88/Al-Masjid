@@ -57,6 +57,8 @@ COPY --from=build --chown=65532:65532 /out/dist ./dist
 COPY --from=build --chown=65532:65532 /repo/assets/demo/masjid.jpg ./assets/demo/masjid.jpg
 # The books drive's cover (demo plan D8; CC0, assets/demo/CREDITS.md): same, staging only.
 COPY --from=build --chown=65532:65532 /repo/assets/demo/books.jpg ./assets/demo/books.jpg
+# The demo bayans' thumbnails (O64; YouTube's own image of each video, assets/demo/CREDITS.md): same, staging only.
+COPY --from=build --chown=65532:65532 /repo/assets/demo/bayan-*.jpg ./assets/demo/
 # Library import files (QuranEnc / HadeethEnc, #196): the staging demo job loads them (DECISIONS #203), never production.
 COPY --from=build --chown=65532:65532 /repo/content/library/*.json ./content/library/
 USER 65532:65532
