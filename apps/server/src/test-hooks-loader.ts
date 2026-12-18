@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import type { createLogger, JobQueues, PushTransport, RouteDefinition } from '@mc/api';
 import type { DbHandle } from '@mc/db';
-import { ShiftableClock } from '@mc/shared/clock';
+import { type Clock, ShiftableClock } from '@mc/shared/clock';
 
 /** The one logger method the loader needs (pino-compatible). */
 export interface WarnLogger {
@@ -36,14 +36,28 @@ interface TestHookModule {
   }) => unknown;
 }
 
-/** The worker's side of the module: the push service that only records (PHASE_04 T4.9). */
+/**
+ * The worker's side of the module: the push service that only records (PHASE_04 T4.9), and the clock api-admin's
+ * `/test/payment-activate` shifts (D7).
+ */
 interface WorkerTestHookModule {
   readonly capturePushTransport: (redis: CapturedPushWriter) => unknown;
+  readonly workerTestClock: (redis: WorkerClockReader) => { clock: unknown; stop: unknown };
 }
 
-/** api-admin's read access to the captured pushes (its own Redis connection). */
+/** The worker's read access to its e2e clock offset (its own Redis connection). */
+export interface WorkerClockReader {
+  get(key: string): Promise<string | null>;
+}
+
+/**
+ * api-admin's read access to the captured pushes, and write access to the worker's e2e clock offset (its own Redis
+ * connection).
+ */
 export interface CapturedPushReader {
   lrange(key: string, start: number, stop: number): Promise<string[]>;
+  set(key: string, value: string, mode: 'PX', ms: number): Promise<unknown>;
+  del(key: string): Promise<number>;
 }
 /** The worker's write access to the captured pushes (its own Redis connection). */
 export interface CapturedPushWriter {
@@ -79,7 +93,8 @@ const isTestHookModule = (value: unknown): value is TestHookModule =>
 const isWorkerTestHookModule = (value: unknown): value is WorkerTestHookModule =>
   typeof value === 'object' &&
   value !== null &&
-  typeof (value as Partial<WorkerTestHookModule>).capturePushTransport === 'function';
+  typeof (value as Partial<WorkerTestHookModule>).capturePushTransport === 'function' &&
+  typeof (value as Partial<WorkerTestHookModule>).workerTestClock === 'function';
 
 /** The built module when test-hook mode is requested and this build has it; logs and returns undefined otherwise. */
 async function importTestHookModule(
@@ -146,4 +161,26 @@ export async function loadWorkerPushTransport(
   if (!isWorkerTestHookModule(loaded)) throw new Error('test hooks: module has no capturePushTransport()');
   logger.warn({ service: 'worker' }, 'test-hook mode: pushes are captured in Redis, not sent');
   return loaded.capturePushTransport(redis) as PushTransport; // built from @mc/api's PushTransport (same chunk)
+}
+
+/**
+ * The worker's e2e clock (D7): in the runtime-test stack only — same gate and module as the other hooks — real time
+ * plus the offset api-admin's `/test/payment-activate` sets while the worker runs that job. Elsewhere: undefined (the
+ * real clock).
+ *
+ * @param redis - the worker's own connection.
+ * @returns the clock and its `stop()`, or undefined.
+ * @throws Error when the module exists but does not have the expected shape (a broken build).
+ */
+export async function loadWorkerTestClock(
+  env: TestHookEnv,
+  logger: WarnLogger,
+  redis: WorkerClockReader,
+  moduleUrl: URL = new URL('./test-hooks.mjs', import.meta.url),
+): Promise<{ clock: Clock; stop: () => void } | undefined> {
+  const loaded = await importTestHookModule(env, 'worker', logger, moduleUrl);
+  if (loaded === undefined) return undefined;
+  if (!isWorkerTestHookModule(loaded)) throw new Error('test hooks: module has no workerTestClock()');
+  // built from @mc/api's workerTestClock (same chunk)
+  return loaded.workerTestClock(redis) as { clock: Clock; stop: () => void };
 }

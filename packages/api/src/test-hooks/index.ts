@@ -1,11 +1,13 @@
+import { randomUUID } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
+
 import type { DbHandle } from '@mc/db';
-import type { AdjustableClock } from '@mc/shared/clock';
+import type { AdjustableClock, Clock } from '@mc/shared/clock';
 import { safeText } from '@mc/shared/contracts';
 import { z } from 'zod';
 
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { bootstrapSuperAdminInvite } from '../jobs/bootstrap-super-admin.ts';
-import { processPaymentActivate } from '../jobs/payments/activate.ts';
 import type { createLogger } from '../logger.ts';
 import type { PushTransport } from '../push/sender.ts';
 import type { JobQueues } from '../queue/queues.ts';
@@ -29,8 +31,9 @@ export interface AdminHookContext {
   readonly pepper: Buffer;
   readonly adminOrigin: string;
   /**
-   * api-admin's queues and logger: `POST /test/payment-activate` runs one `payment-activate` job here, as of this
-   * process's settable clock (e2e journey 9 — the 24 h hold of 04 R1 without waiting a day).
+   * api-admin's queues and logger: `POST /test/payment-activate` has the worker run one `payment-activate` job as of
+   * this process's settable clock (e2e journey 9 — the 24 h hold of 04 R1 without waiting a day). The worker runs it:
+   * only `mc_system` may write `payment_live` (DECISIONS #188).
    */
   readonly queues?: JobQueues;
   readonly logger?: ReturnType<typeof createLogger>;
@@ -44,8 +47,56 @@ export interface TestHookContext {
   readonly admin?: AdminHookContext;
   /** Clears this process's rate-limit counters (several auth e2e specs share one client IP). */
   readonly resetRateLimits?: () => Promise<number>;
-  /** api-admin only: reads the pushes the runtime-test worker captured. */
-  readonly redis?: { lrange(key: string, start: number, stop: number): Promise<string[]> };
+  /**
+   * api-admin only: reads the pushes the runtime-test worker captured; sets / clears the worker's e2e clock offset
+   * (`WORKER_CLOCK_KEY`, the one `e2e:*` key the local ACL lets api-admin write).
+   */
+  readonly redis?: {
+    lrange(key: string, start: number, stop: number): Promise<string[]>;
+    set(key: string, value: string, mode: 'PX', ms: number): Promise<unknown>;
+    del(key: string): Promise<number>;
+  };
+}
+
+/**
+ * The runtime-test worker's clock offset in ms (local Redis only). api-admin's `/test/payment-activate` sets it to its
+ * own clock's offset while the worker runs the job, then deletes it; it expires by itself after a minute.
+ */
+export const WORKER_CLOCK_KEY = 'e2e:worker-clock';
+const WORKER_CLOCK_TTL_MS = 60_000;
+/** How often the runtime-test worker reads `WORKER_CLOCK_KEY`. */
+export const WORKER_CLOCK_POLL_MS = 100;
+const JOB_WAIT_MS = 30_000;
+
+/**
+ * The runtime-test worker's clock: real time plus the offset api-admin last put in `WORKER_CLOCK_KEY` (0 when there
+ * is none or it does not parse), read every `WORKER_CLOCK_POLL_MS`. A failed read keeps the last offset.
+ *
+ * @param redis - the worker's own connection.
+ * @returns the clock for `startJobWorkers`, and `stop()` for shutdown.
+ */
+export function workerTestClock(redis: { get(key: string): Promise<string | null> }): {
+  clock: Clock;
+  stop(): void;
+} {
+  let offsetMs = 0;
+  const read = async () => {
+    try {
+      const value = Number(await redis.get(WORKER_CLOCK_KEY));
+      offsetMs = Number.isSafeInteger(value) ? value : 0;
+    } catch {
+      // keep the last offset; the next poll tries again
+    }
+  };
+  void read();
+  const timer = setInterval(() => void read(), WORKER_CLOCK_POLL_MS);
+  timer.unref();
+  return {
+    clock: { now: () => new Date(Date.now() + offsetMs) },
+    stop: () => {
+      clearInterval(timer);
+    },
+  };
 }
 
 /** The runtime-test worker's captured pushes, newest first (a list key the local Redis ACL opens to e2e only). */
@@ -96,6 +147,28 @@ const InviteRequest = z.strictObject({
 });
 const InviteCreated = z.object({ inviteUrl: z.url() });
 
+const ActivateResult = z.object({ activated: z.int().min(0) });
+
+/**
+ * Waits for the worker to finish `payment-activate` job `jobId`.
+ *
+ * @returns the job's return value.
+ * @throws Error when the job failed, vanished, or took longer than `JOB_WAIT_MS`.
+ */
+async function finishedJob(queues: NonNullable<AdminHookContext['queues']>, jobId: string): Promise<unknown> {
+  const queue = queues.queue('payment-activate');
+  const deadline = Date.now() + JOB_WAIT_MS;
+  while (Date.now() < deadline) {
+    const job = await queue.getJob(jobId);
+    if (!job) throw new Error(`test hook: job ${jobId} is gone`);
+    const state = await job.getState();
+    if (state === 'completed') return job.returnvalue;
+    if (state === 'failed') throw new Error(`test hook: job ${jobId} failed: ${job.failedReason}`);
+    await sleep(WORKER_CLOCK_POLL_MS);
+  }
+  throw new Error(`test hook: job ${jobId} did not finish in ${String(JOB_WAIT_MS)} ms`);
+}
+
 const ClockState = z.object({ now: z.iso.datetime(), marker: z.literal(TEST_HOOKS_MARKER) });
 
 const ClockChange = z.union([
@@ -139,19 +212,29 @@ export function testHookRoutes({ service, clock, admin, resetRateLimits, redis }
         }),
       ]
     : [];
-  const { queues, logger } = admin ?? {};
+  const queues = admin?.queues;
   const paymentHooks =
-    admin && queues && logger
+    admin && queues && redis
       ? [
           defineRoute({
             method: 'post',
             path: '/test/payment-activate',
             summary:
-              'Test hook (api-admin): one run of the payment-activate job as of this process clock (e2e journey 9)',
+              'Test hook (api-admin): the worker runs one payment-activate job as of this process clock (e2e journey 9)',
             auth: 'none',
             responses: { 200: z.object({ activated: z.int().min(0) }) },
-            handler: async ({ reply }) =>
-              reply(200, await processPaymentActivate({ db: admin.db, queues, clock, logger })),
+            handler: async ({ reply }) => {
+              const offsetMs = clock.now().getTime() - Date.now();
+              await redis.set(WORKER_CLOCK_KEY, String(offsetMs), 'PX', WORKER_CLOCK_TTL_MS);
+              try {
+                await sleep(WORKER_CLOCK_POLL_MS * 3); // the worker has read the offset
+                const jobId = `e2e-activate-${randomUUID()}`;
+                await queues.enqueue('payment-activate', {}, { jobId });
+                return reply(200, ActivateResult.parse(await finishedJob(queues, jobId)));
+              } finally {
+                await redis.del(WORKER_CLOCK_KEY);
+              }
+            },
           }),
         ]
       : [];

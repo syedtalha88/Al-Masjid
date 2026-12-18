@@ -47,6 +47,65 @@ export async function virtualAuthenticator(page: Page): Promise<{ cdp: CDPSessio
 }
 
 /**
+ * A passkey step-up for the admin signed in on `page` (on the admin origin, with `virtualAuthenticator`): opens the
+ * 5-minute window ★ actions need, without driving a screen (D7 — e2e clean-up calls the Super Admin API directly).
+ */
+export async function stepUp(page: Page): Promise<void> {
+  const status = await page.evaluate(async (csrf) => {
+    const bytes = (text: string) =>
+      Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((text.length + 3) % 4)), (char) =>
+        char.charCodeAt(0),
+      );
+    const text = (buffer: ArrayBuffer) =>
+      btoa(String.fromCharCode(...new Uint8Array(buffer)))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+    const headers = { ...csrf, 'Content-Type': 'application/json' };
+    const optionsResponse = await fetch('/api/admin/auth/step-up/options', { method: 'POST', headers: csrf });
+    if (!optionsResponse.ok) return `options ${String(optionsResponse.status)}: ${await optionsResponse.text()}`;
+    // the API's request options JSON (WebAuthn L3 PublicKeyCredentialRequestOptionsJSON)
+    const options = (await optionsResponse.json()) as {
+      challenge: string;
+      rpId?: string;
+      timeout?: number;
+      userVerification?: UserVerificationRequirement;
+      allowCredentials?: { id: string; type: 'public-key' }[];
+    };
+    const credential = (await navigator.credentials.get({
+      publicKey: {
+        challenge: bytes(options.challenge),
+        ...(options.rpId ? { rpId: options.rpId } : {}),
+        ...(options.timeout ? { timeout: options.timeout } : {}),
+        ...(options.userVerification ? { userVerification: options.userVerification } : {}),
+        allowCredentials: (options.allowCredentials ?? []).map((entry) => ({ type: entry.type, id: bytes(entry.id) })),
+      },
+    })) as PublicKeyCredential; // the virtual authenticator always answers
+    const response = credential.response as AuthenticatorAssertionResponse;
+    const verified = await fetch('/api/admin/auth/step-up/verify', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        response: {
+          id: credential.id,
+          rawId: text(credential.rawId),
+          type: credential.type,
+          response: {
+            clientDataJSON: text(response.clientDataJSON),
+            authenticatorData: text(response.authenticatorData),
+            signature: text(response.signature),
+            ...(response.userHandle ? { userHandle: text(response.userHandle) } : {}),
+          },
+          clientExtensionResults: {},
+        },
+      }),
+    });
+    return verified.ok ? verified.status : `verify ${String(verified.status)}: ${await verified.text()}`;
+  }, CSRF);
+  expect(status, 'passkey step-up').toBe(204);
+}
+
+/**
  * The 03 §2 login limits (30 / 10 min / IP — DECISIONS #81) count per IP, and every spec here comes from the same one: each starts
  * from zero. Two of these specs running AT THE SAME TIME still share one budget — CI runs one worker; locally run
  * them with `--workers=1`.

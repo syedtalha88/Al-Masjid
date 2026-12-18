@@ -18,7 +18,7 @@ import { Redis } from 'ioredis';
 import { startHeartbeat } from './heartbeat.ts';
 import { bootEnv, onShutdownSignal } from './lifecycle.ts';
 import { startServerSentry } from './sentry.ts';
-import { loadWorkerPushTransport } from './test-hooks-loader.ts';
+import { loadWorkerPushTransport, loadWorkerTestClock } from './test-hooks-loader.ts';
 
 const env = bootEnv('worker', process);
 const logger = createLogger({ process: 'worker', level: env.LOG_LEVEL, release: env.RELEASE });
@@ -47,6 +47,8 @@ const db = createDbHandle({
 });
 // The runtime-test stack records pushes instead of sending them (PHASE_04 T4.9); everywhere else: the real service.
 const testTransport = await loadWorkerPushTransport(env, logger, redis);
+// …and its jobs can run as of api-admin's e2e clock (`/test/payment-activate`, D7); everywhere else: the real clock.
+const testClock = await loadWorkerTestClock(env, logger, redis);
 // Cloudflare purge (T6.4 media by URL, T8.2 takedowns by tag): never locally — nothing is in front of the local stack.
 const purger =
   env.APP_ENV !== 'local' && env.CF_API_TOKEN_PURGE && env.CF_ZONE_ID
@@ -62,6 +64,7 @@ const cloudinaryUsage =
       })
     : undefined;
 const jobs = await startJobWorkers({
+  ...(testClock ? { clock: testClock.clock } : {}),
   ...(purger ? { cdnPurger: purger } : {}),
   ...(cloudinaryUsage ? { cloudinaryUsage } : {}),
   db,
@@ -150,6 +153,7 @@ logger.info({ appEnv: env.APP_ENV }, 'worker ready');
 onShutdownSignal(async (signal) => {
   logger.info({ signal }, 'worker shutting down');
   stopHeartbeat();
+  testClock?.stop();
   if (seedTimer) clearInterval(seedTimer);
   await jobs.close(); // lets running jobs finish (BullMQ waits for active ones)
   await db.close();

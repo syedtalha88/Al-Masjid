@@ -190,7 +190,9 @@ const stackCommon = {
   LOG_LEVEL: 'info',
   APP_ORIGIN: 'https://app.localhost:8443',
   ADMIN_ORIGIN: 'https://admin.localhost:8443',
-  MEDIA_ORIGIN: 'https://app.localhost:8443',
+  // The stack's image host (Caddy MEDIA_HOST; allowed by the CSP). Until D7 this was the app origin, which serves no
+  // /i/ path and which the admin CSP refuses — the photo URLs the API hands out broke (kill-switches / poster e2e).
+  MEDIA_ORIGIN: 'https://media.localhost:8443',
 };
 writeEnvFile('.env.local.stack.api-public', 'api-public (local stack)', {
   ...stackCommon,
@@ -241,6 +243,18 @@ for (const [file, host] of [
   if (!('SMTP_HOST' in readEnvFile(join(root, file)))) appendMissing(file, localMail(host));
 }
 
+// Stack files written before D7 carry the old image origin (the app origin): only that one line is changed.
+for (const file of ['.env.local.stack.api-public', '.env.local.stack.api-admin', '.env.local.stack.worker']) {
+  const path = join(root, file);
+  if (readEnvFile(path)['MEDIA_ORIGIN'] !== 'https://app.localhost:8443') continue;
+  writeFileSync(
+    path,
+    readFileSync(path, 'utf8').replace(/^MEDIA_ORIGIN=.*$/m, `MEDIA_ORIGIN=${stackCommon.MEDIA_ORIGIN}`),
+    { mode: 0o600 },
+  );
+  process.stdout.write(`  fixed    MEDIA_ORIGIN in ${file}\n`);
+}
+
 const client = {
   VITE_PUBLIC_VAPID_PUBLIC_KEY: vapid.publicKey,
   VITE_PUBLIC_APP_ORIGIN: 'http://localhost:5173',
@@ -287,9 +301,10 @@ writeFileSync(
     // -scan / -randomkey: ACL key patterns filter neither, so they would reveal other users' key names (security
     // review L6, L-5). `admin` keeps SCAN locally only: the e2e rate-limit reset hook needs it (the VPS ACL drops it).
     // `e2e:*` is local only too (PHASE_04 T4.9): the runtime-test worker records pushes there, api-admin's test hook
-    // only reads them (%R~) — on the VPS neither user has the pattern, so nothing could be captured there.
+    // only reads them (%R~) — on the VPS neither user has the pattern, so nothing could be captured there. The one
+    // `e2e:*` key api-admin writes is `e2e:worker-clock` (D7): its `/test/payment-activate` hook shifts the worker's clock.
     `user rl_public on >${compose.REDIS_RL_PUBLIC_PASSWORD} resetchannels ~rl:pub:* ${safe} -scan -randomkey`,
-    `user admin on >${compose.REDIS_ADMIN_PASSWORD} resetchannels ~rl:adm:* ~chal:* ~bull:* %R~e2e:* &bull:* ${safe} -randomkey`,
+    `user admin on >${compose.REDIS_ADMIN_PASSWORD} resetchannels ~rl:adm:* ~chal:* ~bull:* %R~e2e:* ~e2e:worker-clock &bull:* ${safe} -randomkey`,
     `user worker on >${compose.REDIS_WORKER_PASSWORD} resetchannels ~bull:* ~push:* ~alert:* ~e2e:* &bull:* ${safe}`,
     `user health on >${compose.REDIS_HEALTH_PASSWORD} resetkeys resetchannels -@all +ping`,
     // Integration tests (T0.12): only `test:*` keys/channels; each test file uses its own `test:<id>:` prefix.

@@ -10,6 +10,7 @@ import {
   registerWithInvite,
   resetRateLimits,
   seedSuperAdminInvite,
+  stepUp,
   virtualAuthenticator,
 } from './helpers.ts';
 
@@ -562,6 +563,18 @@ for (const locale of LOCALES) {
       const resolved = await page.request.get(`${APP_URL}/api/v1/masjids/resolve/TESTD004`);
       expect(resolved.status()).toBe(200);
       const { masjid: delta } = (await resolved.json()) as { masjid: { id: string } };
+      // Delta takes ≤ 5 admins: the Treasurers earlier runs left (one per locale) go first (D7 — re-runs on a used DB).
+      const listed = await page.request.get(`${ADMIN_URL}/api/super/admins?masjidId=${delta.id}`);
+      expect(listed.status()).toBe(200);
+      const { admins } = (await listed.json()) as { admins: { id: string; displayName: string }[] };
+      const earlier = admins.filter((entry) => entry.displayName === 'Test Treasurer');
+      if (earlier.length > 0) await stepUp(page);
+      for (const entry of earlier) {
+        const removed = await page.request.delete(`${ADMIN_URL}/api/super/admins/${entry.id}/masjids/${delta.id}`, {
+          headers: CSRF,
+        });
+        expect(removed.status()).toBe(204);
+      }
       const invited = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
         headers: CSRF,
         data: { displayName: 'Test Treasurer', uiLocale: locale, masjidId: delta.id, role: 'owner' },

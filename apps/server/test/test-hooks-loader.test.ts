@@ -11,6 +11,7 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 import {
   loadTestHooks,
   loadWorkerPushTransport,
+  loadWorkerTestClock,
   type TestHookEnv,
   testHooksRequested,
 } from '../src/test-hooks-loader.ts';
@@ -63,7 +64,11 @@ describe('loadTestHooks', () => {
     const db = createDbHandle({ uri: 'mongodb://hooks.invalid', database: 'x', process: 'script', local: true });
     const admin = { db, pepper: Buffer.alloc(32), adminOrigin: 'https://admin.test' };
     const resetRateLimits = () => Promise.resolve(3);
-    const redis = { lrange: () => Promise.resolve([]) };
+    const redis = {
+      lrange: () => Promise.resolve([]),
+      set: () => Promise.resolve('OK'),
+      del: () => Promise.resolve(0),
+    };
     const withAdmin = await loadTestHooks(TEST, 'api-admin', logger(), SOURCE_MODULE, {
       admin,
       resetRateLimits,
@@ -169,6 +174,47 @@ describe('loadWorkerPushTransport (PHASE_04 T4.9)', () => {
     writeFileSync(empty, 'export const nothing = 1;\n');
     await expect(loadWorkerPushTransport(TEST, logger(), list(), pathToFileURL(empty))).rejects.toThrow(
       'no capturePushTransport',
+    );
+  });
+});
+
+describe('loadWorkerTestClock (D7)', () => {
+  const store = (value: string | null) => ({ get: vi.fn((_key: string) => Promise.resolve(value)) });
+
+  it('not requested, or no module in the build → undefined: the worker keeps the real clock', async () => {
+    const missing = pathToFileURL(join(scratch, 'test-hooks.mjs'));
+    const production = { APP_ENV: 'production', NODE_ENV: 'production' } as const;
+    const redis = store('86400000');
+    await expect(loadWorkerTestClock(production, logger(), redis, SOURCE_MODULE)).resolves.toBeUndefined();
+    await expect(loadWorkerTestClock(TEST, logger(), redis, missing)).resolves.toBeUndefined();
+    expect(redis.get).not.toHaveBeenCalled();
+  });
+
+  it('runtime-test: real time plus the offset in e2e:worker-clock; no key or garbage → real time', async () => {
+    const DAY = 86_400_000;
+    for (const [value, expected] of [
+      [String(DAY), DAY],
+      [null, 0],
+      ['not-a-number', 0],
+    ] as const) {
+      const redis = store(value);
+      const loaded = await loadWorkerTestClock(TEST, logger(), redis, SOURCE_MODULE);
+      if (!loaded) throw new Error('no clock');
+      await vi.waitFor(() => {
+        expect(redis.get).toHaveBeenCalledWith('e2e:worker-clock');
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      const drift = loaded.clock.now().getTime() - Date.now() - expected;
+      expect(Math.abs(drift)).toBeLessThan(1_000);
+      loaded.stop();
+    }
+  });
+
+  it('a module without workerTestClock() is a broken build → throws', async () => {
+    const partial = join(scratch, 'push-only-worker.mjs');
+    writeFileSync(partial, 'export const capturePushTransport = () => () => {};\n');
+    await expect(loadWorkerTestClock(TEST, logger(), store(null), pathToFileURL(partial))).rejects.toThrow(
+      'no workerTestClock',
     );
   });
 });
