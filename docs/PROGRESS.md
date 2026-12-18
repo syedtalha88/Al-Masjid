@@ -43,7 +43,7 @@ re-run; after any new collection, do the same locally.
    notice_templates, items, ruqyah_entries, masjid_contacts, payment_profiles + payment_live, chanda weeks, needy …),
    never touching other documents. `test` brings the seed back (job rewrites it). Local + e2e keep the dev seed.
    Tests: db int for removeDevSeed (only seed ids gone), api int for the worker choice. After-demo item: set `test`.
-2. **Screen sweep**: every screen of the musalli app, masjid admin and Super Admin with only the demo masjid, in all
+2. ✅ **Done 18 Dec (night mode) `a40d812`** — `e2e/demo/sweep.spec.ts` (`E2E_DEMO_SWEEP=1`, against `pnpm db:seed:demo --without-test-masjids`): 8/8 green, 0 findings in en/hi/ur/te. Fixed: About icon path, grievance card "NOT SET" hidden, My Posts chanda title "All", Super Admin masjid header squeeze, licences page dev deps. Left on purpose: DRAFT legal badges (O55), empty bayans (O64), local-only "Version dev" / no stats / no masjid photo. Note: Windows DNS stopped resolving `*.localhost` for Node on 18 Dec — e2e API calls need a `*.localhost`→127.0.0.1 lookup (used a scratch `NODE_OPTIONS --require` preload). Original plan: **Screen sweep**: every screen of the musalli app, masjid admin and Super Admin with only the demo masjid, in all
    4 locales (screens.spec / `scripts/visual.mjs` screenshots); list every empty image box, "Test" text, dead button,
    "coming soon", empty section; fix or hide the entry point.
 3. **Images**: freely licensed photos (Wikimedia Commons, licence checked via the Commons API, credited in
@@ -53,7 +53,7 @@ re-run; after any new collection, do the same locally.
    seed photos at app.localhost:8443; screens.spec hi/ur/te re-invite 409 —, security-reviewer on D1–D6 + D8, merge
    → main, staging after O60) and **D9** (`owner/DEMO_SCRIPT.md`, install steps, Playwright dry run).
 
-**Night mode 18 Dec 2026 (owner: finish D8, then D7 / D9 — do NOT start Phase 9).** Hourly backstop cron at :17.
+**Night mode 18 Dec 2026 (owner: finish D8, then D7 / D9 — do NOT start Phase 9).** Owner 18 Dec: after step 2 hold until 12:00, then step 3 (images; cover work uncommitted in the tree) → close D8 → stop night mode. One-shot cron 12:02.
 
 **Needs you (before the demo — `owner/MY_PENDING_TASKS.md` "★ 1"):** O66 (DECISIONS #204), O62 (Brevo mail + DNS + server env), O61 (Google
 OAuth client), O64 (bayan links + voice notes), O65 (self-registration choices, DECISIONS #201 OPEN — built with the
