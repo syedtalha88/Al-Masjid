@@ -147,8 +147,11 @@ features, each with an icon, name and one-line "what it's for":
 - A demo admin for the masjid (e-mail sign-in once D5 is live; invite link until then).
 
 ### D8 — Nothing looks unfinished (owner, 17 Dec 2026 — DECISIONS #202)
-- *Status 18 Dec 2026:* D1–D6 done (D5e `a776304`); D8 not started — its build plan is in `docs/PROGRESS.md` →
-  "CHECKPOINT 18 Dec 2026".
+- ✅ **DONE 18 Dec 2026** — demo profile `cf4a5c9` (staging drops the dev seed, `STAGING_SEED`, DECISIONS #204 OPEN →
+  O66); screen sweep + fixes `a40d812` (`e2e/demo/sweep.spec.ts`, 8/8 green, 0 findings in en/hi/ur/te); photo
+  covers for both demo donation drives `77c2597` (books photo CC0, credited). Left on purpose: "DRAFT — requires
+  legal review" badges on the legal pages (O55), bayans empty until the owner's links (O64); notices / needy show no
+  photo slot in the demo data, so none was needed. Next: D7 → D9.
 - Walk every screen of the musalli app, the masjid admin and the Super Admin in all four languages and list every
   placeholder: an empty image box, a grey square, "coming soon" tiles, lorem / "Test" names, fake-looking numbers,
   dead buttons, empty sections. Fix each one or hide the entry point; no screen in the demo path is empty.

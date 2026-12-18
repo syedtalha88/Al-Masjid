@@ -16,10 +16,43 @@
 | 06 | Bayan videos | **DONE — owner checks pending** (12 Nov 2026, DECISIONS #162): CI green on `main` `402e7f8` (run 43237107240), on staging; security review #165, phase-verifier fixes #167 (reach `main` with Phase 07). Waiting: O49 (real YouTube links), O48 (purge token, before May 2027) | [final](reports/PHASE_06_REPORT.md) | – |
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
-| D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6 done (D5a–f, library on for the demo #203); next D8 (not started) → D7 → D9 — see CHECKPOINT 18 Dec | – | – |
+| D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6 + **D8 done** (D8: `cf4a5c9`, `a40d812`, `77c2597`); next **D7 → D9** — see CHECKPOINT 18 Dec 12:00 | – | – |
 | 09 | Hardening, Play Store & pilot launch | **ON HOLD until after the demo** (DECISIONS #202) — started 14 Dec 2026 (#184); T9.1 done (#185 – #193); next T9.8 | – | – |
 
-## ▶ CHECKPOINT 18 Dec 2026, ~00:30 IST — START HERE (newest; the blocks below are older history)
+## ▶ CHECKPOINT 18 Dec 2026, ~12:05 IST — START HERE (newest; the blocks below are older history)
+
+**State:** branch `feat/phase-09`, pushed, working tree clean (except the owner's own `.claude/settings.json`, never
+commit it). Night mode **ended** by the owner after D8 (all crons deleted). Plan = DECISIONS #202: demo on an
+installed phone **19 Dec 2026**; **Phase 9 ON HOLD — do NOT start it** (resume at T9.8 only after the demo).
+
+**Done in the demo plan:** D1–D4, D6, D5a `6a2fc78`, D5b `df55597`, D5c `d986ba8`, D5d `51a16fa`, D5f `749a20b`,
+D5e `08e7f84` + `a776304`, library on for the demo `23a03df` (#203), and **D8 ✅** (`docs/plans/DEMO_READINESS.md` §D8):
+1. Demo profile `cf4a5c9` — `STAGING_SEED` demo|test (default demo), `removeDevSeed`, `applyStagingSeed`; DECISIONS
+   #204 OPEN (option A built) → O66; after the demo set `STAGING_SEED=test` (O67).
+2. Screen sweep `a40d812` — `e2e/demo/sweep.spec.ts` (`E2E_TEST_HOOKS=1 E2E_DEMO_SWEEP=1`, against
+   `pnpm db:seed:demo --without-test-masjids`; reset the DB before a rerun, the admin invite 409s otherwise): 8/8
+   green, 0 findings in en/hi/ur/te. Fixed: About icon, grievance "NOT SET", My Posts chanda title, Super Admin masjid
+   header, licences page (prod deps only).
+3. Images `77c2597` — roof drive cover = masjid photo; books drive cover = `assets/demo/books.jpg` (Commons, CC0,
+   credited). Uploaded by the worker on staging; locally the seed script has no media access (no photos, by design).
+Checks on `77c2597`: verify:quick 32/32; int demo-job + staging-seed 11/11. Local DB restored to the full dev seed
+(`pnpm db:reset && pnpm db:seed:demo`) for the other e2e specs.
+
+**Note (18 Dec):** this PC's DNS stopped resolving `*.localhost` for Node (the network DNS answers NXDOMAIN); e2e API
+calls then fail with ENOTFOUND. Workaround used: a `NODE_OPTIONS=--require <preload>` that maps `*.localhost` to
+127.0.0.1 (`dns.lookup` + `dns.promises.lookup`). D7 may want this in `e2e/` properly, or a hosts entry by the owner.
+
+**NEXT: D7 — Close** (`DEMO_READINESS.md` §D7): fix the 3 known e2e issues (payment-activate hook "not authorized" on
+payment_live; admin CSP blocks seed photos at app.localhost:8443; screens.spec hi/ur/te re-invite 409), verify:quick,
+db:test, test:int, e2e + visual baselines, security-reviewer on D1–D6 + D8 (fix HIGH/MEDIUM), merge → `main`, staging
+after **O60**. **Then D9** (`owner/DEMO_SCRIPT.md`, install steps, Playwright dry run on staging).
+
+**Needs you (before the demo — `owner/MY_PENDING_TASKS.md` "★ 1"):** O66 (DECISIONS #204 — demo profile), **O60**
+(staging deploy go-ahead — blocks D7 merge/D9), O62 (Brevo mail + DNS + server env), O61 (Google OAuth client), O64
+(bayan links + voice notes — bayans stay empty until then), O65 (self-registration choices, DECISIONS #201 OPEN), O25,
+O48, O33, O45, O30, the demo phone. Also: the legal pages show "DRAFT — requires legal review" badges until O55.
+
+## CHECKPOINT 18 Dec 2026, ~00:30 IST (older)
 
 **State:** branch `feat/phase-09`, pushed, working tree clean (except the owner's own `.claude/settings.json`, never
 commit it). Night mode **stopped** by the owner for a new chat (backstop cron deleted). Plan = DECISIONS #202: demo on
