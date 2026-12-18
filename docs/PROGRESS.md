@@ -33,7 +33,7 @@ Local dev DB was **reset** (`pnpm db:reset` — the migrator role predated `masj
 re-run; after any new collection, do the same locally.
 
 **NEXT: D8 — nothing looks unfinished** (`docs/plans/DEMO_READINESS.md` §D8). Nothing of D8 is built yet. Plan, in order:
-1. **Staging "demo profile"** (to write as DECISIONS #204, OPEN, recommended default built): staging also carries the
+1. ✅ **Done 18 Dec (night mode) `cf4a5c9`** — `STAGING_SEED` demo|test, `removeDevSeed`, `applyStagingSeed`, int test as mc_system (4/4), DECISIONS #204 OPEN (O66). Original plan: **Staging "demo profile"** (to write as DECISIONS #204, OPEN, recommended default built): staging also carries the
    dev seed — "Test Masjid Alpha–Delta" with generated gradient "photos", "Test Person" payees, needy "Test A.",
    placeholder library entries (`PLACEHOLDER.sourceName`, shown in the admin's daily-hadith picker). Proposal: env
    `STAGING_SEED` = `demo` | `test` (Zod in `packages/shared/src/env.ts`, default `demo` until after the demo, in
@@ -53,7 +53,9 @@ re-run; after any new collection, do the same locally.
    seed photos at app.localhost:8443; screens.spec hi/ur/te re-invite 409 —, security-reviewer on D1–D6 + D8, merge
    → main, staging after O60) and **D9** (`owner/DEMO_SCRIPT.md`, install steps, Playwright dry run).
 
-**Needs you (before the demo — `owner/MY_PENDING_TASKS.md` "★ 1"):** O62 (Brevo mail + DNS + server env), O61 (Google
+**Night mode 18 Dec 2026 (owner: finish D8, then D7 / D9 — do NOT start Phase 9).** Hourly backstop cron at :17.
+
+**Needs you (before the demo — `owner/MY_PENDING_TASKS.md` "★ 1"):** O66 (DECISIONS #204), O62 (Brevo mail + DNS + server env), O61 (Google
 OAuth client), O64 (bayan links + voice notes), O65 (self-registration choices, DECISIONS #201 OPEN — built with the
 recommended defaults), O25, O48, O33, O45, **O60** (staging deploy go-ahead — blocks D7/D9), O30, the demo phone.
 
