@@ -16,10 +16,34 @@
 | 06 | Bayan videos | **DONE — owner checks pending** (12 Nov 2026, DECISIONS #162): CI green on `main` `402e7f8` (run 43237107240), on staging; security review #165, phase-verifier fixes #167 (reach `main` with Phase 07). Waiting: O49 (real YouTube links), O48 (purge token, before May 2027) | [final](reports/PHASE_06_REPORT.md) | – |
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
-| D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6 + **D8 done** (D8: `cf4a5c9`, `a40d812`, `77c2597`); next **D7 → D9** — see CHECKPOINT 18 Dec 12:00 | – | – |
+| D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 in progress** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec | – | – |
 | 09 | Hardening, Play Store & pilot launch | **ON HOLD until after the demo** (DECISIONS #202) — started 14 Dec 2026 (#184); T9.1 done (#185 – #193); next T9.8 | – | – |
 
-## ▶ CHECKPOINT 18 Dec 2026, ~12:05 IST — START HERE (newest; the blocks below are older history)
+## ▶ CHECKPOINT 19 Dec 2026, ~01:30 IST — START HERE (newest; the blocks below are older history)
+
+**State:** branch `feat/phase-09`, pushed. Demo day. Phase 9 still ON HOLD (#202).
+
+**D7 done so far:**
+- `d83d4ae` the 3 known e2e failures: `/test/payment-activate` now runs in the runtime-test **worker** (api-admin hands
+  its clock offset via the local-only Redis key `e2e:worker-clock`; ACL in `setup-local.mjs`), local stack
+  `MEDIA_ORIGIN=https://media.localhost:8443` (setup:local fixes old stack env files), `screens.spec` removes earlier
+  Delta Treasurers after a passkey step-up (`stepUp` helper in `e2e/admin/helpers.ts`).
+- `cb5c11d` security review of D1–D8 (#205): H1 revoke/recovery drop the sign-in e-mail; M1 no lock-out by wrong
+  codes, codes per (address, IP) + 30/day per address; M2 Google only Gmail or matching `hd` (+ `azp`); M3 register
+  codes 5/h per IP + 100/day total; M4 anonymise removes the e-mail; L6 demo number. LOWs L2–L5, L7–L9 → Phase 9.
+- `691f038` O64: the owner's 3 bayans (one sisters-only) in the demo masjid, thumbnails in `assets/demo/` (+ image).
+- Checks: verify:quick ✅, db:test 482 ✅, test:int ✅ **per package** (`turbo run test:int` runs db + api at once and
+  the db hooks time out on this PC under load — run `node ../../scripts/vitest-int.mjs` in each package instead).
+- Full e2e (`--workers=2`) on `cb5c11d`: failures are local state — dev seed dated yesterday ("21 days left" → 20),
+  library holds the demo's real entries instead of `DEV-SAMPLE` (do `pnpm db:reset` first), showcase needs the app dev
+  server on :5173, and WebKit's late CSP report of Playwright's screenshot `<style>` under load. Next: reset, rerun the
+  failed ones with 1 worker, then `pnpm test:visual`.
+
+**Next:** finish the e2e/visual pass → owner **O60** (commit `cb5c11d`, fingerprint `805c175c…`, steps in
+MY_PENDING_TASKS) → merge `feat/phase-09` → `main` (auto CI → staging) → tell the owner "the demo build is on staging"
+→ owner O62 / O61 / O48 Part 2 in one SSH session → D9 dry run on staging (Playwright, mobile).
+
+## ▶ CHECKPOINT 18 Dec 2026, ~12:05 IST — (older)
 
 **State:** branch `feat/phase-09`, pushed, working tree clean (except the owner's own `.claude/settings.json`, never
 commit it). Night mode **ended** by the owner after D8 (all crons deleted). Plan = DECISIONS #202: demo on an
