@@ -7,7 +7,7 @@
 # /etc/masjid-connect/<env>/ (mode 600, root): api-public.env, api-admin.env, worker.env, web.env, the Origin CA
 # certificate + Cloudflare origin-pull CA in certs/, and redis-users.acl (owned by Redis' uid, 400).
 # Networks: `edge` (from mc-edge) reaches only `web`; `app` = web ↔ APIs; `backend` (no internet) = APIs/worker ↔
-# Redis; `egress` = APIs/worker → Atlas, Cloudinary, push services. DRAFT 14 Oct 2026 — first run in T0.14.
+# Redis; `egress` = APIs/worker → Atlas, Cloudinary, push services; web → res.cloudinary.com (media site, #209). DRAFT 14 Oct 2026 — first run in T0.14.
 
 x-hardened: &hardened
   read_only: true
@@ -46,6 +46,9 @@ services:
       - /config:uid=1000,gid=1000,size=1m
     networks:
       app: {}
+      # The media site proxies `/i/…` and `/a/…` to res.cloudinary.com (DECISIONS #40, #209): without a route out,
+      # every image answered 502 on staging.
+      egress: {}
       edge:
         aliases: ['web-${MC_ENV}'] # the router's backend name (infra/edge/haproxy.cfg)
     healthcheck:

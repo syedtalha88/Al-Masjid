@@ -3906,3 +3906,14 @@ musalli data. 02 §4.3 and `roles.test.ts` updated. Owner re-applies the Atlas r
 **Follow-up (Phase 9):** a check that catches this before staging — e.g. `db:verify-roles` / a CI step that lists every
 view's source collections and asserts `mc_migrator` can `find` them all (the local server does not enforce it).
 
+### #209 — The `web` container joins `egress`: the media site must reach Cloudinary — ACCEPTED (Claude Code, 19 Dec 2026, demo day; owner asked for staging "asap")
+**Context:** first real use of `media-staging` (the demo masjid's photo, after the Cloudinary keys got upload rights):
+all 6 variants answered Cloudflare `error code: 502`, while the same named transformation fetched straight from
+`res.cloudinary.com` answered 200 and other media paths reached Caddy (404). Caddy's `media-cloudinary` /
+`audio-cloudinary` blocks `reverse_proxy https://res.cloudinary.com`, but `web` was only on the internal `app` and
+`edge` networks — no route out. Images and voice notes on staging had never been served.
+**Decision:** `web` also joins `egress` (`infra/compose/docker-compose.vps.yml`). Outbound only; it still publishes no
+port and the edge stays the only way in. Host-layer change: the owner runs `provision.sh host <commit>` (O69).
+**Follow-up (Phase 9):** the production-like local stack should prove an image through the Cloudinary backend path
+(today the local stack uses `MEDIA_BACKEND=files`, so this never showed).
+
