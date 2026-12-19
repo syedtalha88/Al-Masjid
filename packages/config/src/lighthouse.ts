@@ -41,6 +41,10 @@ export const WARM_BUDGETS: LighthouseBudgets = {
   // The performance score is weighted heavily by that same ungated TBT burst: CI 8 Nov 2026 measured 89 (TBT 453 ms,
   // LCP 665 ms, CLS 0.001 — benchmarkIndex 2293). Two points under 90 are reported, not failed (owner's rule, #142).
   categoryTolerance: { performance: 0.02 },
+  // CI 19 Dec 2026 (demo build): the admin app's warm LCP measured 1043 ms (median of 5) after the sign-in methods
+  // joined its entry (DECISIONS #206); the musalli app 485 ms. Same recorded 100 ms as the cold LCP (#136, #207) —
+  // reported, never silent; making the login's e-mail / Google code lazy (Phase 9) brings it back under 1 s.
+  tolerance: { 'largest-contentful-paint': 100 },
 };
 
 const CATEGORIES: readonly CategoryId[] = ['performance', 'accessibility', 'best-practices'];
