@@ -98,13 +98,18 @@ describe('02 §4.3 database privileges', () => {
   it('mc_migrator changes schema but reads no application data', () => {
     // The one exception: 0029 copies the UPI details live before F70 into `payment_live` (DECISIONS #188) — it may read
     // payment profiles and read / insert the live copy, never update or remove either.
-    const READS = new Set(['_migrations', 'app_settings', 'payment_profiles', 'payment_live']);
+    // Second exception (#208): Atlas lets `collMod` change a view only with `find` on every collection it reads —
+    // `v_pub_payment_profiles` looks up `masjids` (0028). Read only.
+    const READS = new Set(['_migrations', 'app_settings', 'payment_profiles', 'payment_live', 'masjids']);
     for (const namespace of NAMESPACES) {
       expect(isAllowed('mc_migrator', namespace, 'createIndex')).toBe(true);
       if (!READS.has(namespace)) expect(isAllowed('mc_migrator', namespace, 'find')).toBe(false);
     }
     for (const action of ['insert', 'update', 'remove'] as const) {
       expect(isAllowed('mc_migrator', 'payment_profiles', action)).toBe(false);
+    }
+    for (const action of ['insert', 'update', 'remove'] as const) {
+      expect(isAllowed('mc_migrator', 'masjids', action)).toBe(false);
     }
     expect(isAllowed('mc_migrator', 'payment_live', 'insert')).toBe(true);
     expect(isAllowed('mc_migrator', 'payment_live', 'update')).toBe(false);

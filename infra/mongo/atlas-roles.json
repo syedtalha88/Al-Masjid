@@ -2244,6 +2244,10 @@
             "resources": [
               {
                 "db": "masjid_connect",
+                "collection": "masjids"
+              },
+              {
+                "db": "masjid_connect",
                 "collection": "payment_profiles"
               },
               {

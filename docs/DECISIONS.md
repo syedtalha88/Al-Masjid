@@ -3893,3 +3893,16 @@ admin entry grew with the sign-in methods (#206). The musalli app's warm LCP is 
 cold LCP (#136, #142, owner's #116): over the target but within the tolerance prints a notice; beyond it fails.
 **Follow-up (Phase 9, with #206):** lazy e-mail / Google / register code on the admin login, then re-measure.
 
+### #208 — `mc_migrator` may read `masjids` (Atlas checks a view's sources on `collMod`) — ACCEPTED (owner, 19 Dec 2026: "yes, I want the staging ready asap")
+**Context:** the first staging deploy of the demo build (`6331f46`) stopped in migration 0028: `user is not allowed to
+do action [find] on [masjid_connect.masjids]`. 0028 changes `v_pub_payment_profiles` with `collMod` (viewOn
+`payment_live`, `$lookup` on `masjids` so only active masjids show). Atlas requires `find` on every collection a view
+reads for the user who changes it; `mc_migrator` had `find` on `payment_live` (#188) but not on `masjids`. The local
+MongoDB 8.0 (also as `mc_migrator`) let the same `collMod` through, so `db:reset`, `db:test` and CI never failed. The
+running release was untouched (deploy.sh stops before switching).
+**Decision:** `mc_migrator` gets `find` (read only) on `masjids` — the only collection the changed view looks up
+(0030 / 0031 change no views). The migrator runs only for a deploy's migrations; `masjids` holds masjid data, no
+musalli data. 02 §4.3 and `roles.test.ts` updated. Owner re-applies the Atlas roles (O68, same steps as O60).
+**Follow-up (Phase 9):** a check that catches this before staging — e.g. `db:verify-roles` / a CI step that lists every
+view's source collections and asserts `mc_migrator` can `find` them all (the local server does not enforce it).
+

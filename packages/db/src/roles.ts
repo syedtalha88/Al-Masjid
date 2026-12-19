@@ -139,6 +139,9 @@ const ROLES: Readonly<Record<DbUser, readonly Privilege[]>> = {
     // 0029 copies the UPI details live before F70 into `payment_live` once (DECISIONS #188).
     { namespace: 'payment_profiles', actions: ['find'] },
     { namespace: 'payment_live', actions: ['find', 'insert'] },
+    // 0028 redefines `v_pub_payment_profiles` (viewOn payment_live, $lookup masjids); Atlas requires `find` on every
+    // collection a view reads before `collMod` may change it (staging deploy, 19 Dec 2026 — DECISIONS #208).
+    { namespace: 'masjids', actions: ['find'] },
   ],
 };
 

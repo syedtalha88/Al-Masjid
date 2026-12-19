@@ -264,7 +264,7 @@ Tests assert (via `explain`) that the hot view queries (feed page, bundle parts,
 |---|---|---|---|---|
 | all `v_pub_*` views | find | find | find | create/drop views |
 | `v_admin_follow_audience` | – | find | find | ″ |
-| masjids, masjid_timings, special_timings, items, chanda_weeks, ruqyah_entries (#130), masjid_contacts (#131), content_library, notice_templates, payment_profiles, admin_users, masjid_admins, webauthn_credentials, admin_invites, admin_sessions, masjid_registrations (#201), admin_push_subscriptions, notification_jobs, push_quota_usage, legal_orders, app_settings | – | find, insert, update | find, insert, update, remove | collMod, createIndex, createCollection |
+| masjids, masjid_timings, special_timings, items, chanda_weeks, ruqyah_entries (#130), masjid_contacts (#131), content_library, notice_templates, payment_profiles, admin_users, masjid_admins, webauthn_credentials, admin_invites, admin_sessions, masjid_registrations (#201), admin_push_subscriptions, notification_jobs, push_quota_usage, legal_orders, app_settings | – | find, insert, update | find, insert, update, remove | collMod, createIndex, createCollection; + find on masjids (view changes, #208) |
 | masjid_admins, admin_push_subscriptions | – | + remove | ″ | ″ |
 | campaign_amount_history, audit_log | – | **find, insert only** | find, insert, remove (retention only) | ″ |
 | reports | insert | find, update | all | ″ |
