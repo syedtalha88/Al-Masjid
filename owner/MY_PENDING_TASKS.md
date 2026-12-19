@@ -60,14 +60,13 @@
 | # | What | Time |
 |---|---|---|
 | O62 · O61 · O48 Part 2 | **One SSH session, after Claude Code says "the demo build is on staging":** O62 Part 2 (SMTP in `api-admin.env`), O61 Part 2 (Google id + secret in `api-admin.env`), O48 Part 2 (`CF_ZONE_ID` + `CF_API_TOKEN_PURGE` in `worker.env`), then **one** `deploy.sh staging --restart`. Part 1 of all three: ✅ done 19 Dec | 15 min |
-| O66 | **Reply to DECISIONS #204** (staging demo profile: the "Test Masjid" seed and the placeholder library are taken out of staging for the demo; an admin linked only to a Test masjid loses that masjid). "#204 OK" or what to change. Nothing to set on the server, `demo` is the default | 2 min |
 | O33 | **Grievance Officer details**: name, email and address in Super Admin → Settings (the app hides the contact link while the "NOT SET" placeholders are there) | 5 min |
 | O30 | **Notice templates** (so admins pick a template instead of typing): Super Admin → Templates → **Add starter templates** → glance at the 4 languages → **Translations reviewed** → **Activate** | 15 min |
 | O45 | **Open the admin app once on each phone that should get alerts.** This links the phone to the new alert setup (F65) | 1 min |
 | — | **The demo phone:** install both apps from staging and do the dry run with `owner/DEMO_SCRIPT.md` ("Before the demo" first) | 30 min |
 | O25 | **Cloudinary for staging (keys are done)** — moved to the end by the owner (19 Dec). In the Cloudinary console (Image → Studio), create the 7 transformation **templates** `mc_480_avif`, `mc_480_webp`, `mc_960_avif`, `mc_960_webp`, `mc_1440_avif`, `mc_1440_webp` (text `c_limit,w_<size>,f_<avif or webp>,q_auto`) and `audio_m4a` (text `ac_aac,br_48k`). Mark each one **allowed for strict transformations**. Then Settings → Security → turn **Strict transformations** on. Check the **`media-staging`** DNS record in Cloudflare (A, Proxied, same IP as `app-staging`). While you are in the account settings, note which **region** your Cloudinary data is stored in (the privacy notice needs it — part of O55) | 20 min |
 
-**Done 19 Dec 2026:** ✅ O60 (Atlas roles from `cb5c11d`, health db + redis ok, `o60-temp` deleted; the old staging
+**Done 19 Dec 2026:** ✅ O66 (#204 accepted: option A, staging runs the demo profile) · ✅ O60 (Atlas roles from `cb5c11d`, health db + redis ok, `o60-temp` deleted; the old staging
 build's `--verify-roles` listed only the expected *extra* privileges — `masjid_registrations` and `payment_live` for
 mc_system / mc_migrator, `payment_profiles` find for mc_migrator; re-verified after the merge) · ✅ O65 (#201 accepted as built) · ✅ O64 bayans (3 links, loaded into the demo masjid with the
 demo build; the voice notes and the Quran recording you add yourself during final testing) · ✅ Part 1 of O62

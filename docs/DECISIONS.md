@@ -3824,7 +3824,7 @@ only through C8 import + a scholar's "Verify batch", O63 before launch). The ser
 **After the demo:** when the scholar has reviewed the pack, staging entries marked with the demo verifier are set back
 to draft (Claude Code, a one-off script) and verified for real in C8 — O63.
 
-### #204 — Staging "demo profile": the dev seed is taken out for the demo (demo plan D8) — OPEN (Claude Code, 18 Dec 2026 night mode; built with the recommended default)
+### #204 — Staging "demo profile": the dev seed is taken out for the demo (demo plan D8) — ACCEPTED (owner, 19 Dec 2026: option A as built — O66; Claude Code, 18 Dec 2026 night mode)
 **Context:** staging also carries the dev seed (#91): "Test Masjid Alpha – Delta" with generated gradient photos,
 "Test Person" payees, needy "Test A." and 13 placeholder library entries. These show up in the Super Admin's masjid
 list, in search and in the admin's daily-hadith picker. The placeholders are also `verified`, so the demo job (#200)
