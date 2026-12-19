@@ -19,6 +19,20 @@
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
 | 09 | Hardening, Play Store & pilot launch | **ON HOLD until after the demo** (DECISIONS #202) — started 14 Dec 2026 (#184); T9.1 done (#185 – #193); next T9.8 | – | – |
 
+## ▶ 19 Dec 2026, ~20:45 IST — DEMO BUILD ON STAGING (newest)
+
+**Staging runs `7d10851`** (main = feat/phase-09). Merged + CI fixes today: #206 admin JS 230 kB, C6/C7 baselines,
+api coverage tests, #207 warm LCP tolerance, #208 `mc_migrator` find on masjids (Atlas checks a view's sources on
+collMod — local MongoDB does not), #209 `web` joins `egress` (media site → res.cloudinary.com; images had never been
+served on staging). Owner did O60, O68, O69, O62/O61/O48 Part 2, new worker Cloudinary key + upload rights for both keys.
+**Verified on staging:** health both APIs, `--verify-roles` all PASS, login methods e-mail + Google, demo masjid with
+photo, 6 photo sizes 200, photo decodes in the app origin (mobile Chromium + WebKit), smoke specs (headers, CSP, TT,
+stack) green. Font-swap CLS 0.04–0.06 on staging vs the 0.01 smoke target (Lighthouse budget 0.05) → Phase 9.
+**Open:** O70 strict transformations OFF · O71 voice note on staging · O33 grievance officer NOT SET · owner's phone dry
+run (invite on the client's phone, self-registration from a second phone). Docs-only commits held locally until after
+the demo (a push to main redeploys staging). Phase 9 follow-ups: lazy admin login code (#206/#207), view-source
+privilege check (#208), local stack Cloudinary media path (#209), fonts CLS.
+
 ## ▶ CHECKPOINT 19 Dec 2026, ~02:40 IST — START HERE (newest; the blocks below are older history)
 
 **State:** branch `feat/phase-09`, pushed, clean tree (only the owner's own `.claude/settings.json` is modified — never
