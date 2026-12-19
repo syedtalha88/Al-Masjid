@@ -2,7 +2,7 @@
 
 > Things only I can do. Tick them as I go and tell Claude Code "O<n> done".
 > The same list is kept in `docs/PROGRESS.md` → "Waiting for the owner".
-> Last updated: 19 Dec 2026 — **O65, O64 (bayans) and Part 1 of O62 / O61 / O48 done; next O60.** 15 Dec 2026 — **O53 done (grievance seal key g1 on staging; both APIs healthy). Next: O8.** 14 Dec 2026 — **O59 done (17/17 PASS). Phase 9 started; T9.1 (security hardening) done on Claude Code's side.
+> Last updated: 19 Dec 2026 — **O60 done; the demo build is merged into `main` → staging. Next: O62 / O61 / O48 Part 2 in one SSH session.** Earlier 19 Dec: O65, O64 (bayans) and Part 1 of O62 / O61 / O48 done. 15 Dec 2026 — **O53 done (grievance seal key g1 on staging; both APIs healthy). Next: O8.** 14 Dec 2026 — **O59 done (17/17 PASS). Phase 9 started; T9.1 (security hardening) done on Claude Code's side.
 > New setup task O60 (Atlas roles for Phase 9) — needed before Phase 9 reaches staging.** Earlier, 13 Dec 2026: **New split (my rule, DECISIONS #183):** **A — Setup** I do now, one by one, in the
 > order below (starting with **O59**). **B — Checks, testing and reviews** are moved to one verification pass after
 > Phase 9 / post-launch; Claude Code doesn't ask for them before then. Phase 9 waits until I say "start Phase 9".
@@ -59,7 +59,6 @@
 
 | # | What | Time |
 |---|---|---|
-| O60 | **Atlas roles re-apply — do it first:** follow **"O60 — step by step"** below (commit `cb5c11d…`, fingerprint `805c175c…` — this commit is final for O60: the roles don't change again before the merge). Then tell Claude Code **"O60 done"** + the `--verify-roles` output. Only then does Claude Code merge the demo build into `main` → staging | 20 min |
 | O62 · O61 · O48 Part 2 | **One SSH session, after Claude Code says "the demo build is on staging":** O62 Part 2 (SMTP in `api-admin.env`), O61 Part 2 (Google id + secret in `api-admin.env`), O48 Part 2 (`CF_ZONE_ID` + `CF_API_TOKEN_PURGE` in `worker.env`), then **one** `deploy.sh staging --restart`. Part 1 of all three: ✅ done 19 Dec | 15 min |
 | O66 | **Reply to DECISIONS #204** (staging demo profile: the "Test Masjid" seed and the placeholder library are taken out of staging for the demo; an admin linked only to a Test masjid loses that masjid). "#204 OK" or what to change. Nothing to set on the server, `demo` is the default | 2 min |
 | O33 | **Grievance Officer details**: name, email and address in Super Admin → Settings (the app hides the contact link while the "NOT SET" placeholders are there) | 5 min |
@@ -68,7 +67,9 @@
 | — | **The demo phone:** install both apps from staging and do the dry run with `owner/DEMO_SCRIPT.md` ("Before the demo" first) | 30 min |
 | O25 | **Cloudinary for staging (keys are done)** — moved to the end by the owner (19 Dec). In the Cloudinary console (Image → Studio), create the 7 transformation **templates** `mc_480_avif`, `mc_480_webp`, `mc_960_avif`, `mc_960_webp`, `mc_1440_avif`, `mc_1440_webp` (text `c_limit,w_<size>,f_<avif or webp>,q_auto`) and `audio_m4a` (text `ac_aac,br_48k`). Mark each one **allowed for strict transformations**. Then Settings → Security → turn **Strict transformations** on. Check the **`media-staging`** DNS record in Cloudflare (A, Proxied, same IP as `app-staging`). While you are in the account settings, note which **region** your Cloudinary data is stored in (the privacy notice needs it — part of O55) | 20 min |
 
-**Done 19 Dec 2026:** ✅ O65 (#201 accepted as built) · ✅ O64 bayans (3 links, loaded into the demo masjid with the
+**Done 19 Dec 2026:** ✅ O60 (Atlas roles from `cb5c11d`, health db + redis ok, `o60-temp` deleted; the old staging
+build's `--verify-roles` listed only the expected *extra* privileges — `masjid_registrations` and `payment_live` for
+mc_system / mc_migrator, `payment_profiles` find for mc_migrator; re-verified after the merge) · ✅ O65 (#201 accepted as built) · ✅ O64 bayans (3 links, loaded into the demo masjid with the
 demo build; the voice notes and the Quran recording you add yourself during final testing) · ✅ Part 1 of O62
 (Brevo, almasjids.com DNS green, sender `no-reply@almasjids.com`), O61 (Google project + published consent screen + web
 client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
