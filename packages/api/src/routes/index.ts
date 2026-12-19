@@ -3,9 +3,12 @@
 import type { RouteDefinition } from '../http/define-route.ts';
 import { type AdminAuthDeps, adminSessionRoutes } from './admin-auth.ts';
 import { adminContactRoutes } from './admin-contacts.ts';
+import { type AdminEmailDeps, adminEmailRoutes } from './admin-email.ts';
+import { type AdminGoogleDeps, adminGoogleRoutes } from './admin-google.ts';
 import { adminLibraryRoutes } from './admin-library.ts';
 import { type AdminMasjidRouteDeps, adminMasjidRoutes } from './admin-masjid.ts';
 import { type AdminPasskeyDeps, adminPasskeyRoutes } from './admin-passkeys.ts';
+import { adminRegistrationRoutes, type RegistrationRouteDeps, superRegistrationRoutes } from './admin-registration.ts';
 import { adminRuqyahRoutes } from './admin-ruqyah.ts';
 import { adminBeneficiaryRoutes } from './beneficiaries.ts';
 import { adminCampaignRoutes } from './campaigns.ts';
@@ -20,6 +23,9 @@ import { adminVideoRoutes, type VideoRouteDeps } from './videos.ts';
 
 export type AdminRouteDeps = AdminAuthDeps &
   AdminPasskeyDeps &
+  AdminEmailDeps &
+  Pick<RegistrationRouteDeps, 'registrationTickets'> &
+  Omit<AdminGoogleDeps, 'adminOrigin'> &
   SuperRouteDeps &
   PaymentRouteDeps &
   Pick<AdminMasjidRouteDeps, 'media' | 'notifier'> &
@@ -40,6 +46,9 @@ export function adminRoutes(deps: AdminRouteDeps): { routes: RouteDefinition[]; 
     routes: [
       ...adminSessionRoutes(deps),
       ...adminPasskeyRoutes(deps),
+      ...adminEmailRoutes(deps),
+      ...adminGoogleRoutes(deps),
+      ...adminRegistrationRoutes(deps),
       ...adminMasjidRoutes(deps),
       ...adminLibraryRoutes(deps),
       ...adminRuqyahRoutes(deps),
@@ -53,6 +62,7 @@ export function adminRoutes(deps: AdminRouteDeps): { routes: RouteDefinition[]; 
     superRoutes: [
       ...superRoutes(deps),
       ...superLibraryRoutes(deps),
+      ...superRegistrationRoutes(deps),
       ...superTemplateRoutes(deps),
       ...superPaymentRoutes(deps),
     ],

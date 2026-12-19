@@ -22,6 +22,19 @@
     display: block;
   }
 }
+/* C8 review pack (demo plan D2): the same print-only copy pattern as the poster. */
+[data-review-print] {
+  display: none;
+}
+@media print {
+  body:has(> [data-review-print]) > :not([data-review-print]) {
+    display: none !important;
+  }
+  [data-review-print] {
+    display: block;
+    padding: 12mm;
+  }
+}
 [data-poster] {
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;

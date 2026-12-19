@@ -191,7 +191,9 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
     try {
       image = await sanitizeImage(bytes);
     } catch (error) {
-      if (error instanceof ImageRejected) throw new ApiProblem(422, 'IMAGE_INVALID');
+      if (error instanceof ImageRejected) {
+        throw new ApiProblem(422, error.reason === 'contains_qr' ? 'IMAGE_CONTAINS_QR' : 'IMAGE_INVALID');
+      }
       throw error;
     }
     const key = newImageKey(idText(masjidId));

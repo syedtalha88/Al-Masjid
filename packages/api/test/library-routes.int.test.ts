@@ -155,6 +155,52 @@ describe('review: list, edit, verify, retire', () => {
   });
 });
 
+describe('batches, review pack CSV, ★ verify batch (demo plan D2, DECISIONS #196)', () => {
+  it('lists the batch, exports it as CSV (BOM, every language, formula cells neutralised), verifies it with step-up', async () => {
+    await stepUp(true);
+    const imported = await upload(
+      '/library/import',
+      file([row({ translation: { en: '=HYPERLINK("x") sample', hi: 'नमूना अनुवाद' } }), row()]),
+    );
+    const { batchId } = imported.body as Report;
+    if (!batchId) throw new Error('not imported');
+    await stepUp(false);
+
+    const batches = await asSuper('get', '/library/batches');
+    expect(batches.status).toBe(200);
+    expect((batches.body as { batches: { batchId: string }[] }).batches[0]).toMatchObject({
+      batchId,
+      entries: 2,
+      draft: 2,
+      verified: 0,
+    });
+    const listed = await asSuper('get', `/library?batch=${batchId}`);
+    expect((listed.body as { entries: unknown[] }).entries).toHaveLength(2);
+
+    const csv = await asSuper('get', `/library/export.csv?batch=${batchId}`);
+    expect(csv.status).toBe(200);
+    expect(csv.headers['content-type']).toMatch(/text\/csv/);
+    expect(csv.headers['content-disposition']).toContain('library-review.csv');
+    const text = csv.text;
+    expect(text.startsWith('\uFEFF"kind","reference"')).toBe(true);
+    expect(text).toContain('"नमूना अनुवाद"');
+    expect(text).toContain(`"'=HYPERLINK(""x"") sample"`);
+    expect(text.trim().split('\r\n')).toHaveLength(3);
+
+    const verify = () => asSuper('post', `/library/batches/${batchId}/verify`).send({ verifiedBy: 'Test Reviewer' });
+    expect((await verify()).body).toMatchObject({ code: 'STEP_UP_REQUIRED' });
+    await stepUp(true);
+    const done = await verify();
+    expect(done.body).toEqual({ verified: 2 });
+    const after = (await asSuper('get', '/library/batches')).body as { batches: { batchId: string }[] };
+    expect(after.batches.find((batch) => batch.batchId === batchId)).toMatchObject({ draft: 0, verified: 2 });
+    expect(
+      (await asSuper('post', `/library/batches/${'0'.repeat(32)}/verify`).send({ verifiedBy: 'Test Reviewer' })).status,
+    ).toBe(404);
+    expect((await asSuper('get', '/library?batch=not-an-id')).status).toBe(404);
+  });
+});
+
 describe('masjid admins: verified entries only (T3.4 acceptance), suggestion', () => {
   it('browse and suggestion show verified entries only; another masjid answers 404', async () => {
     const masjid = await asSuper('post', '/masjids').send({

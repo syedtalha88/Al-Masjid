@@ -49,6 +49,8 @@ const ADMIN_WRITABLE: readonly CollectionName[] = [
   'webauthn_credentials',
   'admin_invites',
   'admin_sessions',
+  // Self-registration requests (DECISIONS #199 D5e): api-admin inserts and decides; the worker's retention deletes.
+  'masjid_registrations',
   'admin_push_subscriptions',
   'notification_jobs',
   'push_quota_usage',
@@ -58,6 +60,9 @@ const ADMIN_WRITABLE: readonly CollectionName[] = [
 
 /** Collections only the worker/system user touches beyond the rows above (02 §4.3 "all"). */
 const SYSTEM_ALL: readonly CollectionName[] = [
+  // Live UPI details (F70, DECISIONS #188): the admin API may record requests and approvals in `payment_profiles`, but
+  // only the worker's activation puts details where donors read them — a compromised api-admin cannot swap a VPA live.
+  'payment_live',
   'reports',
   'grievances',
   'grievance_seq',
@@ -131,6 +136,9 @@ const ROLES: Readonly<Record<DbUser, readonly Privilege[]>> = {
     ),
     { namespace: '_migrations', actions: [...ALL_CRUD, ...SCHEMA_ACTIONS] },
     { namespace: 'app_settings', actions: [...FIU, ...SCHEMA_ACTIONS] },
+    // 0029 copies the UPI details live before F70 into `payment_live` once (DECISIONS #188).
+    { namespace: 'payment_profiles', actions: ['find'] },
+    { namespace: 'payment_live', actions: ['find', 'insert'] },
   ],
 };
 

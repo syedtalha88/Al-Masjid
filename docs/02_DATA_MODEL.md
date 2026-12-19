@@ -96,7 +96,7 @@ Indexes: `{follow_code:1}` unique · `{status:1, created_at:-1}` · `{name:1}` (
 
 **masjid_stats** (public-traffic counters, DECISIONS #26c): `_id` = masjid_id, `followers` int ≥ 0, `ameens_7d` int ≥ 0 (Ameens on this masjid's dua requests in the last 7 days — recomputed hourly by the `stats-snapshot` job, feeds admin `GET /stats`), `updated_at`. `followers` written by `mc_public` (`$inc`) and `mc_system` (reconcile); read by admins/super admin.
 
-**admin_users**: `_id`, `display_name ≤80`, `role admin_role`, `status admin_status`, `phone_enc string` optional (AES-256-GCM, app-level, format `v1:<keyId>:<iv>:<ct+tag>` — the key id is embedded in the value, replacing the old separate `phone_key_id` column), `ui_locale locale default 'en'`, `user_handle Binary(32)` (WebAuthn user handle, random), `undertaking_version string` optional, `undertaking_accepted_at Date` optional, `undertaking_history [{version, accepted_at}]` (≤ 50), `last_login_at`, `removed_at` optional, timestamps. Index `{role:1, status:1}`, `{user_handle:1}` unique.
+**admin_users**: `_id`, `display_name ≤80`, `role admin_role`, `status admin_status`, `phone_enc string` optional (AES-256-GCM, app-level, format `v1:<keyId>:<iv>:<ct+tag>` — the key id is embedded in the value, replacing the old separate `phone_key_id` column), `ui_locale locale default 'en'`, `user_handle Binary(32)` (WebAuthn user handle, random), `undertaking_version string` optional, `undertaking_accepted_at Date` optional, `undertaking_history [{version, accepted_at}]` (≤ 50), `last_login_at`, `removed_at` optional, `email_enc` / `email_hash Binary(32)` / `email_verified_at` optional (sign-in e-mail, DECISIONS #199: encrypted like `phone_enc`; hash = SHA-256 of `"email:" + normalized address` with `SESSION_PEPPER`; set only after the admin proved the address; hidden from every scoped read — only the auth state functions use them), timestamps. Index `{role:1, status:1}`, `{user_handle:1}` unique, `{email_hash:1}` unique partial (migration 0030).
 
 **masjid_admins**: `_id`, `masjid_id`, `admin_id`, `role masjid_admin_role`, `added_by`, `created_at`. Unique `{masjid_id:1, admin_id:1}`; index `{admin_id:1}`. Limit ≤ 5 per masjid enforced via `masjids.admin_count` (§5). On admin removal from masjid: document deleted (audited).
 
@@ -105,6 +105,8 @@ Indexes: `{follow_code:1}` unique · `{status:1, created_at:-1}` · `{name:1}` (
 **admin_invites**: `_id`, `admin_id`, `purpose invite_purpose`, `token_hash Binary(32)` unique (SHA-256 of 32-byte random token + pepper), `expires_at` (72h), `used_at` optional, `open bool` (true until used/superseded/revoked), `created_by`, `created_at`. Unique partial index `{admin_id:1, purpose:1}` where `{open: true}` → one unused invite per (admin, purpose); creating a new invite closes the previous open one in the same transaction.
 
 **admin_sessions**: `_id`, `admin_id`, `token_hash Binary(32)` unique, `created_at`, `last_seen_at`, `idle_expires_at`, `absolute_expires_at`, `step_up_at` optional, `ua_summary ≤120` (browser + OS only), `revoked_at` optional, `revoked_reason ≤80`. Indexes: `{token_hash:1}` unique, `{admin_id:1, revoked_at:1}`, `{absolute_expires_at:1}`.
+
+**masjid_registrations** (demo plan D5e, DECISIONS #199 / #201): `_id`, `status` (`open | approved | rejected`), `masjid_name ≤120`, `area ≤80`, `city ≤80`, `state ≤80`, `address ≤300`, `map_url ≤500` optional (`https://` Google Maps / OpenStreetMap only), `applicant_name ≤80`, `applicant_role` (`imam | mutawalli | committee | other`), `phone_enc` (AES-GCM like `admin_users.phone_enc`), `email_enc` + `email_hash Binary(32)` (the proved sign-in address, as on `admin_users`), `ui_locale`, `note ≤500` optional, `created_at`, `decided_at`, `decided_by`, `reject_reason ≤300`, `masjid_id`, `admin_id` (set on approval). Indexes: `{status:1, created_at:-1}`, `{email_hash:1}` unique where `status: 'open'` (one open request per address), `{decided_at:1}` partial. The applicant has no account: api-admin's public routes insert (at most 50 open requests); the Super Admin lists / decides (★ approve creates the pending masjid + its active owner admin in one transaction; ★ reject), sees the phone only through the audited ★ reveal and never the address (the system mails it).
 
 ### Timings
 **masjid_timings** (one document per masjid; DECISIONS #26b): `_id` = masjid_id, `prayers` object with keys `fajr|dhuhr|asr|maghrib|isha` each `{adhan_mode, adhan_time? "HH:mm" (manual), adhan_adjust_min int −15..15 default 0 (auto), jamaat_mode, jamaat_time? "HH:mm", jamaat_offset_min? int 0..60}`, `jumuah` array 1..3 of `{seq 1..3, khutbah_time?, jamaat_time}` (unique seq, sorted), `masjid_visible bool`, `rev int` (optimistic concurrency; incremented on every save), `updated_by`, `updated_at`. Consistency rules (validator `oneOf` per mode + Zod refinement): manual ⇒ `adhan_time` present; fixed ⇒ `jamaat_time` present; offset ⇒ `jamaat_offset_min` present; none ⇒ neither.
@@ -166,6 +168,8 @@ Indexes: `{public_id:1}` unique · `{masjid_id:1, status:1, published_at:-1, _id
 **beneficiaries** (needy people, Phase 5 — DECISIONS #104): `_id`, `public_id string(12)` unique, `masjid_id`, `display_name ≤40` (first name or initials — the admin UI says so), `category beneficiary_category`, `reason ≤300`, `reason_locale locale`, `vpa ≤100` (payment_profiles pattern), `payee_name ≤100`, `cap_paise long 100..10^9`, `received_paise long ≥ 0 default 0`, `received_updated_at` optional, `funded_permille int 0..1000` (= min(1000, received × 1000 ÷ cap), maintained by the data layer for ordering), `zakat_eligible bool default false`, `consent_confirmed true` (required; a guardian's for minors), `private_enc` optional (AES-256-GCM like `phone_enc`: `{phone?, note?}` — admin-only, never in a view), `status beneficiary_status`, `fulfilled_at` / `closed_at` optional, `purge_after` optional (fulfilled/closed + 90 days → document and history deleted by `retention`), `masjid_visible bool`, `created_by`, timestamps. Reaching `cap_paise` sets `fulfilled` in the same transaction. **No change-lock** on `vpa` (owner, #104) — every change is audited. ≤ 100 active per masjid. Indexes: `{public_id:1}` unique · `{masjid_id:1, status:1, funded_permille:1, created_at:1}` · `{purge_after:1}` partial.
 **beneficiary_amount_history**: `_id`, `beneficiary_id`, `masjid_id`, `received_paise long`, `updated_by`, `created_at`. Append-only like `campaign_amount_history`. Index `{beneficiary_id:1, created_at:-1}`.
 **payment_profiles**: `_id`, `masjid_id`, `vpa ≤100` (pattern `^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z][a-zA-Z0-9.\-]{1,64}$`), `payee_name ≤100`, `status payment_status`, `open bool` (true while `pending|approved_on_hold`), `requested_by`, `requested_session` optional (the admin session that asked — #161), `request_note ≤300`, `reviewed_by` optional, `reviewed_at` optional, `effective_at Date` optional (approved + hold), `reject_reason ≤300` optional, `reject_code payment_reject_code` optional (`requester_removed` — closed without a decision because the requesting admin was removed from the masjid or had their sessions / passkeys revoked, DECISIONS #161), `masjid_visible bool`, timestamps. Only a masjid **owner** may request (#161).
+
+**payment_live** (F70, DECISIONS #188): the UPI details donors see, one per masjid — `_id`, `masjid_id` (unique), `profile_id` (the profile it came from), `vpa`, `payee_name`, `effective_at`, `updated_at`. Written **only** by the worker (`mc_system`) when `payment-activate` makes a profile active, in the same transaction; the admin API can record requests and approvals in `payment_profiles` but has no privilege here, so a compromised api-admin cannot put a VPA in front of donors. Migration 0029 copied the details already live once.
 Indexes: unique partial `{masjid_id:1}` where `{status:'active'}` (one active per masjid) · unique partial `{masjid_id:1, open:1}` where `{open:true}` (one pending/on-hold per masjid) · `{status:1, effective_at:1}` (activation job).
 State machine (enforced **only** by `packages/db/src/state/payment.ts` — §3): `pending → approved_on_hold (super admin) → active (system job at effective_at; previous active → superseded)`; `pending → rejected`; `approved_on_hold → rejected` (the Super Admin stops a change during the hold — DECISIONS #146). First-ever profile for a masjid: same flow (no shortcut). There is no generic update method for this collection.
 
@@ -208,6 +212,7 @@ S = find, I = insert, U = update, D = delete. "own" = scope's device / scope's m
 | admin_users | – | – | S self + co-admins of own masjids (fields: `display_name, role, status`); U self (`display_name`, `ui_locale`) | S/I/U all (phone decrypt only via ★ endpoint) |
 | masjid_admins | – | – | S own masjids | S/I/D all |
 | webauthn_credentials, admin_invites, admin_sessions | – | – | – (only via auth service functions acting for the authenticated admin) | S (never `public_key`, `token_hash`); revoke via functions |
+| masjid_registrations (#201) | I (api-admin's public registration routes; one open per address) | – | – | S (never `phone_enc`, `email_enc`, `email_hash` — phone via the ★ audited reveal) · U (`status`, `decided_at`, `decided_by`, `reject_reason`, `masjid_id`, `admin_id`) |
 | ruqyah_entries, masjid_contacts | S via `v_pub_ruqyah` / `v_pub_contacts` (visible masjids) | – | S/I/U own (U never `masjid_id`, `created_by`; delete = `status:'deleted'`) | all (DECISIONS #104) |
 | beneficiaries | S via `v_pub_beneficiaries` | – | S/I/U own — only through `state/beneficiary.ts` (`setReceived` keeps `funded_permille`, `fulfilled` and the history row in one transaction); `private_enc` decrypted for own masjid admins only | S all (no decrypt) (Phase 5, #104) |
 | beneficiary_amount_history | – | – | S/I own (append-only; DB privileges: insert + find) | S all |
@@ -218,7 +223,8 @@ S = find, I = insert, U = update, D = delete. "own" = scope's device / scope's m
 | chanda_weeks | S via `v_pub_chanda_weeks` (`visible` and masjid visible) | – | S/I/U own | all |
 | content_library | S via `v_pub_library` (`verified`) | – | S verified | all |
 | notice_templates | S via `v_pub_templates` (active) | – | S active non-system | all |
-| payment_profiles | S via `v_pub_payment_profiles` (`active`; `vpa`, `payee_name`, `effective_at` only) | – | S own; I own via `requestPaymentChange` only (owners — #161) | S all; U via state functions only |
+| payment_profiles | – (donors read `payment_live` — F70) | – | S own; I own via `requestPaymentChange` only (owners — #161) | S all; U via state functions only |
+| payment_live (F70, #188) | S via `v_pub_payment_profiles` (`vpa`, `payee_name`, `effective_at` only, masjid public) | – | – | – (only the worker's activation writes it) |
 | devices | – | S/U/D own (`_id = scope.deviceId`); I via registration | – | S aggregate only via `stats_snapshots` (never endpoints) |
 | device_follows | – | S/I/U/D own device | count only via `v_admin_follow_audience` (no device ids) | count only via `v_admin_follow_audience` + `stats_snapshots` |
 | notification_jobs, push_quota_usage | – | – | S own masjid | S |
@@ -243,7 +249,7 @@ Every cell (allowed **and** denied) has a test (10 §1, "Policy matrix"). A gene
 | `v_pub_special_timings` | special_timings | `masjid_visible:true`, not deleted | public fields |
 | `v_pub_items` | items | `status:'published', masjid_visible:true` | everything except `created_by, notify, rights_confirmed, deleted_at, removed_*, purge_after`; `dua.person_name` removed when `dua.name_private` is true |
 | `v_pub_chanda_weeks` | chanda_weeks | `visible:true, masjid_visible:true` | `masjid_id, week_start, amount_paise, note` |
-| `v_pub_payment_profiles` | payment_profiles | `status:'active', masjid_visible:true` | `masjid_id, vpa, payee_name, effective_at` |
+| `v_pub_payment_profiles` | payment_live (F70, #188) | joined masjid `status:'active'`, not deleted (`$lookup`; the reader's `masjid_id` match runs first) | `masjid_id, vpa, payee_name, effective_at` |
 | `v_pub_library` | content_library | `status:'verified'` | content + attribution fields |
 | `v_pub_templates` | notice_templates | `status` active or retired — retired ones still render published notices (DECISIONS #111); never `draft` (system templates included — musallis need them to render system items such as "Payment details updated"; the admin picker excludes `system:true`) | template fields |
 | `v_pub_settings` | app_settings | `_id:'global'` | public fields only |
@@ -258,12 +264,13 @@ Tests assert (via `explain`) that the hot view queries (feed page, bundle parts,
 |---|---|---|---|---|
 | all `v_pub_*` views | find | find | find | create/drop views |
 | `v_admin_follow_audience` | – | find | find | ″ |
-| masjids, masjid_timings, special_timings, items, chanda_weeks, ruqyah_entries (#130), masjid_contacts (#131), content_library, notice_templates, payment_profiles, admin_users, masjid_admins, webauthn_credentials, admin_invites, admin_sessions, admin_push_subscriptions, notification_jobs, push_quota_usage, legal_orders, app_settings | – | find, insert, update | find, insert, update, remove | collMod, createIndex, createCollection |
+| masjids, masjid_timings, special_timings, items, chanda_weeks, ruqyah_entries (#130), masjid_contacts (#131), content_library, notice_templates, payment_profiles, admin_users, masjid_admins, webauthn_credentials, admin_invites, admin_sessions, masjid_registrations (#201), admin_push_subscriptions, notification_jobs, push_quota_usage, legal_orders, app_settings | – | find, insert, update | find, insert, update, remove | collMod, createIndex, createCollection |
 | masjid_admins, admin_push_subscriptions | – | + remove | ″ | ″ |
 | campaign_amount_history, audit_log | – | **find, insert only** | find, insert, remove (retention only) | ″ |
 | reports | insert | find, update | all | ″ |
 | grievances | insert | find, update | all | ″ |
 | grievance_seq | find, insert, update | – | all | ″ |
+| payment_live (F70, #188) | – (view only) | – | all | ″ + find, insert (0029 one-time copy) and find on payment_profiles |
 | devices, device_follows | find, insert, update, remove | – | all | ″ |
 | ameens | insert, remove | – | all | ″ |
 | ameen_counters | find, insert, update | find | all | ″ |
@@ -298,6 +305,7 @@ Implemented once in `packages/db/src/effects.ts`, invoked inside the same transa
 | Deleted items (by admin) | 180 days | hard delete + media delete |
 | Needy people (`beneficiaries`) fulfilled/closed/deleted | 90 days (`purge_after`) | hard delete + its `beneficiary_amount_history` (DECISIONS #104) |
 | Ruqyah entries / Ilm contacts deleted by admin | 30 days | hard delete (+ Ruqyah audio media delete) |
+| Masjid registration requests (#201) | approved: 30 days after the decision; rejected: 90 days; open: until decided | hard delete (`retention` job) |
 | Devices with `last_seen_at` > 180 days | – | delete (and its follows; follower counts decremented; its ameens deleted — Ameen counters keep the totals) |
 | `reports.device_id` of deleted devices | – | `$unset` daily (05 §1 privacy) |
 | Dead push subscriptions | 30 days | `$unset` push fields |
@@ -311,6 +319,6 @@ Implemented once in `packages/db/src/effects.ts`, invoked inside the same transa
 | Notification jobs | 90 days | delete |
 | Push quota usage | 90 days | delete |
 | Campaign amount history | life of campaign + 1 year | delete |
-| Removed admin users | 1 year after removal | anonymize (display name → "Removed admin", phone removed, credentials/sessions deleted) |
+| Removed admin users | 1 year after removal | anonymize (display name → "Removed admin", phone and sign-in e-mail removed, credentials/sessions deleted) |
 | Stats snapshots | 2 years | delete |
 Batches of ≤ 1,000 documents per operation, looping until done or the time budget ends; `--dry-run` mode reports counts and changes nothing. Application/access logs (outside DB): ≥ 180 days in the encrypted log archive on the VPS (CERT-In, DECISIONS #40).

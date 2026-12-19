@@ -38,9 +38,26 @@ export const RATE_LIMITS = {
   grievancesIp: { points: 5, durationSec: DAY },
   adminLoginIp: { points: 30, durationSec: 600, wide: true }, // DECISIONS #81 (several admins on one Wi-Fi)
   adminLoginCredential: { points: 20, durationSec: HOUR },
+  // E-mail codes (DECISIONS #199, security review D7 M1): sign-in / register codes count per (address hash, client IP),
+  // so a stranger cannot use up an admin's own requests; invite / step-up / add-address codes per invite or session.
+  adminEmailCodeHour: { points: 5, durationSec: HOUR },
+  adminEmailCodeDay: { points: 10, durationSec: DAY },
+  // …and per address from everywhere: ≤ 30 codes a day × 5 tries each (the code store) = ≤ 150 guesses / 10^6 a day,
+  // and an inbox gets ≤ 30 mails a day. Wrong codes have no daily budget of their own: it let anyone lock an admin out.
+  adminEmailAddressDay: { points: 30, durationSec: DAY },
+  // Checks of invite / step-up / add-address codes (keys an outsider does not hold).
+  adminEmailCheckDay: { points: 20, durationSec: DAY },
+  adminRegisterIp: { points: 5, durationSec: DAY }, // self-registration requests per IP (DECISIONS #201)
+  // Register codes go to any address (review D7 M3): ≤ 5 an hour per IP, ≤ 100 a day in all — below the mail
+  // provider's daily quota, so registration spam can never stop admins' sign-in codes.
+  adminRegisterCodeIp: { points: 5, durationSec: HOUR },
+  adminRegisterMailDay: { points: 100, durationSec: DAY },
   adminWrites: { points: 120, durationSec: HOUR }, // per session
   adminUploads: { points: 30, durationSec: HOUR }, // per masjid
   superWrites: { points: 600, durationSec: HOUR }, // per session
+  // F66 / audit H1 (#153): every route that declares no limit of its own counts here, per IP **and per route**, so no
+  // read depends on the CDN alone. As generous as `publicReads` (CGNAT, Jumu'ah peaks); a cache hit never reaches it.
+  routeDefault: { points: 1200, durationSec: 60 },
 } as const satisfies Readonly<Record<string, RateLimitBucket>>;
 
 export type BucketName = keyof typeof RATE_LIMITS;
@@ -188,7 +205,19 @@ export interface PrincipalKeys {
 export interface RateLimitRule {
   readonly bucket: BucketName;
   readonly key: RateLimitKey;
+  /** Counts the key separately per scope (the default rule: one count per route, F66). */
+  readonly scope?: string;
 }
+
+/**
+ * The rule `defineRoute` applies to a route that declares no `rateLimit` (F66): {@link RATE_LIMITS.routeDefault} per
+ * client IP, counted separately for each route.
+ */
+export const defaultRouteRule = (method: string, path: string): RateLimitRule => ({
+  bucket: 'routeDefault',
+  key: 'ip',
+  scope: `${method.toUpperCase()} ${path}`,
+});
 
 /** `own_masjid`: the path's masjid id (lower-cased as `parseId` does) when it is one of the session's masjids. */
 function ownMasjidKey(req: Request, masjids: readonly string[] | undefined): string | undefined {
@@ -223,7 +252,7 @@ const isLimiter = (value: unknown): value is RateLimiter =>
  * skipped — routes pair such rules with an IP rule. An `ip` rule is never skipped: an IPv6 client also counts its /48
  * in the bucket's wide sibling (review L-2), and a request without a usable client IP counts under one shared key
  * (review L-1). A route that declares limits on an app without a limiter fails closed (500), so a wiring mistake can
- * never disable rate limiting silently.
+ * never disable rate limiting silently; only `skipWithoutLimiter` (the F66 default rule) is skipped there.
  *
  * @throws ApiProblem 429 `RATE_LIMITED` (with `Retry-After`) when a bucket is exhausted.
  */
@@ -231,10 +260,16 @@ export async function enforceRateLimits(
   req: Request,
   rules: readonly RateLimitRule[],
   principal: PrincipalKeys = {},
+  options: { readonly skipWithoutLimiter?: boolean } = {},
 ): Promise<void> {
   if (rules.length === 0) return;
   const limiter: unknown = req.app.locals[LIMITER];
-  if (!isLimiter(limiter)) throw new Error('route declares rate limits but the app has no rate limiter');
+  if (!isLimiter(limiter)) {
+    // Only the default rule may be skipped (unit-test apps); `assemble` refuses to build a Cloudflare-facing app without
+    // a limiter, so in staging / production it always applies.
+    if (options.skipWithoutLimiter === true) return;
+    throw new Error('route declares rate limits but the app has no rate limiter');
+  }
   const mode = req.app.locals[PROXY_MODE] === 'cloudflare' ? 'cloudflare' : 'none';
   for (const rule of rules) {
     const counts: [string, 'narrow' | 'wide'][] = [];
@@ -254,7 +289,8 @@ export async function enforceRateLimits(
               : rule.key(req);
       if (key !== undefined) counts.push([key, 'narrow']);
     }
-    for (const [key, width] of counts) {
+    for (const [counted, width] of counts) {
+      const key = rule.scope === undefined ? counted : `${rule.scope}|${counted}`;
       const decision = await limiter.consume(rule.bucket, key, width);
       if (!decision.allowed) {
         // Which bucket and width refused — never the key or IP (03 §0); makes a /48 lockout visible (review L3). It rides
@@ -278,4 +314,14 @@ export async function consumeInHandler(req: Request, bucket: BucketName, key: st
   const limiter: unknown = req.app.locals[LIMITER];
   if (!isLimiter(limiter)) return { allowed: true };
   return limiter.consume(bucket, key);
+}
+
+/**
+ * The rate-limit key of the request's client IP (the narrow one: IPv4, or the IPv6 /64), for handler-side limits that
+ * combine it with another key (review D7 M1).
+ */
+export function requestIpKey(req: Request): string {
+  const mode = req.app.locals[PROXY_MODE] === 'cloudflare' ? 'cloudflare' : 'none';
+  const ip = clientIp(req, mode);
+  return ip ? rateLimitIpKey(ip) : UNKNOWN_IP_KEY;
 }

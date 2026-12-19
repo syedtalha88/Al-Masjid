@@ -73,6 +73,9 @@ const FORBIDDEN: Readonly<Record<ServerProcess, readonly Matcher[]>> = {
     // Other processes' Redis ACL users (security review S-L5): admin/worker reach the job queues.
     'REDIS_URL_ADMIN',
     'REDIS_URL_WORKER',
+    // Sign-in mail and Google sign-in are api-admin's only (DECISIONS #199).
+    'SMTP_PASS',
+    'GOOGLE_CLIENT_SECRET',
   ],
   'api-admin': [
     'MONGODB_URI_SYSTEM',
@@ -85,6 +88,8 @@ const FORBIDDEN: Readonly<Record<ServerProcess, readonly Matcher[]>> = {
   ],
   worker: [
     /^GRIEVANCE_SEAL_/,
+    'SMTP_PASS',
+    'GOOGLE_CLIENT_SECRET',
     'MONGODB_URI_PUBLIC',
     'MONGODB_URI_ADMIN',
     'MONGODB_URI_MIGRATOR',
@@ -105,6 +110,8 @@ const FORBIDDEN: Readonly<Record<ServerProcess, readonly Matcher[]>> = {
     'FIELD_ENCRYPTION_OLD_KEYS',
     /^GRIEVANCE_SEAL_/,
     /^REDIS_URL_/,
+    'SMTP_PASS',
+    'GOOGLE_CLIENT_SECRET',
   ],
 };
 
@@ -355,6 +362,36 @@ const videoLookupShape = (isLocal: boolean) => ({
     : z.literal('youtube', { error: 'must be youtube outside local' }).default('youtube'),
 });
 
+/**
+ * Outgoing sign-in mail (demo plan D5, DECISIONS #199) — optional, all or nothing: without `SMTP_HOST` the e-mail
+ * sign-in is hidden. Outside local the connection must be TLS (465) or STARTTLS (587) with a user; locally Mailpit
+ * (port 1025, no user) shows the codes.
+ */
+const mailShape = () => ({
+  SMTP_HOST: hostname.optional(),
+  SMTP_PORT: port.optional(),
+  SMTP_USER: nonEmpty.max(200).optional(),
+  SMTP_PASS: nonEmpty.max(500).optional(),
+  MAIL_FROM: nonEmpty
+    .regex(/^[^<>\r\n]{0,80}<[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+>$|^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/, {
+      error: 'must be an address, or a name and <address>',
+    })
+    .optional(),
+});
+
+/**
+ * Google sign-in for masjid admins (demo plan D5d, DECISIONS #199) — optional, both or neither: a Google Cloud OAuth
+ * "Web application" client whose redirect URI is `<ADMIN_ORIGIN>/api/admin/auth/google/callback`. Without them the
+ * Google button is hidden.
+ */
+const googleShape = () => ({
+  GOOGLE_CLIENT_ID: z
+    .string()
+    .regex(/^[0-9]{1,30}-[a-z0-9]{1,64}\.apps\.googleusercontent\.com$/, { error: 'must be a Google OAuth client ID' })
+    .optional(),
+  GOOGLE_CLIENT_SECRET: nonEmpty.max(200).optional(),
+});
+
 const SERVER_SCHEMAS = {
   'api-public': (appEnv: AppEnv) => {
     const isLocal = appEnv === 'local';
@@ -383,6 +420,8 @@ const SERVER_SCHEMAS = {
       VAPID_PUBLIC_KEY: vapidPublicKey,
       PAYMENT_HOLD_MINUTES: paymentHoldMinutes(appEnv === 'production'),
       ...grievanceSealPrivateShape(appEnv),
+      ...mailShape(),
+      ...googleShape(),
       PORT: port,
     });
   },
@@ -405,6 +444,12 @@ const SERVER_SCHEMAS = {
         isLocal,
       ),
       PAYMENT_HOLD_MINUTES: paymentHoldMinutes(appEnv === 'production'),
+      // Staging only (demo plan D8, DECISIONS #204): `demo` takes the dev seed ("Test Masjid …", placeholder library)
+      // out so only the demo masjid shows; `test` keeps it written. Default `demo` until after the 19 Dec 2026 demo.
+      STAGING_SEED: z.preprocess(
+        (value) => (value === '' ? undefined : value),
+        z.enum(['demo', 'test'], { error: 'must be demo or test' }).default('demo'),
+      ),
     });
   },
   migrate: (appEnv: AppEnv) =>
@@ -455,6 +500,28 @@ function crossFieldProblems(env: Record<string, unknown>): EnvProblem[] {
         reason: 'must be cloudflare outside local (origin sits behind Cloudflare)',
       });
     }
+  }
+  if (['SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM'].some((name) => env[name] !== undefined)) {
+    const set = (name: string) => typeof env[name] === 'string' || typeof env[name] === 'number';
+    for (const name of ['SMTP_HOST', 'SMTP_PORT', 'MAIL_FROM'])
+      if (!set(name))
+        problems.push({ name, reason: 'missing (sign-in mail needs SMTP_HOST, SMTP_PORT and MAIL_FROM)' });
+    if (set('SMTP_USER') !== set('SMTP_PASS'))
+      problems.push({
+        name: set('SMTP_USER') ? 'SMTP_PASS' : 'SMTP_USER',
+        reason: 'missing (user and password go together)',
+      });
+    if (appEnv !== 'local') {
+      if (env['SMTP_PORT'] !== 465 && env['SMTP_PORT'] !== 587)
+        problems.push({ name: 'SMTP_PORT', reason: 'must be 465 (TLS) or 587 (STARTTLS) outside local' });
+      if (!set('SMTP_USER')) problems.push({ name: 'SMTP_USER', reason: 'missing (required outside local)' });
+    }
+  }
+  if ((env['GOOGLE_CLIENT_ID'] === undefined) !== (env['GOOGLE_CLIENT_SECRET'] === undefined)) {
+    problems.push({
+      name: env['GOOGLE_CLIENT_ID'] === undefined ? 'GOOGLE_CLIENT_ID' : 'GOOGLE_CLIENT_SECRET',
+      reason: 'missing (Google sign-in needs the client ID and its secret)',
+    });
   }
   if (typeof env['RP_ID'] === 'string' && typeof env['ADMIN_ORIGIN'] === 'string') {
     if (new URL(env['ADMIN_ORIGIN']).hostname !== env['RP_ID']) {

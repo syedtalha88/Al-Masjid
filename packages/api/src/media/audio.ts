@@ -44,6 +44,22 @@ const MP4_BRANDS = new Set([
   'qt  ',
 ]);
 
+/** HEIF / AVIF image brands: an image box is never audio, whatever else it claims to be compatible with. */
+const IMAGE_BRANDS = new Set(['avif', 'avis', 'mif1', 'msf1', 'miaf', 'heic', 'heix', 'heim', 'heis', 'hevc', 'hevx']);
+
+/**
+ * Whether an ISO-BMFF `ftyp` box describes audio: the major brand is a known audio brand, or — for phone recorders that
+ * write their own major brand — one of the compatible brands inside the box is (demo plan D1, DECISIONS #195). Image
+ * brands anywhere refuse the file.
+ */
+function isAudioFtyp(bytes: Buffer): boolean {
+  const size = Math.min(bytes.readUInt32BE(0), bytes.length, 256);
+  const brands = [ascii(bytes, 8, 12)];
+  for (let offset = 16; offset + 4 <= size; offset += 4) brands.push(ascii(bytes, offset, offset + 4));
+  if (brands.some((brand) => IMAGE_BRANDS.has(brand))) return false;
+  return brands.some((brand) => MP4_BRANDS.has(brand));
+}
+
 /**
  * Markup a browser would render if the file were ever opened as a page — an audio file that is also an HTML / XML
  * document (a polyglot). Never in a real recording: only tags of four or more letters, so compressed audio matching by
@@ -66,7 +82,7 @@ function containerOf(bytes: Buffer): SniffedAudio | null {
   if (bytes.length < 12) return null;
   if (ascii(bytes, 0, 4) === 'OggS') return 'ogg';
   if (bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) return 'webm';
-  if (ascii(bytes, 4, 8) === 'ftyp' && MP4_BRANDS.has(ascii(bytes, 8, 12))) return 'mp4';
+  if (ascii(bytes, 4, 8) === 'ftyp') return isAudioFtyp(bytes) ? 'mp4' : null;
   if (ascii(bytes, 0, 4) === 'RIFF' && ascii(bytes, 8, 12) === 'WAVE') return 'wav';
   if (ascii(bytes, 0, 3) === 'ID3') return 'mp3';
   const first = bytes[0] ?? 0;

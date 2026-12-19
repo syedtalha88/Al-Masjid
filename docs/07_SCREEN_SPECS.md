@@ -199,6 +199,20 @@ Design principles: **icons first, words second, numbers by tapping, never a blan
 
 ## B1. Invite / Login
 - Invite landing: masjid name(s) + "As-salamu alaykum, <name>" + language picker (4 flags-free text buttons) + big primary "Create my login" + one line "Your phone will ask for your screen lock (PIN, pattern, face or fingerprint)." → success check → Undertaking.
+- Invite landing, e-mail way (DECISIONS #199 D5b): a masjid admin's new-login / recovery invite also shows an outline
+  "Use my e-mail instead" (only while the server can send mail; never for "Add this phone" or the Super Admin) →
+  address → "Send code" → "We sent a 6-digit code to …" → code → "Create my login"; "Use the screen lock instead" goes
+  back. The proved address becomes the admin's e-mail login.
+- "Confirm it's you" (step-up) for a masjid admin **without a passkey** (D5c): a sheet instead of the screen-lock dialog —
+  "To confirm it's you, we will send a 6-digit code to …" → "Send code" → code → "Confirm" (+ "Send a new code").
+- Google (D5d, only while configured): Login gets an outline "Continue with Google"; a masjid admin's invite gets "Use my
+  Google account". The app comes back signed in, or Login explains why not (cancelled / didn't work / no admin with
+  this Google e-mail / address taken / invite no longer valid).
+- Register your masjid (D5e, `/register`; a ghost button on Login): language picker → prove the address ("Confirm
+  e-mail" with a 6-digit code, or "Continue with Google") → short form (masjid name, area, city, state, address, map
+  link, your name, your role as four big cards, mobile number, note) → "Send request" → "Request sent — we will check and
+  write to …". The proved address is kept for 30 minutes; after that the app asks to confirm it again and keeps the
+  typed form. An address that already logs in gets "already registered — log in instead".
 - Login: app logo, big primary "Login" (passkey) + small "Having trouble? Contact the Masjid Connect team" (shows owner's WhatsApp number from settings).
 - Errors in plain language: "Your phone needs a screen lock to log in", "This invite link was already used — ask the Masjid Connect team for a new one".
 
@@ -208,8 +222,18 @@ Design principles: **icons first, words second, numbers by tapping, never a blan
 ## B3. Admin Home
 - Header: masjid photo thumb + name (switcher chevron if multiple masjids) + followers count chip ("1,240 followers").
 - Today strip: next jamaat + "Edit timings" small button.
-- 2-column `AdminTile` grid (icon circle color per category):
-  1. Prayer Times (clock) 2. Notice (megaphone) 3. Hadith / Ayah (book) 4. Dua Request (hands) 5. Donation Drive (heart) 6. Chanda (chart) 7. Bayan Video (play) 8. Special Dates & Ramadan (crescent) 9. My Posts (list) 10. Masjid Profile (gear)
+- **Quick actions** (DECISIONS #197): the four everyday tasks, one tap each, in a 2-column row of compact buttons —
+  Notice · Prayer Times · Hadith / Ayah · Dua Request (keeps the ≤ 6-tap usability budget).
+- **Everything for your masjid**: six 2-column `AdminTile` group cards (icon circle color per category), each with a
+  one-line hint naming what is inside; a tap opens a sheet of its features (icon, name, one-line "what it is for"); a
+  group with a single visible feature opens it directly:
+  1. Prayer & calendar — Prayer Times, Special Dates & Ramadan
+  2. Announcements — Notice, Bayan Video, Blood Camp
+  3. Daily deen — Hadith / Ayah, Adhkar, Ruqyah
+  4. Community care — Dua Request, Help the Needy
+  5. Donations — Donation Drive, Chanda
+  6. My masjid — My Posts, Masjid Profile
+  (Was: one flat grid of 14 tiles — 10 here plus Adhkar, Ruqyah, Blood Camp, Help the Needy from DECISIONS #104 / #129.)
 - Bottom: notifications quota pill "Notifications today: 2 of 8 used" → opens **Notification history** (PHASE_04 T4.5): every notification of the masjid, newest first — its post, when, audience (everyone / brothers / sisters) and how many phones it reached (sent · failed); waiting and sending ones refresh by themselves; empty state "No notifications yet". While the Super Admin has paused notifications the home and the `PublishBar` show "Notifications are temporarily paused" (T4.7); the `PublishBar` shows "Will notify N people" for the chosen audience.
 - Inbox banner (if moderation notices / payment status updates).
 
@@ -297,6 +321,9 @@ Cards: **SLA alerts** (legal orders, urgent reports, reports, grievances — sor
 
 ## C2. Masjids
 Table/list with search & status filter → Masjid page: profile edit (all fields incl. map pin picker, names in 4 scripts, calc method, madhab, Hijri offset, quotas), status actions (Activate / Suspend with reason / Delete), admins (invite, re-invite, revoke sessions, revoke passkeys, remove, view phone ★), payment history, follower count, removal history count (90 days), **Generate poster**.
+
+## C2b. Registrations (demo plan D5e, DECISIONS #199 / #201)
+Chips Waiting / Approved / Rejected → list (masjid, area · city, applicant · role · date, status tag) → detail: address, applicant, mail language, note, "Open the map link", **Show phone ★** (then "Call"), **Approve… ★** (masjid form pre-filled from the request; the Super Admin sets the exact location; creates a pending masjid with the applicant as owner admin, then opens it), **Reject… ★** (sheet with an optional reason that is mailed). The dashboard's "Needs your attention" shows the waiting count.
 
 ## C3. Poster generator
 Print-ready HTML page (A4 and A5 toggles) rendered by the browser (complex scripts shape correctly) → user prints / saves as PDF. Layout: app name + logo, masjid name in all provided scripts, large QR (≥ 10 cm on A4, error correction Q, quiet zone), follow code "ABCD-EFGH", 3-step instructions in all 4 languages with icons (Open camera → Scan → Follow), "Free · No ads · No account", small footer with website. Print CSS: exact colors, no browser headers if possible, crop marks optional.

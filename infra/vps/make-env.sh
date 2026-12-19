@@ -104,6 +104,13 @@ owner_line() { # <file> <NAME>
   if [ -n "$value" ] || [ "$ENVIRONMENT" = production ]; then printf '\n%s=%s' "$2" "$value"; fi
 }
 seal_old=$(old api-admin.env GRIEVANCE_SEAL_OLD_KEYS)
+kept_line() { # <file> <NAME> — the owner's optional value, kept by --force; nothing at all while unset (empty is invalid)
+  local value
+  value=$(old "$1" "$2")
+  if [ -n "$value" ]; then printf '\n%s=%s' "$2" "$value"; fi
+}
+# Sign-in mail (DECISIONS #199, owner step O62): optional, written by the owner, kept here.
+mail_lines() { for name in SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASS MAIL_FROM GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do kept_line api-admin.env "$name"; done; }
 mongo_placeholder() { echo "mongodb+srv://$1:PHASE1-ATLAS-NOT-SET@not-set.invalid/"; }
 turnstile_test=1x0000000000000000000000000000000AA # Cloudflare's documented always-pass test secret
 
@@ -142,7 +149,7 @@ TURNSTILE_SECRET=$(external api-admin.env TURNSTILE_SECRET "$turnstile_test")
 VAPID_PUBLIC_KEY=$vapid_public
 PAYMENT_HOLD_MINUTES=$hold
 PORT=8788$(owner_line api-admin.env GRIEVANCE_SEAL_PRIVATE_KEY)$(owner_line api-admin.env GRIEVANCE_SEAL_KEY_ID)${seal_old:+
-GRIEVANCE_SEAL_OLD_KEYS=$seal_old}"
+GRIEVANCE_SEAL_OLD_KEYS=$seal_old}$(mail_lines)"
 worker="$common
 $encryption
 MONGODB_URI_SYSTEM=$(external worker.env MONGODB_URI_SYSTEM "$(mongo_placeholder mc_system)")

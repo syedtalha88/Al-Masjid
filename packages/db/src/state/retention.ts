@@ -27,6 +27,10 @@ export const RETENTION = {
   removedAdminMs: 365 * DAY_MS,
   statsMs: 2 * 365 * DAY_MS,
   deletedSectionMs: 30 * DAY_MS,
+  // Self-registration requests (DECISIONS #201): the masjid and admin hold an approved one's data; a rejected one
+  // stays long enough for a grievance.
+  approvedRegistrationMs: 30 * DAY_MS,
+  rejectedRegistrationMs: 90 * DAY_MS,
 } as const;
 
 /** Documents per operation (02 §6). */
@@ -129,7 +133,7 @@ async function deleteDeviceDocs(
  * Every database-only rule of 02 §6 not handled elsewhere. Runs each rule in turn; a rule that hits the deadline stops
  * and the rest still get their (short) turn — they are cheap — so no rule starves.
  *
- * @returns counts per rule (`devices`, `reportDevices`, `deadPush`, `adminSessions`, `adminInvites`, `reports`,
+ * @returns counts per rule (`devices`, `reportDevices`, `deadPush`, `adminSessions`, `adminInvites`, `registrations`, `reports`,
  *   `grievances`, `audit`, `notificationJobs`, `pushQuota`, `campaignHistory`, `removedAdmins`, `stats`, `contacts`).
  * @throws StateError FORBIDDEN outside the system scope.
  */
@@ -223,6 +227,18 @@ export async function runRetention(
     { $or: [{ used_at: { $lt: inviteCut } }, { expires_at: { $lt: inviteCut } }] },
     options,
   );
+  // Decided self-registration requests (DECISIONS #201); open ones wait for the Super Admin.
+  counts['registrations'] = await sweep(
+    db,
+    'masjid_registrations',
+    {
+      $or: [
+        { status: 'approved', decided_at: { $lt: before(now, RETENTION.approvedRegistrationMs) } },
+        { status: 'rejected', decided_at: { $lt: before(now, RETENTION.rejectedRegistrationMs) } },
+      ],
+    },
+    options,
+  );
 
   // Reports a year after they were closed; grievances 3 years after resolution.
   counts['reports'] = await sweep(
@@ -300,7 +316,8 @@ export async function runRetention(
         { _id: adminId },
         {
           $set: { display_name: REMOVED_ADMIN_NAME, status: 'disabled', undertaking_history: [], updated_at: now },
-          $unset: { phone_enc: '' },
+          // The sign-in e-mail too: kept, it would block the address for good and outlive 02 §6 (review D7 M4).
+          $unset: { phone_enc: '', email_enc: '', email_hash: '', email_verified_at: '' },
         },
         session,
       );

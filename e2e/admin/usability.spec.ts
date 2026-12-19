@@ -2,6 +2,7 @@ import { expect, test } from '@mc/config/playwright';
 import { devices, type Locator, type Page } from '@playwright/test';
 
 import { ADMIN_URL } from '../../playwright.config.ts';
+import { homeFeature } from '../support/admin-home.ts';
 import {
   CSRF,
   HOOKS,
@@ -157,7 +158,8 @@ test.describe('T3.12 usability script — tap counts', () => {
 
       // 5. Delete the "No water" post.
       taps.start('deletePost');
-      await taps.tap(admin.getByRole('button', { name: 'My Posts', exact: true }));
+      // Demo plan D3: "My masjid" → My Posts (a group card, then its row).
+      for (const target of await homeFeature(admin, 'My Posts').taps()) await taps.tap(target);
       const post = top.locator('[data-post]').filter({ hasText: 'No water supply' });
       await taps.tap(post.getByRole('button', { name: 'Delete' }));
       await taps.tap(admin.getByRole('alertdialog').getByRole('button', { name: 'Delete' }));

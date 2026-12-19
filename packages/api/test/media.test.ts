@@ -1,11 +1,13 @@
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { thumbHashFromBase64, thumbHashToApproximateAspectRatio } from '@mc/domain/thumbhash';
 import exifReader from 'exif-reader';
 import sharp from 'sharp';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { prepareZXingModule, writeBarcode } from 'zxing-wasm/writer';
 
 import { IMAGE_MAX_PIXELS, ImageRejected, sanitizeImage, sniffImage } from '../src/media/image.ts';
 import {
@@ -144,6 +146,52 @@ describe('sanitizeImage', () => {
   });
 });
 
+// F68 (04 R1, #161 (b), DECISIONS #193): a photo showing a QR code is refused — the test writes a real QR (zxing-wasm
+// writer, its .wasm loaded from node_modules) into a generated picture. Fake content only.
+describe('QR codes in photos (F68)', () => {
+  beforeAll(async () => {
+    const path = fileURLToPath(import.meta.resolve('zxing-wasm/writer/zxing_writer.wasm'));
+    const bytes = await readFile(path);
+    await prepareZXingModule({
+      overrides: { wasmBinary: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) },
+      fireImmediately: true,
+    });
+  });
+
+  /** A 900 × 600 photo with a QR code (white quiet zone) placed in it. */
+  const withQr = async (text: string, side: number) => {
+    const { svg } = await writeBarcode(text, { format: 'QRCode', addQuietZones: true });
+    const qr = await sharp(Buffer.from(svg)).resize(side).flatten({ background: '#ffffff' }).png().toBuffer();
+    return picture(900, 600).composite([{ input: qr, left: 560, top: 260 }]);
+  };
+
+  it('refuses a JPEG or PNG showing a UPI payment QR, or any other QR', async () => {
+    expect(await rejection(await (await withQr('upi://pay?pa=test@okexample&pn=Test', 220)).jpeg().toBuffer())).toBe(
+      'contains_qr',
+    );
+    expect(await rejection(await (await withQr('https://example.test/x', 220)).png().toBuffer())).toBe('contains_qr');
+  });
+
+  it('accepts the same picture without a code', async () => {
+    expect(await rejection(await picture(900, 600).jpeg().toBuffer())).toBe('accepted');
+    const text = await sharp(
+      Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="80"><text x="10" y="50" font-size="40">Test notice</text></svg>',
+      ),
+    )
+      .png()
+      .toBuffer();
+    expect(
+      await rejection(
+        await picture(900, 600)
+          .composite([{ input: text, left: 40, top: 40 }])
+          .jpeg()
+          .toBuffer(),
+      ),
+    ).toBe('accepted');
+  });
+});
+
 describe('media stores', () => {
   const dirs: string[] = [];
   afterAll(async () => {
@@ -238,7 +286,8 @@ describe('media stores', () => {
     dirs.push(dir);
     const store = fileMediaStore(dir);
     const key = newImageKey(MASJID);
-    const { master } = await sanitizeImage(await picture(800, 600).jpeg().toBuffer());
+    // Just over the 480 width that is checked: every derivative is encoded (sharp, CPU-bound), so keep it small.
+    const { master } = await sanitizeImage(await picture(500, 300).jpeg().toBuffer());
     await store.putImage(key, master);
     const [, , id] = key.split('/');
     const served = join(dir, 'i', '480', 'webp', 'm', MASJID, `${id ?? ''}.webp`);
@@ -251,7 +300,7 @@ describe('media stores', () => {
     await store.deleteImage(key); // retention deletes a restricted file too
     await store.unrestrictImage(key);
     await expect(readFile(served)).rejects.toThrow(/ENOENT/);
-  });
+  }, 30_000); // image encoding is slow while `verify:quick` runs every package's tests at once
 
   it('takedown (F73), Cloudinary: a signed rename to `authenticated` with CDN invalidation; a missing asset is fine', async () => {
     const calls: { url: string; form: FormData }[] = [];

@@ -97,6 +97,20 @@ const paymentProfiles = documentSchema({
   ...timestamps,
 });
 
+/**
+ * The UPI details donors see, one per masjid (F70, DECISIONS #188): copied from the profile the worker activates, in
+ * the same transaction. Only `mc_system` writes it; `v_pub_payment_profiles` reads it.
+ */
+const paymentLive = documentSchema({
+  _id: f.uuid(),
+  masjid_id: f.uuid(),
+  profile_id: f.uuid(),
+  vpa: f.string(100, { pattern: VPA_PATTERN }),
+  payee_name: f.string(100, { minLength: 1 }),
+  effective_at: f.instant(),
+  updated_at: f.instant(),
+});
+
 const devices = documentSchema({
   _id: f.uuid(),
   secret_hash: f.bytes(32),
@@ -320,6 +334,11 @@ export const PLATFORM_COLLECTIONS: readonly CollectionSpec[] = [
       },
       { name: 'status_effective', key: { status: 1, effective_at: 1 } },
     ],
+  },
+  {
+    name: 'payment_live',
+    ...paymentLive,
+    indexes: [{ name: 'one_per_masjid', key: { masjid_id: 1 }, unique: true }],
   },
   {
     name: 'devices',

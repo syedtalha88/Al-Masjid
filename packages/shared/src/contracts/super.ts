@@ -108,6 +108,8 @@ export const superMasjidDetailSchema = z
     masjid: z.object({
       id: z.string(),
       followCode: z.string(),
+      /** The masjid photo (480 px WebP on the media origin) when it has one — C3 shows it (DECISIONS #198). */
+      photoUrl: z.string().optional(),
       name: z.string(),
       nameI18n: nameI18nOutSchema,
       area: z.string(),
@@ -277,6 +279,8 @@ export const AUDIT_ACTION_NAMES = [
   'admin.undertaking_accept',
   'audio.upload',
   'audit.export',
+  'auth.email_remove',
+  'auth.email_set',
   'auth.login',
   'auth.login_failed',
   'auth.logout',
@@ -313,10 +317,12 @@ export const AUDIT_ACTION_NAMES = [
   'legal_order.document',
   'legal_order.document_read',
   'legal_order.update',
+  'library.demo_enable',
   'library.import',
   'library.retire',
   'library.update',
   'library.verify',
+  'library.verify_batch',
   'masjid.activate',
   'masjid.change_request',
   'masjid.create',
@@ -332,6 +338,9 @@ export const AUDIT_ACTION_NAMES = [
   'push.pause',
   'push.resume',
   'ramadan.update',
+  'registration.approve',
+  'registration.phone_view',
+  'registration.reject',
   'report.dismiss',
   'retention.run',
   'ruqyah.create',
@@ -414,6 +423,17 @@ export const superDashboardSchema = z
         dueAt: z.string(),
       }),
     ),
+    /** What waits for the Super Admin, as counts (demo plan D4, DECISIONS #198). */
+    attention: z.object({
+      payments: z.number().int().min(0),
+      reports: z.number().int().min(0),
+      grievances: z.number().int().min(0),
+      libraryDrafts: z.number().int().min(0),
+      /** Masjid self-registration requests waiting (DECISIONS #201). */
+      registrations: z.number().int().min(0),
+    }),
+    /** The newest audit entries — action, time and masjid (name when it still exists). */
+    recentAudit: z.array(z.object({ action: z.string(), at: z.iso.datetime(), masjidId: z.string().optional() })),
     /** Admins' open "Request change" notes (B13, T3.10) — closed by the next edit of that masjid. */
     changeRequests: z.array(
       z.object({
@@ -480,3 +500,45 @@ export const dismissReportRequestSchema = z.strictObject({
 
 /** `POST /retention/dry-run` ★ (PHASE_08 T8.7): whether the worker's dry run was queued. */
 export const retentionQueuedSchema = z.object({ queued: z.boolean() });
+
+// --- Masjid self-registration queue (demo plan D5e, DECISIONS #199 / #201) ------------------------------------------
+
+export const REGISTRATION_STATUSES = ['open', 'approved', 'rejected'] as const;
+const applicantRole = z.enum(['imam', 'mutawalli', 'committee', 'other']);
+export const superRegistrationRowSchema = z
+  .object({
+    id: z.string(),
+    status: z.enum(REGISTRATION_STATUSES),
+    masjidName: z.string(),
+    area: z.string(),
+    city: z.string(),
+    state: z.string(),
+    applicantName: z.string(),
+    applicantRole,
+    createdAt: z.iso.datetime(),
+  })
+  .meta({ id: 'SuperRegistrationRow' });
+export type SuperRegistrationRow = z.infer<typeof superRegistrationRowSchema>;
+export const superRegistrationListSchema = z
+  .object({ registrations: z.array(superRegistrationRowSchema) })
+  .meta({ id: 'SuperRegistrationList' });
+export const superRegistrationListQuerySchema = z.strictObject({
+  status: z.enum(REGISTRATION_STATUSES).default('open'),
+});
+export const superRegistrationDetailSchema = superRegistrationRowSchema
+  .extend({
+    address: z.string(),
+    mapUrl: z.string().optional(),
+    note: z.string().optional(),
+    uiLocale: LOCALE,
+    decidedAt: z.iso.datetime().optional(),
+    rejectReason: z.string().optional(),
+    masjidId: z.string().optional(),
+  })
+  .meta({ id: 'SuperRegistrationDetail' });
+export type SuperRegistrationDetail = z.infer<typeof superRegistrationDetailSchema>;
+/** ★ Approve: the Super Admin's checked masjid details (with coordinates), exactly as "Add masjid" takes them. */
+export const superRegistrationApproveSchema = superMasjidCreateSchema;
+export const superRegistrationApprovedSchema = superMasjidCreatedSchema;
+/** ★ Reject: an optional reason, mailed to the applicant. */
+export const superRegistrationRejectSchema = z.strictObject({ reason: text(300).optional() });

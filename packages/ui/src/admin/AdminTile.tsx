@@ -13,13 +13,15 @@ export interface AdminTileProps extends Omit<PressableProps, 'kind' | 'children'
   readonly label: string;
   /** Optional count (e.g. drafts, inbox items). */
   readonly badge?: number;
+  /** One or two short lines under the label — what is inside a grouped card (demo plan D3, DECISIONS #197). */
+  readonly hint?: string;
 }
 
 /**
  * Admin Home tile (06 §6 admin components, 07 B3): white card, radius 20, min-height 132, a 56px category icon circle
  * and a two-line label in the admin type scale. One tap target (press scale 0.98), ≥ 56px in both directions.
  */
-export function AdminTile({ icon, tone, label, badge, className, ...rest }: AdminTileProps) {
+export function AdminTile({ icon, tone, label, badge, hint, className, ...rest }: AdminTileProps) {
   return (
     <Pressable
       {...rest}
@@ -31,7 +33,10 @@ export function AdminTile({ icon, tone, label, badge, className, ...rest }: Admi
       <IconCircle tone={tone} size={56}>
         {icon}
       </IconCircle>
-      <span className="line-clamp-2 type-headline text-text">{label}</span>
+      <span className="flex flex-col gap-1">
+        <span className="line-clamp-2 type-headline text-text">{label}</span>
+        {hint ? <span className="line-clamp-2 type-footnote text-text-secondary">{hint}</span> : null}
+      </span>
       {badge !== undefined && badge > 0 ? (
         <span className="absolute end-3 top-3">
           <CountBadge count={badge} />

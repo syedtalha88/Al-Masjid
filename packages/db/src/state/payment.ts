@@ -376,8 +376,9 @@ export interface PaymentActivationRun {
 
 /**
  * The `payment-activate` job (every 10 minutes, `mc_system`): every profile on hold whose `effective_at` has come goes
- * live, one transaction each — previous active → superseded, this one active, version bump, and (when the masjid is
- * public) the important "Payment details updated" notice to everyone with a quota-free outbox job.
+ * live, one transaction each — previous active → superseded, this one active, its details copied into `payment_live`
+ * (the only place donors read them — F70), version bump, and (when the masjid is public) the important "Payment details
+ * updated" notice to everyone with a quota-free outbox job.
  *
  * @returns what was activated (the worker raises the admin alerts and enqueues the fan-outs) and what was held back.
  *   Idempotent.
@@ -439,6 +440,21 @@ async function activateOne(ctx: TxContext, profile: ProfileDoc, now: Date): Prom
     session(ctx),
   );
   if (result.matchedCount !== 1) throw new AlreadyActivated();
+  // F70 (DECISIONS #188): what donors see is this copy, which only the worker (mc_system) can write.
+  await ctx.db.collection<{ _id: UUID; masjid_id: UUID }>('payment_live').updateOne(
+    { masjid_id: masjidId },
+    {
+      $set: {
+        profile_id: profile._id,
+        vpa: profile['vpa'],
+        payee_name: profile['payee_name'],
+        effective_at: profile['effective_at'] ?? now,
+        updated_at: now,
+      },
+      $setOnInsert: { _id: newId() },
+    },
+    { ...session(ctx), upsert: true },
+  );
 
   const version = (numberOf(masjid ?? {}, 'content_version') ?? 0) + 1;
   const jobId = await contentWrite(ctx, masjidId, async (content) => {

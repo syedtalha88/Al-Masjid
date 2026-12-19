@@ -15,16 +15,16 @@ import { followCodeFromBytes } from '@mc/domain/follow-code';
 import { type PushPayload, pushPayloadSchema } from '@mc/shared/contracts/push';
 import { Redis } from 'ioredis';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import webpush from 'web-push';
+import { generateVAPIDKeys } from 'web-push';
 
 import { PushPausedError } from '../src/jobs/push/fanout.ts';
 import { processSendBatch } from '../src/jobs/push/send-batch.ts';
 import { processOutboxSweep } from '../src/jobs/push/sweeper.ts';
 import { runDevSeed } from '../src/jobs/seed.ts';
-import { type RunningJobWorkers, startJobWorkers } from '../src/jobs/worker.ts';
+import { JobTimeoutError, type RunningJobWorkers, startJobWorkers } from '../src/jobs/worker.ts';
 import { redisSendLedger } from '../src/push/ledger.ts';
 import { createPushSender } from '../src/push/sender.ts';
-import { sendBatchJobId } from '../src/queue/jobs.ts';
+import { PUSH_BACKOFF, sendBatchJobId } from '../src/queue/jobs.ts';
 import { pushNotifier } from '../src/queue/queues.ts';
 import { createMockPushService } from '../src/testing/mock-push.ts';
 import { testRedisUrl } from '../src/testing/redis.ts';
@@ -35,7 +35,7 @@ const NOW = new Date('2026-11-08T06:30:00Z');
 const ALPHA = seedId('masjid-alpha');
 const testRedis = useTestRedis(import.meta.url);
 const service = createMockPushService();
-const VAPID = { subject: 'mailto:alerts@example.test', ...webpush.generateVAPIDKeys() };
+const VAPID = { subject: 'mailto:alerts@example.test', ...generateVAPIDKeys() };
 // One real browser key pair for every test device (the payload must encrypt; the mock service never decrypts).
 const browser = createECDH('prime256v1');
 browser.generateKeys();
@@ -190,7 +190,7 @@ beforeAll(async () => {
     pauseRecheckMs: 200,
     jobOptions: {
       'push-fanout': { backoff: { type: 'fixed', delay: 50 } },
-      'push-send-batch': { backoff: { type: 'fixed', delay: 50 } },
+      'push-send-batch': { backoff: { type: PUSH_BACKOFF, delay: 50 } }, // the worker's own strategy (F63)
     },
   });
   await workers.ready();
@@ -302,6 +302,22 @@ describe('push pipeline', () => {
     await enqueue(jobId);
     await new Promise((resolve) => setTimeout(resolve, 500));
     expect(service.requests.length).toBe(before);
+  });
+
+  it('F63: a 429 with Retry-After makes the batch wait at least that long before its retry', async () => {
+    const id = await masjid();
+    const throttled = await follower(id);
+    const at: number[] = [];
+    service.answerAll((endpoint, attempt) => {
+      if (endpoint !== endpointOf(throttled)) return 201;
+      at.push(Date.now());
+      return attempt === 1 ? { status: 429, retryAfter: '2' } : 201;
+    });
+    const jobId = await published(id);
+    await enqueue(jobId);
+    expect(await finished(jobId)).toMatchObject({ status: 'completed', targeted: 1, sent: 1, failed: 0 });
+    expect(at).toHaveLength(2);
+    expect((at[1] ?? 0) - (at[0] ?? 0)).toBeGreaterThanOrEqual(1_900); // not the 50 ms base backoff
   });
 
   it('retries that run out count as failed, and the job still completes', async () => {
@@ -565,6 +581,43 @@ describe('push pipeline', () => {
     } finally {
       await raw('app_settings').updateOne({ _id: 'global' }, { $set: { push_paused: false } });
     }
+    expect(await processSendBatch(deps, payload, { final: false })).toMatchObject({ sent: 3, counted: true });
+    for (const device of devices) expect(deliveredTo([device])).toHaveLength(1);
+  });
+
+  it('F62: a batch whose deadline passes stops between sends; its retry sends only the rest, never twice', async () => {
+    const id = await masjid();
+    const devices = [await follower(id), await follower(id), await follower(id)];
+    const jobId = await published(id);
+    await raw('notification_jobs').updateOne(
+      { _id: idOf(jobId) },
+      { $set: { status: 'running', pending_batches: 1, fanout_page: 1, fanout_done: true } },
+    );
+    const real = createPushSender({ vapid: VAPID, transport: service.transport });
+    const controller = new AbortController();
+    let sends = 0;
+    const deps = {
+      db: sys(),
+      ledger: redisSendLedger(testRedis().redis),
+      // The run's deadline passes right after the first send.
+      sender: {
+        send: async (...args: Parameters<typeof real.send>) => {
+          const outcome = await real.send(...args);
+          sends += 1;
+          if (sends === 1) controller.abort(new JobTimeoutError('push-send-batch', 1));
+          return outcome;
+        },
+      },
+      clock: { now: () => NOW },
+      logger: silentLogger(),
+      pauseCheckEvery: 1,
+    };
+    const payload = { jobId, page: 0, locale: 'en' as const, deviceIds: devices.map((device) => idText(device)) };
+    await expect(processSendBatch(deps, payload, { final: false, signal: controller.signal })).rejects.toBeInstanceOf(
+      JobTimeoutError,
+    );
+    expect(deliveredTo(devices)).toHaveLength(1);
+    expect(await job(jobId)).toMatchObject({ pending_batches: 1 }); // not counted yet
     expect(await processSendBatch(deps, payload, { final: false })).toMatchObject({ sent: 3, counted: true });
     for (const device of devices) expect(deliveredTo([device])).toHaveLength(1);
   });

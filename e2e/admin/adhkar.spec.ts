@@ -2,6 +2,7 @@ import { axeViolations, expect, test } from '@mc/config/playwright';
 import { devices, type Page } from '@playwright/test';
 
 import { ADMIN_URL, APP_URL } from '../../playwright.config.ts';
+import { homeFeature } from '../support/admin-home.ts';
 import { followByCode, registerDevice } from '../support/device.ts';
 import {
   CSRF,
@@ -98,8 +99,8 @@ test.describe('B16 adhkar after salah (T3.14)', () => {
       await registerWithInvite(admin, inviteUrl, 'Test Imam', 'en');
       await admin.getByRole('checkbox', { name: 'I have read and I agree' }).check();
       await admin.getByRole('button', { name: 'Continue' }).click();
-      const tile = admin.getByRole('button', { name: 'Adhkar', exact: true });
-      await expect(tile).toBeVisible();
+      const tile = homeFeature(admin, 'Adhkar');
+      await expect(tile.ready).toBeVisible();
       const timings = await admin.request.put(`${ADMIN_URL}/api/admin/masjids/${masjidId}/timings`, {
         headers: { ...CSRF, 'If-Match': '"0"' },
         data: TIMINGS,

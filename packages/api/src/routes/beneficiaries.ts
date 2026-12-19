@@ -1,11 +1,11 @@
 // Needy people for the masjid's admins (03 §4 "Needy people", 07 B19, DECISIONS #104, PHASE_05 T5.8): list, add,
 // replace, "Update received", close, delete, and the private phone / note. Every save carries `consentConfirmed: true`
-// (05 §1). The private part is encrypted here with the field key (AES-256-GCM, context `beneficiaries.private_enc`)
-// before it reaches the data layer and decrypted only for an admin of the same masjid — each view is audited. The
+// (05 §1). The private part is encrypted here with the field key (AES-256-GCM, context `beneficiaries.private_enc:<id>`
+// — bound to the person, F70 / #189) before it reaches the data layer and decrypted only for an admin of the same masjid — each view is audited. The
 // repositories re-resolve the masjid under the session's scope, so another masjid answers like an unknown one.
 // Every change purges the masjid's CDN tag at once (F67, #180 M7) — the public list is otherwise cached for a day.
 
-import { type DbHandle, idText, parseId } from '@mc/db';
+import { type DbHandle, idText, newId, parseId } from '@mc/db';
 import { listBeneficiariesForAdmin } from '@mc/db/repos';
 import {
   type BeneficiaryInput,
@@ -40,8 +40,16 @@ export interface BeneficiaryRouteDeps {
   readonly cdn?: CdnPurgeService | undefined;
 }
 
-/** Associated data of the ciphertext: a value copied into another field or collection does not decrypt. */
-const PRIVATE_CONTEXT = 'beneficiaries.private_enc';
+/**
+ * Associated data of the ciphertext: the field **and the person** (F70 / security review #160 L7, DECISIONS #189) — a
+ * value copied into another field, collection or person's record does not decrypt.
+ */
+const privateContext = (personId: ReturnType<typeof newId>) => `beneficiaries.private_enc:${idText(personId)}`;
+/**
+ * Values written before #189 were bound to the field only. Read-only fallback: production never wrote any, and a
+ * person-bound value never decrypts under it, so it cannot be used to move a newer value to another person.
+ */
+const LEGACY_PRIVATE_CONTEXT = 'beneficiaries.private_enc';
 
 const Params = z.object({ masjidId: z.string().max(64) });
 const PersonParams = z.object({ masjidId: z.string().max(64), id: z.string().max(64) });
@@ -72,10 +80,23 @@ const personOf = (body: BeneficiarySave): BeneficiaryInput => ({
   consentConfirmed: body.consentConfirmed,
 });
 
-/** The ciphertext of a private part that says something; `null` for an empty one (nothing to keep). */
-function encryptPrivate(ring: FieldKeyRing, value: BeneficiaryPrivate): string | null {
+/** The ciphertext of a private part that says something, bound to the person; `null` for an empty one. */
+function encryptPrivate(
+  ring: FieldKeyRing,
+  value: BeneficiaryPrivate,
+  personId: ReturnType<typeof newId>,
+): string | null {
   if (value.phone === undefined && value.note === undefined) return null;
-  return encryptField(ring, JSON.stringify(value), PRIVATE_CONTEXT);
+  return encryptField(ring, JSON.stringify(value), privateContext(personId));
+}
+
+/** Decrypts a person's private part (person-bound; field-only values from before #189 as a fallback). */
+function decryptPrivate(ring: FieldKeyRing, value: string, personId: ReturnType<typeof newId>): string {
+  try {
+    return decryptField(ring, value, privateContext(personId));
+  } catch {
+    return decryptField(ring, value, LEGACY_PRIVATE_CONTEXT);
+  }
 }
 
 export function adminBeneficiaryRoutes(deps: BeneficiaryRouteDeps): RouteDefinition[] {
@@ -117,8 +138,10 @@ export function adminBeneficiaryRoutes(deps: BeneficiaryRouteDeps): RouteDefinit
       request: { params: Params, body: beneficiarySaveSchema },
       responses: { 201: beneficiarySavedSchema },
       handler: async ({ auth, params, body, clock, requestId, reply }) => {
-        const privateEnc = body.private ? encryptPrivate(keyRing, body.private) : null;
+        const id = newId(); // known before the insert, so the private part can be bound to the person
+        const privateEnc = body.private ? encryptPrivate(keyRing, body.private, id) : null;
         const created = await createBeneficiary(db, auth.scope, {
+          id,
           masjidId: masjidIdOf(params.masjidId),
           person: personOf(body),
           ...(privateEnc === null ? {} : { privateEnc }),
@@ -140,11 +163,12 @@ export function adminBeneficiaryRoutes(deps: BeneficiaryRouteDeps): RouteDefinit
       request: { params: PersonParams, body: beneficiarySaveSchema },
       responses: { 200: beneficiarySavedSchema },
       handler: async ({ auth, params, body, clock, requestId, reply }) => {
+        const id = personIdOf(params.id);
         const privateEnc =
-          body.private === undefined ? undefined : body.private && encryptPrivate(keyRing, body.private);
+          body.private === undefined ? undefined : body.private && encryptPrivate(keyRing, body.private, id);
         const { status } = await updateBeneficiary(db, auth.scope, {
           masjidId: masjidIdOf(params.masjidId),
-          id: personIdOf(params.id),
+          id,
           person: personOf(body),
           privateEnc,
           now: clock.now(),
@@ -230,15 +254,16 @@ export function adminBeneficiaryRoutes(deps: BeneficiaryRouteDeps): RouteDefinit
       request: { params: PersonParams },
       responses: { 200: beneficiaryPrivateResultSchema },
       handler: async ({ auth, params, clock, requestId, reply }) => {
+        const id = personIdOf(params.id);
         const encrypted = await readBeneficiaryPrivate(db, auth.scope, {
           masjidId: masjidIdOf(params.masjidId),
-          id: personIdOf(params.id),
+          id,
           now: clock.now(),
           requestId,
         });
         if (encrypted === null) return reply(200, { private: null });
         // Our own ciphertext, but still parsed: nothing unexpected is sent on.
-        const parsed = beneficiaryPrivateSchema.parse(JSON.parse(decryptField(keyRing, encrypted, PRIVATE_CONTEXT)));
+        const parsed = beneficiaryPrivateSchema.parse(JSON.parse(decryptPrivate(keyRing, encrypted, id)));
         return reply(200, { private: parsed });
       },
     }),

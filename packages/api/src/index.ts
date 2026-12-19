@@ -15,6 +15,13 @@ export {
   deviceSecretHash,
   newDeviceSecret,
 } from './auth/device.ts';
+export { type EmailCodeStore, memoryEmailCodeStore, redisEmailCodeStore } from './auth/email-codes.ts';
+export { type GoogleFlowStore, memoryGoogleFlowStore, redisGoogleFlowStore } from './auth/google.ts';
+export {
+  memoryRegistrationTicketStore,
+  redisRegistrationTicketStore,
+  type RegistrationTicketStore,
+} from './auth/registration-tickets.ts';
 export { type AuthedSession, type Authenticate, type RouteAuth, sessionAuthenticator } from './auth/session.ts';
 export { SITEVERIFY_URL, type TurnstileVerifier, turnstileVerifier } from './auth/turnstile.ts';
 export {
@@ -54,6 +61,8 @@ export {
 } from './http/rate-limit.ts';
 export { DRAIN_TIMEOUT_MS, type RunningServer, SERVER_TIMEOUTS, startHttpServer } from './http/server.ts';
 export { createLogger } from './logger.ts';
+export { type Mailer, mailerFromEnv, memoryMailer } from './mail/mailer.ts';
+export { type SignInAlert, signInAlerter } from './mail/sign-in-alert.ts';
 export { type CdnPurger, cloudflarePurger, mediaDeliveryUrls, noCdnPurger } from './media/cdn-purge.ts';
 export { cloudinaryPrivateStore, type PrivateFileStore, privateStoreFromEnv } from './media/private-store.ts';
 export { cloudinaryMediaStore, type MediaStore, mediaStoreFromEnv } from './media/store.ts';

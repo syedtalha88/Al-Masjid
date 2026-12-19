@@ -163,6 +163,19 @@ describe('import bans: allowed areas', () => {
   });
 });
 
+describe('repositories read through scoped() (F70 L9, #189)', () => {
+  const raw =
+    'declare const db: { collection<T>(name: string): T };\n' +
+    "export const c = db.collection<{ x: 1 }>('beneficiaries');\n";
+  it('rejects .collection( in packages/db/src/repos', async () => {
+    expect(await ruleIds('packages/db/src/repos/x.ts', raw)).toContain('no-restricted-syntax');
+  });
+  it('allows it elsewhere in packages/db (state functions, the presence helper)', async () => {
+    expect(await ruleIds('packages/db/src/state/x.ts', raw)).not.toContain('no-restricted-syntax');
+    expect(await ruleIds('packages/db/src/presence.ts', raw)).not.toContain('no-restricted-syntax');
+  });
+});
+
 describe('Playwright: no async waitForFunction predicates', () => {
   const page = 'declare const page: { waitForFunction(fn: () => unknown): Promise<unknown> };\n';
 

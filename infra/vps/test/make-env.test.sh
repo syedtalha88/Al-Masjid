@@ -54,6 +54,18 @@ check "--force keeps a real value entered later (Atlas URI)" \
 check "--force keeps the grievance sealing keys added by hand (O53), once each" \
   '[ "$(val "$root/staging/api-public.env" GRIEVANCE_SEAL_PUBLIC_KEY)" = "$seal_public" ] && [ "$(val "$root/staging/api-admin.env" GRIEVANCE_SEAL_PRIVATE_KEY)" = "$seal_private" ] && [ "$(val "$root/staging/api-public.env" GRIEVANCE_SEAL_KEY_ID)" = g1 ] && [ "$(val "$root/staging/api-admin.env" GRIEVANCE_SEAL_KEY_ID)" = g1 ] && [ "$(grep -c "^GRIEVANCE_SEAL_" "$root/staging/api-admin.env")" -eq 2 ] && ! grep -q "^GRIEVANCE_SEAL_PRIVATE" "$root/staging/api-public.env"'
 
+# Sign-in mail (DECISIONS #199, O62): absent until the owner adds it, then kept by --force, once each.
+check "staging: no sign-in mail lines until the owner adds them" '! grep -q "^SMTP_\|^MAIL_FROM" "$root/before/api-admin.env"'
+printf 'SMTP_HOST=smtp.example.com\nSMTP_PORT=587\nSMTP_USER=fake-user\nSMTP_PASS=fake-smtp-password\nMAIL_FROM=Test <no-reply@example.com>\n' >>"$root/staging/api-admin.env"
+gen staging --force; got=$?
+check "--force keeps the sign-in mail settings (O62), once each" \
+  '[ "$got" -eq 0 ] && [ "$(val "$root/staging/api-admin.env" SMTP_PASS)" = fake-smtp-password ] && [ "$(val "$root/staging/api-admin.env" MAIL_FROM)" = "Test <no-reply@example.com>" ] && [ "$(grep -cE "^(SMTP_|MAIL_FROM)" "$root/staging/api-admin.env")" -eq 5 ] && ! grep -q "^SMTP_" "$root/staging/worker.env"'
+# Google sign-in (DECISIONS #199 D5d, O61): kept the same way.
+printf 'GOOGLE_CLIENT_ID=123-abc.apps.googleusercontent.com\nGOOGLE_CLIENT_SECRET=fake-google-secret\n' >>"$root/staging/api-admin.env"
+gen staging --force; got=$?
+check "--force keeps the Google sign-in settings (O61), once each" \
+  '[ "$got" -eq 0 ] && [ "$(val "$root/staging/api-admin.env" GOOGLE_CLIENT_SECRET)" = fake-google-secret ] && [ "$(grep -c "^GOOGLE_" "$root/staging/api-admin.env")" -eq 2 ] && ! grep -q "^GOOGLE_" "$root/staging/worker.env"'
+
 # The owner appends a value below its empty line (re-review N-L5): --force keeps the value, not the empty line.
 sed -i '/^GRIEVANCE_SEAL_PUBLIC_KEY=/d; /^GRIEVANCE_SEAL_KEY_ID=/d' "$root/staging/api-public.env"
 printf 'GRIEVANCE_SEAL_PUBLIC_KEY=\nGRIEVANCE_SEAL_KEY_ID=\nGRIEVANCE_SEAL_PUBLIC_KEY=%s\nGRIEVANCE_SEAL_KEY_ID=g1\n' \

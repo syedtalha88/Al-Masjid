@@ -1,0 +1,34 @@
+{
+  "loginCode": {
+    "subject": "Your login code: {code}",
+    "body": "Assalamu Alaikum, {name}\n\nYour code to log in to {app} is:\n\n{code}\n\nIt works for 10 minutes. Never share it — nobody from the masjid or from {app} will ever ask you for it.\n\nIf you did not ask for this code, you can ignore this e-mail."
+  },
+  "addEmailCode": {
+    "subject": "Confirm your e-mail: {code}",
+    "body": "Assalamu Alaikum, {name}\n\nTo log in to {app} with this e-mail address, enter this code:\n\n{code}\n\nIt works for 10 minutes. If you did not ask for this, you can ignore this e-mail."
+  },
+  "stepUpCode": {
+    "subject": "Your confirm code: {code}",
+    "body": "Assalamu Alaikum, {name}\n\nTo confirm a change in {app}, enter this code:\n\n{code}\n\nIt works for 10 minutes. Never share it — nobody from the masjid or from {app} will ever ask you for it.\n\nIf you did not ask for this code, someone may be using your login: tell the Masjid Connect team."
+  },
+  "newSignIn": {
+    "subject": "New login to {app}",
+    "body": "Assalamu Alaikum, {name}\n\nSomeone just logged in to your {app} account:\n\n{time} — {device}\n\nIf this was you, there is nothing to do.\n\nIf it was not you: open {app} → My account → \"Log out all devices\", and tell the Masjid Connect team."
+  },
+  "registerCode": {
+    "subject": "Your code to register a masjid: {code}",
+    "body": "Assalamu Alaikum\n\nTo register your masjid on {app}, enter this code:\n\n{code}\n\nIt works for 10 minutes. If you did not ask for this, you can ignore this e-mail."
+  },
+  "registrationReceived": {
+    "subject": "We received your request for {masjid}",
+    "body": "Assalamu Alaikum, {name}\n\nThank you for registering {masjid} on {app}. The Masjid Connect team checks every masjid before it goes live, and may call you on the phone number you gave.\n\nYou will get an e-mail as soon as it is decided."
+  },
+  "registrationApproved": {
+    "subject": "{masjid} is approved on {app}",
+    "body": "Assalamu Alaikum, {name}\n\nGood news: {masjid} has been added to {app}, and you are its admin.\n\nOpen {link}, tap \"Log in with e-mail\" and enter this e-mail address. After a short first-time step, the Masjid Connect team switches the masjid on and you can publish timings and notices."
+  },
+  "registrationRejected": {
+    "subject": "About your request for {masjid}",
+    "body": "Assalamu Alaikum, {name}\n\nWe could not add {masjid} to {app} this time.\n\n{reason}\n\nIf you think this is a mistake, send a new request with the details corrected, or contact the Masjid Connect team."
+  }
+}

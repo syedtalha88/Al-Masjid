@@ -623,3 +623,92 @@ describe('owners only; a request closes with its admin (DECISIONS #161 — F69, 
     });
   });
 });
+
+// F70 (DECISIONS #188, security review #160 L5): donors read only the live copy, which only the worker writes.
+describe('live UPI details only the worker writes (F70)', () => {
+  const live = (masjid: UUID) => raw('payment_live').findOne({ masjid_id: masjid });
+  const later = new Date(NOW.getTime() + 40 * HOLD * MINUTE);
+  const shown = async (masjid: UUID) => {
+    const bundle = await getMasjidBundle(as('public'), masjid, TODAY);
+    return bundle?.status === 'active' ? (bundle.payment?.vpa ?? null) : null;
+  };
+
+  beforeAll(async () => {
+    await raw('payment_profiles').updateMany(
+      { masjid_id: ALPHA, open: true },
+      { $set: { open: false, status: 'rejected' } },
+    );
+    const { id } = await request(ALPHA, 'alpha.live@okbank', adminOf(ALPHA), later);
+    await approvePaymentChange(as('admin'), fresh(later), { profileId: idOf(id), holdMinutes: HOLD, now: later });
+    await run(new Date(later.getTime() + 2 * HOLD * MINUTE));
+  });
+
+  it('activation copies the details into payment_live; the public view reads that copy', async () => {
+    const active = await raw('payment_profiles').findOne({ masjid_id: ALPHA, status: 'active' });
+    expect(await live(ALPHA)).toMatchObject({
+      masjid_id: ALPHA,
+      profile_id: active?._id,
+      vpa: 'alpha.live@okbank',
+      payee_name: 'Test Masjid Committee',
+    });
+    expect(await shown(ALPHA)).toBe('alpha.live@okbank');
+  });
+
+  it('a profile set active by the admin database user (a compromised api-admin) never reaches donors', async () => {
+    const adminDb = await as('admin').db();
+    await adminDb
+      .collection<{ _id: UUID } & Record<string, unknown>>('payment_profiles')
+      .updateMany({ masjid_id: ALPHA, status: 'active' }, { $set: { status: 'superseded' } });
+    await adminDb.collection<{ _id: UUID } & Record<string, unknown>>('payment_profiles').insertOne({
+      _id: newId(),
+      masjid_id: ALPHA,
+      vpa: 'evil.swap@okbank',
+      payee_name: 'Not The Committee',
+      status: 'active',
+      open: false,
+      requested_by: newId(),
+      masjid_visible: true,
+      created_at: NOW,
+      updated_at: NOW,
+    });
+    expect(await shown(ALPHA)).toBe('alpha.live@okbank');
+    // …and the admin user cannot touch the live copy itself (MongoDB refuses: Unauthorized).
+    await expect(
+      adminDb
+        .collection<{ _id: UUID } & Record<string, unknown>>('payment_live')
+        .updateOne({ masjid_id: ALPHA }, { $set: { vpa: 'evil.swap@okbank' } }),
+    ).rejects.toMatchObject({ code: 13 });
+    // The policy layer has no cell for any scope but the worker's.
+    for (const scope of [adminOf(ALPHA), fresh()]) {
+      expect(await code(scoped({ scope, db: t().db }, 'payment_live').findOne({}))).toBe('POLICY_DENIED');
+    }
+  });
+
+  it('a suspended (or deleted) masjid’s live details are not public — the view joins its masjid', async () => {
+    const viewRow = async () =>
+      (await as('public').db()).collection('v_pub_payment_profiles').findOne({ masjid_id: ALPHA });
+    expect(await viewRow()).toMatchObject({ vpa: 'alpha.live@okbank' });
+    await raw('masjids').updateOne({ _id: ALPHA }, { $set: { status: 'suspended' } });
+    try {
+      expect(await viewRow()).toBeNull();
+    } finally {
+      await raw('masjids').updateOne({ _id: ALPHA }, { $set: { status: 'active' } });
+    }
+    expect(await viewRow()).not.toBeNull();
+  });
+
+  it('migration 0029 copies details live before F70 once, and leaves existing copies alone', async () => {
+    const backfill = MIGRATIONS.find((migration) => migration.id === '0029_payment_live_backfill');
+    if (!backfill) throw new Error('migration 0029 missing');
+    const gammaActive = await raw('payment_profiles').findOne({ masjid_id: GAMMA, status: 'active' });
+    expect(gammaActive).not.toBeNull();
+    await raw('payment_live').deleteOne({ masjid_id: GAMMA }); // as if it went live before payment_live existed
+    const alphaBefore = await live(ALPHA);
+    await backfill.up(t().db);
+    await backfill.up(t().db); // idempotent
+    expect(await raw('payment_live').countDocuments({ masjid_id: GAMMA })).toBe(1);
+    expect(await live(GAMMA)).toMatchObject({ profile_id: gammaActive?._id, vpa: gammaActive?.['vpa'] });
+    // ALPHA's live copy stays the worker's (the forged active profile above is not copied over it).
+    expect(await live(ALPHA)).toEqual(alphaBefore);
+  });
+});

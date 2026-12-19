@@ -106,6 +106,18 @@ export {
   touchDevice,
 } from './devices.ts';
 export { type DuaRequestInput, type DuaRequestPublished, publishDuaRequest } from './duas.ts';
+export {
+  acceptInviteWithEmail,
+  completeEmailLogin,
+  completeEmailStepUp,
+  type EmailSignInAdmin,
+  emailStepUpTarget,
+  findEmailSignIn,
+  removeSignInEmail,
+  setSignInEmail,
+  signInAlertTarget,
+  signInMethods,
+} from './email-auth.ts';
 export { followMasjid, MAX_FOLLOWS_PER_DEVICE, unfollowMasjid } from './follows.ts';
 export {
   acknowledgeGrievance,
@@ -141,14 +153,19 @@ export {
   updateLegalOrder,
 } from './legal-orders.ts';
 export {
+  DEMO_LIBRARY_VERIFIER,
+  enableDemoLibrary,
   findLibraryDuplicates,
   importLibraryEntries,
+  type LibraryBatch,
   type LibraryEntryInput,
   type LibraryKey,
   libraryKey,
   type LibraryPatch,
+  listLibraryBatches,
   retireLibraryEntry,
   updateLibraryEntry,
+  verifyLibraryBatch,
   verifyLibraryEntry,
 } from './library.ts';
 export {
@@ -170,7 +187,7 @@ export {
   rejectPaymentChange,
   requestPaymentChange,
 } from './payment.ts';
-export { type MasjidProfilePatch, requestMasjidChange, updateMasjidProfile } from './profile.ts';
+export { type MasjidProfilePatch, requestMasjidChange, setMasjidPhotoBySuper, updateMasjidProfile } from './profile.ts';
 export {
   enqueueNotification,
   insertPublishedItem,
@@ -200,6 +217,7 @@ export {
   type StuckCandidate,
   touchJobProgress,
 } from './push.ts';
+export * from './registrations.ts';
 export {
   autoHideItem,
   countRecentReporters,

@@ -11,18 +11,23 @@ import {
   type LibraryEntryInput,
   libraryKey,
   type LibraryPatch,
+  listLibraryBatches,
   retireLibraryEntry,
   updateLibraryEntry,
+  verifyLibraryBatch,
   verifyLibraryEntry,
 } from '@mc/db/state';
 import {
   LIBRARY_IMPORT_MAX_BYTES,
   LIBRARY_REPORT_MAX_ISSUES,
+  libraryBatchesSchema,
+  libraryExportQuerySchema,
   libraryImportFileSchema,
   type LibraryImportReport,
   libraryImportReportSchema,
   type LibraryImportRow,
   libraryImportRowSchema,
+  libraryVerifyBatchResultSchema,
   libraryVerifySchema,
   type SuperLibraryEntry,
   superLibraryEntryResponseSchema,
@@ -33,6 +38,7 @@ import {
 } from '@mc/shared/contracts';
 import { z } from 'zod';
 
+import { csvCell } from '../http/csv.ts';
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
 import { findUnsafeKey } from '../http/unsafe-keys.ts';
@@ -85,7 +91,8 @@ function readImportFile(file: Upload | undefined): unknown[] {
   return envelope.data.entries;
 }
 
-const entryOf = (row: LibraryImportRow): LibraryEntryInput => ({
+/** An import-file row as the state functions take it (also the staging demo's bundled files, DECISIONS #203). */
+export const entryOf = (row: LibraryImportRow): LibraryEntryInput => ({
   kind: row.kind,
   arabic: row.arabic,
   ...(row.transliteration ? { transliteration: row.transliteration } : {}),
@@ -181,9 +188,118 @@ export function superLibraryRoutes(deps: SuperLibraryRouteDeps): RouteDefinition
           ...(query.category ? { category: query.category } : {}),
           ...(query.tag ? { tag: query.tag } : {}),
           ...(query.q ? { q: query.q } : {}),
+          ...(query.batch ? { batch: entryIdOf(query.batch) } : {}),
           ...(query.cursor ? { cursor: query.cursor } : {}),
         });
         return reply(200, { entries: page.rows.map(out), ...(page.next ? { next: page.next } : {}) });
+      },
+    }),
+    // Demo plan D2 (DECISIONS #196): batches, the review pack and "Verify batch". Declared before `/library/:id`.
+    defineRoute({
+      method: 'get',
+      path: '/library/batches',
+      summary: 'Every import batch, newest first, with draft / verified / retired counts (C8)',
+      tags: ['super'],
+      auth: 'super',
+      responses: { 200: libraryBatchesSchema },
+      handler: async ({ auth, reply }) => {
+        const batches = await listLibraryBatches(db, auth.scope);
+        return reply(200, {
+          batches: batches.map((batch) => ({
+            batchId: batch.batchId.toHexString(true),
+            importedAt: batch.importedAt.toISOString(),
+            entries: batch.entries,
+            draft: batch.draft,
+            verified: batch.verified,
+            retired: batch.retired,
+          })),
+        });
+      },
+    }),
+    defineRoute({
+      method: 'post',
+      path: '/library/batches/:id/verify',
+      summary: "★ Verify every draft entry of one import batch with the reviewer's name",
+      tags: ['super'],
+      auth: 'super_step_up',
+      rateLimit: writes,
+      request: { params: Id, body: libraryVerifySchema },
+      responses: { 200: libraryVerifyBatchResultSchema },
+      handler: async ({ auth, params, body, clock, requestId, reply }) => {
+        const result = await verifyLibraryBatch(db, auth.scope, {
+          batchId: entryIdOf(params.id),
+          verifiedBy: body.verifiedBy,
+          now: clock.now(),
+          requestId,
+        });
+        return reply(200, result);
+      },
+    }),
+    defineRoute({
+      method: 'get',
+      path: '/library/export.csv',
+      summary: 'Review pack as CSV — Arabic, every translation, reference, source and empty review columns',
+      tags: ['super'],
+      auth: 'super',
+      csvAttachment: 'library-review.csv',
+      request: { query: libraryExportQuerySchema },
+      responses: { 200: z.string() },
+      handler: async ({ auth, query, reply }) => {
+        const header = [
+          'kind',
+          'reference',
+          'status',
+          'arabic',
+          'english',
+          'hindi',
+          'urdu',
+          'telugu',
+          'source',
+          'licence',
+          'tags',
+          'dua_category',
+          'repeat',
+          'occasions',
+          'reviewer: correct? (yes/no)',
+          'reviewer: note',
+        ];
+        const lines = [header.map(csvCell).join(',')];
+        let cursor: string | undefined;
+        do {
+          const page = await listLibraryForSuper(db, auth.scope, {
+            ...(query.status ? { status: query.status } : {}),
+            ...(query.kind ? { kind: query.kind } : {}),
+            ...(query.batch ? { batch: entryIdOf(query.batch) } : {}),
+            ...(cursor ? { cursor } : {}),
+          });
+          for (const row of page.rows) {
+            lines.push(
+              [
+                row.kind,
+                row.reference,
+                row.status,
+                row.arabic,
+                row.translation.en,
+                row.translation.hi,
+                row.translation.ur,
+                row.translation.te,
+                row.sourceName,
+                row.sourceLicense,
+                row.tags.join(' '),
+                row.duaCategory,
+                row.repeat,
+                row.occasions?.join(' '),
+                '',
+                '',
+              ]
+                .map(csvCell)
+                .join(','),
+            );
+          }
+          cursor = page.next;
+        } while (cursor);
+        // UTF-8 BOM so Excel opens Arabic / Hindi / Urdu / Telugu correctly.
+        return reply(200, `\uFEFF${lines.join('\r\n')}\r\n`);
       },
     }),
     defineRoute({

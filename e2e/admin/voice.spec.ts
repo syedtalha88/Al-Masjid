@@ -113,10 +113,15 @@ test.describe('B14 voice notes (T3.13)', () => {
       await top.getByRole('textbox', { name: 'Message' }).fill('Test body');
       const voice = top.locator('[data-voice-field]');
       const chooseFile = voice.getByRole('button', { name: 'Choose audio file' });
-      await expect(chooseFile).toBeDisabled();
-      await voice.getByText('This masjid recorded this or may share it').click();
-      const chooser = admin.waitForEvent('filechooser');
+      // Demo plan D1 (DECISIONS #195): never disabled — without the tick the button asks first, "Yes" ticks it and
+      // opens the file picker in the same tap.
+      await expect(chooseFile).toBeEnabled();
       await chooseFile.click();
+      const ask = admin.getByRole('dialog', { name: 'Did this masjid record this?' });
+      await expect(ask).toBeVisible();
+      const chooser = admin.waitForEvent('filechooser');
+      await ask.getByRole('button', { name: "Yes, it's ours" }).click();
+      await expect(voice.getByRole('checkbox', { name: 'This masjid recorded this or may share it' })).toBeChecked();
       await (await chooser).setFiles({ name: 'voice.wav', mimeType: 'audio/wav', buffer: toneWav() });
       await expect(voice.getByRole('button', { name: 'Remove voice note' })).toBeVisible();
       await expect(voice.locator('[data-voice-note]')).toBeVisible();

@@ -1,5 +1,6 @@
 // Read-only views (02 §4.2): the public API's user can read ONLY these. Every pipeline starts with `$match` (indexes
-// usable) and removes private fields; DB-privilege tests prove the source collections stay unreadable for mc_public.
+// usable) — or, for `v_pub_payment_profiles`, a `$lookup` the reader's own `$match` moves ahead of (checked by the perf
+// test) — and removes private fields; DB-privilege tests prove the source collections stay unreadable for mc_public.
 import type { ViewName } from '../collections.ts';
 import { VIEW_SOURCES } from '../collections.ts';
 
@@ -88,8 +89,19 @@ const PIPELINES: Readonly<Record<ViewName, readonly Readonly<Record<string, unkn
     { $match: { visible: true, masjid_visible: true } },
     { $project: keep('masjid_id', 'week_start', 'amount_paise', 'note') },
   ],
+  // F70 (DECISIONS #188): the live copy only the worker writes; public only while its masjid is (a join instead of a
+  // `masjid_visible` mirror, which the admin API would have to write).
   v_pub_payment_profiles: [
-    { $match: { status: 'active', masjid_visible: true } },
+    {
+      $lookup: {
+        from: 'masjids',
+        localField: 'masjid_id',
+        foreignField: '_id',
+        as: 'public_masjid',
+        pipeline: [{ $match: { status: 'active', ...notDeleted } }, { $project: { _id: 1 } }],
+      },
+    },
+    { $match: { 'public_masjid.0': { $exists: true } } },
     { $project: { _id: 0, ...keep('masjid_id', 'vpa', 'payee_name', 'effective_at') } },
   ],
   v_pub_library: [

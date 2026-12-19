@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { type AuthedDevice, authenticateDevice, type DeviceRouteAuth } from '../auth/device.ts';
 import { type AuthedSession, authenticateRequest, type RouteAuth } from '../auth/session.ts';
 import { ApiProblem } from './problem.ts';
-import { enforceRateLimits, type RateLimitRule } from './rate-limit.ts';
+import { defaultRouteRule, enforceRateLimits, type RateLimitRule } from './rate-limit.ts';
 import { getRequestId } from './request-id.ts';
 import { findUnsafeKey } from './unsafe-keys.ts';
 import { isMultipart, readUpload, type Upload, UPLOAD_FIELD } from './upload.ts';
@@ -83,7 +83,10 @@ export interface RouteSpec<
    * subscription and accepting the undertaking.
    */
   readonly readOnly?: 'exempt';
-  /** Rate-limit rules (03 §2), applied in order after auth and before validation. */
+  /**
+   * Rate-limit rules (03 §2), applied in order after auth and before validation. A route without rules gets the
+   * default per-IP, per-route limit (`routeDefault`, F66) — nothing depends on the CDN alone.
+   */
   readonly rateLimit?: readonly RateLimitRule[];
   /** `Cache-Control` for successful responses (01 §5.2), per status when it differs (a redirect vs the 200). Default `no-store`. */
   readonly cacheControl?: string | ((status: number) => string);
@@ -196,7 +199,8 @@ export const toOpenApiPath = (path: string): string => path.replace(/:([A-Za-z0-
  * 0. authenticates per `auth` (03 §0 step 5) → 401 `SESSION_REQUIRED` / 403 `FORBIDDEN` / 403 `STEP_UP_REQUIRED`;
  *    the handler gets the session and its DB scope as `auth`; a masjid admin's write is refused with 403
  *    `UNDERTAKING_REQUIRED` (T1.10) or 503 `READ_ONLY_MODE` (T8.9) unless the route is exempt,
- * 1. applies the route's rate limits — step 6, before validation → 429 `RATE_LIMITED` with `Retry-After`,
+ * 1. applies the route's rate limits (or the default per-IP, per-route limit, F66) — step 6, before validation →
+ *    429 `RATE_LIMITED` with `Retry-After`,
  * 2. rejects `$`/`.` keys anywhere in params/query/body (R11),
  * 3. validates params/query/body with strict Zod objects → 400 `VALIDATION_FAILED` with field paths (never the raw
  *    input),
@@ -219,7 +223,8 @@ export function defineRoute<
   const cacheControlOf = (status: number) =>
     typeof spec.cacheControl === 'function' ? spec.cacheControl(status) : (spec.cacheControl ?? 'no-store');
 
-  const rateLimit = spec.rateLimit ?? [];
+  const declared = spec.rateLimit !== undefined && spec.rateLimit.length > 0;
+  const rateLimit: readonly RateLimitRule[] = declared ? spec.rateLimit : [defaultRouteRule(spec.method, spec.path)];
   if (spec.upload && spec.request?.body) throw new Error('defineRoute: `upload` and `request.body` exclude each other');
 
   const handle: RequestHandler = async (req, res) => {
@@ -242,11 +247,16 @@ export function defineRoute<
     ) {
       throw new ApiProblem(503, 'READ_ONLY_MODE');
     }
-    await enforceRateLimits(req, rateLimit, {
-      session: authed?.session.sessionId.toHexString(),
-      device: device?.deviceId,
-      masjids: authed?.scope.kind === 'admin' ? authed.scope.masjids.map((m) => m.id.toHexString(true)) : undefined,
-    });
+    await enforceRateLimits(
+      req,
+      rateLimit,
+      {
+        session: authed?.session.sessionId.toHexString(),
+        device: device?.deviceId,
+        masjids: authed?.scope.kind === 'admin' ? authed.scope.masjids.map((m) => m.id.toHexString(true)) : undefined,
+      },
+      { skipWithoutLimiter: !declared },
+    );
     const params = parsePart('params', paramsSchema, req.params) as z.output<P>; // parsed by P's schema
     const query = parsePart('query', querySchema, req.query) as z.output<Q>; // parsed by Q's schema
     if (!spec.upload && isMultipart(req)) throw new ApiProblem(415, 'UNSUPPORTED_MEDIA_TYPE');

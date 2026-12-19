@@ -92,7 +92,11 @@ export function adminVideoRoutes(deps: VideoRouteDeps): RouteDefinition[] {
     try {
       thumbnail = await sanitizeImage(details.thumbnail);
     } catch (error) {
-      if (error instanceof ImageRejected) throw new ApiProblem(503, 'VIDEO_LOOKUP_FAILED'); // YouTube sent no image
+      if (error instanceof ImageRejected) {
+        // A thumbnail showing a QR code is refused like an uploaded photo (04 R1, F68); otherwise YouTube sent no image.
+        if (error.reason === 'contains_qr') throw new ApiProblem(422, 'IMAGE_CONTAINS_QR');
+        throw new ApiProblem(503, 'VIDEO_LOOKUP_FAILED');
+      }
       throw error;
     }
     return { link, title: details.title, thumbnail };

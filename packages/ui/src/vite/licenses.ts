@@ -1,8 +1,9 @@
 // The licenses page data (05 §10 `licenses`, PHASE_08 T8.6): generated at build from the app's production dependency
-// tree, its workspace packages' dependencies included (`pnpm licenses list --prod --filter <app>...` — fonts, adhan,
-// motion, …), plus what is not an npm package. Emitted as `/licenses.json` (served the same way in dev), read by the
-// app's Licenses screen. Our own workspace packages are left out. A little over-inclusive (a workspace package's
-// server-only dependency is listed too) rather than ever missing one.
+// tree, its workspace packages' dependencies included (`pnpm licenses list --prod --filter-prod <app>...` — fonts,
+// adhan, motion, …), plus what is not an npm package. `--filter-prod`, not `--filter`: the latter also walks workspace
+// devDependencies (@mc/config) and listed their lint / test tools (demo sweep D8). Emitted as `/licenses.json` (served
+// the same way in dev), read by the app's Licenses screen. Our own workspace packages are left out. A little
+// over-inclusive (a workspace package's server-only dependency is listed too) rather than ever missing one.
 import { execFileSync } from 'node:child_process';
 
 import type { Plugin } from 'vite';
@@ -59,7 +60,7 @@ export function mcLicenses(pkg: string): Plugin {
   let cached: string | undefined;
   const body = () => {
     if (cached) return cached;
-    const output = execFileSync('pnpm', ['licenses', 'list', '--json', '--prod', '--filter', `${pkg}...`], {
+    const output = execFileSync('pnpm', ['licenses', 'list', '--json', '--prod', '--filter-prod', `${pkg}...`], {
       encoding: 'utf8',
       maxBuffer: 32 * 1024 * 1024,
       shell: process.platform === 'win32', // pnpm is a .cmd shim on Windows

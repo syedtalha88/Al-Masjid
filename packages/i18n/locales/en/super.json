@@ -12,7 +12,8 @@
     "templates": "Notice templates",
     "payments": "Payment approvals",
     "legal": "Legal orders",
-    "stats": "Stats"
+    "stats": "Stats",
+    "registrations": "Registrations"
   },
   "status": {
     "pending": "Pending",
@@ -34,7 +35,21 @@
     "slaRed": "Under 20 % left",
     "slaGrievanceAck": "Grievance — acknowledge",
     "slaGrievanceResolve": "Grievance — resolve",
-    "slaLegalOrder": "Legal order — act"
+    "slaLegalOrder": "Legal order — act",
+    "attention": "Needs your attention",
+    "attentionItems": {
+      "activations": "Masjids to activate",
+      "payments": "UPI changes to check",
+      "reports": "Open reports",
+      "grievances": "Open grievances",
+      "libraryDrafts": "Library entries to review",
+      "registrations": "Masjids asking to join"
+    },
+    "allClear": "All clear",
+    "allClearBody": "Nothing is waiting for you right now.",
+    "recent": "Recent activity",
+    "recentNone": "Nothing has happened yet.",
+    "waiting": "{count, plural, one {# thing waits for you} other {# things wait for you}}"
   },
   "masjids": {
     "search": "Search by name, city or code",
@@ -256,7 +271,34 @@
     "retire": "Retire",
     "retireTitle": "Retire this entry?",
     "retireBody": "Admins can no longer choose it and it disappears from the app. This cannot be undone.",
-    "retired": "Entry retired."
+    "retired": "Entry retired.",
+    "batches": "Imported files",
+    "batchCounts": "{entries} entries · {draft} draft · {verified} verified",
+    "batchProgress": "Reviewed",
+    "reviewCsv": "Review pack (CSV)",
+    "reviewPrint": "Print review pack",
+    "showBatch": "Show entries",
+    "verifyBatch": "{count, plural, one {Verify # draft} other {Verify # drafts}}",
+    "verifyBatchTitle": "Verify this file",
+    "verifyBatchHint": "Only after a scholar has checked the whole review pack against the sources. Write the name of the scholar or reviewer — it is saved on every entry.",
+    "batchVerified": "{count, plural, one {# entry verified. Admins can choose it now.} other {# entries verified. Admins can choose them now.}}",
+    "reviewTitle": "Review pack",
+    "reviewIntro": "{count, plural, one {# entry} other {# entries}}. Tick one box per entry and write a note where something must change.",
+    "reviewHint": "Print this pack (or download the CSV) and give it to the scholar who checks the texts. Verify the file only after their review.",
+    "reviewNoBatch": "Choose an imported file in the Library first.",
+    "reviewPrintNow": "Print",
+    "reviewCorrect": "Correct",
+    "reviewChange": "Needs a change",
+    "reviewNote": "Note:",
+    "editDetails": "Edit details",
+    "saveDetails": "Save",
+    "detailsSaved": "Details saved.",
+    "tagsHint": "Lower-case words, separated by spaces (for example: sabr after-fajr).",
+    "noCategory": "No category",
+    "repeatLabel": "Said how many times",
+    "repeatHint": "Leave empty if the source does not say.",
+    "repeatInvalid": "Enter a number from 1 to 1000.",
+    "occasionsLabel": "When it is said"
   },
   "templates": {
     "new": "New template",
@@ -397,6 +439,8 @@
     "cacheCleared": "The cache is being cleared.",
     "restore": "Restore",
     "restored": "Restored. It is shown again.",
+    "restoreLegalTitle": "Restore a post removed for a legal order?",
+    "restoreLegalBody": "It was taken down because of a court or government order. Restore it only if that order was withdrawn or set aside — the restore is logged with the order.",
     "dismiss": "Dismiss",
     "dismissed": "Report dismissed.",
     "openMasjid": "Open masjid",
@@ -579,5 +623,57 @@
       "desktop": "Computer",
       "other": "Other"
     }
+  },
+  "emptyBodies": {
+    "payments": "New UPI details that masjids send for approval appear here.",
+    "reports": "Posts that musallis report appear here, earliest deadline first.",
+    "grievances": "Complaints sent through the grievance form appear here with their deadlines.",
+    "legal": "Record a government or court order here when one arrives. The 3-hour clock starts from when it was received."
+  },
+  "photo": {
+    "title": "Masjid photo",
+    "alt": "Photo of {name}",
+    "none": "No photo yet. Musallis see a plain picture until one is added.",
+    "replaceHint": "Musallis see this photo on the masjid's page.",
+    "upload": "Upload photo",
+    "replace": "Replace photo",
+    "saved": "Photo saved. Musallis see it within a few minutes.",
+    "rightsTitle": "May this photo be shared?",
+    "rightsBody": "Use only a photo the masjid gave you or that may be shared. Photos showing a QR code are refused — donations use the masjid's UPI details.",
+    "rightsYes": "Yes, choose photo"
+  },
+  "registrations": {
+    "empty": "No requests here.",
+    "emptyBody": "When a masjid registers itself, its request appears here for you to check.",
+    "statusOpen": "Waiting",
+    "statusApproved": "Approved",
+    "statusRejected": "Rejected",
+    "applicant": "Applicant",
+    "role": "Role",
+    "roles": {
+      "imam": "Imam",
+      "mutawalli": "Mutawalli",
+      "committee": "Committee member",
+      "other": "Other"
+    },
+    "language": "Mail language",
+    "received": "Received",
+    "decided": "Decided",
+    "mapLink": "Open the map link",
+    "note": "Note",
+    "showPhone": "Show phone",
+    "call": "Call {phone}",
+    "reason": "Reason",
+    "approve": "Approve…",
+    "approveTitle": "Check and approve",
+    "approveHint": "Check the details and set the exact location (paste the map link or type the coordinates). The masjid starts as pending; the applicant becomes its admin and logs in with their e-mail.",
+    "approveSubmit": "Approve and create the masjid",
+    "approved": "Approved — the masjid was created as pending.",
+    "reject": "Reject…",
+    "rejectTitle": "Reject this request?",
+    "rejectReason": "Reason (sent to the applicant)",
+    "rejectSubmit": "Reject request",
+    "rejected": "Request rejected.",
+    "openMasjid": "Open the masjid"
   }
 }

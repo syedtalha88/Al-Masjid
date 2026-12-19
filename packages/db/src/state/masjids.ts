@@ -55,6 +55,54 @@ export async function mirrorVisibility(ctx: TxContext, masjidId: UUID, visible: 
 const round6 = (value: number) => Math.round(value * 1e6) / 1e6;
 
 /**
+ * Inserts a pending masjid document in the caller's transaction (shared by `createMasjid` and self-registration
+ * approval, DECISIONS #201). The follow code must be fresh; a duplicate aborts the transaction (`withFollowCode`).
+ *
+ * @returns the new masjid id.
+ */
+export async function insertMasjid(
+  ctx: TxContext,
+  input: NewMasjid,
+  followCode: string,
+  now: Date,
+  adminCount: number,
+): Promise<UUID> {
+  const settings = await ctx.db
+    .collection<{ _id: string; default_push_quota?: number }>('app_settings')
+    .findOne({ _id: 'global' }, { session: ctx.session });
+  const id = newId();
+  await ctx.db.collection<IdDoc>('masjids').insertOne(
+    {
+      _id: id,
+      follow_code: followCode,
+      name: input.name,
+      name_i18n: { ...input.nameI18n },
+      area: input.area,
+      city: input.city,
+      state: input.state,
+      address: input.address,
+      lat: round6(input.lat),
+      lng: round6(input.lng),
+      status: 'pending',
+      calc_method: input.calcMethod ?? 'karachi',
+      asr_madhab: input.asrMadhab ?? 'hanafi',
+      ...(input.hijriOffset === undefined ? {} : { hijri_offset: input.hijriOffset }),
+      show_chanda: false,
+      chanda_week_start: 5,
+      sehri_precaution_min: 0,
+      iftar_precaution_min: 0,
+      push_daily_quota: settings?.default_push_quota ?? 8,
+      content_version: Long.fromNumber(1),
+      admin_count: adminCount,
+      created_at: now,
+      updated_at: now,
+    },
+    { session: ctx.session },
+  );
+  return id;
+}
+
+/**
  * Creates a pending masjid with a unique follow code and its stats document (Super Admin).
  *
  * @returns the new id and follow code.
@@ -72,38 +120,7 @@ export async function createMasjid(
     (followCode) =>
       withTransaction(handle, scope, async (ctx) => {
         const now = new Date();
-        const settings = await ctx.db
-          .collection<{ _id: string; default_push_quota?: number }>('app_settings')
-          .findOne({ _id: 'global' }, { session: ctx.session });
-        const id = newId();
-        await ctx.db.collection<IdDoc>('masjids').insertOne(
-          {
-            _id: id,
-            follow_code: followCode,
-            name: input.name,
-            name_i18n: { ...input.nameI18n },
-            area: input.area,
-            city: input.city,
-            state: input.state,
-            address: input.address,
-            lat: round6(input.lat),
-            lng: round6(input.lng),
-            status: 'pending',
-            calc_method: input.calcMethod ?? 'karachi',
-            asr_madhab: input.asrMadhab ?? 'hanafi',
-            ...(input.hijriOffset === undefined ? {} : { hijri_offset: input.hijriOffset }),
-            show_chanda: false,
-            chanda_week_start: 5,
-            sehri_precaution_min: 0,
-            iftar_precaution_min: 0,
-            push_daily_quota: settings?.default_push_quota ?? 8,
-            content_version: Long.fromNumber(1),
-            admin_count: 0,
-            created_at: now,
-            updated_at: now,
-          },
-          { session: ctx.session },
-        );
+        const id = await insertMasjid(ctx, input, followCode, now, 0);
         // No masjid_stats document here: mc_admin may only read it (02 §4.3). The first follow creates it (upsert by
         // mc_public) and every reader treats a missing one as zero.
         await writeAudit(ctx, {

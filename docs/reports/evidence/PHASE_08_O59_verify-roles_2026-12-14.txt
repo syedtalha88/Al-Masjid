@@ -1,0 +1,22 @@
+# O59 — Atlas roles re-applied for Phase 08 (DECISIONS #180 M2), staging, release 69094fd
+# Owner ran (14 Dec 2026): provision.sh host 69094fd (sha256 805c175c…), atlas-users.sh staging, deploy.sh staging --restart,
+# then deploy.sh staging --verify-roles. Output as pasted by the owner (no secrets):
+PASS  mc_public: authenticated as mc_public — mc_public
+PASS  mc_public: privileges in masjid_connect match 02 §4.3 — 33 privileges
+PASS  mc_public: no privileges on any other database
+PASS  mc_public: reads a view without privileges on its source (T1.1 (2))
+PASS  mc_public: read-only transaction commits (T1.1 (3))
+PASS  mc_admin: authenticated as mc_admin — mc_admin
+PASS  mc_admin: privileges in masjid_connect match 02 §4.3 — 92 privileges
+PASS  mc_admin: no privileges on any other database
+PASS  mc_admin: read-only transaction commits (T1.1 (3))
+PASS  mc_system: authenticated as mc_system — mc_system
+PASS  mc_system: privileges in masjid_connect match 02 §4.3 — 143 privileges
+PASS  mc_system: no privileges on any other database
+PASS  mc_system: read-only transaction commits (T1.1 (3))
+PASS  mc_migrator: authenticated as mc_migrator — mc_migrator
+PASS  mc_migrator: privileges in masjid_connect match 02 §4.3 — 296 privileges
+PASS  mc_migrator: no privileges on any other database
+PASS  mc_migrator: read-only transaction commits (T1.1 (3))
+2026-12-14T15:50:14Z deploy[staging] verify-roles: every process has exactly its 02 §4.3 privileges
+# Health afterwards: app-staging /api/v1/health → version 69094fd…, db ok, redis ok (checked by Claude Code).

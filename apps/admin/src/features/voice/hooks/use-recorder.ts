@@ -5,7 +5,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { recordingType, VOICE_MAX_SECONDS } from '../lib/measure.ts';
 
-export type RecorderState = 'idle' | 'recording' | 'paused' | 'done' | 'denied';
+/**
+ * `denied` = the admin (or the browser settings) refused the microphone; `noMic` = no microphone found; `busy` = another
+ * app holds it; `unsupported` = this browser can't record here (no MediaRecorder, or it failed to start) — the admin
+ * can still choose a file (demo plan D1, DECISIONS #195).
+ */
+export type RecorderState = 'idle' | 'recording' | 'paused' | 'done' | 'denied' | 'noMic' | 'busy' | 'unsupported';
+
+/** Which failed state a getUserMedia / MediaRecorder error means. */
+export function failureOf(error: unknown): 'denied' | 'noMic' | 'busy' | 'unsupported' {
+  const name = error instanceof Error || error instanceof DOMException ? error.name : '';
+  if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') return 'denied';
+  if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'DevicesNotFoundError') return 'noMic';
+  if (name === 'NotReadableError' || name === 'AbortError' || name === 'TrackStartError') return 'busy';
+  return 'unsupported';
+}
 
 export interface Recorder {
   readonly state: RecorderState;
@@ -57,16 +71,29 @@ export function useRecorder(): Recorder {
   }, []);
 
   const start = useCallback(async () => {
+    // Older iPhones, in-app browsers (WhatsApp, Instagram) and plain-http pages have no recorder at all.
+    if (typeof MediaRecorder === 'undefined' || !('mediaDevices' in navigator)) {
+      setState('unsupported');
+      return;
+    }
     let media: MediaStream;
     try {
       media = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      setState('denied');
+    } catch (error) {
+      setState(failureOf(error));
       return;
     }
     stream.current = media;
-    const type = recordingType((candidate) => MediaRecorder.isTypeSupported(candidate));
-    const next = new MediaRecorder(media, type ? { mimeType: type } : {});
+    let next: MediaRecorder;
+    let type: string | undefined;
+    try {
+      type = recordingType((candidate) => MediaRecorder.isTypeSupported(candidate));
+      next = new MediaRecorder(media, type ? { mimeType: type } : {});
+    } catch {
+      release();
+      setState('unsupported');
+      return;
+    }
     const chunks: Blob[] = [];
     next.ondataavailable = (event) => {
       if (event.data.size > 0) chunks.push(event.data);
@@ -77,24 +104,37 @@ export function useRecorder(): Recorder {
       release();
     };
     recorder.current = next;
-    // The level meter: RMS of the analyser's time-domain samples each frame.
-    const audio = new AudioContext();
-    context.current = audio;
-    const analyser = audio.createAnalyser();
-    analyser.fftSize = 512;
-    audio.createMediaStreamSource(media).connect(analyser);
-    const samples = new Float32Array(analyser.fftSize);
-    const tick = () => {
-      analyser.getFloatTimeDomainData(samples);
-      let sum = 0;
-      for (const sample of samples) sum += sample * sample;
-      setLevel(Math.min(1, Math.sqrt(sum / samples.length) * 4));
+    // The level meter: RMS of the analyser's time-domain samples each frame. Only a nicety — if Web Audio fails, the
+    // recording still works without it.
+    try {
+      const audio = new AudioContext();
+      context.current = audio;
+      const analyser = audio.createAnalyser();
+      analyser.fftSize = 512;
+      audio.createMediaStreamSource(media).connect(analyser);
+      const samples = new Float32Array(analyser.fftSize);
+      const tick = () => {
+        analyser.getFloatTimeDomainData(samples);
+        let sum = 0;
+        for (const sample of samples) sum += sample * sample;
+        setLevel(Math.min(1, Math.sqrt(sum / samples.length) * 4));
+        frame.current = requestAnimationFrame(tick);
+      };
       frame.current = requestAnimationFrame(tick);
-    };
-    frame.current = requestAnimationFrame(tick);
+    } catch {
+      void context.current?.close();
+      context.current = null;
+    }
     setSeconds(0);
     setRecording(null);
-    next.start(1000);
+    try {
+      next.start(1000);
+    } catch {
+      recorder.current = null;
+      release();
+      setState('unsupported');
+      return;
+    }
     setState('recording');
     timer.current = setInterval(() => {
       if (next.state !== 'recording') return;

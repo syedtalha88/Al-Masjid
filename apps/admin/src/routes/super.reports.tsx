@@ -17,6 +17,7 @@ import {
   useToast,
 } from '@mc/ui/components';
 import { FeedItemCard } from '@mc/ui/content';
+import { CheckCircleIcon } from '@mc/ui/icons';
 import { useNavigator } from '@mc/ui/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
@@ -26,6 +27,7 @@ import { StepUpCancelled, useStepUp } from '../features/auth/components/StepUpPr
 import { useErrorText } from '../features/auth/hooks/use-session.ts';
 import { superApi } from '../features/super/api/super-api.ts';
 import { SuperFrame } from '../features/super/components/SuperFrame.tsx';
+import { restoreNeedsLegalWarning } from '../features/super/lib/restore.ts';
 
 export const Route = createFileRoute('/super/reports')({
   component: ReportsScreen,
@@ -108,7 +110,12 @@ function ReportsScreen() {
       ) : !list.data ? (
         <SkeletonText lines={8} />
       ) : list.data.targets.length === 0 ? (
-        <EmptyState className="mt-8" title={t('reports.empty')} />
+        <EmptyState
+          className="mt-8"
+          illustration={<CheckCircleIcon size={48} />}
+          title={t('reports.empty')}
+          body={t('emptyBodies.reports')}
+        />
       ) : (
         <ul className="flex flex-col gap-4" data-report-queue={status}>
           {list.data.targets.map((target) => (
@@ -183,6 +190,7 @@ function TargetCard({ target, open }: { readonly target: QueueTargetView; readon
     },
     onError,
   });
+  const [restoringLegal, setRestoringLegal] = useState(false);
   const restore = useMutation({
     mutationFn: () => run(() => superApi.restoreItem(target.targetId)),
     onSuccess: async () => {
@@ -310,7 +318,9 @@ function TargetCard({ target, open }: { readonly target: QueueTargetView; readon
             size="lg"
             loading={restore.isPending}
             onPress={() => {
-              restore.mutate();
+              // F77 (security review 180 L4): a post taken down for a legal order is restored only after a warning.
+              if (restoreNeedsLegalWarning(target.removedReason)) setRestoringLegal(true);
+              else restore.mutate();
             }}
           >
             {`${t('reports.restore')} ★`}
@@ -382,6 +392,21 @@ function TargetCard({ target, open }: { readonly target: QueueTargetView; readon
         confirmLabel={`${t('reports.remove')} ★`}
         onConfirm={() => {
           if (category) remove.mutate(category);
+        }}
+      />
+      <Dialog
+        open={restoringLegal}
+        destructive
+        loading={restore.isPending}
+        onClose={() => {
+          setRestoringLegal(false);
+        }}
+        title={t('reports.restoreLegalTitle')}
+        body={<p className="type-body text-text">{t('reports.restoreLegalBody')}</p>}
+        confirmLabel={`${t('reports.restore')} ★`}
+        onConfirm={() => {
+          setRestoringLegal(false);
+          restore.mutate();
         }}
       />
     </article>

@@ -5,11 +5,10 @@ import { useLocale, useTranslation } from '@mc/i18n/react';
 import { MODERATION_CATEGORIES, type ModerationCategory } from '@mc/shared/compliance';
 import type { AdminItem, NoticeTemplate } from '@mc/shared/contracts';
 import { Button, Card, Sheet, Tag, type Tone } from '@mc/ui/components';
-import { FeedItemCard, ItemIcon, itemTitle } from '@mc/ui/content';
+import { FeedItemCard, ItemIcon, itemKind, itemTitle } from '@mc/ui/content';
 import { useNavigator } from '@mc/ui/navigation';
 
 import { ltr } from '../../timings/lib/text.ts';
-import { POST_TYPES } from '../lib/posts.ts';
 
 const STATUS_TONE: Readonly<Record<AdminItem['status'], Tone>> = {
   published: 'primary',
@@ -49,8 +48,10 @@ export function PostCard({ row, templates, now, editable, deletable, onView, onE
   const navigator = useNavigator();
   const { locale, format } = useLocale();
   const { item } = row;
-  const type = POST_TYPES.find((entry) => entry === item.type) ?? 'all';
-  const fallback = t(`posts.types.${type}`);
+  const { t: tc } = useTranslation('common');
+  // The item's own category label, as in the musalli app ("Weekly chanda") — the filter labels have no chanda /
+  // campaign / video tab, so a chanda total read "All" (demo sweep D8).
+  const fallback = tc(`item.${itemKind(item)}`);
   return (
     <Card className="flex flex-col gap-3" data-post={row.id} data-status={row.status}>
       <div className="flex items-start gap-3">

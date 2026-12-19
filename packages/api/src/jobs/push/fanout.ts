@@ -20,6 +20,7 @@ import type { Clock } from '@mc/shared/clock';
 import type { createLogger } from '../../logger.ts';
 import { type JobPayload, SEND_BATCH_SIZE, sendBatchJobId } from '../../queue/jobs.ts';
 import type { JobQueues } from '../../queue/queues.ts';
+import { abortReason } from '../abort.ts';
 
 type Logger = ReturnType<typeof createLogger>;
 
@@ -36,6 +37,8 @@ export interface FanoutDeps {
   readonly queues: JobQueues;
   readonly clock: Clock;
   readonly logger: Logger;
+  /** Aborted when the run's deadline passes (F62): no further page is read; progress so far is stored. */
+  readonly signal?: AbortSignal | undefined;
 }
 
 export type FanoutResult =
@@ -56,7 +59,8 @@ function byLocale(rows: readonly FanoutRecipient[]): Map<PushLocale, string[]> {
 /**
  * Fans the outbox job out.
  *
- * @throws PushPausedError while the kill switch is on (before any page, or between pages).
+ * @throws PushPausedError while the kill switch is on (before any page, or between pages); the abort reason once
+ *   `deps.signal` aborts (between pages — the retry resumes at the stored cursor).
  */
 export async function processFanout(deps: FanoutDeps, payload: JobPayload<'push-fanout'>): Promise<FanoutResult> {
   const scope = systemScope();
@@ -78,6 +82,7 @@ export async function processFanout(deps: FanoutDeps, payload: JobPayload<'push-
   let pages = 0;
   let targeted = 0;
   while (!job.fanoutDone) {
+    if (deps.signal?.aborted === true) throw abortReason(deps.signal);
     if (pages > 0 && (await isPushPaused(deps.db, scope))) throw new PushPausedError();
     const rows = await fanoutPage(deps.db, scope, {
       masjidId: job.masjidId,

@@ -27,6 +27,15 @@ export const API_ERRORS = {
   PASSKEY_FAILED: 401,
   INVITE_INVALID: 404, // 03 §4: uniform 404 for unknown, used, superseded and expired invites
   UNDERTAKING_REQUIRED: 403,
+  // E-mail sign-in (demo plan D5, DECISIONS #199): one answer for wrong, expired and used codes.
+  CODE_INVALID: 400,
+  EMAIL_TAKEN: 409,
+  LAST_SIGN_IN_METHOD: 409,
+  // Masjid self-registration (demo plan D5e, DECISIONS #201).
+  REGISTRATION_EXPIRED: 401, // no proved address in this browser (or older than 30 minutes)
+  REGISTRATION_OPEN: 409, // this address already has a request waiting
+  REGISTRATIONS_FULL: 503, // the queue is full for now
+  REGISTRATION_NOT_FOUND: 404,
   UNDERTAKING_VERSION_MISMATCH: 409,
   // Admin read-only mode (PHASE_08 T8.9): the Super Admin's kill switch — masjid admins' writes wait.
   READ_ONLY_MODE: 503,
@@ -70,6 +79,7 @@ export const API_ERRORS = {
   SPECIAL_DATE_INVALID: 400,
   RAMADAN_INVALID: 400,
   IMAGE_INVALID: 422, // not an accepted photo, HEIC, over 40 MP, corrupt (T3.6)
+  IMAGE_CONTAINS_QR: 422, // the photo shows a QR code — payment QRs only via the UPI change-lock (04 R1, F68)
   ANNOUNCEMENT_INVALID: 400, // template params, another masjid's photo, event time out of range (T3.6)
   DUA_INVALID: 400, // janaza time out of range (T3.8)
   EDIT_WINDOW_CLOSED: 409, // a post is editable for 24 h after publishing (00 §4.3, T3.9)

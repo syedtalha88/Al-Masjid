@@ -49,12 +49,12 @@ test.describe('admin passkeys (T1.8)', () => {
     // Log out (B13).
     await page.goto(`${ADMIN_URL}/account`);
     await page.getByRole('button', { name: 'Log out', exact: true }).last().click();
-    await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible();
     expect((await me(page)).status()).toBe(401);
 
     // Log in with the discoverable passkey (no username).
-    await page.getByRole('button', { name: 'Log in' }).click();
-    await expect(page.getByRole('button', { name: 'Log in' })).toBeHidden();
+    await page.getByRole('button', { name: 'Log in', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeHidden();
     expect((await me(page)).status()).toBe(200);
     const afterLogin = (await credentials())[0]?.signCount ?? 0;
 
@@ -72,7 +72,7 @@ test.describe('admin passkeys (T1.8)', () => {
     // Log out again.
     await page.goto(`${ADMIN_URL}/account`);
     await page.getByRole('button', { name: 'Log out', exact: true }).last().click();
-    await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Log in', exact: true })).toBeVisible();
     expect((await me(page)).status()).toBe(401);
   });
 });

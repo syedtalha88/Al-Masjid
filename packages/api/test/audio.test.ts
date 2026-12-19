@@ -56,6 +56,34 @@ describe('sniffAudio', () => {
     expect(sniffAudio(text('<html>'))).toBeNull();
     expect(sniffAudio(Buffer.from('OggS'))).toBeNull(); // shorter than any real header
   });
+
+  // An ftyp box: size, "ftyp", major brand, minor version, then compatible brands (demo plan D1, DECISIONS #195).
+  const ftyp = (major: string, ...compatible: string[]) => {
+    const size = 16 + 4 * compatible.length;
+    const box = Buffer.alloc(size);
+    box.writeUInt32BE(size, 0);
+    box.write(`ftyp${major}`, 4, 'latin1');
+    compatible.forEach((brand, index) => box.write(brand, 16 + 4 * index, 'latin1'));
+    return Buffer.concat([box, Buffer.alloc(32)]);
+  };
+
+  it('accepts an MP4 whose major brand is unknown when a compatible brand is an audio one (phone recorders)', () => {
+    expect(sniffAudio(ftyp('XYZW', 'isom', 'mp41'))).toBe('mp4');
+    expect(sniffAudio(ftyp('abcd', 'M4A '))).toBe('mp4');
+    expect(sniffAudio(ftyp('abcd', 'wxyz'))).toBeNull();
+  });
+
+  it('never accepts an image box, even with an audio compatible brand', () => {
+    expect(sniffAudio(ftyp('avif', 'mif1', 'miaf', 'isom'))).toBeNull();
+    expect(sniffAudio(ftyp('mif1', 'heic', 'isom'))).toBeNull();
+    expect(sniffAudio(ftyp('XYZW', 'heic', 'isom'))).toBeNull();
+  });
+
+  it('reads compatible brands only inside the box (a lying size cannot reach into the file)', () => {
+    const box = ftyp('XYZW', 'isom');
+    box.writeUInt32BE(16, 0); // size says: no compatible brands
+    expect(sniffAudio(box)).toBeNull();
+  });
 });
 
 describe('keptDuration', () => {

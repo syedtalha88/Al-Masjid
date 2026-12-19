@@ -15,6 +15,7 @@ import {
   type Tone,
   useToast,
 } from '@mc/ui/components';
+import { CheckCircleIcon } from '@mc/ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { type ChangeEvent, useRef, useState } from 'react';
@@ -98,7 +99,12 @@ function LegalOrdersScreen() {
       ) : !list.data ? (
         <SkeletonText lines={8} />
       ) : list.data.orders.length === 0 ? (
-        <EmptyState className="mt-8" title={t('legal.empty')} />
+        <EmptyState
+          className="mt-8"
+          illustration={<CheckCircleIcon size={48} />}
+          title={t('legal.empty')}
+          body={t('emptyBodies.legal')}
+        />
       ) : (
         <ul className="flex flex-col gap-4">
           {list.data.orders.map((row) => (

@@ -274,11 +274,15 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
   },
   admin_users: {
     admin: {
-      find: { filter: selfAndCoAdmins, hidden: ['phone_enc', 'user_handle', 'undertaking_history'] },
+      // Sign-in e-mail (DECISIONS #199): only the auth state functions read it, never a co-admin.
+      find: {
+        filter: selfAndCoAdmins,
+        hidden: ['phone_enc', 'email_enc', 'email_hash', 'user_handle', 'undertaking_history'],
+      },
       update: { filter: selfAdmin('_id'), writable: ['display_name', 'ui_locale'] },
     },
     super: {
-      find: { hidden: ['phone_enc'] },
+      find: { hidden: ['phone_enc', 'email_enc', 'email_hash'] },
       insert: S,
       update: { writable: ['display_name', 'ui_locale', 'phone_enc', 'role', 'status', 'removed_at'] },
     },
@@ -290,6 +294,15 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
   webauthn_credentials: { super: { find: { hidden: ['public_key'] } } },
   admin_invites: { super: { find: { hidden: ['token_hash'] } } },
   admin_sessions: { super: { find: { hidden: ['token_hash'] } } },
+  masjid_registrations: {
+    // Self-registration (DECISIONS #199 D5e / #201): an applicant has no session — api-admin's public routes insert the
+    // request; the Super Admin reads the queue (phone via the audited ★ reveal, the address never) and decides.
+    public: { insert: S },
+    super: {
+      find: { hidden: ['phone_enc', 'email_enc', 'email_hash'] },
+      update: { writable: ['status', 'decided_at', 'decided_by', 'reject_reason', 'masjid_id', 'admin_id'] },
+    },
+  },
   masjid_timings: {
     admin: {
       find: { filter: own('_id') },
@@ -382,6 +395,8 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
     admin: { find: { filter: own('masjid_id') } },
     super: { find: S },
   },
+  // F70 (DECISIONS #188): the worker only (system scope has every cell); donors read it through the public view.
+  payment_live: {},
   // `private_enc` (the person's phone / note) is hidden from every generic read: the masjid's own admins get it only
   // through `readBeneficiaryPrivate` (audited); the Super Admin never.
   beneficiaries: {

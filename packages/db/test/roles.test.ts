@@ -41,6 +41,7 @@ const SPEC: Readonly<Record<Exclude<DbUser, 'mc_migrator'>, Readonly<Partial<Rec
     webauthn_credentials: FIU,
     admin_invites: FIU,
     admin_sessions: FIU,
+    masjid_registrations: FIU,
     admin_push_subscriptions: 'fiur',
     notification_jobs: FIU,
     push_quota_usage: FIU,
@@ -95,12 +96,19 @@ describe('02 §4.3 database privileges', () => {
   });
 
   it('mc_migrator changes schema but reads no application data', () => {
+    // The one exception: 0029 copies the UPI details live before F70 into `payment_live` (DECISIONS #188) — it may read
+    // payment profiles and read / insert the live copy, never update or remove either.
+    const READS = new Set(['_migrations', 'app_settings', 'payment_profiles', 'payment_live']);
     for (const namespace of NAMESPACES) {
       expect(isAllowed('mc_migrator', namespace, 'createIndex')).toBe(true);
-      if (namespace !== '_migrations' && namespace !== 'app_settings') {
-        expect(isAllowed('mc_migrator', namespace, 'find')).toBe(false);
-      }
+      if (!READS.has(namespace)) expect(isAllowed('mc_migrator', namespace, 'find')).toBe(false);
     }
+    for (const action of ['insert', 'update', 'remove'] as const) {
+      expect(isAllowed('mc_migrator', 'payment_profiles', action)).toBe(false);
+    }
+    expect(isAllowed('mc_migrator', 'payment_live', 'insert')).toBe(true);
+    expect(isAllowed('mc_migrator', 'payment_live', 'update')).toBe(false);
+    expect(isAllowed('mc_migrator', 'payment_live', 'remove')).toBe(false);
     expect(isAllowed('mc_migrator', '_migrations', 'remove')).toBe(true);
     expect(isAllowed('mc_migrator', 'app_settings', 'insert')).toBe(true); // seeds the global settings document
     expect(isAllowed('mc_migrator', 'app_settings', 'remove')).toBe(false);

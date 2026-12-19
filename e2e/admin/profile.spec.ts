@@ -2,6 +2,7 @@ import { expect, test } from '@mc/config/playwright';
 import { devices } from '@playwright/test';
 
 import { ADMIN_URL } from '../../playwright.config.ts';
+import { homeFeature } from '../support/admin-home.ts';
 import {
   CSRF,
   HOOKS,
@@ -65,8 +66,8 @@ test.describe('B13 Masjid Profile (T3.10)', () => {
       await registerWithInvite(admin, inviteUrl, 'Test Imam', 'en');
       await admin.getByRole('checkbox', { name: 'I have read and I agree' }).check();
       await admin.getByRole('button', { name: 'Continue' }).click();
-      const tile = admin.getByRole('button', { name: 'Masjid Profile', exact: true });
-      await expect(tile).toBeVisible(); // the undertaking is accepted
+      const tile = homeFeature(admin, 'Masjid Profile');
+      await expect(tile.ready).toBeVisible(); // the undertaking is accepted
       const top = admin.locator('section[data-screen]:not([inert])');
 
       // The names (view) and no photo yet.

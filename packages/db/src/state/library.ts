@@ -6,10 +6,10 @@ import { UUID } from 'mongodb';
 
 import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { bumpMasjidVersion, StateError, writeAudit } from '../effects.ts';
-import type { DHIKR_OCCASION, DUA_CATEGORY, LIBRARY_KIND } from '../schema/enums.ts';
+import { type DHIKR_OCCASION, type DUA_CATEGORY, type LIBRARY_KIND, LIBRARY_STATUS } from '../schema/enums.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
-import { idText, newId } from '../values.ts';
+import { idText, newId, parseId } from '../values.ts';
 import { requireSuper } from './guards.ts';
 
 /** Texts per locale; an `undefined` value means "absent" (dropped before writing — the validator wants strings). */
@@ -93,6 +93,43 @@ export async function findLibraryDuplicates(
   return existingKeys({ db: await handle.db() }, keys);
 }
 
+/** Inserts `entries` as `draft` with `batchId` in the caller's transaction; a duplicate key refuses all of them. */
+async function insertLibraryEntries(
+  ctx: TxContext,
+  entries: readonly LibraryEntryInput[],
+  batchId: UUID,
+  now: Date,
+): Promise<void> {
+  const library = scoped(ctx, 'content_library');
+  try {
+    for (const entry of entries) {
+      await library.insertOne({
+        _id: newId(),
+        kind: entry.kind,
+        arabic: entry.arabic,
+        transliteration: present(entry.transliteration),
+        translation: present(entry.translation),
+        reference: entry.reference,
+        source_name: entry.sourceName,
+        source_license: entry.sourceLicense,
+        tags: [...(entry.tags ?? [])],
+        ...(entry.duaCategory === undefined ? {} : { dua_category: entry.duaCategory }),
+        ...(entry.repeat === undefined ? {} : { repeat: entry.repeat }),
+        ...(entry.occasions === undefined ? {} : { occasions: [...entry.occasions] }),
+        status: 'draft',
+        import_batch_id: batchId,
+        search_text: searchTextOf(entry),
+        created_at: now,
+        updated_at: now,
+      });
+    }
+  } catch (error) {
+    // Another import inserted the same key in between (unique index) — refuse the whole batch.
+    if (isDuplicateKey(error)) throw new StateError('LIBRARY_DUPLICATE');
+    throw error;
+  }
+}
+
 /**
  * ★ Imports entries as `draft` with one new `import_batch_id` — all or nothing, in one transaction, with one
  * `library.import` audit entry.
@@ -113,34 +150,7 @@ export async function importLibraryEntries(
   const now = input.now ?? new Date();
   await withTransaction(handle, scope, async (ctx) => {
     if ((await existingKeys(ctx, input.entries)).size > 0) throw new StateError('LIBRARY_DUPLICATE');
-    const library = scoped(ctx, 'content_library');
-    try {
-      for (const entry of input.entries) {
-        await library.insertOne({
-          _id: newId(),
-          kind: entry.kind,
-          arabic: entry.arabic,
-          transliteration: present(entry.transliteration),
-          translation: present(entry.translation),
-          reference: entry.reference,
-          source_name: entry.sourceName,
-          source_license: entry.sourceLicense,
-          tags: [...(entry.tags ?? [])],
-          ...(entry.duaCategory === undefined ? {} : { dua_category: entry.duaCategory }),
-          ...(entry.repeat === undefined ? {} : { repeat: entry.repeat }),
-          ...(entry.occasions === undefined ? {} : { occasions: [...entry.occasions] }),
-          status: 'draft',
-          import_batch_id: batchId,
-          search_text: searchTextOf(entry),
-          created_at: now,
-          updated_at: now,
-        });
-      }
-    } catch (error) {
-      // Another import inserted the same key in between (unique index) — refuse the whole batch.
-      if (isDuplicateKey(error)) throw new StateError('LIBRARY_DUPLICATE');
-      throw error;
-    }
+    await insertLibraryEntries(ctx, input.entries, batchId, now);
     await writeAudit(ctx, {
       action: 'library.import',
       targetType: 'library_batch',
@@ -322,6 +332,94 @@ export async function verifyLibraryEntry(
   });
 }
 
+/** One import file as C8 shows it: when, how many, and how far its review is (demo plan D2, DECISIONS #196). */
+export interface LibraryBatch {
+  readonly batchId: UUID;
+  readonly importedAt: Date;
+  readonly entries: number;
+  readonly draft: number;
+  readonly verified: number;
+  readonly retired: number;
+}
+
+/**
+ * Every import batch, newest first — from the `library.import` audit entries (one per import), with live status counts.
+ *
+ * @throws StateError FORBIDDEN (not super).
+ */
+export async function listLibraryBatches(handle: DbHandle, scope: Scope): Promise<LibraryBatch[]> {
+  requireSuper(scope);
+  const db = await handle.db();
+  const imports = await scoped({ scope, db }, 'audit_log').find(
+    { action: 'library.import' },
+    { sort: { at: -1 }, limit: 200 },
+  );
+  const library = scoped({ scope, db }, 'content_library');
+  const batches: LibraryBatch[] = [];
+  for (const doc of imports) {
+    const batchId = parseId(typeof doc['target_id'] === 'string' ? doc['target_id'] : '');
+    const at: unknown = doc['at'];
+    if (!batchId || !(at instanceof Date)) continue;
+    const [draft, verified, retired] = await Promise.all(
+      LIBRARY_STATUS.map((status) => library.count({ import_batch_id: batchId, status })),
+    );
+    batches.push({
+      batchId,
+      importedAt: at,
+      entries: (draft ?? 0) + (verified ?? 0) + (retired ?? 0),
+      draft: draft ?? 0,
+      verified: verified ?? 0,
+      retired: retired ?? 0,
+    });
+  }
+  return batches;
+}
+
+/**
+ * ★ Verifies every draft entry of one import batch with the reviewer's name (the scholar who checked the review pack
+ * against the sources, 05 §9) — one transaction, one `library.verify_batch` audit entry. Entries already verified or
+ * retired are left alone.
+ *
+ * @returns how many entries were verified.
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, LIBRARY_BATCH_NOT_FOUND (no draft or verified entry has this batch).
+ */
+export async function verifyLibraryBatch(
+  handle: DbHandle,
+  scope: Scope,
+  input: { batchId: UUID; verifiedBy: string; requestId?: string; now?: Date },
+): Promise<{ verified: number }> {
+  requireSuper(scope, { stepUp: true, ...(input.now ? { now: input.now } : {}) });
+  const now = input.now ?? new Date();
+  return withTransaction(handle, scope, async (ctx) => {
+    const library = scoped(ctx, 'content_library');
+    if ((await library.count({ import_batch_id: input.batchId })) === 0) {
+      throw new StateError('LIBRARY_BATCH_NOT_FOUND');
+    }
+    // Entries verified before and sent back to draft by an edit may be quoted by masjids: their versions are bumped.
+    const reverified = await library.find({
+      import_batch_id: input.batchId,
+      status: 'draft',
+      verified_at: { $exists: true },
+    });
+    const verified = await library.updateMany(
+      { import_batch_id: input.batchId, status: 'draft' },
+      { $set: { status: 'verified', verified_by: input.verifiedBy, verified_at: now, updated_at: now } },
+    );
+    for (const doc of reverified) {
+      const id: unknown = doc['_id'];
+      if (id instanceof UUID) await bumpMasjidsUsing(ctx, id);
+    }
+    await writeAudit(ctx, {
+      action: 'library.verify_batch',
+      targetType: 'library_batch',
+      targetId: idText(input.batchId),
+      meta: { batch: idText(input.batchId), entries: verified },
+      ...(input.requestId ? { requestId: input.requestId } : {}),
+    });
+    return { verified };
+  });
+}
+
 /**
  * F55 (DECISIONS #133): an entry that stops or starts being verified changes what the masjids using it show — their
  * adhkar set (bundle), Ruqyah list and hadith / dua posts (feeds) — and those are cached per content version. Bumps the
@@ -372,5 +470,62 @@ export async function retireLibraryEntry(
       meta: { from: current.status },
       ...(input.requestId ? { requestId: input.requestId } : {}),
     });
+  });
+}
+
+/** `verified_by` of entries switched on for the staging demo without a scholar's review (DECISIONS #203, O63). */
+export const DEMO_LIBRARY_VERIFIER = 'Demo only — scholar review pending (O63)';
+
+/**
+ * Staging / local demo only (DECISIONS #203, owner 17 Dec 2026): imports the entries of the bundled library files that
+ * are not in the library yet, and switches every still-`draft` entry of those sources on, marked
+ * {@link DEMO_LIBRARY_VERIFIER} so nobody mistakes it for a scholar's verification. Never in production: the caller
+ * (the demo job) refuses to run there, and production imports go through C8 and O63. Idempotent.
+ *
+ * @returns how many entries were inserted and how many were switched on (both 0 on a repeat run).
+ * @throws StateError FORBIDDEN outside the system scope; LIBRARY_FIELD_NOT_FOR_KIND for a malformed entry.
+ */
+export async function enableDemoLibrary(
+  handle: DbHandle,
+  scope: Scope,
+  input: { entries: readonly LibraryEntryInput[]; now: Date },
+): Promise<{ inserted: number; enabled: number }> {
+  if (scope.kind !== 'system') throw new StateError('FORBIDDEN');
+  for (const entry of input.entries) assertKindFields(entry);
+  const sources = [...new Set(input.entries.map((entry) => entry.sourceName))];
+  return withTransaction(handle, scope, async (ctx) => {
+    const existing = await existingKeys(ctx, input.entries);
+    const seen = new Set<string>();
+    const fresh = input.entries.filter((entry) => {
+      const key = libraryKey(entry);
+      if (existing.has(key) || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    const batchId = newId();
+    if (fresh.length > 0) {
+      await insertLibraryEntries(ctx, fresh, batchId, input.now);
+      await writeAudit(ctx, {
+        action: 'library.import',
+        targetType: 'library_batch',
+        targetId: idText(batchId),
+        meta: { batch: idText(batchId), entries: fresh.length },
+      });
+    }
+    const enabled = await scoped(ctx, 'content_library').updateMany(
+      { status: 'draft', source_name: { $in: sources } },
+      {
+        $set: {
+          status: 'verified',
+          verified_by: DEMO_LIBRARY_VERIFIER,
+          verified_at: input.now,
+          updated_at: input.now,
+        },
+      },
+    );
+    if (enabled > 0) {
+      await writeAudit(ctx, { action: 'library.demo_enable', targetType: 'library', meta: { entries: enabled } });
+    }
+    return { inserted: fresh.length, enabled };
   });
 }

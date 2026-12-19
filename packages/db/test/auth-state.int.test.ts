@@ -144,6 +144,7 @@ describe('invites', () => {
     expect(view).toMatchObject({
       adminId,
       purpose: 'register',
+      role: 'masjid_admin',
       adminDisplayName: 'Test Admin',
       uiLocale: 'te',
       masjidNames: ['Test Masjid Beta'],
@@ -262,6 +263,14 @@ describe('registration (one transaction)', () => {
     expect(await raw('admin_sessions').countDocuments({ admin_id: r.adminId, revoked_at: { $exists: false } })).toBe(2);
     expect(await alertPhones()).toBe(1); // adding a phone keeps the first phone's alerts
 
+    // A sign-in e-mail (D5): the recovery drops it too — the lost phone's mailbox must not sign in (review D7 H1).
+    await raw('admin_users').updateOne(
+      { _id: r.adminId },
+      {
+        $set: { email_hash: new Binary(randomBytes(32)), email_enc: 'v1:k1:AAAA:BBBB', email_verified_at: new Date() },
+      },
+      { bypassDocumentValidation: true },
+    );
     const recoveryHash = randomBytes(32);
     await createInvite(h(), superNow(superId), { adminId: r.adminId, purpose: 'recovery', tokenHash: recoveryHash });
     const recovered = await registerCredential(h(), publicScope(), {
@@ -275,6 +284,12 @@ describe('registration (one transaction)', () => {
     expect(live.map((s) => s._id.toHexString())).toEqual([recovered.sessionId.toHexString()]);
     // Recovery = the old phone is lost: it no longer receives alerts either (security re-review M-R1, #144).
     expect(await alertPhones()).toBe(0);
+    const user = await raw('admin_users').findOne({ _id: r.adminId });
+    expect(user).not.toHaveProperty('email_hash');
+    expect(user).not.toHaveProperty('email_enc');
+    expect(
+      await raw('audit_log').findOne({ target_id: r.adminId.toHexString(), action: 'auth.email_remove' }),
+    ).toMatchObject({ meta: { reason: 'recovery' } });
   });
 });
 

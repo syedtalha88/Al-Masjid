@@ -26,3 +26,6 @@ packages/ui/fonts.css
 packages/ui/font-fallbacks.css
 packages/ui/motion.css
 .semgrep/
+
+# Generated Content Library import files (scripts/library-fetch.ts) — verbatim source text, never reformatted.
+content/library/*.json

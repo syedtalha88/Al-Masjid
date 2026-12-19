@@ -10,7 +10,9 @@ import {
   inviteLinkSchema,
   type LIBRARY_KINDS,
   type LIBRARY_STATUSES,
+  libraryBatchesSchema,
   libraryImportReportSchema,
+  libraryVerifyBatchResultSchema,
   moderationQueueSchema,
   moderationResultSchema,
   noContentSchema,
@@ -18,6 +20,7 @@ import {
   problemSchema,
   pushPauseResponseSchema,
   readOnlyResponseSchema,
+  type REGISTRATION_STATUSES,
   type RemoveItemRequest,
   type REPORT_STATUS_VALUES,
   starterTemplatesAddedSchema,
@@ -26,12 +29,16 @@ import {
   superDashboardSchema,
   superLibraryEntryResponseSchema,
   superLibraryListSchema,
+  type SuperLibraryPatch,
   type SuperMasjidCreate,
   superMasjidCreatedSchema,
   superMasjidDetailSchema,
   superMasjidListSchema,
   type SuperMasjidPatch,
   superPaymentListSchema,
+  superRegistrationApprovedSchema,
+  superRegistrationDetailSchema,
+  superRegistrationListSchema,
   type SuperSettingsPatch,
   superSettingsSchema,
   superStatsSchema,
@@ -115,6 +122,26 @@ export const superApi = {
   removeAdmin: (adminId: string, masjidId: string) =>
     call(`${SUPER_API}/admins/${id(adminId)}/masjids/${id(masjidId)}`, noContentSchema, { method: 'DELETE' }),
   adminPhone: (adminId: string) => call(`${SUPER_API}/admins/${id(adminId)}/phone`, adminPhoneSchema),
+  // Masjid self-registration queue (DECISIONS #199 D5e, DECISIONS #201).
+  registrations: (status: (typeof REGISTRATION_STATUSES)[number], signal?: AbortSignal) =>
+    call(`${SUPER_API}/registrations?status=${status}`, superRegistrationListSchema, signal ? { signal } : {}),
+  registration: (registrationId: string, signal?: AbortSignal) =>
+    call(`${SUPER_API}/registrations/${id(registrationId)}`, superRegistrationDetailSchema, signal ? { signal } : {}),
+  /** ★ */
+  registrationPhone: (registrationId: string) =>
+    call(`${SUPER_API}/registrations/${id(registrationId)}/phone`, adminPhoneSchema),
+  /** ★ */
+  approveRegistration: (registrationId: string, body: SuperMasjidCreate) =>
+    call(`${SUPER_API}/registrations/${id(registrationId)}/approve`, superRegistrationApprovedSchema, {
+      method: 'POST',
+      body,
+    }),
+  /** ★ */
+  rejectRegistration: (registrationId: string, reason?: string) =>
+    call(`${SUPER_API}/registrations/${id(registrationId)}/reject`, noContentSchema, {
+      method: 'POST',
+      body: reason ? { reason } : {},
+    }),
   settings: (signal?: AbortSignal) => call(`${SUPER_API}/settings`, superSettingsSchema, signal ? { signal } : {}),
   updateSettings: (body: SuperSettingsPatch) => call(`${SUPER_API}/settings`, changedSchema, { method: 'PATCH', body }),
   /** ★ The push kill switch (T4.7). */
@@ -197,7 +224,15 @@ export const superApi = {
   audit: (params: AuditQuery, signal?: AbortSignal) =>
     call(`${SUPER_API}/audit${query(params)}`, auditPageSchema, signal ? { signal } : {}),
   library: (
-    params: { status?: LibraryStatus; kind?: LibraryKind; q?: string; cursor?: string },
+    params: {
+      status?: LibraryStatus;
+      kind?: LibraryKind;
+      category?: 'illness' | 'inteqal' | 'other';
+      tag?: string;
+      q?: string;
+      batch?: string;
+      cursor?: string;
+    },
     signal?: AbortSignal,
   ) => call(`${SUPER_API}/library${query(params)}`, superLibraryListSchema, signal ? { signal } : {}),
   libraryEntry: (entryId: string, signal?: AbortSignal) =>
@@ -216,6 +251,24 @@ export const superApi = {
       method: 'POST',
       body: { verifiedBy },
     }),
+  /** Sets or replaces a masjid's photo (C3; the owner confirmed the masjid may share it — DECISIONS #198). */
+  uploadMasjidPhoto: (masjidId: string, file: Blob, name: string) =>
+    call(`${SUPER_API}/masjids/${id(masjidId)}/photo?rightsConfirmed=true`, noContentSchema, {
+      method: 'POST',
+      form: fileForm(file, name),
+    }),
+  /** Import batches with their review progress (demo plan D2, DECISIONS #196). */
+  libraryBatches: (signal?: AbortSignal) =>
+    call(`${SUPER_API}/library/batches`, libraryBatchesSchema, signal ? { signal } : {}),
+  /** ★ Verifies every draft of a batch with the reviewer's name. */
+  verifyLibraryBatch: (batchId: string, verifiedBy: string) =>
+    call(`${SUPER_API}/library/batches/${id(batchId)}/verify`, libraryVerifyBatchResultSchema, {
+      method: 'POST',
+      body: { verifiedBy },
+    }),
+  /** Edits an entry's metadata (tags, dua category, repeat, occasions) — the sourced text is never edited here. */
+  updateLibraryEntry: (entryId: string, body: SuperLibraryPatch) =>
+    call(`${SUPER_API}/library/${id(entryId)}`, superLibraryEntryResponseSchema, { method: 'PATCH', body }),
   retireLibraryEntry: (entryId: string) =>
     call(`${SUPER_API}/library/${id(entryId)}/retire`, superLibraryEntryResponseSchema, { method: 'POST' }),
   templates: (signal?: AbortSignal) =>
@@ -227,18 +280,24 @@ export const superApi = {
   updateTemplate: (key: string, body: SuperTemplatePatch) =>
     call(`${SUPER_API}/templates/${id(key)}`, superTemplateResponseSchema, { method: 'PATCH', body }),
   addStarterTemplates: () => call(`${SUPER_API}/templates/starters`, starterTemplatesAddedSchema, { method: 'POST' }),
+  /** The library review pack (one batch) as CSV. */
+  libraryCsv: (params: { batch?: string; status?: LibraryStatus }) =>
+    csv(`${SUPER_API}/library/export.csv${query(params)}`),
   /** CSV export (★): fetched with the session cookie and handed to the browser as a download. */
-  async auditCsv(params: Omit<AuditQuery, 'cursor'>): Promise<Blob> {
-    const response = await fetch(`${SUPER_API}/audit/export.csv${query(params)}`, {
-      headers: { Accept: 'text/csv, application/problem+json' },
-    });
-    const requestId = response.headers.get('x-request-id') ?? undefined;
-    if (!response.ok) {
-      // A problem+json answer (STEP_UP_REQUIRED, …) becomes the same typed error the JSON client throws.
-      const problem = problemSchema.safeParse(await response.json().catch(() => null));
-      if (problem.success) throw new ProblemError(problem.data, requestId);
-      throw new ResponseError(response.status, 'unexpected-status', requestId);
-    }
-    return response.blob();
-  },
+  auditCsv: (params: Omit<AuditQuery, 'cursor'>) => csv(`${SUPER_API}/audit/export.csv${query(params)}`),
 };
+
+/** A CSV answer as a Blob; a problem+json answer (STEP_UP_REQUIRED, …) becomes the same typed error the JSON client throws. */
+async function csv(url: string): Promise<Blob> {
+  const response = await fetch(url, {
+    headers: { Accept: 'text/csv, application/problem+json' },
+  });
+  const requestId = response.headers.get('x-request-id') ?? undefined;
+  if (!response.ok) {
+    // A problem+json answer (STEP_UP_REQUIRED, …) becomes the same typed error the JSON client throws.
+    const problem = problemSchema.safeParse(await response.json().catch(() => null));
+    if (problem.success) throw new ProblemError(problem.data, requestId);
+    throw new ResponseError(response.status, 'unexpected-status', requestId);
+  }
+  return response.blob();
+}

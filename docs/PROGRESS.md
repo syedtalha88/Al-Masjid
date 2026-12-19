@@ -16,9 +16,256 @@
 | 06 | Bayan videos | **DONE — owner checks pending** (12 Nov 2026, DECISIONS #162): CI green on `main` `402e7f8` (run 43237107240), on staging; security review #165, phase-verifier fixes #167 (reach `main` with Phase 07). Waiting: O49 (real YouTube links), O48 (purge token, before May 2027) | [final](reports/PHASE_06_REPORT.md) | – |
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
-| 09 | Hardening, Play Store & pilot launch | NOT STARTED | – | – |
+| D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
+| 09 | Hardening, Play Store & pilot launch | **ON HOLD until after the demo** (DECISIONS #202) — started 14 Dec 2026 (#184); T9.1 done (#185 – #193); next T9.8 | – | – |
 
-## ▶ Next session — start here (15 Nov 2026 — Phase 08 DONE, owner checks pending; Phase 9 NOT started)
+## ▶ CHECKPOINT 19 Dec 2026, ~02:40 IST — START HERE (newest; the blocks below are older history)
+
+**State:** branch `feat/phase-09`, pushed, clean tree (only the owner's own `.claude/settings.json` is modified — never
+commit it). Demo day. Phase 9 still ON HOLD (#202). **Not merged to `main`** — that waits for O60.
+
+**Done since the 01:30 checkpoint:**
+- `a81c149` visual baselines for the intended changes only: `grievance-form.png` (both devices, 4 locales — the
+  grievance-officer card is hidden while unset, a40d812) and `admin-c5-reports.png` (pixel-7, 4 locales — C5 filters,
+  3c7f34c). Reviewed by eye (C5 tabs, Urdu mirrored). Other images that `--update` rewrote within tolerance were reverted.
+- D7 is complete **locally**: e2e fixes `d83d4ae`, security review #205 `cb5c11d`, bayans `691f038`.
+
+**Last checks:** verify:quick ✅ · db:test 482/482 ✅ · test:int per package ✅ (db 482, api 605 + 1 skipped) ·
+e2e **pixel-7 (Chromium) all green** after `pnpm db:reset` + app dev server on :5173 (rerun of failures: every
+pixel-7 test passes, incl. showcase) · visual 40 passed + the 12 updated, 4 skipped ✅.
+
+**Known local-only issue (not an app bug, not blocking the demo):** the `iphone-14` (Playwright WebKit on Windows)
+project fails locally — the musalli app at `https://app.localhost:8443` stays on the RoutePending skeleton
+(`aria-busy`) because ~54 `/assets/*.js` module requests never finish in WebKit. The **same build pattern on staging
+renders fine in WebKit**. Ruled out: HTTP/3 (publishing UDP 8443 changed nothing — reverted), the service worker
+(`serviceWorkers: 'block'` changed nothing), the server (curl + a concurrent Node HTTP/2 client fetch all modules in
+<100 ms with every encoding), `boot.js`. Remaining suspects: WebKit-on-Windows with the local self-signed CA / HTTP/2
+coalescing across `*.localhost` hosts. The CSP "style-src inline at ?:5" reports in those failures are only
+Playwright's screenshot `<style>`. Check again in the D9 dry run on **staging** (Playwright mobile WebKit) — that is the
+real gate; fix locally in Phase 9 if it still matters (probe script idea: `webkit.launch()` → `iPhone 14` context →
+log `requestfailed` / pending requests).
+
+**Local environment:** `pnpm db:reset` done (today's dev seed, codes TESTA001…TESTD004); stack-test images running
+(rebuilt on `cb5c11d` + bayans); app dev server stopped; no cron jobs.
+
+**NEXT:** owner **O60** (commit `cb5c11d…`, fingerprint `805c175c…` — steps in `owner/MY_PENDING_TASKS.md`; the
+commits since only touch tests/docs/demo seed, no new Atlas roles) → merge `feat/phase-09` → `main` (auto CI →
+staging) → tell the owner "the demo build is on staging" → owner O62 / O61 / O48 **Part 2** in one SSH session → **D9**
+dry run on staging with Playwright (mobile Chromium + WebKit) following `owner/DEMO_SCRIPT.md` → owner installs on the
+demo phone. After the demo: back to Phase 9 (T9.8), LOWs L2–L5, L7–L9 from #205, Turnstile on admin forms.
+
+**Needs you (owner):** O60 (Atlas roles) → then O62 / O61 / O48 Part 2 · O66 · O33 · O30 · O45 · demo phone install +
+dry run · O25 last. Voice notes + the Quran recording whenever ready (the demo does not wait for them).
+
+## ▶ CHECKPOINT 19 Dec 2026, ~01:30 IST — (older)
+
+**State:** branch `feat/phase-09`, pushed. Demo day. Phase 9 still ON HOLD (#202).
+
+**D7 done so far:**
+- `d83d4ae` the 3 known e2e failures: `/test/payment-activate` now runs in the runtime-test **worker** (api-admin hands
+  its clock offset via the local-only Redis key `e2e:worker-clock`; ACL in `setup-local.mjs`), local stack
+  `MEDIA_ORIGIN=https://media.localhost:8443` (setup:local fixes old stack env files), `screens.spec` removes earlier
+  Delta Treasurers after a passkey step-up (`stepUp` helper in `e2e/admin/helpers.ts`).
+- `cb5c11d` security review of D1–D8 (#205): H1 revoke/recovery drop the sign-in e-mail; M1 no lock-out by wrong
+  codes, codes per (address, IP) + 30/day per address; M2 Google only Gmail or matching `hd` (+ `azp`); M3 register
+  codes 5/h per IP + 100/day total; M4 anonymise removes the e-mail; L6 demo number. LOWs L2–L5, L7–L9 → Phase 9.
+- `691f038` O64: the owner's 3 bayans (one sisters-only) in the demo masjid, thumbnails in `assets/demo/` (+ image).
+- Checks: verify:quick ✅, db:test 482 ✅, test:int ✅ **per package** (`turbo run test:int` runs db + api at once and
+  the db hooks time out on this PC under load — run `node ../../scripts/vitest-int.mjs` in each package instead).
+- Full e2e (`--workers=2`) on `cb5c11d`: failures are local state — dev seed dated yesterday ("21 days left" → 20),
+  library holds the demo's real entries instead of `DEV-SAMPLE` (do `pnpm db:reset` first), showcase needs the app dev
+  server on :5173, and WebKit's late CSP report of Playwright's screenshot `<style>` under load. Next: reset, rerun the
+  failed ones with 1 worker, then `pnpm test:visual`.
+
+**Next:** finish the e2e/visual pass → owner **O60** (commit `cb5c11d`, fingerprint `805c175c…`, steps in
+MY_PENDING_TASKS) → merge `feat/phase-09` → `main` (auto CI → staging) → tell the owner "the demo build is on staging"
+→ owner O62 / O61 / O48 Part 2 in one SSH session → D9 dry run on staging (Playwright, mobile).
+
+## ▶ CHECKPOINT 18 Dec 2026, ~12:05 IST — (older)
+
+**State:** branch `feat/phase-09`, pushed, working tree clean (except the owner's own `.claude/settings.json`, never
+commit it). Night mode **ended** by the owner after D8 (all crons deleted). Plan = DECISIONS #202: demo on an
+installed phone **19 Dec 2026**; **Phase 9 ON HOLD — do NOT start it** (resume at T9.8 only after the demo).
+
+**Done in the demo plan:** D1–D4, D6, D5a `6a2fc78`, D5b `df55597`, D5c `d986ba8`, D5d `51a16fa`, D5f `749a20b`,
+D5e `08e7f84` + `a776304`, library on for the demo `23a03df` (#203), and **D8 ✅** (`docs/plans/DEMO_READINESS.md` §D8):
+1. Demo profile `cf4a5c9` — `STAGING_SEED` demo|test (default demo), `removeDevSeed`, `applyStagingSeed`; DECISIONS
+   #204 OPEN (option A built) → O66; after the demo set `STAGING_SEED=test` (O67).
+2. Screen sweep `a40d812` — `e2e/demo/sweep.spec.ts` (`E2E_TEST_HOOKS=1 E2E_DEMO_SWEEP=1`, against
+   `pnpm db:seed:demo --without-test-masjids`; reset the DB before a rerun, the admin invite 409s otherwise): 8/8
+   green, 0 findings in en/hi/ur/te. Fixed: About icon, grievance "NOT SET", My Posts chanda title, Super Admin masjid
+   header, licences page (prod deps only).
+3. Images `77c2597` — roof drive cover = masjid photo; books drive cover = `assets/demo/books.jpg` (Commons, CC0,
+   credited). Uploaded by the worker on staging; locally the seed script has no media access (no photos, by design).
+Checks on `77c2597`: verify:quick 32/32; int demo-job + staging-seed 11/11. Local DB restored to the full dev seed
+(`pnpm db:reset && pnpm db:seed:demo`) for the other e2e specs.
+
+**Note (18 Dec):** this PC's DNS stopped resolving `*.localhost` for Node (the network DNS answers NXDOMAIN); e2e API
+calls then fail with ENOTFOUND. Workaround used: a `NODE_OPTIONS=--require <preload>` that maps `*.localhost` to
+127.0.0.1 (`dns.lookup` + `dns.promises.lookup`). D7 may want this in `e2e/` properly, or a hosts entry by the owner.
+
+**NEXT: D7 — Close** (`DEMO_READINESS.md` §D7): fix the 3 known e2e issues (payment-activate hook "not authorized" on
+payment_live; admin CSP blocks seed photos at app.localhost:8443; screens.spec hi/ur/te re-invite 409), verify:quick,
+db:test, test:int, e2e + visual baselines, security-reviewer on D1–D6 + D8 (fix HIGH/MEDIUM), merge → `main`, staging
+after **O60**. **Then D9** (`owner/DEMO_SCRIPT.md`, install steps, Playwright dry run on staging).
+
+**Needs you (before the demo — `owner/MY_PENDING_TASKS.md` "★ 1"):** O66 (DECISIONS #204 — demo profile), **O60**
+(staging deploy go-ahead — blocks D7 merge/D9), O62 (Brevo mail + DNS + server env), O61 (Google OAuth client), O64
+(bayan links + voice notes — bayans stay empty until then), O65 (self-registration choices, DECISIONS #201 OPEN), O25,
+O48, O33, O45, O30, the demo phone. Also: the legal pages show "DRAFT — requires legal review" badges until O55.
+
+## CHECKPOINT 18 Dec 2026, ~00:30 IST (older)
+
+**State:** branch `feat/phase-09`, pushed, working tree clean (except the owner's own `.claude/settings.json`, never
+commit it). Night mode **stopped** by the owner for a new chat (backstop cron deleted). Plan = DECISIONS #202: demo on
+an installed phone **19 Dec 2026**; Phase 9 ON HOLD (resume at T9.8 after the demo).
+
+**Done in the demo plan:** D1–D4, D6, D5a `6a2fc78`, D5b `df55597`, D5c `d986ba8`, D5d `51a16fa`, D5f `749a20b`,
+D5e DB `08e7f84` + D5e API/register flow/Super Admin queue `a776304`, plan `fd5845b`, library on for the demo
+`23a03df` (#203). Last checks on `a776304`: verify:quick 32/32 + prettier clean; db:test 480; api int registration /
+google / dashboard 16; e2e `e2e/admin/registration.spec.ts` PASS (pixel-7, runtime-test stack); i18n:check passed.
+Local dev DB was **reset** (`pnpm db:reset` — the migrator role predated `masjid_registrations`) and `pnpm db:seed:demo`
+re-run; after any new collection, do the same locally.
+
+**NEXT: D8 — nothing looks unfinished** (`docs/plans/DEMO_READINESS.md` §D8). Nothing of D8 is built yet. Plan, in order:
+1. ✅ **Done 18 Dec (night mode) `cf4a5c9`** — `STAGING_SEED` demo|test, `removeDevSeed`, `applyStagingSeed`, int test as mc_system (4/4), DECISIONS #204 OPEN (O66). Original plan: **Staging "demo profile"** (to write as DECISIONS #204, OPEN, recommended default built): staging also carries the
+   dev seed — "Test Masjid Alpha–Delta" with generated gradient "photos", "Test Person" payees, needy "Test A.",
+   placeholder library entries (`PLACEHOLDER.sourceName`, shown in the admin's daily-hadith picker). Proposal: env
+   `STAGING_SEED` = `demo` | `test` (Zod in `packages/shared/src/env.ts`, default `demo` until after the demo, in
+   `.env.example`); in `demo` the worker (`apps/server/src/worker.ts` `checkSeed`) skips `ensureDevSeed` and calls a
+   new `removeDevSeed(handle, systemScope, buildDevSeed(now))` in `packages/db/src/seed/index.ts` — the exact inverse
+   of `writeDevSeed` (delete by the seed's fixed `_id`s in masjids, masjid_timings, special_timings, content_library,
+   notice_templates, items, ruqyah_entries, masjid_contacts, payment_profiles + payment_live, chanda weeks, needy …),
+   never touching other documents. `test` brings the seed back (job rewrites it). Local + e2e keep the dev seed.
+   Tests: db int for removeDevSeed (only seed ids gone), api int for the worker choice. After-demo item: set `test`.
+2. ✅ **Done 18 Dec (night mode) `a40d812`** — `e2e/demo/sweep.spec.ts` (`E2E_DEMO_SWEEP=1`, against `pnpm db:seed:demo --without-test-masjids`): 8/8 green, 0 findings in en/hi/ur/te. Fixed: About icon path, grievance card "NOT SET" hidden, My Posts chanda title "All", Super Admin masjid header squeeze, licences page dev deps. Left on purpose: DRAFT legal badges (O55), empty bayans (O64), local-only "Version dev" / no stats / no masjid photo. Note: Windows DNS stopped resolving `*.localhost` for Node on 18 Dec — e2e API calls need a `*.localhost`→127.0.0.1 lookup (used a scratch `NODE_OPTIONS --require` preload). Original plan: **Screen sweep**: every screen of the musalli app, masjid admin and Super Admin with only the demo masjid, in all
+   4 locales (screens.spec / `scripts/visual.mjs` screenshots); list every empty image box, "Test" text, dead button,
+   "coming soon", empty section; fix or hide the entry point.
+3. **Images**: freely licensed photos (Wikimedia Commons, licence checked via the Commons API, credited in
+   `assets/demo/CREDITS.md`) for demo notices / blood camp / donation drive / needy where the screen shows a photo,
+   through the demo job's media pipeline (`packages/api/src/jobs/demo.ts`).
+4. Then **D7** (fix the 3 known e2e issues — payment-activate hook "not authorized" on payment_live; admin CSP blocks
+   seed photos at app.localhost:8443; screens.spec hi/ur/te re-invite 409 —, security-reviewer on D1–D6 + D8, merge
+   → main, staging after O60) and **D9** (`owner/DEMO_SCRIPT.md`, install steps, Playwright dry run).
+
+**Night mode 18 Dec 2026 (owner: finish D8, then D7 / D9 — do NOT start Phase 9).** Owner 18 Dec: after step 2 hold until 12:00, then step 3 (images; cover work uncommitted in the tree) → close D8 → stop night mode. One-shot cron 12:02.
+
+**Needs you (before the demo — `owner/MY_PENDING_TASKS.md` "★ 1"):** O66 (DECISIONS #204), O62 (Brevo mail + DNS + server env), O61 (Google
+OAuth client), O64 (bayan links + voice notes), O65 (self-registration choices, DECISIONS #201 OPEN — built with the
+recommended defaults), O25, O48, O33, O45, **O60** (staging deploy go-ahead — blocks D7/D9), O30, the demo phone.
+
+## ▶ Next session — start here (14 Dec 2026 — Phase 09 IN PROGRESS: T9.1 done; next T9.8)
+
+**State:** branch `feat/phase-09` (pushed; on top of `feat/phase-08`, which equals `main` + docs). Phase 9 started
+14 Dec 2026 (#184). **T9.1 done on Claude Code's side** — see the Phase 09 checklist below and DECISIONS #185 – #193.
+Not merged to `main` yet (merge at phase end, or earlier if the owner asks).
+
+**16 Dec 2026 update — item 1 below is DONE (DECISIONS #194):** all advisories fixed without ignores (eslint 10.17,
+typescript-eslint 8.75, Sentry 11.27, vite 8.3.8, glob / semver overrides, distroless Node 24.24, Caddy Go 1.27.5 +
+x/net 0.64 + klauspost/compress 1.20.2); osv-scanner + Trivy clean locally. Pushed to `main` as `438876c` (cherry-picks
+of #190 + #194, no Phase 9 code) — CI run 49864675698. When green: "Release to staging" → O8 Part 3 (bundle shows the
+real site key) → give the owner the "go" for O8 Part 4. Commit-msg hook fixed for worktrees (item 5 done).
+**Next after that: owner's demo-readiness request (16 Dec 2026) — plan in `docs/plans/DEMO_READINESS.md`; it comes
+before T9.8.**
+
+**▶ 17 Dec 2026 evening — PLAN CHANGE (DECISIONS #202):** client demo on an installed phone on **19 Dec 2026**.
+Phase 9 is ON HOLD. Order now: ~~D5e~~ **DONE** (self-registration: API, `/register` flow, Super Admin
+"Registrations" queue + dashboard card; e2e `e2e/admin/registration.spec.ts`) → **D8** placeholder sweep incl. images → **D7** close (security review, merge, staging after O60) → **D9** demo
+(install on the phone, `owner/DEMO_SCRIPT.md`, dry run). Owner's demo-critical list: MY_PENDING_TASKS "★ Before the
+client demo" (O62, O61, O63, O64, O65, O60).
+
+**▶ START HERE — NIGHT MODE 17 Dec 2026, 2nd night (owner asleep; hourly backstop at :17, reset timers not set — owner gave no reset time):**
+- **D6 demo masjid DONE** (#200): "Masjid-e-Noor (Demo)" — seed + staging job + photo in the server image
+  (`infra/docker/server.Dockerfile`), `pnpm db:seed:demo` (moved to `scripts/demo/` with its own Node-only tsconfig);
+  refresh keeps `admin_count`; tests db `demo.int` (7) + api `demo-job.int` (4); verify:quick + db:test green.
+- **Needs you (night mode):** **O65** (D5e self-registration choices, DECISIONS #201 OPEN — built with the recommended defaults), **O61** (Google OAuth client — "O61 — step by step", Part 1 any time), O63 (verify library batch — after the demo; the demo shows it marked "pending review", #203), O64 (2–4 YouTube bayan links you choose + 2 voice notes in `assets/demo/`), O60 / O61 / O62 (unchanged;
+  O62 now has its exact env names: SMTP_HOST / SMTP_PORT 465 or 587 / SMTP_USER / SMTP_PASS / MAIL_FROM in
+  api-admin.env — steps still to write, and `infra/vps/make-env.sh` must keep them).
+- **D5 in progress** (#199 — the whole design is in DECISIONS #199; steps D5a → D5f):
+  - **D5a e-mail login:** DB `7c7b093` (admin_users email fields, migration 0030, state fns, `email-auth.int` 5) · API
+    `b5c24f1` (routes start / verify / methods / sign-in-methods / add / remove, Redis Lua code store, nodemailer,
+    env SMTP_*, mail text ×4; `admin-email.int` 9, `email-codes.int` 4) · UI (login "Log in with e-mail", My account
+    "E-mail login", `use-email-login.test` 2) + local Mailpit (dev compose, `setup:local` adds SMTP_* to the local
+    admin env files) + e2e `e2e/admin/email-login.spec.ts` — **DONE 17 Dec night** (e2e 2/2 green on Pixel 7, WebKit skips: no virtual authenticator). The 500 was only the local dev DB missing migration 0030 (`pnpm db:migrate` — run it after pulling a migration); spec fixes: toast vs its live-region copy, address `exact`, and after an e-mail login the app stays on the screen it logged out from (same as passkey). verify:quick green. make-env.sh test: 0 failures.
+  - **D5b invite with e-mail DONE (17 Dec night):** `acceptInviteWithEmail` (DB, 4 int tests) · `POST /auth/invite/email/start|verify`
+    + `emailAllowed` on invite info (API, 4 int tests) · B1 "Use my e-mail instead" (hook test + e2e `email-login.spec.ts`
+    second test: invite accepted on a phone with no passkey). verify:quick, db:test (470) green.
+  - **Pre-existing e2e failures found by the full admin run (fix in D7, before the merge):** (1) `payment.spec` — the
+    api-admin hook `/test/payment-activate` gets "not authorized" on `payment_live` since #188 (`mc_admin` may not write it
+    by design; the hook needs another way, e.g. run in the worker); (2) `kill-switches-stats` + `poster` — admin CSP blocks
+    seed photos at `https://app.localhost:8443/i/…` (setup-local stack `MEDIA_ORIGIN` = app origin; since D4 photo thumbs);
+    (3) `screens.spec` hi/ur/te "Phase 05 … seed Delta" → 409 on re-invite when run on a used DB. Fixed tonight:
+    "Log in" locators now `exact` (D5a added "Log in with e-mail"). Other failures of the 6-worker run passed alone (load).
+  - **D5c e-mail step-up DONE (17 Dec night):** `emailStepUpTarget` / `completeEmailStepUp` (DB, 2 int tests; audit
+    `auth.step_up` meta `method`) · `POST /auth/step-up/email/start|verify` (only without a passkey; API 2 int tests) ·
+    `StepUpProvider` opens `EmailStepUpSheet` when there is no passkey (hook test; e2e: the passkey-less admin changes
+    the address — step-up code to the old address, then the new address's code). Mail text `stepUpCode` ×4.
+    verify:quick, db:test (472) green.
+  - **D5d Google sign-in DONE (17 Dec night):** `auth/google.ts` (code + state + nonce + PKCE S256 + client secret;
+    claims check) + `routes/admin-google.ts` (start → Lax flow cookie + Redis `chal:google:`; callback → login /
+    invite → `/` or `/?google=<outcome>`); env `GOOGLE_CLIENT_ID/SECRET` (api-admin only, both or neither; make-env keeps
+    them); Login "Continue with Google", invite "Use my Google account"; API 7 int tests with a fake token endpoint,
+    env + hook tests. No Google round-trip e2e (owner check after **O61** — steps written in MY_PENDING_TASKS).
+  - **D5f new-login mails DONE (17 Dec night):** `mail/sign-in-alert.ts` — after a passkey, e-mail-code or Google
+    login, a background mail (text `newSignIn` ×4: time IST + device) to the admin's sign-in address
+    (`signInAlertTarget`); not for step-ups / invites. DB 1 + API 3 int assertions; media.test.ts takedown flake fixed
+    (smaller image + 30 s timeout under load). verify:quick green.
+  - **Next:** D5e self-registration (design OPEN items, see Needs you) → **then D7** (verify, security review on D1–D6,
+    merge → staging after O60).
+  - Notes for later steps: OAuth callback can't read the SameSite=Strict cookie → flow state in its own Lax cookie;
+    ID token from the token endpoint over TLS → claims check only; Super Admin stays passkey-only.
+- **main CI:** watch run for `1323405` (the Security job's "VPS env files" step failed once on `438876c`; 25/25 green
+  locally; CI log needs the owner — the agent may not read it with the git credential). If green → "Release to staging"
+  → O8 Part 3.
+
+**DEMO PLAN CHECKPOINT (17 Dec 2026):** D1 voice notes ✅ `cb049ae` (#195) · D2 library ✅ `16376e5` + content
+`4313e1d` (1,670 draft entries in `content/library/`, #196) · D3 grouped home ✅ + D4 Super Admin ✅ `3c7f34c` (#197,
+#198) · D6 demo masjid ✅ (#200, 17 Dec) · **next D5** (e-mail / Google sign-in, self-registration — #199) → D7 close.
+`main` CI: advisories fixed (`438876c`); the Security job then failed once at "VPS env files" (does not reproduce
+locally, 25/25 green, Node 24.15 and 24.24) — re-run on `1323405` (grep `--` hardening) being watched. Local e2e of
+D1–D3 green (voice, usability, adhkar, profile, screens en). The test stack is up (`pnpm stack:up:test`).
+
+**CHECKPOINT 15 Dec 2026 (owner setup session — START HERE next session):**
+1. **~~Blocker — `main` CI is red (new advisories), so staging can't get a new build.~~ (done 16 Dec, see above)** Push `0df3942` (O8 trigger, docs
+   only) failed: osv-scanner + Trivy. `main`'s lockfile: mongodb 7.6.0 (2 critical/high, fixed 7.8/7.9), cross-spawn
+   7.0.6 (critical), ws 7.5.13/8.22.0 (high, fixed 7.5.14/8.23.0), glob 11.1.0/13.0.6, minimatch 10.2.6, terser 5.51.2
+   (medium). `feat/phase-09` already fixes mongodb + cross-spawn (#190, `31fb4e8`) but still has ws/glob/minimatch/terser.
+   Nightly on `69094fd` fails the same way since 14 Dec. **Next:** bump ws/glob/minimatch/terser (overrides if
+   transitive) on `feat/phase-09`; bring the dependency fixes to `main` WITHOUT Phase 9 code (migration 0028 needs O60):
+   cherry-pick `31fb4e8` (+ the new deps commit) onto `main`, check `docker run osv-scanner` locally (image pinned in
+   ci.yml) and Trivy on both images, push → CI green → "Release to staging".
+2. **O8 (Turnstile):** Parts 1–2 done by the owner (widget hostname `app-staging.almasjids.com`, Managed; GitHub
+   `staging` var `VITE_PUBLIC_TURNSTILE_SITE_KEY` = real key). Waiting for Part 3 (green `main` build; check the live app
+   bundle contains `0x4AAAAAAFch5ViHreqwA9Mu` instead of `1x00000000000000000000AA`), then give the owner the "go" +
+   new commit id for **Part 4** (secret into api-public/api-admin env; steps in MY_PENDING_TASKS). Never secret first.
+3. **One server session for Part 4 should also do:** **O48** — token `mc-staging-cache-purge` already exists (Zone ·
+   Cache Purge, in the owner's password manager), zone id `fe908978882e1ec48be043c88a38038b`; first check only whether
+   `worker.env` still has the placeholders (`grep -c '^CF_API_TOKEN_PURGE=PHASE3-not-set'`, `grep -c '^CF_ZONE_ID=0\{32\}'`)
+   and write them with `read -rsp` if so. **O25 templates** — write a server command (keys stay in api-admin.env, read
+   via grep, never `source`) that creates the 7 named transformations with the Admin API and sets
+   `allowed_for_strict=true`; only then the owner turns Strict transformations on. Cloudinary data region still unknown.
+4. Done this session: **O53** (seal key g1), **O23** (cache rule had a leading space in the path; admin rule now Bypass
+   cache; app API MISS → HIT). O45 explained (1 min, not confirmed). **O6 Sentry deferred by the owner** (steps written;
+   before the owner sets DSNs: add the Sentry ingest host to `CSP_CONNECT_EXTRA` and make `make-env.sh` keep
+   `SENTRY_DSN`).
+5. Small bug: the commit-msg hook fails in a git worktree because the repo path has a space ("C:\AL") —
+   `scripts/check-commit-msg.mjs` / lefthook `{1}` quoting. Fix in Phase 9.
+
+**Before Phase 9 can reach staging:** owner **O60** (re-apply `infra/mongo/atlas-roles.json`: new `payment_live`
+collection + migrator copy grant, #188). Without it migration 0028 is refused and the deploy stops (staging keeps the
+old release). Give the owner the `main` commit + `provision.sh` checksum when merging (steps = "O59 — step by step").
+
+**Next task: T9.8** (pilot readiness: admin quick-start guide ×4, "What's new" sheet, feedback category in the
+grievance form, Super Admin pilot filter), then T9.4 (a11y pass), T9.5 (runbooks, monitoring, secrets-rotation dry run),
+T9.2 (k6 scripts), T9.3, T9.7 scaffold (package name = owner), T9.6 + T9.9 (owner production accounts) — order #184.
+
+**Owner rule (#183):** only **setup** items are asked for now (`owner/MY_PENDING_TASKS.md` → "A — Setup", next O8 (in progress) → O25 → O6 + O52 → O48 → O45 → O40 → O41 → O33 → O60). All checks / tests / reviews wait for one pass after
+Phase 9 / post-launch. Done: O59 (14 Dec 2026, 17/17 PASS), O53 (15 Dec 2026, seal key `g1` on staging, `/health` ok on both APIs), O23 (15 Dec 2026: the app cache rule's path had a leading space; admin rule set to Bypass cache; app API MISS → HIT).
+
+**Local notes:** Windows sometimes kills a Vitest worker with `0xC0000409` (re-run the file — green); the local dev DB
+was rebuilt with `pnpm db:reset` for migrations 0028/0029.
+
+## ▶ Previous hand-off (15 Nov 2026 — Phase 08 DONE, owner checks pending; Phase 9 NOT started)
 
 **State:** Phase 08 closed with the bare minimum (#182); `main` = Phases 07 + 08 (merge `1caf675`, then this docs
 commit). `ci/phase-08` run 43621150271 all green. `main` run 43626323798 failed once on a midnight date flake
@@ -26,7 +273,9 @@ commit). `ci/phase-08` run 43621150271 all green. `main` run 43626323798 failed 
 `5435674` (run 43628709629) **all green + "Release to staging" done** — `/health` on both origins shows `5435674…`, db +
 redis ok (15 Nov 2026).
 
-**Owner next:** O59 (Atlas roles — the owner chose to merge first), O53 (grievance keys), then O51, O54, O56, O57, O58.
+**Owner next (13 Dec 2026, DECISIONS #183):** group A — setup only, in order: ~~O59~~ (done 14 Dec, PASS) → ~~O53~~ (done 15 Dec) → O8 → O25 → ~~O23~~ (done 15 Dec) → O6 (0.18) +
+O52 → O48 → O45 → O40 → O41 → O33. All checks / testing / reviews (O51, O54, O56–O58, O50 + O28, O49, O29, O38, O26,
+O55, O34, O31, O30, O32, O42, …) wait for one verification pass after Phase 9 / post-launch.
 **Do not start Phase 9** until the owner says so; its list of carried-over items is DECISIONS #182 + F57.
 
 ## ▶ Previous hand-off (14 Nov 2026, night — Phase 08: verifier fixes in progress; usage limit hit)
@@ -863,6 +1112,10 @@ changes) → `eslint e2e playwright.config.ts` → build the app → `pnpm size`
 > Owner-friendly checklist with steps: `owner/MY_PENDING_TASKS.md` (keep both in sync).
 > The owner deferred these on purpose and wants to be **asked after each completed task** whether they are available
 > for them or whether one is needed to move forward. Not "at the very end" — roughly within the next phase.
+>
+> **13 Dec 2026 (DECISIONS #183):** only **setup** items are asked for now (O59, O53, O8, O25, O23, O6 0.18, O52, O48,
+> O45, O40, O41, O33). Every **check / test / review** below waits for one verification pass after Phase 9 / post-launch.
+> The grouped list with steps is in `owner/MY_PENDING_TASKS.md` → "Still to do".
 
 | # | What the owner does | Why / what it unblocks | Time | Status |
 |---|---|---|---|---|
@@ -904,7 +1157,7 @@ changes) → `eslint e2e playwright.config.ts` → build the app → `pnpm size`
 | O29 | **Qibla vs mihrab check** on Android + iPhone | Phase 07 exit | 10 min | **now** — staging has Phase 07 (`30a268b`, 13 Nov 2026) |
 | O51 | **Takedown check on staging**: report → remove; old link "no longer available" within a minute; the photo URL stops loading (#171, F76) | Phase 08 exit | 15 min | after Phase 08 is on staging |
 | O52 | **Sentry: e-mail on new issues** stays on (passed SLA deadlines are reported there — #172) | before launch | 5 min | any time |
-| O53 | **Grievance sealing key pair** for staging (then production): public half → api-public env, private half → api-admin env only (#173; steps in MY_PENDING_TASKS) | before Phase 08 on staging | 15 min | any time |
+| O53 | **Grievance sealing key pair** for staging (then production): public half → api-public env, private half → api-admin env only (#173; steps in MY_PENDING_TASKS) | before Phase 08 on staging | 15 min | **done 15 Dec 2026** — key `g1` on staging (public → api-public, private → api-admin only; `grep` showed the 4 expected names); restart ok, `/health` ok on both APIs at `69094fd`. Production later |
 | O54 | **Legal order document on staging**: attach → download the same file; Cloudinary lists it as raw / authenticated and its public link fails (#174) | Phase 08 exit | 10 min | after Phase 08 on staging |
 | O55 | **Legal review of the drafts** (privacy, terms, content policy, grievance, undertaking — `packages/i18n/legal/en/`) by your lawyer + human Hindi / Urdu / Telugu translations; confirm Cloudinary's and Sentry's data regions for the privacy notice (#175). Production builds refuse drafts | before Phase 09 launch | lawyer time | any time |
 | O57 | **Kill switches on staging**: turn admin read-only mode on → a masjid admin's phone shows the notice and a save fails politely → off; set a maintenance and an incident banner → both show on musalli Home within a minute (admin Home shows maintenance) → take down (#178) | Phase 08 exit | 10 min | after Phase 08 on staging |
@@ -914,11 +1167,13 @@ changes) → `eslint e2e playwright.config.ts` → build the app → `pnpm size`
 | O31 | **Translation review** of `packages/i18n/review/{hi,ur,te}.csv` (≈ 920 draft strings each) | pilot | translators | before pilot |
 | O32 | **Verified Content Library file** (`docs/content-library-format.md`) | pilot | — | before pilot |
 | O33 | **Grievance Officer details** in Super Admin → Settings | launch (#101) | 5 min | before launch |
-| O36 | **Atlas roles update** — re-run `atlas-users.sh staging` (it updates the four custom roles from the new `infra/mongo/atlas-roles.json`; same steps as 16 Oct 2026), then `deploy.sh staging --verify-roles` and send Claude Code the output | New collections `ruqyah_entries` (T3.15) and `masjid_contacts` (T3.16): without it api-admin cannot read/write them on staging | 15 min | **due now** (both collections are in the file since T3.16) — before Phase 03 is deployed |
+| O36 | **Atlas roles update** — re-run `atlas-users.sh staging` (it updates the four custom roles from the new `infra/mongo/atlas-roles.json`; same steps as 16 Oct 2026), then `deploy.sh staging --verify-roles` and send Claude Code the output | New collections `ruqyah_entries` (T3.15) and `masjid_contacts` (T3.16): without it api-admin cannot read/write them on staging | 15 min | **done 6 Nov 2026** |
 | O34 | **Legal checklist** `owner/LEGAL_THINGS_I_NEED_TO_DO_MYSELF.md` | pilot | — | before pilot |
 | O37 | ✅ **Done 9 Nov 2026** (owner: the keys match) — **VAPID keys on staging** — `VAPID_PUBLIC_KEY` in `/etc/masjid-connect/staging/worker.env` must equal the GitHub `staging` variable `VITE_PUBLIC_VAPID_PUBLIC_KEY`; back up `VAPID_PRIVATE_KEY` (password manager; F31) | Phase 04 staging deploy — a mismatch means no push reaches any phone | 10 min | before the Phase 04 deploy |
 | O38 | **Real-device push checks** — Android + installed iPhone: turn on, receive a notice in the phone's language, tap opens it; admin "Alerts on this phone" + Super Admin test alert | Real subscription + push-service delivery (headless e2e cannot cover them — DECISIONS #139); T4.6 owner check | 20 min | Phase 04 owner verification |
 | O39 | **Database privilege check after the Phase 03 + 04 deploy** — on the server: `sudo /usr/local/lib/masjid-connect/deploy.sh staging --verify-roles`; send Claude Code the whole output (no secrets in it) | The new collections / views of migrations 0013–0017 must now PASS (O36 showed only the expected `extra` lines on the old release) | 5 min | **PASS — owner, 10 Nov 2026** |
+| O59 | **Atlas roles for Phase 08** — `provision.sh host 69094fd`, `atlas-users.sh staging`, `--restart`, `--verify-roles` (steps in MY_PENDING_TASKS → "O59 — step by step") | #180 M2: api-public may no longer write the audit log; Phase 08 screens on staging may fail until applied | 20 min | **done 14 Dec 2026 — 17/17 PASS** (`docs/reports/evidence/PHASE_08_O59_verify-roles_2026-12-14.txt`) |
+| O60 | **Atlas roles for Phase 9** — re-apply `infra/mongo/atlas-roles.json` (`atlas-users.sh staging` with the Phase 9 `main` commit), `--restart`, `--verify-roles` | F70 (#188): new `payment_live` collection + migrator copy grant; without it migration 0028 is refused and the deploy stops | 20 min | **setup — before Phase 9 reaches staging (#183)** |
 
 ## Current phase task checklist
 
@@ -1227,6 +1482,27 @@ changes) → `eslint e2e playwright.config.ts` → build the app → `pnpm size`
   review run (0 H / 7 M / 12 L) — M1, M2, M4 fixed (#180); M3, M5, M6, M7, LOWs, Semgrep, CI, full e2e, phase-verifier
   and the report remain (see "Next session").
 
+### Phase 09 — started 14 Dec 2026 (owner's go-ahead; branch `feat/phase-09` on top of `feat/phase-08`; DECISIONS #184)
+
+Order (#184): T9.1 code hardening carry-overs → T9.1 ASVS L2 + abuse tests → T9.8 → T9.4 → T9.5 runbooks/monitoring →
+T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T9.9 (need the owner's production accounts).
+
+- [x] T9.1 — Security hardening & verification — **done on Claude Code's side 14 Dec 2026** (#185 – #193):
+  F66 default per-route IP limit · F62 job deadlines abort · F63 `Retry-After` · F70 `payment_live` worker-only +
+  person-bound needy ciphertext + `mc/db-repos` lint · F77 legal-restore warning · F60 web-push 4.0.0 · F68 QR photos
+  refused (zxing-wasm) · dependency audit (mongodb 7.9.1, cross-spawn) · `docs/security/ASVS_L2_CHECKLIST.md` +
+  `docs/security/ABUSE_TESTS.md`. **Carried (checklist §18):** ZAP full scan on staging after O60; A+ headers,
+  `check.sh`, `--verify-roles`, Atlas IP list on production (T9.6); secrets-rotation dry run (T9.5); owner MFA; pen test
+  O42; F72 (owner device check); F76. Tests at close: db int 449, api int 549, api unit 264, server 30, shared 211.
+- [ ] T9.2 — Load & resilience tests
+- [ ] T9.3 — Performance & motion pass
+- [ ] T9.4 — Accessibility pass
+- [ ] T9.5 — Backups, runbooks, monitoring
+- [ ] T9.6 — Production setup
+- [ ] T9.7 — Google Play (TWA)
+- [ ] T9.8 — Pilot readiness
+- [ ] T9.9 — Launch checklist
+
 ## Open follow-ups (must be empty before a phase can be DONE, unless explicitly deferred with a DECISIONS entry)
 
 | # | Found in | Description | Planned fix (phase/task) |
@@ -1270,7 +1546,7 @@ changes) → `eslint e2e playwright.config.ts` → build the app → `pnpm size`
 | F45 | CI (24 Oct 2026) | New advisories turned CI red: zod 4.6.6, undici 8.12.3, fast-uri 3.1.9 bumped; Caddy image drops unused curl (only path for brotli CVE-2026-111497). Two fixes are younger than `minimumReleaseAge` (3 days): **body-parser 2.4.0** (GHSA-27r3-jxmh-p828, DoS — mitigated now by `inflate: false` + test) usable from 25 Oct 11:40 UTC, **serialize-javascript 7.1.3** (GHSA-m5mm-p8h7-m29v, build-time only) from 25 Oct 21:25 UTC. Both are time-boxed ignores until 27 Oct 2026 (`osv-scanner.toml`, date-gated `pnpm audit --ignore` in ci.yml + nightly.yml). **To do on/after 26 Oct:** `pnpm update -r body-parser serialize-javascript`, delete `osv-scanner.toml` entries and the `--ignore` lines | **Closed 27 Oct 2026:** body-parser 2.4.0 and serialize-javascript 7.1.4 (lockfile), `osv-scanner.toml` deleted, date-gated `--ignore` removed from ci.yml + nightly.yml; `pnpm audit` and osv-scanner clean with no ignores |
 | F46 | T2.14 (25 Oct 2026, DECISIONS #103; owner 27 Oct 2026: smooth on low-end devices) | ~~Real-screen motion budget (08 §8): `e2e/app/screens.perf.spec.ts` (Home → Masjid Detail push + swipe-back, tab switches, sheet open/drag/dismiss at 4× CPU) is `test.fixme` — after the T2.14 fixes (100–130 ms → ≈ 50–75 ms) long tasks still exceed 50 ms, 6–13 % frames drop, one forced layout on sheet open. Next suspects from the profiles: the pop's React commit (≈ 50 ms microtasks when Home becomes top again), style recalculation of a tab layer on show, the sheet's first measurement in a rAF. Re-enable the spec when green; check on a low-end Android (O16)~~ — **fixed** (T3.0: spec re-enabled, no `fixme`; green in CI runs on `1b12d73` and `1165371`, three green CI runs: `cb1649a`, `b72a5c5`, `aea4aba`; DECISIONS #105, #109, #110, #116) | – |
 | F20 | F19 | Perf spec (4× CPU throttle): 1 of 23 runs had long tasks of 189 + 110 ms right after a rebuild. T0.12: the perf spec now traces with attribution (input / chunk evaluation / animation frame / style-layout), dropped frames and forced layouts — 16/16 clean over 8 repeats. Remaining: the same transitions on a real low-end Android (owner guide) | **Merged into F46 (DECISIONS #103):** Phase 03 first task, judged on a real low-end Android (O16) |
-| F47 | CI (28 Oct 2026) | osv-scanner: **deepmerge 4.3.1** (GHSA-gcqx-w48m-w2h4, prototype poisoning, medium) via vite-plugin-pwa → workbox-build 7.4.1 → @rollup/plugin-node-resolve 16.0.3 — all on their latest version, no fixed deepmerge exists. Build-time only (merges the plugin's defaults with our own SW build config; nothing untrusted, nothing shipped) → time-boxed ignore in `osv-scanner.toml` until 28 Nov 2026 | On expiry (or earlier, on a Renovate bump): a fixed deepmerge / a parent without it → bump and delete the entry; else re-assess (vite-plugin-pwa 2.x, or a pnpm override to a maintained drop-in) and extend with a new date |
+| F47 | CI (28 Oct 2026) | **Closed 16 Dec 2026** (DECISIONS #194): deepmerge no longer flagged; ignore removed. Was: osv-scanner: **deepmerge 4.3.1** (GHSA-gcqx-w48m-w2h4, prototype poisoning, medium) via vite-plugin-pwa → workbox-build 7.4.1 → @rollup/plugin-node-resolve 16.0.3 — all on their latest version, no fixed deepmerge exists. Build-time only (merges the plugin's defaults with our own SW build config; nothing untrusted, nothing shipped) → time-boxed ignore in `osv-scanner.toml` until 28 Nov 2026 | On expiry (or earlier, on a Renovate bump): a fixed deepmerge / a parent without it → bump and delete the entry; else re-assess (vite-plugin-pwa 2.x, or a pnpm override to a maintained drop-in) and extend with a new date |
 | F49 | T3.11 (2 Nov 2026) | ~~`DuaBox` translation / `SpecialDateCard` label and note without an isolate (Urdu punctuation)~~ — **fixed 6 Nov 2026 (#135)** with `<bdi>` (alignment and baselines unchanged) | Closed |
 | F51 | T3.7 (4 Nov 2026, DECISIONS #122) | B6 topic chips show library tags as written (lower-case words, e.g. `after fajr`) in every language. Translated chip labels would need a `tag_labels` map in the library format — only if the owner asks after seeing B6 | Owner's choice (O-list) |
 | F50 | T3.6 (4 Nov 2026, DECISIONS #121) | `special/hooks` and `timings/hooks` unit tests — **done 6 Nov 2026 (#135)**. Left, moved to Phase 9 polish (#135): the `UploadProgress` ring (needs XHR upload progress) and the Home tile's mint pulse after a publish (08 §5.12) | Phase 9 (with F44) |
@@ -1282,30 +1558,31 @@ changes) → `eslint e2e playwright.config.ts` → build the app → `pnpm size`
 | F57 | Phase 03 close (6 Nov 2026, DECISIONS #135) | T3.1 Admin Home inbox banner ("N new messages") not built: the inbox it points to does not exist yet (change-request replies Phase 5, reports Phase 8). Phase 08 (#171): moderation messages reach the admin as a push + My Posts "Removed by moderation" — My Posts is the inbox for now, so no banner was added | **Phase 9** (re-targeted 14 Nov 2026, DECISIONS #182): a Home banner counting unread moderation / change-request messages, if the owner's testing shows admins miss them |
 | F58 | Phase 03 close (6 Nov 2026, DECISIONS #136) | ~~Latin times inside Urdu sentences reordered by bidi ("PM 8:45"; camp hours scrambled; voice player times on the wrong ends)~~ — **fixed 6 Nov 2026**: times LTR-isolated in template params, camp card, khutbah line, Eid card; player labels follow the page direction; Urdu baselines regenerated | Closed |
 | F59 | CI 6 Nov 2026 (`2e5eda5`) | e2e `voice.spec`: on CI's Chromium the local file store's WAV sometimes fails to play ("Available when online"); passes locally. The playback assertion is skipped on CI only; upload, publish, badge and player checks stay  | Deferred to Phase 9 (DECISIONS #143): CI run `64b0234` (8 Nov) had no voice.spec failure; the CI-only skip stays until media logs are added |
-| F60 | T4.1 (8 Nov 2026, DECISIONS #138) | `web-push` pinned at 3.6.7: 4.0.0 (6 Nov 2026) was younger than `minimumReleaseAge`. Review its changelog and move to 4.x (Renovate) — the adapter uses only `generateRequestDetails`  | Phase 9 hardening (DECISIONS #143): 4.x after its changelog review; 3.6.7 has no known advisory |
+| ~~F60~~ | T4.1 (8 Nov 2026, DECISIONS #138) | `web-push` 3.6.7 → 4.x | ✅ **Done 14 Dec 2026 (#192)** — 4.0.0, ESM named imports |
 | ~~F61~~ | CI 8 Nov 2026 (DECISIONS #141) | ✅ **Closed 13 Nov 2026:** the patched base is on `main` and staging (`a6f2969`, `/health` on both origins); `infra/trivy/mc-server.trivyignore.yaml` deleted and the Nightly deployed-image scan runs without exceptions (#155) | – |
-| F62 | Review L2 (8 Nov 2026, DECISIONS #142) | Job timeouts race the run but do not cancel it: pass an `AbortSignal` into the push processors and stop between sends / pages | Phase 9 hardening |
-| F63 | Review L3 (DECISIONS #142) | Honour the push service `Retry-After` (move the batch to delayed by the largest value) instead of only BullMQ backoff | Before pilot (peak traffic) |
+| ~~F62~~ | Review L2 (8 Nov 2026, DECISIONS #142) | Job timeouts race the run but do not cancel it | ✅ **Done 14 Dec 2026 (#186)** — the deadline aborts the run's signal; send batches, fan-out and alerts stop between sends / pages |
+| ~~F63~~ | Review L3 (DECISIONS #142) | Honour the push service `Retry-After` | ✅ **Done 14 Dec 2026 (#187)** — custom BullMQ backoff: max(exponential, largest Retry-After); attempts still count |
 | F64 | Review L4 (DECISIONS #142) | ~~Kill switch takes effect per batch (up to ~4,000 sends after pause): re-check every send round~~ — **closed 13 Nov 2026 (#180 L12)**: re-checked every 100 sends | Phase 8 (moderation incidents) |
 | F65 | Review M2 rest (DECISIONS #142, #144) | ~~Admin alerts keep arriving after a session ends~~ — **closed 12 Nov 2026 (#159)**: every subscription hangs on the session that saved it (`session_id`, migration 0020); `getAlertTargets` skips phones whose session is revoked or expired (Super Admin: not used for 30 days); ending one session deletes its subscriptions; `retention` prunes the rest. Original text: Link each admin push subscription to its session (or have `getAlertTargets` require a live session), so revoking one session (another device) **or a session expiring** stops that phone's alerts too | **Before Phase 5's first alert to masjid admins** ("UPI change approved"); today masjid admins receive only test alerts (#144) |
-| F66 | Audit 11 Nov 2026 H1 (DECISIONS #153) | `defineRoute`: a default per-IP rate limit for routes that declare none (44 GET routes today rely on the CDN cache or the session alone); keep explicit rules as they are | Phase 9 T9.1 |
+| ~~F66~~ | Audit 11 Nov 2026 H1 (DECISIONS #153) | `defineRoute`: a default per-IP rate limit for routes that declare none | ✅ **Done 14 Dec 2026 (#185)** — `routeDefault` 1,200/min per IP per route; boot refusal without a limiter behind Cloudflare |
 | F67 | Security review M4 (DECISIONS #160) | Purge the CDN tag `m-<masjidId>` when a needy person is closed, removed or purged (the list is cached one day until then) | **Closed** 13 Nov 2026 (#180 M7) |
-| F68 | Security review M2, image part (#160) — **accepted by the owner (#161)** | Refuse drive covers / notice photos that contain a QR code (maintained server-side decoder, e.g. `zxing-wasm`, own DECISIONS entry with size + CVE check) | **Phase 9** (re-targeted 13 Nov 2026, #180 L12: new server dependency → own DECISIONS entry) |
+| ~~F68~~ | Security review M2, image part (#160) — accepted by the owner (#161) | Refuse drive covers / notice photos that contain a QR code | ✅ **Done 14 Dec 2026 (#193)** — zxing-wasm 3.1.8 reader, local .wasm + SHA-256, 422 `IMAGE_CONTAINS_QR` ×4 |
 | ~~F69~~ | Security review L2, L3 (#160) | ✅ **Done 12 Nov 2026 (#161)** — owners only (`PAYMENT_OWNER_ONLY`), every owner alerted (`payment_request_owner` + decisions + activation), removal / revocation closes the open request (`reject_code`, migration 0022) | – |
-| F70 | Security review L5, L7, L9 (#160) — **accepted by the owner (#161)** | Live UPI details in a collection only `mc_system` writes; needy ciphertext bound to the person (associated data with the id); lint rule against raw `.collection(` in `repos/` | Phase 9 hardening |
+| ~~F70~~ | Security review L5, L7, L9 (#160) — accepted by the owner (#161) | Live UPI details worker-only; needy ciphertext bound to the person; lint rule against raw `.collection(` in `repos/` | ✅ **Done 14 Dec 2026** — #188 (`payment_live`, owner O60 for Atlas) + #189 (person-bound ciphertext, `mc/db-repos` + `idsWhere`) |
 | F71 | PHASE_06 T6.3 — shared-element thumbnail → player (08 §3.5, "progressive") | The player opens with the standard push; the thumbnail does not morph into the facade | Phase 9 polish (motion), with F44 — DECISIONS #167 |
 | F74 | Phase 06 verifier (#164, #167) | Musalli-facing takedown text for a removed bayan ("may still be on the masjid's YouTube channel") | Phase 8 T8.2 (line added to PHASE_08) |
-| F76 | T8.2 (#171) | Automated staging check that a removed post's cached detail URL answers "gone" within a minute (needs a staging-only Super Admin check account) — owner check meanwhile | Phase 9 hardening |
-| F77 | #180 L4 | Warn (confirm step) before restoring a post that was removed for a legal order — new copy ×4 | Phase 9 |
+| F76 | T8.2 (#171) | Automated staging check that a removed post's cached detail URL answers "gone" within a minute (needs a staging-only Super Admin check account) — owner check meanwhile | Phase 9 hardening — **re-targeted 14 Dec 2026:** with the staging ZAP full scan after O60 (needs a staging-only Super Admin check account) |
+| ~~F77~~ | #180 L4 | Warn (confirm step) before restoring a post that was removed for a legal order — new copy ×4 | ✅ **Done 14 Dec 2026 (#191)** |
 | F75 | Phase 06 verifier (#167) | Admin B10 visual baselines (visual suite is musalli-only; admin screens use per-locale attachments + axe); LOW polish: oEmbed read through Zod, `Intl.ListFormat` for the missing-fields list (Urdu "،"), focus after Play, play-glyph size from tokens, pin the 31st lookup in the 30/hour test | Phase 9 polish |
-| F72 | #165 L12 — `sandbox` on the bayan iframe | Add `allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox` once real-device checks show playback, fullscreen and "Watch on YouTube" still work | Phase 9 hardening |
+| F72 | #165 L12 — `sandbox` on the bayan iframe | Add `allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox` once real-device checks show playback, fullscreen and "Watch on YouTube" still work | Phase 9 hardening — **re-targeted 14 Dec 2026:** enable after the owner's real-device playback check (owner verification pass, #183) |
 | F73 | ~~#165 L13 — removed posts' media deliverable during preservation~~ — **closed 13 Nov 2026 (#171)** | Make removed items' media undeliverable at removal (Cloudinary access control or private type) and purge the CDN then, keeping the copy for 180 days | Phase 8 T8.2 |
-| F48 | CI (1 Nov 2026) | osv-scanner: **glob** < 14.0.2 (GHSA-3g3m-2fjr-6pw4; 13.0.6 in the server image via @sentry/node, 11.1.0 via workbox-build) and **minimatch** < 11.0.1 (GHSA-g3hv-75wg-m249; eslint / typescript-eslint / workbox — dev and build only, not in any server or client) — fixes exist only in new majors the parents do not allow yet; no untrusted patterns or abort-bounded walks here → time-boxed ignores until 1 Dec 2026. seroval updated to 1.7.3 (GHSA-9wx9-5pv9-3349, GHSA-f86p-h4j2-7qgj) | On expiry or a parent bump (Sentry / workbox / eslint on glob 14 / minimatch 11): update and delete the entries |
+| F48 | CI (1 Nov 2026) | **Closed 16 Dec 2026** (DECISIONS #194): Sentry 11.27, eslint 10.17, jsx-a11y-x 0.2.1, workbox glob override; ignores removed. Was: osv-scanner: **glob** < 14.0.2 (GHSA-3g3m-2fjr-6pw4; 13.0.6 in the server image via @sentry/node, 11.1.0 via workbox-build) and **minimatch** < 11.0.1 (GHSA-g3hv-75wg-m249; eslint / typescript-eslint / workbox — dev and build only, not in any server or client) — fixes exist only in new majors the parents do not allow yet; no untrusted patterns or abort-bounded walks here → time-boxed ignores until 1 Dec 2026. seroval updated to 1.7.3 (GHSA-9wx9-5pv9-3349, GHSA-f86p-h4j2-7qgj) | On expiry or a parent bump (Sentry / workbox / eslint on glob 14 / minimatch 11): update and delete the entries |
 
 ## Session log (newest first, one line each)
 
 | Date | Phase/Task | Summary |
 |---|---|---|
+| 2026-12-14 | 09 / start + T9.1 | Owner tasks split setup-now / checks-later (#183); O59 PASS 17/17; Phase 9 started (#184). T9.1: F66 default per-route IP limit (#185), F62 abortable jobs (#186), F63 Retry-After (#187), F70 `payment_live` + migrations 0028/0029 (#188, owner O60) + person-bound needy ciphertext + `mc/db-repos` (#189), audit: mongodb 7.9.1 + cross-spawn (#190), F77 (#191), web-push 4.0.0 (#192), F68 QR photos refused with zxing-wasm 3.1.8 (#193), ASVS L2 checklist + abuse tests docs. db int 449, api int 549. |
 | 2026-11-13 | 08 / T8.9–T8.11 | T8.9 kill switches & banners (#178), T8.10 stats snapshot + C12 + C11 filters (#179), retention test time bomb fixed. T8.11 started: contract tests (coverage gate), new visual baselines, security review 0 H / 7 M / 12 L — M1 / M2 / M4 fixed (#180), rest listed in the hand-off. Docker stopped at the end — int suites to re-run. |
 | 2026-11-13 | 08 / T8.2–T8.4 | Takedown + C5 + tag purge + F73 / F74 (#171), SLA engine + C1 card (#172), grievances with RSA-sealed contacts + C6 (#173). Journey 11 and grievance e2e green; app fix: removed posts vanish after the next poll. Paused at the owner's request — T8.5 next. |
 | 2026-11-13 | 08 / T8.1 | Reporting done (#170): reports API + `report-triage` job (urgent alert / auto-hide exactly once), migration 0023, 05 §1 allow-list test, "…" → Report sheet on every post + Masjid Detail (× 4 locales), shared Sheet scroll fix. `main` fast-forwarded to `30a268b` (Phases 06 + 07) after green CI — staging release running. |

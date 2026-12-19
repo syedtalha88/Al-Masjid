@@ -146,6 +146,21 @@ beforeAll(async () => {
       ),
       { bypassDocumentValidation: true },
     );
+  // F70 (#188): a live UPI record per masjid (the view joins its masjid; the reader's match must still use the index).
+  await t()
+    .db.collection<Raw>('payment_live')
+    .insertMany(
+      masjidIds.map((id, index) => ({
+        _id: new UUID(),
+        masjid_id: id,
+        profile_id: new UUID(),
+        vpa: `perf${String(index)}@okexample`,
+        payee_name: 'Perf Committee',
+        effective_at: new Date(now),
+        updated_at: new Date(now),
+      })),
+      { bypassDocumentValidation: true },
+    );
   const batch = 10_000;
   for (let start = 0; start < ITEMS; start += batch) {
     await t()
@@ -233,5 +248,8 @@ describe('hot public queries through the views use an index (100k items)', () =>
     );
     expectIndexed(await explainFind('v_pub_ruqyah', { masjid_id: target }), 'bundle ruqyah count / ruqyah list');
     expectIndexed(await explainFind('v_pub_contacts', { masjid_id: target }), 'bundle contacts');
+    expectIndexed(await explainFind('v_pub_payment_profiles', { masjid_id: target }), 'bundle payment (F70 join)');
+    // The suspended masjid's live record exists but is not public.
+    expect((await explainFind('v_pub_payment_profiles', { masjid_id: masjidIds[1] })).returned).toBe(0);
   });
 });

@@ -22,6 +22,7 @@ import { type ReactNode, useState } from 'react';
 
 import { useErrorText } from '../features/auth/hooks/use-session.ts';
 import { superApi } from '../features/super/api/super-api.ts';
+import { LibraryDetailsSheet } from '../features/super/components/LibraryDetailsSheet.tsx';
 import { LibraryStatusTag } from '../features/super/components/LibraryStatusTag.tsx';
 import { SuperFrame } from '../features/super/components/SuperFrame.tsx';
 
@@ -105,6 +106,7 @@ function Body({ entry }: { readonly entry: SuperLibraryEntry }) {
   const [verifying, setVerifying] = useState(false);
   const [verifier, setVerifier] = useState('');
   const [retiring, setRetiring] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const changed = async (message: string) => {
     toast.show({ message, tone: 'success' });
@@ -195,6 +197,16 @@ function Body({ entry }: { readonly entry: SuperLibraryEntry }) {
 
       {entry.status === 'retired' ? null : (
         <div className="flex flex-col gap-3">
+          <Button
+            size="lg"
+            fullWidth
+            variant="secondary"
+            onPress={() => {
+              setEditing(true);
+            }}
+          >
+            {t('library.editDetails')}
+          </Button>
           {entry.status === 'draft' ? (
             <Button
               size="lg"
@@ -252,6 +264,15 @@ function Body({ entry }: { readonly entry: SuperLibraryEntry }) {
           />
         </div>
       </Sheet>
+      {editing ? (
+        <LibraryDetailsSheet
+          entry={entry}
+          open={editing}
+          onClose={() => {
+            setEditing(false);
+          }}
+        />
+      ) : null}
       <Dialog
         open={retiring}
         onClose={() => {

@@ -6,6 +6,7 @@ import { isSignedOut, MeContext, useErrorText, useMe } from '../hooks/use-sessio
 import { FlowLayout } from './FlowLayout.tsx';
 import { InviteFlow } from './InviteFlow.tsx';
 import { LoginScreen } from './LoginScreen.tsx';
+import { RegisterFlow } from './RegisterFlow.tsx';
 import { UndertakingScreen } from './UndertakingScreen.tsx';
 
 /**
@@ -16,6 +17,9 @@ import { UndertakingScreen } from './UndertakingScreen.tsx';
  */
 export function SessionGate({ children }: { readonly children: ReactNode }) {
   const [onInvite] = useState(() => window.location.pathname === '/invite');
+  // "Register your masjid" (D5e): no session involved — a proved address and a short form.
+  const [onRegister] = useState(() => window.location.pathname === '/register');
+  if (onRegister) return <RegisterFlow />;
   if (onInvite) {
     return (
       <InviteFlow

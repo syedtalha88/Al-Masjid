@@ -18,6 +18,7 @@ function actorTypeOf(value: unknown): (typeof ACTOR_TYPE)[number] {
   if (!known) throw new Error('audit_log.actor_type outside ACTOR_TYPE (schema drift)');
   return known;
 }
+import { idsWhere } from '../presence.ts';
 import { isId } from '../values.ts';
 
 const MAX_PAGE = 100;
@@ -154,12 +155,9 @@ export async function getMasjidDetail(
   const admins = adminIds.length > 0 ? await scoped(ctx, 'admin_users').find({ _id: { $in: adminIds } }) : [];
   // `phone_enc` is hidden from the Super Admin's reads (02 §4.1) — presence is checked separately, never the value.
   const withPhone = new Set(
-    (
-      await db
-        .collection<{ _id: UUID; phone_enc?: string }>('admin_users')
-        .find({ _id: { $in: adminIds }, phone_enc: { $exists: true } }, { projection: { _id: 1 } })
-        .toArray()
-    ).map((a) => a._id.toHexString()),
+    (await idsWhere(db, 'admin_users', { _id: { $in: adminIds }, phone_enc: { $exists: true } })).map((id) =>
+      id.toHexString(),
+    ),
   );
   const byId = new Map(
     admins.flatMap((a) => {
@@ -267,6 +265,8 @@ export async function getSettings(handle: DbHandle, scope: Scope): Promise<Recor
 
 /** How far back the dashboard looks for passkeys revoked as possible clones. */
 export const PASSKEY_ALERT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+/** C1 "Recent activity": the newest audit entries shown on the dashboard. */
+const RECENT_AUDIT = 8;
 
 /**
  * C1 dashboard (Phase 1 part): pending activations, counts per masjid status, how many passkeys were revoked in
@@ -284,6 +284,10 @@ export async function getDashboard(
   counts: Readonly<Record<MasjidRow['status'], number>>;
   passkeyAlerts: number;
   activeCampaigns: number;
+  /** What waits for the Super Admin (demo plan D4, DECISIONS #198): counts only. */
+  attention: { payments: number; reports: number; grievances: number; libraryDrafts: number; registrations: number };
+  /** The newest audit entries (action, time, masjid) — the full log is C11. */
+  recentAudit: readonly { action: string; at: Date; masjidId?: UUID }[];
 }> {
   requireSuperScope(scope);
   const db = await handle.db();
@@ -305,10 +309,29 @@ export async function getDashboard(
     status: 'published',
     masjid_visible: true,
   });
+  const [payments, reports, grievances, libraryDrafts, registrations] = await Promise.all([
+    scoped({ scope, db }, 'payment_profiles').count({ status: 'pending' }),
+    scoped({ scope, db }, 'reports').count({ status: 'open' }),
+    scoped({ scope, db }, 'grievances').count({ status: { $in: ['open', 'acknowledged'] } }),
+    scoped({ scope, db }, 'content_library').count({ status: 'draft' }),
+    // Self-registration requests waiting for a decision (DECISIONS #201).
+    scoped({ scope, db }, 'masjid_registrations').count({ status: 'open' }),
+  ]);
+  const audit = await scoped({ scope, db }, 'audit_log').find({}, { sort: { at: -1 }, limit: RECENT_AUDIT });
+  const recentAudit = audit.flatMap((doc) => {
+    const at: unknown = doc['at'];
+    const action: unknown = doc['action'];
+    const masjidId: unknown = doc['masjid_id'];
+    return at instanceof Date && typeof action === 'string'
+      ? [{ action, at, ...(isId(masjidId) ? { masjidId } : {}) }]
+      : [];
+  });
   return {
     pending: rows,
     counts: { pending: pending ?? 0, active: active ?? 0, suspended: suspended ?? 0, deleted: deleted ?? 0 },
     passkeyAlerts,
     activeCampaigns,
+    attention: { payments, reports, grievances, libraryDrafts, registrations },
+    recentAudit,
   };
 }

@@ -76,13 +76,17 @@
               "ur",
               "te"
             ]
+          },
+          "emailAllowed": {
+            "type": "boolean"
           }
         },
         "required": [
           "adminDisplayName",
           "masjidNames",
           "purpose",
-          "uiLocale"
+          "uiLocale",
+          "emailAllowed"
         ]
       },
       "AdminMe": {
@@ -479,6 +483,77 @@
         },
         "required": [
           "challenge"
+        ]
+      },
+      "AuthMethods": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "boolean"
+          },
+          "google": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email",
+          "google"
+        ]
+      },
+      "SignInMethods": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "passkeys": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "email",
+          "passkeys"
+        ]
+      },
+      "GoogleStart": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "RegisterStatus": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "RegisterResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
         ]
       },
       "AdminMasjidStats": {
@@ -4322,6 +4397,60 @@
               ]
             }
           },
+          "attention": {
+            "type": "object",
+            "properties": {
+              "payments": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reports": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "grievances": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "libraryDrafts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "registrations": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "payments",
+              "reports",
+              "grievances",
+              "libraryDrafts",
+              "registrations"
+            ]
+          },
+          "recentAudit": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "masjidId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "action",
+                "at"
+              ]
+            }
+          },
           "changeRequests": {
             "type": "array",
             "items": {
@@ -4361,6 +4490,8 @@
           "activeCampaigns",
           "push",
           "sla",
+          "attention",
+          "recentAudit",
           "changeRequests"
         ]
       },
@@ -4452,6 +4583,9 @@
                 "type": "string"
               },
               "followCode": {
+                "type": "string"
+              },
+              "photoUrl": {
                 "type": "string"
               },
               "name": {
@@ -5435,6 +5569,59 @@
           "updatedAt"
         ]
       },
+      "SuperLibraryBatches": {
+        "type": "object",
+        "properties": {
+          "batches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "batchId": {
+                  "type": "string"
+                },
+                "importedAt": {
+                  "type": "string"
+                },
+                "entries": {
+                  "type": "integer"
+                },
+                "draft": {
+                  "type": "integer"
+                },
+                "verified": {
+                  "type": "integer"
+                },
+                "retired": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "batchId",
+                "importedAt",
+                "entries",
+                "draft",
+                "verified",
+                "retired"
+              ]
+            }
+          }
+        },
+        "required": [
+          "batches"
+        ]
+      },
+      "SuperLibraryVerifyBatch": {
+        "type": "object",
+        "properties": {
+          "verified": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "verified"
+        ]
+      },
       "SuperLibraryEntryResponse": {
         "type": "object",
         "properties": {
@@ -5530,6 +5717,160 @@
           "duplicates",
           "truncated",
           "imported"
+        ]
+      },
+      "SuperRegistrationList": {
+        "type": "object",
+        "properties": {
+          "registrations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuperRegistrationRow"
+            }
+          }
+        },
+        "required": [
+          "registrations"
+        ]
+      },
+      "SuperRegistrationRow": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "approved",
+              "rejected"
+            ]
+          },
+          "masjidName": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "applicantName": {
+            "type": "string"
+          },
+          "applicantRole": {
+            "type": "string",
+            "enum": [
+              "imam",
+              "mutawalli",
+              "committee",
+              "other"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "masjidName",
+          "area",
+          "city",
+          "state",
+          "applicantName",
+          "applicantRole",
+          "createdAt"
+        ]
+      },
+      "SuperRegistrationDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "approved",
+              "rejected"
+            ]
+          },
+          "masjidName": {
+            "type": "string"
+          },
+          "area": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "applicantName": {
+            "type": "string"
+          },
+          "applicantRole": {
+            "type": "string",
+            "enum": [
+              "imam",
+              "mutawalli",
+              "committee",
+              "other"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "address": {
+            "type": "string"
+          },
+          "mapUrl": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "uiLocale": {
+            "type": "string",
+            "enum": [
+              "en",
+              "hi",
+              "ur",
+              "te"
+            ]
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rejectReason": {
+            "type": "string"
+          },
+          "masjidId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "masjidName",
+          "area",
+          "city",
+          "state",
+          "applicantName",
+          "applicantRole",
+          "createdAt",
+          "address",
+          "uiLocale"
         ]
       },
       "SuperTemplateList": {
@@ -10455,6 +10796,692 @@
         }
       }
     },
+    "/api/admin/auth/methods": {
+      "get": {
+        "summary": "Which sign-in ways this server offers (e-mail, Google)",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthMethods"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/auth/email/start": {
+      "post": {
+        "summary": "Send a login code to a masjid admin’s address (204 for every address — no enumeration)",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "pattern": "^[^@\\s<>\"]{1,64}@[^@\\s<>\"]+\\.[^@\\s<>\"]{2,}$"
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/email/verify": {
+      "post": {
+        "summary": "Log in with the e-mailed code (new session); wrong, expired and used codes are one 400",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "pattern": "^[^@\\s<>\"]{1,64}@[^@\\s<>\"]+\\.[^@\\s<>\"]{2,}$"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "email",
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/invite/email/start": {
+      "post": {
+        "summary": "Accept an invite with e-mail: mail a confirm code to the address (masjid admin register / recovery)",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "inviteToken": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$"
+                  },
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "pattern": "^[^@\\s<>\"]{1,64}@[^@\\s<>\"]+\\.[^@\\s<>\"]{2,}$"
+                  }
+                },
+                "required": [
+                  "inviteToken",
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/invite/email/verify": {
+      "post": {
+        "summary": "Accept the invite with the e-mailed code: sets the sign-in address, activates the admin, new session",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "inviteToken": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "inviteToken",
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/step-up/email/start": {
+      "post": {
+        "summary": "Mail a step-up code to the signed-in admin’s address (only a masjid admin without a passkey)",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/step-up/email/verify": {
+      "post": {
+        "summary": "Confirm with the mailed step-up code: rotates the session and opens the 5-minute window",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/sign-in-methods": {
+      "get": {
+        "summary": "The signed-in admin’s own ways in: the sign-in address (to themselves only) and how many passkeys",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInMethods"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/auth/email/add/start": {
+      "post": {
+        "summary": "Send a confirm code to a new sign-in address of the signed-in masjid admin (step-up first)",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "pattern": "^[^@\\s<>\"]{1,64}@[^@\\s<>\"]+\\.[^@\\s<>\"]{2,}$"
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/email/add/verify": {
+      "post": {
+        "summary": "Confirm the new sign-in address with its code (sets it; replaces an earlier one)",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/email": {
+      "delete": {
+        "summary": "Remove the sign-in address (step-up; refused while it is the only way in)",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/google/start": {
+      "post": {
+        "summary": "Start a Google sign-in (login, or accepting an invite): sets the flow cookie, answers the consent URL",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "purpose": {
+                    "type": "string",
+                    "enum": [
+                      "login",
+                      "invite",
+                      "register"
+                    ]
+                  },
+                  "inviteToken": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{43}$"
+                  }
+                },
+                "required": [
+                  "purpose"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleStart"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/auth/google/callback": {
+      "get": {
+        "summary": "Google’s redirect back: code → verified address → session; then back to the app",
+        "tags": [
+          "auth"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 2048
+            },
+            "required": false,
+            "name": "code",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "required": false,
+            "name": "state",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "required": false,
+            "name": "error",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "required": false,
+            "name": "error_description",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "required": false,
+            "name": "error_uri",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "required": false,
+            "name": "iss",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 1024
+            },
+            "required": false,
+            "name": "scope",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 16
+            },
+            "required": false,
+            "name": "authuser",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": false,
+            "name": "prompt",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "required": false,
+            "name": "hd",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            },
+            "required": false,
+            "name": "session_state",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "HTTP 302"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/register/email/start": {
+      "post": {
+        "summary": "Register a masjid: mail a code to prove the applicant’s address (204 always)",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "pattern": "^[^@\\s<>\"]{1,64}@[^@\\s<>\"]+\\.[^@\\s<>\"]{2,}$"
+                  },
+                  "uiLocale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "hi",
+                      "ur",
+                      "te"
+                    ]
+                  }
+                },
+                "required": [
+                  "email"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/register/email/verify": {
+      "post": {
+        "summary": "Register a masjid: the code proves the address; opens the 30-minute form ticket (409 if it signs in)",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "maxLength": 254,
+                    "pattern": "^[^@\\s<>\"]{1,64}@[^@\\s<>\"]+\\.[^@\\s<>\"]{2,}$"
+                  },
+                  "code": {
+                    "type": "string",
+                    "pattern": "^\\d{6}$"
+                  }
+                },
+                "required": [
+                  "email",
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/register/status": {
+      "get": {
+        "summary": "Register a masjid: the proved address this browser holds (null = prove one first)",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/auth/register": {
+      "post": {
+        "summary": "Register a masjid: the short form → a request in the Super Admin’s queue (needs the proved address)",
+        "tags": [
+          "auth"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "masjidName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "area": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 80
+                  },
+                  "city": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "state": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "address": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 300
+                  },
+                  "mapUrl": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "pattern": "^https:\\/\\/(maps\\.app\\.goo\\.gl|goo\\.gl\\/maps|(www\\.)?google\\.(com|co\\.in)\\/maps|maps\\.google\\.(com|co\\.in)|(www\\.)?openstreetmap\\.org)([/?#][^\\s]*)?$"
+                  },
+                  "applicantName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "applicantRole": {
+                    "type": "string",
+                    "enum": [
+                      "imam",
+                      "mutawalli",
+                      "committee",
+                      "other"
+                    ]
+                  },
+                  "phone": {
+                    "type": "string",
+                    "maxLength": 20
+                  },
+                  "uiLocale": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "hi",
+                      "ur",
+                      "te"
+                    ]
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "masjidName",
+                  "area",
+                  "city",
+                  "state",
+                  "address",
+                  "applicantName",
+                  "applicantRole",
+                  "phone",
+                  "uiLocale"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "HTTP 201",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/masjids/{masjidId}/stats": {
       "get": {
         "summary": "Followers, items published and Ameens in the last 7 days (B3 header)",
@@ -14055,6 +15082,60 @@
         }
       }
     },
+    "/api/super/masjids/{id}/photo": {
+      "post": {
+        "summary": "Set or replace a masjid's photo (C3; same pipeline as the admin's: sanitized, re-encoded, QR refused; audited)",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            },
+            "required": true,
+            "name": "rightsConfirmed",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
     "/api/super/masjids/{id}/quotas": {
       "patch": {
         "summary": "Set the masjid’s daily notification quota",
@@ -16695,6 +17776,15 @@
           {
             "schema": {
               "type": "string",
+              "maxLength": 40
+            },
+            "required": false,
+            "name": "batch",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "maxLength": 200
             },
             "required": false,
@@ -16709,6 +17799,136 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SuperLibraryList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/library/batches": {
+      "get": {
+        "summary": "Every import batch, newest first, with draft / verified / retired counts (C8)",
+        "tags": [
+          "super"
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuperLibraryBatches"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/library/batches/{id}/verify": {
+      "post": {
+        "summary": "★ Verify every draft entry of one import batch with the reviewer's name",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "verifiedBy": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "verifiedBy"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuperLibraryVerifyBatch"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/library/export.csv": {
+      "get": {
+        "summary": "Review pack as CSV — Arabic, every translation, reference, source and empty review columns",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "required": false,
+            "name": "batch",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "verified",
+                "retired"
+              ]
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hadith",
+                "ayah",
+                "dua",
+                "dhikr"
+              ]
+            },
+            "required": false,
+            "name": "kind",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -17065,6 +18285,306 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/super/registrations": {
+      "get": {
+        "summary": "Masjid registration requests of one status, newest first (never phone or address)",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "approved",
+                "rejected"
+              ],
+              "default": "open"
+            },
+            "required": false,
+            "name": "status",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuperRegistrationList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/registrations/{id}": {
+      "get": {
+        "summary": "One registration request (without phone and address)",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuperRegistrationDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/registrations/{id}/phone": {
+      "get": {
+        "summary": "★ Decrypt and show the applicant’s phone (audited) — to verify the masjid by calling",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuperAdminPhone"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/registrations/{id}/approve": {
+      "post": {
+        "summary": "★ Approve: create the pending masjid (checked details + coordinates) and its owner admin; mail them",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "nameI18n": {
+                    "type": "object",
+                    "properties": {
+                      "hi": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 120
+                      },
+                      "ur": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 120
+                      },
+                      "te": {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 120
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "area": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 80
+                  },
+                  "city": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "state": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "address": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 300
+                  },
+                  "lat": {
+                    "type": "number",
+                    "minimum": 6,
+                    "maximum": 37.5
+                  },
+                  "lng": {
+                    "type": "number",
+                    "minimum": 68,
+                    "maximum": 97.5
+                  },
+                  "calcMethod": {
+                    "type": "string",
+                    "enum": [
+                      "karachi",
+                      "mwl",
+                      "isna",
+                      "egypt",
+                      "umm_al_qura",
+                      "other_custom"
+                    ]
+                  },
+                  "asrMadhab": {
+                    "type": "string",
+                    "enum": [
+                      "hanafi",
+                      "shafi"
+                    ]
+                  },
+                  "hijriOffset": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [
+                          -2
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          -1
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          0
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          1
+                        ]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [
+                          2
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "name",
+                  "area",
+                  "city",
+                  "state",
+                  "address",
+                  "lat",
+                  "lng"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "HTTP 201",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuperMasjidCreated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/registrations/{id}/reject": {
+      "post": {
+        "summary": "★ Reject, with an optional reason mailed to the applicant",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 300
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
           }
         }
       }

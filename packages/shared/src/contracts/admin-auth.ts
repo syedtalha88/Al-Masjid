@@ -13,6 +13,8 @@ export const inviteInfoSchema = z
     masjidNames: z.array(z.string()),
     purpose: z.enum(['register', 'add_device', 'recovery']),
     uiLocale: LOCALE,
+    /** This invite may be accepted with an e-mail code (a masjid admin's register / recovery invite — #199 D5b). */
+    emailAllowed: z.boolean(),
   })
   .meta({ id: 'InviteInfo' });
 export type InviteInfo = z.infer<typeof inviteInfoSchema>;
@@ -183,3 +185,100 @@ export const adminPushRemoveSchema = z.strictObject({ endpoint: z.string().min(1
 
 /** `POST /api/super/alerts/test` — the dev-only test alert to the signed-in Super Admin (T4.6). */
 export const testAlertResponseSchema = z.object({ queued: z.boolean() });
+
+// --- e-mail sign-in (demo plan D5, DECISIONS #199) -------------------------------------------------------------------
+
+/** Trimmed and lower-cased — the form the peppered lookup hash is made of. */
+export const normalizeEmail = (value: string): string => value.trim().toLowerCase();
+
+/** An e-mail address as typed (≤ 254, one `@`, a dot in the domain), normalized. */
+export const emailAddressSchema = z
+  .string()
+  .trim()
+  .max(254)
+  .regex(/^[^@\s<>"]{1,64}@[^@\s<>"]+\.[^@\s<>"]{2,}$/, { error: 'not an e-mail address' })
+  .transform(normalizeEmail);
+
+/** A 6-digit code from the e-mail. */
+export const emailCodeSchema = z.string().regex(/^\d{6}$/);
+
+/** `GET /auth/methods` — which sign-in ways this server offers (buttons hide while one is not configured). */
+export const authMethodsSchema = z.object({ email: z.boolean(), google: z.boolean() }).meta({ id: 'AuthMethods' });
+export type AuthMethods = z.infer<typeof authMethodsSchema>;
+
+export const emailStartRequestSchema = z.strictObject({ email: emailAddressSchema });
+export const emailVerifyRequestSchema = z.strictObject({ email: emailAddressSchema, code: emailCodeSchema });
+export const emailAddVerifyRequestSchema = z.strictObject({ code: emailCodeSchema });
+/** `POST /auth/invite/email/start` / `…/verify` (accept an invite with an e-mail code — #199 D5b). */
+export const inviteEmailStartRequestSchema = z.strictObject({
+  inviteToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  email: emailAddressSchema,
+});
+export const inviteEmailVerifyRequestSchema = z.strictObject({
+  inviteToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+  code: emailCodeSchema,
+});
+/** `POST /auth/google/start` (#199 D5d): where Google's answer goes — a login, or accepting this invite. */
+export const googleStartRequestSchema = z
+  .strictObject({
+    purpose: z.enum(['login', 'invite', 'register']),
+    inviteToken: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{43}$/)
+      .optional(),
+  })
+  .refine((body) => (body.purpose === 'invite') === (body.inviteToken !== undefined), {
+    error: 'inviteToken goes with purpose invite, and only with it',
+    path: ['inviteToken'],
+  });
+export const googleStartResponseSchema = z.object({ url: z.url() }).meta({ id: 'GoogleStart' });
+/** The `?google=` outcome the callback sends the browser back with (none = signed in). */
+export const GOOGLE_OUTCOMES = ['cancelled', 'failed', 'unknown', 'taken', 'invite'] as const;
+export type GoogleOutcome = (typeof GOOGLE_OUTCOMES)[number];
+
+/** `GET /auth/sign-in-methods` — the signed-in admin's own ways in (profile). */
+export const signInMethodsSchema = z
+  .object({ email: z.string().nullable(), passkeys: z.number().int().min(0) })
+  .meta({ id: 'SignInMethods' });
+export type SignInMethods = z.infer<typeof signInMethodsSchema>;
+
+// --- Masjid self-registration (demo plan D5e, DECISIONS #199 / #201) ----------------------------------------------
+
+/** `https://` Google Maps / OpenStreetMap links only — the same rule as the database validator (`MAP_URL_PATTERN`). */
+export const MAP_URL_REGEX =
+  /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.(com|co\.in)\/maps|maps\.google\.(com|co\.in)|(www\.)?openstreetmap\.org)([/?#][^\s]*)?$/;
+/** An Indian mobile number, spaces / dashes allowed; normalized to `+91XXXXXXXXXX`. */
+export const indianMobileSchema = z
+  .string()
+  .max(20)
+  .transform((value) => value.replace(/[\s-]/g, ''))
+  .pipe(z.string().regex(/^(\+91|91|0)?[6-9][0-9]{9}$/, { error: 'not an Indian mobile number' }))
+  .transform((value) => `+91${value.slice(-10)}`);
+export const APPLICANT_ROLES = ['imam', 'mutawalli', 'committee', 'other'] as const;
+export type ApplicantRole = (typeof APPLICANT_ROLES)[number];
+
+/** `POST /auth/register/email/start` / `…/verify` — prove the applicant's address with a code. */
+export const registerEmailStartRequestSchema = z.strictObject({
+  email: emailAddressSchema,
+  uiLocale: LOCALE.optional(),
+});
+export const registerEmailVerifyRequestSchema = z.strictObject({ email: emailAddressSchema, code: emailCodeSchema });
+/** `GET /auth/register/status` — whether this browser holds a proved address (after the code or Google). */
+export const registerStatusSchema = z.object({ email: z.string().nullable() }).meta({ id: 'RegisterStatus' });
+export type RegisterStatus = z.infer<typeof registerStatusSchema>;
+/** `POST /auth/register` — the short form (needs the proved address). */
+export const registerRequestSchema = z.strictObject({
+  masjidName: safeText(120, { min: 1 }),
+  area: safeText(80),
+  city: safeText(80, { min: 1 }),
+  state: safeText(80, { min: 1 }),
+  address: safeText(300),
+  mapUrl: z.string().trim().max(500).regex(MAP_URL_REGEX).optional(),
+  applicantName: safeText(80, { min: 1 }),
+  applicantRole: z.enum(APPLICANT_ROLES),
+  phone: indianMobileSchema,
+  uiLocale: LOCALE,
+  note: safeText(500, { multiline: true }).optional(),
+});
+export type RegisterRequest = z.input<typeof registerRequestSchema>;
+export const registerResponseSchema = z.object({ id: z.string() }).meta({ id: 'RegisterResponse' });

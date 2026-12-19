@@ -121,6 +121,7 @@ describe('admin auth contracts (03 §4)', () => {
         masjidNames: ['Test Masjid Alpha'],
         purpose: 'register',
         uiLocale: 'ur',
+        emailAllowed: true,
       }).success,
     ).toBe(true);
     expect(

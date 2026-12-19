@@ -19,6 +19,16 @@ export type MasjidFormResult = Omit<SuperMasjidCreate, 'hijriOffset'> & { hijriO
 
 export interface MasjidFormProps {
   readonly initial?: SuperMasjidDetail['masjid'];
+  /** Starting values without an existing masjid — a self-registration request to check (DECISIONS #201). */
+  readonly draft?: {
+    readonly name: string;
+    readonly area: string;
+    readonly city: string;
+    readonly state: string;
+    readonly address: string;
+    /** The applicant's map link: coordinates are read from it when it carries them. */
+    readonly location?: string;
+  };
   readonly submitLabel: string;
   readonly busy: boolean;
   /** A server error message to show above the button. */
@@ -33,18 +43,20 @@ const inIndia = (lat: number, lng: number) =>
  * C2 masjid form (create and edit): names in 4 scripts, area/city/state/address, location from typed coordinates or a
  * pasted Google Maps link (checked to be inside India, 02 §2), calculation method, Asr madhab, Hijri adjustment.
  */
-export function MasjidForm({ initial, submitLabel, busy, error, onSubmit }: MasjidFormProps) {
+export function MasjidForm({ initial, draft, submitLabel, busy, error, onSubmit }: MasjidFormProps) {
   const { t } = useTranslation('super');
   const formId = useId();
-  const [name, setName] = useState(initial?.name ?? '');
+  const [name, setName] = useState(initial?.name ?? draft?.name ?? '');
   const [nameHi, setNameHi] = useState(initial?.nameI18n.hi ?? '');
   const [nameUr, setNameUr] = useState(initial?.nameI18n.ur ?? '');
   const [nameTe, setNameTe] = useState(initial?.nameI18n.te ?? '');
-  const [area, setArea] = useState(initial?.area ?? '');
-  const [city, setCity] = useState(initial?.city ?? '');
-  const [state, setState] = useState(initial?.state ?? '');
-  const [address, setAddress] = useState(initial?.address ?? '');
-  const [location, setLocation] = useState(initial ? `${String(initial.lat)}, ${String(initial.lng)}` : '');
+  const [area, setArea] = useState(initial?.area ?? draft?.area ?? '');
+  const [city, setCity] = useState(initial?.city ?? draft?.city ?? '');
+  const [state, setState] = useState(initial?.state ?? draft?.state ?? '');
+  const [address, setAddress] = useState(initial?.address ?? draft?.address ?? '');
+  const [location, setLocation] = useState(
+    initial ? `${String(initial.lat)}, ${String(initial.lng)}` : (draft?.location ?? ''),
+  );
   const [calcMethod, setCalcMethod] = useState<CalcMethod>(initial?.calcMethod ?? 'karachi');
   const [asrMadhab, setAsrMadhab] = useState<AsrMadhab>(initial?.asrMadhab ?? 'hanafi');
   const [offset, setOffset] = useState<Offset>(

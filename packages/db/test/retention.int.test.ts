@@ -5,7 +5,7 @@
 // handed out for deletion; closed legal orders hand out their document key. Placeholder text only (10 §Fixtures).
 import { createHash, randomBytes } from 'node:crypto';
 
-import type { UUID } from 'mongodb';
+import { Binary, type UUID } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { MIGRATIONS } from '../migrations/index.ts';
@@ -143,6 +143,13 @@ describe('retention (T8.7)', () => {
       { admin_id: newId(), token_hash: randomBytes(32), used_at: ago(RETENTION.adminInviteMs), mark: 'old' },
       { admin_id: newId(), token_hash: randomBytes(32), expires_at: within(RETENTION.adminInviteMs), mark: 'keep' },
     ]);
+    // Self-registration requests (DECISIONS #201): approved after 30 days, rejected after 90, open never.
+    await plant('masjid_registrations', [
+      { status: 'approved', decided_at: ago(RETENTION.approvedRegistrationMs), mark: 'old' },
+      { status: 'rejected', decided_at: ago(RETENTION.rejectedRegistrationMs), mark: 'old' },
+      { status: 'rejected', decided_at: ago(RETENTION.approvedRegistrationMs), mark: 'keep' },
+      { status: 'open', created_at: ago(RETENTION.rejectedRegistrationMs), mark: 'keep' },
+    ]);
     await plant('reports', [
       { status: 'dismissed', closed_at: ago(RETENTION.reportMs), mark: 'old' },
       { status: 'actioned', closed_at: within(RETENTION.reportMs), mark: 'keep' },
@@ -215,6 +222,9 @@ describe('retention (T8.7)', () => {
         $set: {
           removed_at: ago(RETENTION.removedAdminMs),
           phone_enc: 'v1:k1:AAAAAAAAAAAAAAAA:AAAAAAAAAAAAAAAAAAAAAAAA',
+          email_enc: 'v1:k1:AAAAAAAAAAAAAAAA:BBBBBBBBBBBBBBBBBBBBBBBB',
+          email_hash: new Binary(Buffer.alloc(32, 7)),
+          email_verified_at: NOW,
         },
       },
     );
@@ -247,6 +257,7 @@ describe('retention (T8.7)', () => {
       deadPush: 1,
       adminSessions: 2,
       adminInvites: 1,
+      registrations: 2,
       reports: 1,
       grievances: 1,
       audit: 1,
@@ -271,6 +282,7 @@ describe('retention (T8.7)', () => {
       deadPush: 1,
       adminSessions: 2,
       adminInvites: 1,
+      registrations: 2,
       reports: 1,
       grievances: 1,
       audit: 1,
@@ -285,6 +297,7 @@ describe('retention (T8.7)', () => {
     for (const name of [
       'admin_sessions',
       'admin_invites',
+      'masjid_registrations',
       'reports',
       'grievances',
       'audit_log',
@@ -313,6 +326,8 @@ describe('retention (T8.7)', () => {
     const anonymized = await raw('admin_users').findOne({ _id: removedAdmin });
     expect(anonymized).toMatchObject({ display_name: REMOVED_ADMIN_NAME, status: 'disabled' });
     expect(anonymized?.['phone_enc']).toBeUndefined();
+    // …and the sign-in e-mail: the address is free again and not kept (review D7 M4).
+    for (const field of ['email_enc', 'email_hash', 'email_verified_at']) expect(anonymized).not.toHaveProperty(field);
     expect(await raw('webauthn_credentials').countDocuments({ admin_id: removedAdmin })).toBe(0);
     expect((await raw('admin_users').findOne({ _id: recentlyRemoved }))?.['display_name']).toBe('Test Admin Two');
     expect(await raw('webauthn_credentials').countDocuments({ admin_id: recentlyRemoved })).toBe(1);

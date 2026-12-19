@@ -199,6 +199,13 @@ describe('forbidden variables (boot refuses to start — DECISIONS #7)', () => {
     // DECISIONS #173: only api-admin may open grievance contacts.
     ['api-public', 'GRIEVANCE_SEAL_PRIVATE_KEY', SEAL_PEM],
     ['worker', 'GRIEVANCE_SEAL_PRIVATE_KEY', SEAL_PEM],
+    // DECISIONS #199: only api-admin sends sign-in mail.
+    ['api-public', 'SMTP_PASS', 'fake-smtp-password'],
+    ['worker', 'SMTP_PASS', 'fake-smtp-password'],
+    ['migrate', 'SMTP_PASS', 'fake-smtp-password'],
+    ['api-public', 'GOOGLE_CLIENT_SECRET', 'fake-google-secret'],
+    ['worker', 'GOOGLE_CLIENT_SECRET', 'fake-google-secret'],
+    ['migrate', 'GOOGLE_CLIENT_SECRET', 'fake-google-secret'],
   ];
 
   it.each(cases)('%s refuses to boot with %s', (process, name, value) => {
@@ -492,6 +499,61 @@ describe('field rules', () => {
 // Client bundles
 // ---------------------------------------------------------------------------------------------------
 
+describe('sign-in mail (DECISIONS #199)', () => {
+  const MAIL = {
+    SMTP_HOST: 'smtp.example.com',
+    SMTP_PORT: '465',
+    SMTP_USER: 'fake-user',
+    SMTP_PASS: 'fake-smtp-password',
+    MAIL_FROM: 'Masjid Connect <no-reply@example.com>',
+  };
+  const names = (source: Record<string, string>) =>
+    envError(() => loadServerEnv('api-admin', { ...PRODUCTION['api-admin'], ...source })).problems.map(
+      (problem) => problem.name,
+    );
+
+  it('is optional, and complete when set', () => {
+    expect(loadServerEnv('api-admin', PRODUCTION['api-admin']).SMTP_HOST).toBeUndefined();
+    const env = loadServerEnv('api-admin', { ...PRODUCTION['api-admin'], ...MAIL });
+    expect(env).toMatchObject({ SMTP_HOST: 'smtp.example.com', SMTP_PORT: 465, MAIL_FROM: MAIL.MAIL_FROM });
+    expect(loadServerEnv('api-admin', { ...PRODUCTION['api-admin'], ...MAIL, SMTP_PORT: '587' }).SMTP_PORT).toBe(587);
+  });
+
+  it('refuses half a configuration, plain SMTP ports outside local and a bad sender — by name, never by value', () => {
+    const { MAIL_FROM: _from, ...noFrom } = MAIL;
+    expect(names(noFrom)).toEqual(['MAIL_FROM']);
+    const { SMTP_PASS: _pass, ...noPass } = MAIL;
+    expect(names(noPass)).toEqual(['SMTP_PASS']);
+    expect(names({ ...MAIL, SMTP_PORT: '25' })).toEqual(['SMTP_PORT']);
+    expect(names({ ...MAIL, MAIL_FROM: 'not an address' })).toEqual(['MAIL_FROM']);
+    const error = envError(() => loadServerEnv('api-admin', { ...PRODUCTION['api-admin'], ...noFrom }));
+    expect(error.message).not.toContain(MAIL.SMTP_PASS);
+  });
+});
+
+describe('Google sign-in (DECISIONS #199 D5d)', () => {
+  const GOOGLE = {
+    GOOGLE_CLIENT_ID: '123456789012-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com',
+    GOOGLE_CLIENT_SECRET: 'fake-google-secret',
+  };
+  const names = (source: Record<string, string>) =>
+    envError(() => loadServerEnv('api-admin', { ...PRODUCTION['api-admin'], ...source })).problems.map(
+      (problem) => problem.name,
+    );
+
+  it('is optional, and both values go together', () => {
+    expect(loadServerEnv('api-admin', PRODUCTION['api-admin']).GOOGLE_CLIENT_ID).toBeUndefined();
+    expect(loadServerEnv('api-admin', { ...PRODUCTION['api-admin'], ...GOOGLE })).toMatchObject(GOOGLE);
+    expect(names({ GOOGLE_CLIENT_ID: GOOGLE.GOOGLE_CLIENT_ID })).toEqual(['GOOGLE_CLIENT_SECRET']);
+    expect(names({ GOOGLE_CLIENT_SECRET: GOOGLE.GOOGLE_CLIENT_SECRET })).toEqual(['GOOGLE_CLIENT_ID']);
+    expect(names({ ...GOOGLE, GOOGLE_CLIENT_ID: 'not-a-client-id' })).toEqual(['GOOGLE_CLIENT_ID']);
+    const error = envError(() =>
+      loadServerEnv('api-admin', { ...PRODUCTION['api-admin'], GOOGLE_CLIENT_SECRET: 'x1' }),
+    );
+    expect(error.message).not.toContain('x1');
+  });
+});
+
 describe('parseClientEnv', () => {
   const ADMIN_CLIENT: EnvSource = {
     VITE_PUBLIC_API_BASE: '/api/admin',
@@ -624,5 +686,18 @@ describe('RELEASE', () => {
   it('rejects odd characters (it ends up in headers and logs)', () => {
     const error = envError(() => loadServerEnv('migrate', { ...PRODUCTION.migrate, RELEASE: 'v1 <script>' }));
     expect(reasonFor(error, 'RELEASE')).toMatch(/1–64/);
+  });
+});
+
+describe('STAGING_SEED (demo plan D8, DECISIONS #204)', () => {
+  it('defaults to demo, also when empty', () => {
+    expect(loadServerEnv('worker', LOCAL.worker).STAGING_SEED).toBe('demo');
+    expect(loadServerEnv('worker', { ...LOCAL.worker, STAGING_SEED: '' }).STAGING_SEED).toBe('demo');
+  });
+
+  it('accepts test and rejects anything else', () => {
+    expect(loadServerEnv('worker', { ...LOCAL.worker, STAGING_SEED: 'test' }).STAGING_SEED).toBe('test');
+    const error = envError(() => loadServerEnv('worker', { ...LOCAL.worker, STAGING_SEED: 'prod' }));
+    expect(reasonFor(error, 'STAGING_SEED')).toMatch(/demo or test/);
   });
 });

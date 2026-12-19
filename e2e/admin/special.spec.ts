@@ -2,6 +2,7 @@ import { expect, test } from '@mc/config/playwright';
 import { devices, type Page } from '@playwright/test';
 
 import { ADMIN_URL, APP_URL } from '../../playwright.config.ts';
+import { homeFeature } from '../support/admin-home.ts';
 import { followByCode, registerDevice } from '../support/device.ts';
 import {
   CSRF,
@@ -89,8 +90,8 @@ test.describe('B11 special dates & Ramadan (T3.3)', () => {
       await registerWithInvite(admin, inviteUrl, 'Test Imam', 'en');
       await admin.getByRole('checkbox', { name: 'I have read and I agree' }).check();
       await admin.getByRole('button', { name: 'Continue' }).click();
-      const tile = admin.getByRole('button', { name: 'Special Dates & Ramadan', exact: true });
-      await expect(tile).toBeVisible(); // the undertaking is accepted
+      const tile = homeFeature(admin, 'Special Dates & Ramadan');
+      await expect(tile.ready).toBeVisible(); // the undertaking is accepted
       // Timings (B4 has its own journey) through the API, then the masjid goes live.
       const timings = await admin.request.put(`${ADMIN_URL}/api/admin/masjids/${masjidId}/timings`, {
         headers: { ...CSRF, 'If-Match': '"0"' },

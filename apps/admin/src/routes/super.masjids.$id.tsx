@@ -25,6 +25,7 @@ import { StepUpCancelled, useStepUp } from '../features/auth/components/StepUpPr
 import { useErrorText } from '../features/auth/hooks/use-session.ts';
 import { superApi, type Transition } from '../features/super/api/super-api.ts';
 import { InviteLinkSheet } from '../features/super/components/InviteLinkSheet.tsx';
+import { MasjidPhotoSection } from '../features/super/components/MasjidPhotoSection.tsx';
 import { StatusTag, SuperFrame } from '../features/super/components/SuperFrame.tsx';
 
 export const Route = createFileRoute('/super/masjids/$id')({
@@ -139,40 +140,41 @@ function Body({ data }: { readonly data: SuperMasjidDetail }) {
               </span>
             ))}
           </div>
-          {masjid.status === 'deleted' ? null : (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                variant="ghost"
-                size="md"
-                onPress={() => {
-                  navigator.push(`/super/masjids/${masjid.id}/edit`);
-                }}
-              >
-                {t('detail.edit')}
-              </Button>
-              {/* C3 (T8.8): the printable QR poster. */}
-              <Button
-                variant="ghost"
-                size="md"
-                onPress={() => {
-                  navigator.push(`/super/masjids/${masjid.id}/poster`);
-                }}
-              >
-                {t('detail.poster')}
-              </Button>
-              {/* C11 (T8.10): this masjid's entries in the audit log. */}
-              <Button
-                variant="ghost"
-                size="md"
-                onPress={() => {
-                  navigator.push(`/super/audit?masjid=${encodeURIComponent(masjid.id)}`);
-                }}
-              >
-                {t('detail.audit')}
-              </Button>
-            </div>
-          )}
         </div>
+        {/* Own row below the names (demo sweep D8): beside them the buttons squeezed the names to one word a line. */}
+        {masjid.status === 'deleted' ? null : (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="ghost"
+              size="md"
+              onPress={() => {
+                navigator.push(`/super/masjids/${masjid.id}/edit`);
+              }}
+            >
+              {t('detail.edit')}
+            </Button>
+            {/* C3 (T8.8): the printable QR poster. */}
+            <Button
+              variant="ghost"
+              size="md"
+              onPress={() => {
+                navigator.push(`/super/masjids/${masjid.id}/poster`);
+              }}
+            >
+              {t('detail.poster')}
+            </Button>
+            {/* C11 (T8.10): this masjid's entries in the audit log. */}
+            <Button
+              variant="ghost"
+              size="md"
+              onPress={() => {
+                navigator.push(`/super/audit?masjid=${encodeURIComponent(masjid.id)}`);
+              }}
+            >
+              {t('detail.audit')}
+            </Button>
+          </div>
+        )}
         <dl className="grid gap-4 sm:grid-cols-2">
           <Fact label={t('detail.followCode')}>
             <Bdi>{`${masjid.followCode.slice(0, 4)}-${masjid.followCode.slice(4)}`}</Bdi>
@@ -234,6 +236,8 @@ function Body({ data }: { readonly data: SuperMasjidDetail }) {
           />
         </section>
       )}
+
+      <MasjidPhotoSection masjidId={masjid.id} masjidName={masjid.name} photoUrl={masjid.photoUrl} />
 
       <section className="flex flex-col gap-3">
         <SectionHeader title={t('detail.admins')} />

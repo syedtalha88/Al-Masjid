@@ -42,7 +42,12 @@ describe('schema completeness', () => {
       const names = spec.indexes.map((index) => index.name);
       expect(new Set(names).size).toBe(names.length);
     }
-    for (const view of VIEWS) expect(Object.keys(view.pipeline[0] ?? {})[0]).toMatch(/^\$(match|project)$/);
+    for (const view of VIEWS) {
+      // F70 (#188): the live UPI view joins its masjid first; the reader's `masjid_id` match moves ahead of the join
+      // (perf.int "bundle payment" proves the index is used).
+      const first = view.name === 'v_pub_payment_profiles' ? /^\$lookup$/ : /^\$(match|project)$/;
+      expect(Object.keys(view.pipeline[0] ?? {})[0]).toMatch(first);
+    }
   });
 
   it('every collection and view is created by exactly one schema migration area; later areas only redefine', () => {

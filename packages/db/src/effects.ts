@@ -102,13 +102,22 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'admin.remove_from_masjid': [],
   'admin.invite': ['purpose'],
   'admin.phone_view': [],
+  // Masjid self-registration (DECISIONS #199 D5e / #201): the ids are the request's; never name, phone or address.
+  'registration.phone_view': [],
+  // Staging demo only (DECISIONS #203): imported library entries switched on before the scholar's review (O63).
+  'library.demo_enable': ['entries'],
+  'registration.approve': [],
+  'registration.reject': [],
   'audit.export': ['filters', 'rows', 'truncated'],
   'admin.undertaking_accept': ['version'],
   'invite.consume': ['purpose'],
   'auth.register': ['credential'],
-  'auth.login': ['credential'],
+  // `method`: 'passkey' (implied when absent) | 'email' | 'google' — never the address (DECISIONS #199).
+  'auth.login': ['credential', 'method'],
+  'auth.email_set': [],
+  'auth.email_remove': ['reason'],
   'auth.login_failed': ['credential_hash', 'capped'],
-  'auth.step_up': [],
+  'auth.step_up': ['method'], // 'email' for an e-mail code (D5c); absent = passkey
   'auth.logout': [],
   'credential.revoke': ['reason', 'credential'],
   'session.revoke': ['reason', 'count'],
@@ -122,6 +131,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'library.import': ['batch', 'entries'],
   'library.update': ['fields', 'back_to_draft'],
   'library.verify': [],
+  'library.verify_batch': ['batch', 'entries'],
   'library.retire': ['from'],
   'template.create': [],
   'template.update': ['fields', 'status'],

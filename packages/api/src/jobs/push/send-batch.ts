@@ -20,6 +20,7 @@ import type { SendLedger } from '../../push/ledger.ts';
 import { pushMessage, pushOptions } from '../../push/message.ts';
 import type { PushOutcome, PushSender } from '../../push/sender.ts';
 import { type JobPayload, sendBatchJobId } from '../../queue/jobs.ts';
+import { abortReason } from '../abort.ts';
 import { PushPausedError } from './fanout.ts';
 
 type Logger = ReturnType<typeof createLogger>;
@@ -39,14 +40,32 @@ export interface SendBatchDeps {
   readonly pauseCheckEvery?: number;
 }
 
-/** Some sends should be tried again later; BullMQ retries the batch (only the unsent devices are sent then). */
+/**
+ * Some sends should be tried again later; BullMQ retries the batch (only the unsent devices are sent then), waiting at
+ * least `retryAfterS` — the largest `Retry-After` a push service gave in this run (F63), when one did.
+ */
 export class PushRetryError extends Error {
   readonly pending: number;
-  constructor(pending: number) {
+  readonly retryAfterS: number | undefined;
+  constructor(pending: number, retryAfterS?: number) {
     super(`push batch: ${String(pending)} sends to retry`);
     this.name = 'PushRetryError';
     this.pending = pending;
+    this.retryAfterS = retryAfterS;
   }
+}
+
+/** The largest `Retry-After` among retry outcomes, or undefined when no push service gave one. */
+export function largestRetryAfter(
+  outcomes: readonly { readonly retryAfterS?: number | undefined }[],
+): number | undefined {
+  let largest: number | undefined;
+  for (const outcome of outcomes) {
+    if (outcome.retryAfterS !== undefined && (largest === undefined || outcome.retryAfterS > largest)) {
+      largest = outcome.retryAfterS;
+    }
+  }
+  return largest;
 }
 
 export interface SendBatchResult {
@@ -56,11 +75,16 @@ export interface SendBatchResult {
   readonly counted: boolean;
 }
 
-/** Runs `task` over `items` with at most `limit` running at once. */
-async function eachLimited<T>(items: readonly T[], limit: number, task: (item: T) => Promise<void>): Promise<void> {
+/** Runs `task` over `items` with at most `limit` running at once; once `signal` aborts, no new item is started. */
+async function eachLimited<T>(
+  items: readonly T[],
+  limit: number,
+  task: (item: T) => Promise<void>,
+  signal?: AbortSignal,
+): Promise<void> {
   let next = 0;
   const run = async () => {
-    while (next < items.length) {
+    while (next < items.length && signal?.aborted !== true) {
       const item = items[next];
       next += 1;
       if (item !== undefined) await task(item);
@@ -97,13 +121,18 @@ async function countOnce(
  * Sends one batch.
  *
  * @param attempt.final - BullMQ's last attempt: no retry is left, so unsent devices count as failed now.
- * @throws PushPausedError while the kill switch is on; PushRetryError when sends should be retried (not final).
+ * @param attempt.signal - aborted when the run's deadline passes (F62): no new send starts, sends in flight finish and
+ *   are recorded in the ledger, dead subscriptions found so far are pruned, then the abort reason is thrown — the
+ *   retry sends only the rest, never a second copy.
+ * @throws PushPausedError while the kill switch is on; PushRetryError when sends should be retried (not final); the
+ *   signal's reason once it aborts.
  */
 export async function processSendBatch(
   deps: SendBatchDeps,
   payload: JobPayload<'push-send-batch'>,
-  attempt: { readonly final: boolean },
+  attempt: { readonly final: boolean; readonly signal?: AbortSignal | undefined },
 ): Promise<SendBatchResult> {
+  const signal = attempt.signal;
   const scope = systemScope();
   const jobId = parseId(payload.jobId);
   const none = { sent: 0, failed: 0, pruned: 0, counted: false };
@@ -140,6 +169,7 @@ export async function processSendBatch(
   let sentNow = 0;
   let rejected = 0;
   const retry: PushSubscriptionRow[] = [];
+  const retryHints: { retryAfterS?: number | undefined }[] = [];
   const gone: { deviceId: PushSubscriptionRow['deviceId']; endpoint: string }[] = [];
   const round = Math.max(1, deps.pauseCheckEvery ?? PAUSE_CHECK_EVERY);
   const sendOne = async (row: PushSubscriptionRow) => {
@@ -154,6 +184,7 @@ export async function processSendBatch(
         break;
       case 'retry':
         retry.push(row);
+        retryHints.push({ retryAfterS: outcome.retryAfterS });
         break;
       case 'rejected':
         rejected += 1;
@@ -180,12 +211,16 @@ export async function processSendBatch(
         return { sent: already.size + sentNow, failed: 0, pruned, counted };
       }
     }
-    await eachLimited(todo.slice(start, start + round), SEND_CONCURRENCY, sendOne);
+    await eachLimited(todo.slice(start, start + round), SEND_CONCURRENCY, sendOne, signal);
+    if (signal?.aborted === true) {
+      await markSubscriptionsDead(deps.db, scope, gone, deps.clock.now(), jobId);
+      throw abortReason(signal);
+    }
   }
   const pruned = await markSubscriptionsDead(deps.db, scope, gone, deps.clock.now(), jobId);
   if (rejected > 0) deps.logger.warn({ jobId: payload.jobId, rejected }, 'push service refused some sends');
 
-  if (retry.length > 0 && !attempt.final) throw new PushRetryError(retry.length);
+  if (retry.length > 0 && !attempt.final) throw new PushRetryError(retry.length, largestRetryAfter(retryHints));
 
   // The batch's last run: count it once. Sent = every device of the batch in the sent-set (earlier runs included).
   const sent = already.size + sentNow;

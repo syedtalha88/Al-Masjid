@@ -3389,3 +3389,487 @@ Phase 08; everything optional moves to Phase 9. No second verifier run was made 
   English after choosing اردو; the check was removed, the English template-text check stays); illustrated empty states on C5 / C6 / C7; C1 / A5 screen baselines; legal gate vs
   `translation: draft`; dry-run counts for beneficiaries / alert subscriptions; admin yearly re-accept e2e; a test for
   the VPS 200-day log check; a re-review of the #181 fixes.
+
+### #183 — Owner tasks split: setup now, checks / testing / reviews later — ACCEPTED (owner, 13 Dec 2026)
+The owner splits every open owner item into two groups (`owner/MY_PENDING_TASKS.md` → "Still to do"):
+- **A — Setup, done now one by one:** O59 (Atlas roles), O53 (grievance keys), O8 (Turnstile), O25 (Cloudinary
+  templates + strict + DNS), O23 (Cloudflare cache rule), O6 0.18 + O52 (Sentry), O48 (purge token), O45, O40, O41, O33.
+- **B — Checks, testing and reviews, moved to one verification pass after Phase 9 / post-launch:** staging checks O51,
+  O54, O56, O57, O58, O50 + O28, O49, O29, O38, O26, photos/voice 3.7/3.14; reviews and content O55, O34, O31, O30, O32,
+  O42; optional O35, O7, O16.
+- Claude Code reminds the owner only about group A after each task (replaces the "ask after every task" scope for B).
+- **Unchanged by design:** production builds still refuse draft legal texts (O55, #175), so O55 and the launch-legal
+  part of O34 must be done before production goes live, even though they sit in group B.
+
+### #184 — Phase 09 start: task order and what waits for the owner — ACCEPTED (Claude Code, 14 Dec 2026; owner go-ahead)
+**Context:** the owner said "continue" (14 Dec 2026) after asking whether anything blocks further work. No OPEN
+decisions. Phases 03–08 are closed on Claude Code's side with owner checks pending (#162, #183).
+**Decision:** work in an order that never waits on the owner:
+1. **T9.1 code hardening carry-overs:** F66 (default per-IP rate limit in `defineRoute`), F62 (abortable push jobs),
+   F70 (live UPI details written only by the worker, needy ciphertext bound to the person, raw-collection lint rule),
+   F68 (refuse photos with a QR code), F77 (confirm before restoring a legal-order removal), F60 (`web-push` 4.x),
+   F72 (iframe sandbox — real-device check by the owner later), then the ASVS L2 checklist and the abuse-test document.
+2. T9.8 pilot readiness, T9.4 accessibility, T9.5 runbooks + monitoring config, T9.2 k6 scripts (run locally and at
+   staging-safe rates; the 2,000 rps / origin runs need production and the owner's go-ahead), T9.3 budgets on the
+   production build.
+3. T9.7 TWA scaffold (package name = owner), T9.6 production and T9.9 — they need the owner's production accounts
+   (Atlas M10 + backup, production VPS, Cloudflare/Cloudinary/Turnstile/Sentry production, Google Play account). These
+   are added to the owner's **setup** list (#183) when their task starts, not before.
+Real-device, pen-test, legal and translation items stay in the owner's later verification pass (#183); the phase can
+reach "done on Claude Code's side" without them, and production launch (T9.6 / T9.9) cannot.
+
+### #185 — Default per-IP, per-route rate limit on every route (F66, audit H1, PHASE_09 T9.1) — ACCEPTED (Claude Code, 14 Dec 2026)
+**Context:** audit H1 (#153): 44 GET routes (plus `/health` and the link-preview fragment) had no limit of their own
+and relied on the Cloudflare cache, which still misses on staging (O23).
+**Decision:** `defineRoute` gives every route that declares no `rateLimit` the bucket `routeDefault` = 1,200 / min per
+client IP (the same size as `publicReads`, CGNAT-friendly), counted **per route** (`scope = "<METHOD> <path>"`), so
+one busy page cannot starve another and e2e suites stay far below it. Routes with explicit rules keep exactly those
+(no default on top). The rule is skipped only in apps without a limiter (unit tests); `assemble` refuses to build an
+app in `trustedProxyMode: 'cloudflare'` (staging, production) without one, so it always applies there. Requests
+without a usable `CF-Connecting-IP` (container healthchecks, Caddy's preview sub-request if it ever drops the header)
+share the existing fail-closed `ip:unknown` key, still 1,200 / min per route.
+**Tests:** `packages/api/test/rate-limit.test.ts` (+5: per IP and per route, health covered, no default on top of
+explicit rules, boot refusal, unit apps). API unit 261, API int 61 files green, server 30.
+
+### #186 — Job deadlines cancel the run (F62, review L2 #142, PHASE_09 T9.1) — ACCEPTED (Claude Code, 14 Dec 2026)
+**Context:** `withTimeout` raced a job against its deadline but the timed-out run kept going; for a push batch that
+could mean a retry and the old run sending to the same phones at once (one duplicate buzz).
+**Decision:** `withTimeout(name, start, ms)` hands the run an `AbortSignal` and aborts it with the `JobTimeoutError` when
+the deadline passes. `push-send-batch` starts no new send once aborted (sends in flight finish and land in the sent
+ledger, dead subscriptions found so far are pruned) and throws the reason; `push-fanout` stops between pages (the
+retry resumes at the stored cursor); `alert-send` stops between phones after recording what was delivered. The other
+jobs are short database passes and keep the plain race. Helper `jobs/abort.ts` (`abortReason`).
+**Tests:** `job-timeout.test.ts` (3), `push-pipeline.int` + "F62: … its retry sends only the rest, never twice".
+
+### #187 — Push retries honour the push service's Retry-After (F63, review L3 #142, PHASE_09 T9.1) — ACCEPTED (Claude Code, 14 Dec 2026)
+**Context:** the sender already parsed `Retry-After` (capped at 1 h) but the batch retried on BullMQ's fixed
+exponential backoff, so a throttled push service could be hit again too early at peak time.
+**Decision:** `push-send-batch` and `alert-send` use the backoff type `PUSH_BACKOFF` (`push-retry-after`). The worker's
+`backoffStrategy` (`pushBackoffMs`) returns `max(delay × 2^(attempt−1), largest Retry-After of the failed run)`;
+`PushRetryError` carries that largest hint (`largestRetryAfter`). Attempts still count (5), so a service that answers
+429 for ever cannot keep a job alive; jobs already queued with `exponential` keep working. Other jobs are unchanged.
+**Tests:** `job-runtime.test.ts` (+3), `push-pipeline.int` "F63: a 429 with Retry-After makes the batch wait …" (the
+shared test workers now run the push strategy, so every existing retry test exercises it too).
+
+### #188 — Live UPI details only the worker writes (F70 part 1, security review #160 L5, PHASE_09 T9.1) — ACCEPTED (Claude Code, 14 Dec 2026; owner yes to (c) in #161)
+**Context:** `mc_admin` must write `payment_profiles` (requests, approvals), so a remote-code bug in api-admin could set
+a profile `active` and swap the VPA donors see without the 24 h hold.
+**Decision:** new collection **`payment_live`** (one per masjid: `masjid_id` unique, `profile_id`, `vpa`, `payee_name`,
+`effective_at`, `updated_at`; strict validator). Only `mc_system` may write it (in `SYSTEM_ALL`); `activateDuePaymentProfiles`
+upserts it in the activation transaction. `v_pub_payment_profiles` now reads `payment_live` and **joins its masjid**
+(`$lookup`, `status: active`, not deleted) instead of a `masjid_visible` mirror — the mirror is written by the admin
+API, which must not touch this collection. Proven locally: a view's `$lookup` needs no privilege on `masjids` for
+`mc_public`; the bundle query's `masjid_id` match is pushed ahead of the join (perf.int: IXSCAN, examined ≤ 2×).
+Policy layer: no cell for any scope but system. Migration **0028** (collection + view), **0029** one-time copy of the
+details live before (the migrator gets find on `payment_profiles` and find/insert on `payment_live` — the one, tested
+exception to "the migrator reads no application data"). The dev seed writes the live copy like the worker would.
+**Owner (setup, #183): O60** — re-apply `infra/mongo/atlas-roles.json` in Atlas before this release reaches staging
+(otherwise migration 0028 is refused, the deploy stops and staging keeps the old release), later production.
+**Still open in F70:** L7 (needy ciphertext bound to the person) and L9 (lint rule against raw `.collection(` in
+`repos/`).
+**Tests:** db payment.int (+4: live copy at activation, forged active profile never shown + `Unauthorized` for
+mc_admin + policy denied, suspended masjid hidden by the view, 0029 once/idempotent), perf.int (payment view indexed),
+roles / schema / policy count updates, campaigns setup; db int 449, api int 548.
+
+### #189 — Needy ciphertext bound to the person; repositories read only through the policy layer (F70 part 2, review #160 L7 + L9) — ACCEPTED (Claude Code, 14 Dec 2026)
+**L7:** a needy person's private phone / note is encrypted with associated data `beneficiaries.private_enc:<personId>`
+(the API now picks the person's id before the insert — `createBeneficiary({ id })`), so a ciphertext copied onto
+another person's record does not decrypt (500, nothing returned). Values written before #189 (field-only context)
+still read through a one-way fallback; production never wrote any, and a person-bound value never decrypts under it.
+**L9:** ESLint `mc/db-repos` refuses `.collection(` in `packages/db/src/repos/**`; the one raw read left — "which of
+these documents have a hidden field" (`private_enc`, `phone_enc`) — is `idsWhere()` in `packages/db/src/presence.ts`,
+which returns `_id`s only. Both former raw reads use it.
+**Tests:** api beneficiary-routes.int (+1: swap refused, own value reads, legacy value reads), config lint-rules (+2).
+F70 is closed.
+
+### #190 — T9.1 dependency audit: MongoDB driver 7.9.1, cross-spawn override, moderates accepted — ACCEPTED (Claude Code, 14 Dec 2026)
+**Found (`pnpm audit --prod`, 14 Dec 2026):** `mongodb` 7.6.0 — **critical** GHSA SRV validation can redirect database
+traffic, **high** a timeout can expose another user's replies, moderate OIDC host confusion; `cross-spawn` 7.0.6 under
+ESLint — critical/high Windows command / argument injection; moderates in `glob` 13.0.6 (Sentry bundler plugin) and
+`minimatch` 10.2.6 (typescript-eslint).
+**Decision:** `mongodb` **7.9.1** (19 Nov 2026 — patched for all three, a minor within 7.x, older than the 3-day release
+age; 7.10.0 skipped as the larger change); `pnpm.overrides` `cross-spawn@>=7.0.0 <7.1.1 → 7.1.1` (same major).
+**Accepted (moderate, build-time only — never run with user input):** the `glob` advisories (the patch is a new major
+under `@sentry/bundler-plugins`, which reads our own build output) and the `minimatch` ones (typescript-eslint parses
+our own sources). Renovate proposes the fixes when the parents update; re-checked at T9.9.
+**Result:** `pnpm audit --prod` 0 critical / 0 high / 5 moderate. db int 449 / api int 549 green on the new driver (the
+local Windows worker crash `0xC0000409` on two api files re-ran green — a known local flake, not CI).
+
+### #191 — Restoring a legal-order removal asks first (F77, security review #180 L4) — ACCEPTED (Claude Code, 14 Dec 2026)
+C5 → ★ Restore on a post removed with category `legal_order` first opens a destructive dialog ("Restore a post removed
+for a legal order?" — restore only if the order was withdrawn or set aside; the restore is logged with the order);
+other restores are unchanged. The rule is `restoreNeedsLegalWarning()` (admin `features/super/lib/restore.ts`, unit
+test); copy `reports.restoreLegalTitle` / `restoreLegalBody` ×4 (hi / ur / te are drafts → review CSVs regenerated,
+2166 strings each, O31). The dialog itself is covered when the C5 e2e next runs a legal-order removal (Phase 9 T9.4 a11y
+pass walks C5).
+
+### #192 — `web-push` 4.0.0 (F60, #138) — ACCEPTED (Claude Code, 14 Dec 2026)
+4.0.0 (GitHub release 10 Nov 2026, past the 3-day release age) migrates the package to **ESM with named exports only**
+(no default export), rewrites it with classes and drops `mkdirp` / `del`; the release notes list no other breaking
+change and one lockfile refresh of vulnerable transitive dependencies. Our only call, `generateRequestDetails`, keeps
+its options (`vapidDetails`, `TTL`, `urgency`, `contentEncoding: 'aes128gcm'`) and return shape (headers `TTL` still a
+number — `buildPushRequest` already stringifies). Change: `import { generateRequestDetails } from 'web-push'` (tests:
+`generateVAPIDKeys`); `@types/web-push` 3.6.4 still describes these. The server bundle keeps `web-push` external and
+imports it by name. Tests: api push-sender 19, push-pipeline + alert-send int 25, server 30, Node ESM smoke check.
+
+### #193 — Admin photos showing a QR code are refused (F68, 04 R1, security review #160 M2, owner yes #161 (b)) — ACCEPTED (Claude Code, 14 Dec 2026)
+**Decision:** `sanitizeImage` checks the sanitized master's pixels (what would be published, ≤ 1440 px) with
+**`zxing-wasm` 3.1.8** (`zxing-wasm/reader`, ZXing-C++; MIT, bundled zxing-cpp Apache-2.0; released 24 Nov 2026 —
+3.1.9 of 11 Dec is younger than the 3-day release age; Renovate proposes it). Options: QR only, `tryHarder`, rotate,
+invert, downscale, one symbol. Any valid QR (not only `upi://`) → `ImageRejected('contains_qr')` → **422
+`IMAGE_CONTAINS_QR`** ("This photo shows a QR code, so it can't be posted. Donations use the masjid's UPI details …",
+×4; hi / ur / te drafts → review CSVs). Applies to every admin photo (notices, drive covers, masjid photo) and to bayan
+thumbnails fetched from YouTube (same 422 instead of "lookup failed").
+**Supply chain:** the reader `.wasm` (~1 MB) is loaded from `node_modules` via `import.meta.resolve` (never jsDelivr,
+the package default), checked against the package's own `ZXING_WASM_SHA256` before use; a failed load fails the upload
+(never skips the check) and is retried on the next one. Server-side only (packages/api + apps/server dependencies — no
+client bundle change); +3.5 MB unpacked in the server image. `pnpm audit --prod` unchanged (0 high / 0 critical).
+**Tests:** api media (+2: UPI and https QR refused in JPEG / PNG; plain and text-only photos accepted), admin-masjid.int
+(+1: route → 422, nothing stored or audited); writer wasm also from node_modules.
+
+### #194 — Dependency refresh for the December advisories (unblocks `main` CI) — ACCEPTED (Claude Code, 16 Dec 2026)
+**Found (osv-scanner v2.7.0, 16 Dec 2026):** 12 advisories (2 high, 10 medium), and the F47 / F48 time-boxed ignores had
+expired: `ws` 7.5.13 / 8.22.0 (high, lighthouse → puppeteer-core, dev only), `glob` 11.1.0 (workbox-build) / 13.0.6
+(@sentry/node → @sentry/bundler-plugins, server image), `minimatch` 10.2.6 (eslint, typescript-eslint, jsx-a11y-x,
+glob), `semver` 6.3.1 (babel) / 7.8.5 (bullmq pins it), `terser` 5.51.2 (vite, workbox-build). None takes user input.
+**Decision:** fix all of them; no new ignores.
+- Parent upgrades (all older than the 3-day release age): `eslint` 10.12.0 → **10.17.0**, `typescript-eslint` 8.71.1 →
+  **8.75.0** (8.76.0 of 14 Dec is too new), `eslint-plugin-jsx-a11y-x` 0.2.0 → **0.2.1** (drops minimatch),
+  `@sentry/node` + `@sentry/browser` 11.6.0 → **11.27.0** (same major; glob ^14).
+- In-range lockfile refresh: `ws` 7.5.15 / 8.23.2, `terser` 5.51.4, `semver` 6.3.2.
+- Overrides (pnpm-workspace.yaml, both with "drop when" notes): `workbox-build>glob` → **14.0.6** (workbox-build 7.4.1
+  is the latest and still asks for ^11; it only calls `globSync(pattern, { cwd, follow, ignore })`, unchanged in 14 —
+  the app and admin service-worker precache lists were compared before / after: identical, 231 and 232 entries);
+  `bullmq>semver` → **7.8.6** (patch of its exact pin; used to compare Redis versions).
+- `osv-scanner.toml` emptied (F47 / F48 closed — deepmerge 4.3.1 is no longer flagged); the unused `semver@6.3.1`
+  `trustPolicyExclude` entry removed (6.3.2 passes the trust check).
+**Result:** osv-scanner "No issues found"; `pnpm audit --prod` none. To bring this to `main` without Phase 9 code
+(migration 0028 needs O60), the same change is cherry-picked onto `main` with #190's `31fb4e8`.
+**Images (Trivy, same day):** the server runtime had 4 HIGH in the distroless base (glibc CVE-2026-136270, OpenSSL
+CVE-2026-107494 / 124709, zstd CVE-2026-124851) → distroless `nodejs24-debian13:nonroot` re-pinned to the Debian 13.8
+digest (Node **24.24.0**; build stage `node:24.24.0-trixie-slim` to match). Caddy had 5 HIGH in the Go 1.27.3 stdlib
+(CVE-2026-97044 … 97053) → builder image `caddy:2.11.9-builder-alpine` (Go **1.27.5**), still building Caddy **v2.11.7**
+with go-jose 4.1.6 and, new, x/net **0.64.0** (CVE-2026-97044) + klauspost/compress **1.20.2** (CVE-2026-116591) replaces
+(the official 2.11.9 binary is not clean: Go 1.27.3, x/net 0.60.0, klauspost/compress 1.20.1 — F24 stays open). Trivy
+HIGH/CRITICAL fixable on both images: 0. Also fixed: the commit-msg hook in a git worktree (repo path with a space —
+lefthook split `{1}`); `scripts/check-commit-msg.mjs` now asks git for `COMMIT_EDITMSG` itself.
+**Later the same day:** osv-scanner newly reported **vite 8.3.3** (GHSA-p4f5-76q4-ffq7, CVSS 9.1, fixed 8.3.7) → `vite`
+**8.3.8** (latest 8.3.x patch, 11 Nov 2026) in app / admin / ui / i18n. The build now emits a separate
+`rolldown-runtime` chunk (precache +1 file per app); size budgets pass.
+
+### #195 — Voice notes: no disabled buttons, every recorder failure explained, more MP4 recorders accepted (demo plan D1) — ACCEPTED (Claude Code, 16 Dec 2026)
+**Owner report (16 Dec 2026):** "I'm not able to attach my voice notes to any module." **Found:** Record and "Choose
+audio file" were disabled until the small ownership tick was checked (looks exactly like "can't attach"); a missing
+`MediaRecorder` / failing `AudioContext` / `start()` threw out of an unhandled promise (nothing on screen, microphone
+left open); every `getUserMedia` error said "not allowed"; MP4 files were judged by the major brand only.
+**Decision:**
+- The buttons are always enabled. Without the tick they open a dialog ("Did this masjid record this? … Yes, it's
+  ours"); "Yes" ticks the box and continues in the same tap (the browser still sees a user gesture for the microphone
+  prompt / file picker). The ownership rule itself (00 §4.13, 04 R1) is unchanged.
+- `useRecorder` states `denied | noMic | busy | unsupported` from the DOMException name; no MediaRecorder → unsupported
+  without asking for the microphone; a recorder that fails to start releases the microphone; the level meter is
+  optional (recording works without Web Audio). Each state has its own text (×4) and suggests choosing a file.
+- A format line under the buttons (M4A, MP3, WAV, OGG, WebM ≤ 10 min) and a clearer "can't be used" message.
+  **Not done (plan change):** uploading files the browser can't decode with a flat waveform — without decoding there
+  is no duration, which the server needs; AMR stays unsupported (the message says which formats work).
+- Server `sniffAudio`: an `ftyp` box is audio when the major **or a compatible brand inside the box** is an audio brand,
+  and never when any brand is a HEIF/AVIF image brand.
+- Upload without a selected masjid shows "Choose your masjid first" instead of calling `/masjids//audio`.
+**Still needed on staging:** O25 (`audio_m4a` named transformation) — without it uploads work but playback links fail.
+**Tests:** admin use-recorder (+9: each DOMException, no MediaRecorder, start failure releases the mic, no Web Audio),
+api audio (+3: compatible brands, image brands, box-size bound), e2e voice.spec (dialog → tick → file picker).
+
+### #196 — Content Library filled from QuranEnc / HadeethEnc; review pack; ★ Verify batch (demo plan D2) — ACCEPTED (Claude Code, owner request 16 Dec 2026)
+**Owner (16 Dec 2026):** fill the libraries with trusted, free sources; the complete library must be reviewable by
+someone the owner chooses; no dummy content for the client demo. CLAUDE.md §2.3 stays in force: **no religious text
+is written by hand** — the owner asked for the import to be done by Claude Code, so it is done by a script that copies
+the sources verbatim (this resolves "imported by the owner" in CLAUDE.md §2.3 / 05 §9 for this case; the scholar review
+and the human "Verify" stay).
+**Sources (terms read 16 Dec 2026, no key, free):**
+- **QuranEnc.com** (Rowwad Translation Center): Uthmani Arabic + `english_saheeh`, `hindi_omari`, `urdu_junagarhi`,
+  `telugu_muhammad`. Terms: republish without modification, credit QuranEnc + version, report notes, stay on the
+  latest version, no inappropriate ads. Footnote markers ("[1]") are dropped because the footnotes are not carried.
+- **HadeethEnc.com** (same publisher): Arabic, translation, attribution and grade in en / hi / ur / te. Terms: keep
+  the text intact, credit HadeethEnc, no inappropriate ads; offline storage and use in free apps allowed.
+- Not used: Tanzil (no Telugu, non-commercial translations), Quran Foundation API (OAuth client + 7-day re-sync), sunnah.com
+  (key on request, no hi/te), hisnmuslim.com (no stated terms, no hi/ur/te).
+**Selection (references only):** Al-Fatiha, 2:255, 2:285–286, Al-Kahf, Yasin, Al-Mulk, Juz 30 as `ayah`; 24 Quranic
+supplications as `dua` (illness / inteqal / other suggested — the reviewer confirms); every HadeethEnc hadith that has a
+Telugu translation — kind from its HadeethEnc categories (Reported Supplications, Ruqyah → `dua`; dhikr categories →
+`dhikr`, morning/evening occasions where the category says so; everything else `hadith`), tags from the category names.
+Fields the sources don't give (dhikr repeat counts, most dua categories) stay empty for the reviewer.
+**Tooling:** `scripts/library-fetch.ts` (cached, ≈ 4 requests/s, validates every row with the import schema) writes
+`content/library/*.json` + `REPORT.md`; the files are imported through the normal ★ import as **draft**.
+**C8 additions:** import batches with review progress (`GET /library/batches` from the `library.import` audit entries);
+the review pack as CSV (`GET /library/export.csv`, UTF-8 BOM, formula cells neutralised, empty reviewer columns) and a
+printable page (`/super/library/review?batch=`); **★ Verify batch** (`POST /library/batches/:id/verify`, step-up,
+reviewer name on every entry, one `library.verify_batch` audit entry, re-verified entries bump the masjids using them);
+"Edit details" for metadata only (tags, dua category, repeat, occasions) — the sourced text is deliberately not
+editable in the app (no-modification terms); dua-category chips and a batch filter on the list.
+**Owner:** O63 — scholar review of the pack, then Verify batch with the reviewer's name. Until then admins see none of
+it (only verified entries are selectable — unchanged).
+**Tests:** db library.int (+3: batches + counts + batch filter, verify batch only drafts + audit, step-up / super /
+unknown batch), api library-routes.int (+1: batches, CSV BOM + languages + injection, step-up, 404s), admin tagsOf (+2).
+
+### #197 — Admin Home: Quick actions + six group cards with hints (demo plan D3) — ACCEPTED (Claude Code, owner request 16 Dec 2026)
+**Owner (16 Dec 2026):** too many cards on the masjid dashboard; nest related features inside fewer cards, logically,
+with hints so options are easy to find.
+**Decision (07 §B3 updated):** six group cards — Prayer & calendar · Announcements · Daily deen · Community care ·
+Donations · My masjid — each `AdminTile` with a new optional `hint` line listing what is inside; a tap opens a sheet
+(`GroupSheet`) with one 72 px row per feature: icon, name and a one-line "what it is for" (`home.tileHints.*`, ×4).
+Every tile is in exactly one group (unit test); a group with one visible feature opens it directly.
+**Quick actions:** grouping adds a tap, and the B3 usability budget is ≤ 6 taps for the five core tasks
+(`e2e/admin/usability.spec.ts`, TAP_BUDGET 6 — the timings, notice and dua tasks already use 6). So Notice, Prayer
+Times, Hadith / Ayah and Dua Request stay one tap away as compact Quick action buttons above the groups (same
+accessible names as before); "Delete a post" now goes My masjid → My Posts (5 taps).
+**Not done (plan change):** the "recently used" row from the plan — fixed Quick actions are steadier for admins who
+learn positions, and they already cover the daily tasks.
+**e2e:** `e2e/support/admin-home.ts` (`homeFeature`, `homeReady`, `groupCard`) — specs open features through it; the
+admin home visual baseline is regenerated.
+
+### #198 — Super Admin finished for the demo: home entry, "Needs your attention", recent activity, empty states, masjid photo (demo plan D4) — ACCEPTED (Claude Code, owner request 16 Dec 2026)
+**Owner (16 Dec 2026):** "the super admin card looks very basic — check whether it is properly finished."
+**Found:** on Admin Home the Super Admin entry was a bare tile (icon + label, empty space); C1 had no queue counts for
+UPI approvals / reports / grievances / library, no recent activity (07 §C1 asks for both); C4–C7 empty states were a
+title only (#182 deferred them); the Super Admin could not set a masjid photo (only the masjid's own admins could).
+**Decision:**
+- Admin Home `SuperEntry`: a 56 px icon row with a description ("Masjids, approvals, reports, library and settings"),
+  a count badge and "N things wait for you" from the dashboard counts, chevron.
+- C1 "Needs your attention": one card per non-empty queue (masjids to activate → C2 filtered by `?status=pending`,
+  UPI changes, open reports, open grievances, library drafts) with its count; "All clear" when none. API:
+  `attention` (counts) on `GET /dashboard`. "Recent activity": the 8 newest audit entries (action, time; a masjid's
+  entry opens C11 filtered to it), "See all" → C11.
+- Illustrated empty states with a one-line explanation on C4–C7 (×4).
+- C3 "Masjid photo": the Super Admin uploads / replaces it (`POST /api/super/masjids/:id/photo?rightsConfirmed=true`,
+  same sanitizer, QR refusal and size limit as the admin's; `setMasjidPhotoBySuper` — Super scope only, key must be the
+  masjid's, version bump, `masjid.update` audit with the photo fields); the ownership question first; the detail
+  returns `photoUrl` (480 px WebP).
+**Still open (Phase 9):** C5 filters (urgent / reports / legal), C1 / A5 screen baselines, pilot-dashboard filter (T9.8).
+**Tests:** db profile.int (+2: photo by Super Admin as `mc_admin`, refusals), api super-photo-routes.int (+2: upload,
+non-image, rights flag, unknown masjid; dashboard attention + recent activity), admin unit suites green.
+
+### #200 — Demo masjid "Masjid-e-Noor (Demo)": seed, staging job, photo, religious content only from the verified library (demo plan D6) — ACCEPTED (Claude Code, owner request 16 Dec 2026)
+**Owner (16 Dec 2026):** one complete masjid to show clients every feature. (#199 is reserved for D5, built after this
+one — D5 needs O61 / O62 first.)
+**Decision:**
+- `packages/db/src/seed/demo.ts`: `buildDemoSeed` (pure, relative to `now`) + `writeDemoSeed` (system scope only,
+  through `writeDevSeed`: upserts by fixed ids, never deletes — anything the owner adds on top stays; seeded documents
+  go back to the seed's state on each refresh). Hyderabad (Tolichowki), Karachi / Hanafi, follow code `N00R2026`
+  ("NOOR-2026" typed), every module: timings + two Jumu'ah, special dates on the **real** next Shab-e-Barat / Taraweeh /
+  Shab-e-Qadr / Eid ul-Fitr / Eid ul-Adha (`nextHijriDate` over `toHijri`), Ramadan window, notices (templates, free
+  text, audiences, important, event), blood camp, dua requests (illness, inteqal + janaza), donation drive, chanda weeks,
+  UPI details with an obviously fake VPA (`…@okexample`), needy, contacts.
+- **Name carries "(Demo)"** in all four languages (as the plan says): the photo shows a real masjid in Kerala, the name
+  is fictional — the label keeps that honest.
+- **Religious text (CLAUDE.md §2.3):** the seed writes none. Daily hadith / ayah, dua attachments, the adhkar set and
+  Ruqyah point at `content_library` entries with `status: 'verified'` (`findDemoLibrary`); a kind with none verified is
+  simply left out. On staging that means: until the owner verifies the batch (O63), the demo shows no daily posts,
+  adhkar or Ruqyah.
+- A refresh keeps `admin_count` (the Super Admin may add real demo admins) and `masjid_stats` (`$setOnInsert`).
+- `packages/api/src/jobs/demo.ts` `ensureDemoMasjid`: local / staging only (throws otherwise), refreshes when older than
+  a day (the worker checks every 6 h next to the dev seed), uploads `assets/demo/masjid.jpg` once through
+  `sanitizeImage` + the media store; later runs and a photo the Super Admin replaced keep the stored key. The server
+  image copies the photo (`infra/docker/server.Dockerfile` runtime stage). Local: `pnpm db:seed:demo` (no photo).
+- Photo: Wikimedia Commons, CC BY-SA 4.0, cropped; author and licence in `assets/demo/CREDITS.md`. Not used in
+  production.
+- **Not seeded:** bayan videos and voice notes — the owner gives the links / recordings (O64); no lecture links are
+  chosen by Claude Code.
+**Tests:** db `demo.int` (7: `nextHijriDate`, nothing religious without verified entries, only the given / verified
+ids quoted, validators accept every document as `mc_system`, idempotent + version bump + admin counter kept, public
+bundle), api `demo-job.int` (4: production refused, no media → no photo, one upload then kept + fresh within a day,
+replaced photo kept, missing file).
+
+### #199 — Masjid admins sign in with an e-mail code or Google; passkey optional; self-registration (demo plan D5, supersedes #4 for masjid admins) — ACCEPTED (owner request 16 Dec 2026; design Claude Code 17 Dec 2026)
+**Owner (16 Dec 2026):** imams and committee members struggle with passkeys; let them sign in with e-mail or Google
+and let a masjid register itself (still verified by the Super Admin). Plan: `docs/plans/DEMO_READINESS.md` §D5.
+**Built in steps** (each its own commit, tests and checkpoint): **D5a** e-mail code sign-in core → **D5b** accept an
+invite with e-mail → **D5c** step-up with an e-mail code (admins without a passkey) → **D5d** Google → **D5e**
+self-registration → **D5f** "new sign-in" e-mails.
+**Decision (all steps):**
+- **Super Admin stays passkey-only** (refused in the state functions, not only hidden in the UI).
+- **E-mail on `admin_users`:** `email_enc` (AES-256-GCM, the field key ring like `phone_enc`) + `email_hash`
+  (SHA-256 of `"email:" + normalized address` with `SESSION_PEPPER`, the same construction as `hashToken`; unique
+  partial index) + `email_verified_at`. Normalized = trimmed, lower-cased, ≤ 254. Set only after the admin proves the
+  address with a code (or Google's `email_verified`). Never logged, never in audit meta (only `method: 'email'`).
+- **Codes:** 6 digits (`randomInt`), 10 min, 5 wrong tries then gone, stored in Redis under the existing api-admin ACL
+  prefix `chal:` (`chal:email:<purpose>:<sha256(binding)>` → hash of code+binding, admin id, tries) — no new collection,
+  no Redis ACL change on the server. A new request replaces the open code. Used once (`DEL` must return 1).
+- **No enumeration:** `POST /auth/email/start` answers 204 for every address; the mail is sent in the background only
+  for an active masjid admin with that verified address, and only after the response (timing shows nothing). Rate
+  limits per IP (`adminLoginIp`) and per address hash (5 codes / h, 10 / day; ≤ 20 checks / day → at most 20 guesses
+  of 10^6 a day). A wrong / expired / used code is one uniform 400 `CODE_INVALID`. The check is one Redis Lua script
+  that counts the try before comparing (parallel guesses cannot exceed 5).
+  **Deviation from the plan — no Turnstile on the admin e-mail start (for now):** the admin app has no Turnstile widget
+  and the staging widget lists only the musalli app's hostname. The per-address limits bound mail floods to 10 a day
+  per admin address and only admin addresses ever get mail. Turnstile can be added later (owner: add the admin
+  hostname to the widget; CSP `challenges.cloudflare.com` on the admin origin).
+- **Mail:** `nodemailer` 10.6.7 (server dependency only; no app bundle impact) over SMTP from api-admin. Env
+  (api-admin, all-or-nothing, optional): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`. While unset
+  the e-mail buttons are hidden (`GET /auth/methods`). `SMTP_PASS` is forbidden in every other process. Local: Mailpit
+  container (no auth) to read codes. Owner: O62.
+- **Google (D5d):** authorization code + PKCE + `state` + `nonce` on api-admin; the ID token comes from Google's token
+  endpoint over TLS, so only its claims are checked (iss, aud, exp, nonce, `email_verified`) — no JWKS library. The
+  callback cannot read the SameSite=Strict session cookie, so the flow state sits in its own short-lived Lax cookie and
+  the callback sets the session cookie, then redirects into the app. Owner: O61.
+- **Step-up (D5c):** an admin with a passkey confirms with it; an admin without one confirms with a fresh e-mail code
+  (same 5-minute window). Adding / removing a sign-in method needs a step-up.
+- **Self-registration (D5e):** "Register your masjid" → sign in with e-mail / Google → short form → a request in the
+  Super Admin queue; approve creates the masjid (pending → active as today) and links the admin as owner. New
+  collection with policy cells, DB-privilege tests and Atlas role grants (owner re-applies `atlas-roles.json`, folded
+  into O60).
+**D5b built (17 Dec 2026):** `POST /auth/invite/email/start` (`{inviteToken, email}`) mails a code bound to the invite
+(code purpose `invite`, per-invite limits 5 / h, 10 / day; the address rides encrypted in the code's claim) and
+`POST /auth/invite/email/verify` (`{inviteToken, code}`) runs `acceptInviteWithEmail` — one transaction: consume the
+invite, set the address, activate, session, audits `invite.consume` + `auth.email_set`; a `recovery` invite also revokes
+sessions and alert subscriptions like the passkey path. Only a masjid admin's `register` / `recovery` invite qualifies
+(`GET /auth/invite/:token` now returns `emailAllowed`); `add_device` and Super Admin invites get the uniform 404. A taken
+address answers 409 `EMAIL_TAKEN` only after the code proved it (no enumeration through an invite link) and the invite
+stays usable.
+**D5c built (17 Dec 2026):** `POST /auth/step-up/email/start|verify` — only for a masjid admin with a sign-in address
+and no unrevoked passkey (`emailStepUpTarget`; refused again in `completeEmailStepUp` in case a passkey was added since
+the code was mailed). The code is bound to the session (purpose `step_up`); verify rotates the session token and sets
+`step_up_at` exactly like the passkey step-up; audit `auth.step_up` gets the allowed meta key `method`. The client's
+`StepUpProvider` reads `GET /auth/sign-in-methods` fresh at each step-up and opens the e-mail sheet ("Send code" → code
+→ Confirm) instead of the screen-lock dialog when there is no passkey.
+**D5d built (17 Dec 2026):** `POST /auth/google/start` + `GET /auth/google/callback` (`auth/google.ts`,
+`routes/admin-google.ts`). Checked against Google's discovery document and OIDC guide (17 Dec 2026): endpoints
+`accounts.google.com/o/oauth2/v2/auth` and `oauth2.googleapis.com/token`, issuer `https://accounts.google.com` or
+`accounts.google.com`, `email_verified` boolean or the string "true", `prompt=select_account`. **PKCE:** the discovery
+document lists `S256`; the web-server guide does not mention it for confidential clients — we send it as well as the
+client secret (defence in depth); O61's first staging sign-in confirms Google accepts it (if not: drop the two PKCE
+parameters, the rest stands). The flow cookie holds only a random id (cookie values are short tokens); state, nonce,
+verifier and purpose sit in Redis `chal:google:<sha256(id)>` (no Redis ACL change), `GETDEL` on callback. The callback
+sets the Strict session cookie on Google's cross-site top-level redirect (allowed) and 302s to `/`; the SPA's own
+requests then carry it. A Google address matches an admin's proved sign-in address (so an admin "links" Google by
+adding that address as their e-mail login); Super Admin, disabled and removed admins get `unknown`. Env (api-admin
+only, both or neither): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (forbidden in other processes; kept by
+`make-env.sh --force`). No e2e of the Google round trip (no fake Google in the stack): API integration tests use a fake
+token endpoint; the real round trip is an owner check after O61. The admin privacy notice needs a Google line (O55).
+**D5f built (17 Dec 2026):** "New login" mails (`mail/sign-in-alert.ts`, mail text `newSignIn` ×4). After every new
+admin session — passkey login, e-mail-code login, Google login — api-admin looks up (in the background, after the
+response) the admin's sign-in address via `signInAlertTarget` (active masjid admin with a proved address; passkey
+holders included, the Super Admin has none) and mails the time (IST) and the device summary (the same `ua_summary` the
+session stores), pointing to My account → "Log out all devices". Step-ups and invite acceptance are not announced (the
+admin has just proved the address or is already signed in). Sent only while mail is configured; a failed send is
+logged without the address and never fails the login. No opt-out in the demo: it is the admin's only signal of a
+login they did not make.
+
+**D5e built (17 Dec 2026):** Masjid self-registration end to end. Login screen → "Register your masjid" (`/register`):
+prove the address with an e-mail code (`POST /auth/register/email/start|verify`, code purpose `register`) or Google
+(`/auth/google/start?purpose=register`); either opens a 30-minute registration window (Strict cookie `__Host-mc_reg` +
+Redis `chal:reg:<sha256>`, `auth/registration-tickets.ts`) that holds only the encrypted proved address. The short form
+(`POST /auth/register`, 5 per IP per day) creates an `open` request (`masjid_registrations`, public insert only) and
+mails "received". An address that already belongs to an admin is refused at proof time (EMAIL_TAKEN); one open request
+per address (REGISTRATION_OPEN); at most 50 open requests (REGISTRATIONS_FULL). Super Admin → Registrations (C2b, also a
+"Needs your attention" card): list by status, detail, ★ show phone (audited `registration.phone_view`), ★ Approve opens
+the masjid form pre-filled from the request (the Super Admin sets the exact location) and creates a *pending* masjid
+with the applicant as its active owner admin (e-mail login, no invite needed) — audited `masjid.create` +
+`registration.approve`, mail "approved" with the admin link; ★ Reject with an optional reason (mailed). The masjid
+still goes live only through the normal Activate step.
+
+### #201 — Self-registration details (demo plan D5e) — ACCEPTED (owner, 19 Dec 2026: all five recommended options as built — 1A, 2 phone required, 3A, 4A, 5A; Claude Code, 17 Dec 2026 night)
+**Owner (19 Dec 2026, O65):** accepted as built. For 3A (limits, no Turnstile) the D7 security review added an hourly
+per-IP limit and a daily total for register codes (#205 M3); Turnstile stays a Phase 9 option.
+**Context:** #199 accepted "Register your masjid → sign in with e-mail / Google → short form → Super Admin queue →
+approve creates the masjid and links the admin". These details were not decided:
+1. **Who the applicant is before approval.** (A, *recommended, built*) nobody yet: the e-mail code / Google proves the
+   address, the request stores it encrypted (`email_enc` + `email_hash`, like `admin_users`); approval creates the
+   admin with that proved address and mails "approved — log in with your e-mail". No session, role or account exists
+   for an unapproved stranger. (B) a "pending" admin account with a restricted session — more states, a new role check
+   on every route, more risk.
+2. **What the form asks** — settled by the plan (`DEMO_READINESS.md` §D5): masjid name, area / address (city, state,
+   address line), map link (optional; only `https://` Google Maps / OpenStreetMap links), the applicant's name and role
+   at the masjid (imam / mutawalli / committee / other) and **phone** (Indian mobile, stored encrypted like admin
+   phones, shown to the Super Admin only to verify the masjid). Optional note. Open: keep phone required (*recommended,
+   built*, the Super Admin verifies by calling) or make it optional.
+3. **Abuse limits** (no Turnstile on the admin origin, same deviation as #199 D5a). (A, *recommended, built*) one open
+   request per address; per IP 5 submissions / day (`adminLoginIp`-style bucket); at most 50 open requests in the
+   queue (then "registrations are closed for today, try tomorrow"); code-mail limits as for login. (B) add Turnstile
+   to the admin app first (owner: add the admin hostname to the widget).
+4. **Retention.** (A, *recommended, built*) approved: the request is deleted 30 days after approval (the masjid and
+   admin now hold the data; the audit log keeps who approved); rejected or withdrawn: deleted 90 days after the
+   decision (room for a grievance), daily purge job; open requests never expire silently — the Super Admin decides.
+   (B) other periods — the owner's call for the privacy notice (O55).
+5. **On approval** (A, *recommended, built*) the masjid is created exactly as the Super Admin's "Add masjid" creates it
+   today (same initial status and verification steps), the applicant becomes its `masjid_admin`; ★ step-up required.
+   Rejection takes an optional reason (mailed to the applicant). (B) approve straight to `active`.
+**Owner:** confirm or change 1–5 (Needs you, night mode).
+
+### #202 — Demo first: Phase 9 on hold until the client demo on 19 Dec 2026; nothing in the demo is a placeholder — ACCEPTED (owner, 17 Dec 2026)
+**Owner (17 Dec 2026):** a full client demo on an installed phone in two days. Finish the changes already asked for
+(demo plan D1 – D6, i.e. the rest of D5e), then make the whole app demo-ready — every feature working, nothing a
+placeholder, not even one image — before any further Phase 9 work. The owner does the demo-critical setup items today /
+tomorrow.
+**Decision:** the demo plan (`docs/plans/DEMO_READINESS.md`) becomes the active "phase D" in PROGRESS; Phase 9 is
+**ON HOLD** (T9.1 stays done; T9.8 onwards after the demo). Added **D8** (placeholder sweep incl. images) and **D9**
+(staging release, install on the phone, `owner/DEMO_SCRIPT.md`, a full dry run). Order: D5e → D8 → D7 (close, security
+review, merge, staging) → D9.
+**Limits that stay (CLAUDE.md §2):** religious text comes only from the owner-verified library (O63) — never written by
+Claude Code, so those sections are hidden until O63 rather than filled with placeholders; bayan videos and voice notes
+come from the owner (O64); staging needs the owner's Atlas roles re-apply (O60) and, for e-mail / Google login, O62 /
+O61.
+
+### #203 — The staging demo shows the imported library before the scholar's review — ACCEPTED (owner, 17 Dec 2026)
+**Owner (17 Dec 2026):** "for the Quran and Hadith ayat … you can enable it, no worries. I will verify with the scholar
+later. We are not launching the app anyhow … I don't want any placeholders."
+**Decision:** the demo job (local / staging only — it throws in production) loads the bundled import files
+`content/library/*.json` (1,670 entries fetched verbatim from QuranEnc / HadeethEnc, #196 — nothing typed by Claude
+Code, so CLAUDE.md §2.3 is untouched) into the library if missing, and switches every still-`draft` entry of those
+sources on: `status: 'verified'`, `verified_by: "Demo only — scholar review pending (O63)"`, audited as
+`library.demo_enable` (system). The demo masjid is rewritten at once so it quotes them. Admins on staging can then pick
+daily hadith / ayah, dua attachments, adhkar and Ruqyah like after a real review.
+**Not changed:** the "verified only" rule in the policy layer and the public view; production (no demo job; library
+only through C8 import + a scholar's "Verify batch", O63 before launch). The server image now carries
+`content/library/*.json` (read only by the demo job).
+**After the demo:** when the scholar has reviewed the pack, staging entries marked with the demo verifier are set back
+to draft (Claude Code, a one-off script) and verified for real in C8 — O63.
+
+### #204 — Staging "demo profile": the dev seed is taken out for the demo (demo plan D8) — OPEN (Claude Code, 18 Dec 2026 night mode; built with the recommended default)
+**Context:** staging also carries the dev seed (#91): "Test Masjid Alpha – Delta" with generated gradient photos,
+"Test Person" payees, needy "Test A." and 13 placeholder library entries. These show up in the Super Admin's masjid
+list, in search and in the admin's daily-hadith picker. The placeholders are also `verified`, so the demo job (#200)
+could quote them instead of the imported library (#203). D8 says nothing in the demo may look unfinished.
+**Options:** (A, *recommended, built*) a worker env `STAGING_SEED` = `demo` | `test` (Zod, default `demo` until after
+the demo). With `demo`, the staging worker runs `removeDevSeed` (`packages/db/src/seed/index.ts`), the inverse of
+`writeDevSeed`. It removes the 4 seed masjids with every row that only exists for them: timings, items, UPI details
+(`payment_profiles` + `payment_live`), chanda, needy people and their history, ameens, push jobs and quota, **admin
+memberships and open invites for those masjids**, and follows. It also removes the placeholder library entries, and
+any item, Ruqyah entry or adhkar list in another masjid that quotes one; that masjid's version moves on. It never touches
+the audit log, reports, grievances, legal orders, registrations, admin accounts or the notice templates (the starter
+templates are real copy). The demo masjid is then written again at once. `test` writes the seed back on the next run
+(6 h, or on a worker restart). Local and e2e keep the dev seed (`APP_ENV=local`: the worker never seeds). (B) rename
+the seed masjids to realistic names: the placeholder library and "Test" payees would remain. (C) suspend them: they
+would still be listed as suspended in C2.
+**Side effect to know:** a staging admin account that was linked only to a Test masjid keeps its login but no longer
+has a masjid; the Super Admin can invite it to the demo masjid. The worker's `mc_system` user already holds `remove`
+on every collection involved, so no new Atlas grants are needed. Tests: `packages/api/test/staging-seed.int.test.ts`
+(as `mc_system`) and `packages/shared/src/env.test.ts`.
+**Owner:** confirm A. **After the demo:** set `STAGING_SEED=test` in the staging worker env (or leave `demo` if the
+Test masjids are no longer wanted on staging). Both are in `owner/MY_PENDING_TASKS.md`.
+
+### #205 — Security review of the demo work (D7): sign-in e-mail follows the lock-out, no lock-out by wrong codes, Google only where it is authoritative, register mail budget — ACCEPTED (Claude Code, 19 Dec 2026)
+**Review:** security-reviewer on `b59b36d..d83d4ae` (D1–D6, D8, D7 hooks): 1 HIGH, 4 MEDIUM, 9 LOW. All HIGH / MEDIUM fixed:
+- **H1** an e-mail (or Google) login undid the Super Admin's lock-out. Now `revokeAdminPasskeys`, `revokeAdminSessions`
+  and a passkey **recovery** invite also drop the sign-in e-mail (`dropSignInEmail`, same transaction, audited
+  `auth.email_remove` with `reason`). The admin comes back with a passkey, or a recovery invite (passkey or a newly
+  proved address). R2 runbook: "revoke passkeys" now also ends e-mail and Google sign-in.
+- **M1** wrong codes spent a per-address daily budget, so anyone could lock an admin out for a day. That budget is gone
+  for login / register verify (each code takes ≤ 5 tries; codes per address are capped), and code requests count per
+  (address, client IP) with a per-address total of 30 a day (≤ 150 guesses / 10^6 a day; ≤ 30 mails an inbox).
+  Residual: a many-IP attacker can still spend an address's 30; Turnstile on the admin sign-in forms is the follow-up
+  (Phase 9, with M3).
+- **M2** Google: the address is accepted only for `@gmail.com` / `@googlemail.com` or when the `hd` claim equals its
+  domain (Google's OIDC guidance); with several audiences `azp` must be our client. Others sign in with an e-mail code.
+- **M3** self-registration mails a code to any address: now ≤ 5 an hour per IP and ≤ 100 register mails a day in all
+  (error log on the first refusal), below the provider's free quota so admins' codes keep arriving. Turnstile on the
+  register / login forms: Phase 9 (needs the admin CSP + a widget hostname).
+- **M4** the retention job's anonymisation of a removed admin now also removes the sign-in e-mail (02 §6 updated).
+**LOW:** L6 fixed (demo camp contact is an unallocated `+9100000000xx` number). **L1 not changed:** the code is in the
+subject on purpose (low-literacy admins read it from the notification); it is also in the first lines of the body, so
+a lock-screen preview would show it either way — Android's "hide sensitive content" is the phone owner's control.
+L2 (audit failed code checks), L3 (stricter address syntax), L4 / L5 (registration queue alert and expiry — with #201),
+L7 (photo upload checks the masjid first), L8 (launch check: grievance officer details filled), L9 (`removeDevSeed`
+own env guard): Phase 9 (T9.8 list).
+**Tests:** db `email-auth.int` +2 (revokes drop the address; none → no audit), `auth-state.int` (recovery drops it),
+`retention.int` (anonymised without e-mail); api `admin-google.int` (+3 refused claim sets, +1 Gmail without `hd`),
+`admin-email.int` +1 (25 wrong codes, then the admin's own code logs in).
