@@ -3873,3 +3873,15 @@ own env guard): Phase 9 (T9.8 list).
 **Tests:** db `email-auth.int` +2 (revokes drop the address; none → no audit), `auth-state.int` (recovery drops it),
 `retention.int` (anonymised without e-mail); api `admin-google.int` (+3 refused claim sets, +1 Gmail without `hd`),
 `admin-email.int` +1 (25 wrong codes, then the admin's own code logs in).
+
+### #206 — Admin initial JS budget 230 kB for the demo build (sign-in methods in the entry) — ACCEPTED (Claude Code under the owner's standing rule "quality over budgets", 19 Dec 2026)
+**Context:** CI on the merge of the demo build into `main` (`c331951`) failed `pnpm size`: admin initial JS 228.76 kB
+gzip against 220 kB (01 §9; Phase 08 closed at 212.7 kB). The login screen is part of the admin entry, and D5a–D5e
+added e-mail login, "Continue with Google", the e-mail step-up and the self-registration link with their Zod contracts
+(entry chunk 116.6 kB, contracts 37.7 kB).
+**Decision:** raise `ADMIN_INITIAL_JS` to **230 kB** in `.size-limit.js` (+10 kB, 4.5 %), as #92 / #100 / #180 did for
+the musalli app. Not restructured today: it is the day of the client demo and the admin app runs on the admin's own
+phone, not the musalli's first visit.
+**Follow-up (Phase 9, tracked in PROGRESS):** load the e-mail login / step-up sheets and the Google + register flows
+lazily from the login screen, then bring the budget back towards 220 kB.
+

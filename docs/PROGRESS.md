@@ -52,7 +52,12 @@ log `requestfailed` / pending requests).
 commits since only touch tests/docs/demo seed, no new Atlas roles) → merge `feat/phase-09` → `main` (auto CI →
 staging) → tell the owner "the demo build is on staging" → owner O62 / O61 / O48 **Part 2** in one SSH session → **D9**
 dry run on staging with Playwright (mobile Chromium + WebKit) following `owner/DEMO_SCRIPT.md` → owner installs on the
-demo phone. After the demo: back to Phase 9 (T9.8), LOWs L2–L5, L7–L9 from #205, Turnstile on admin forms.
+demo phone. After the demo: back to Phase 9 (T9.8), LOWs L2–L5, L7–L9 from #205, Turnstile on admin forms, lazy
+e-mail / Google / register code on the admin login → admin budget back towards 220 kB (#206).
+
+**19 Dec ~12:30 IST:** O60 ✅ and #204 ✅ (O66). Merged into `main` (`e6f8e50`, pushed `c331951`). CI failed: admin
+initial JS 228.76 / 220 kB → budget 230 kB (#206); `packages/api` test:int failed in CI only (606/606 + 1 skipped
+locally; CI log needs a GitHub login) — rerun with the budget fix.
 
 **Needs you (owner):** O60 (Atlas roles) → then O62 / O61 / O48 Part 2 · O66 · O33 · O30 · O45 · demo phone install +
 dry run · O25 last. Voice notes + the Quran recording whenever ready (the demo does not wait for them).
