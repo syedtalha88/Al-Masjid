@@ -28,7 +28,9 @@ served on staging). Owner did O60, O68, O69, O62/O61/O48 Part 2, new worker Clou
 **Verified on staging:** health both APIs, `--verify-roles` all PASS, login methods e-mail + Google, demo masjid with
 photo, 6 photo sizes 200, photo decodes in the app origin (mobile Chromium + WebKit), smoke specs (headers, CSP, TT,
 stack) green. Font-swap CLS 0.04–0.06 on staging vs the 0.01 smoke target (Lighthouse budget 0.05) → Phase 9.
-**Open:** O70 strict transformations OFF · O71 voice note on staging · O33 grievance officer NOT SET · owner's phone dry
+**Musalli walkthrough on staging (20:50, mobile Chromium + WebKit):** Home, masjid page (photo, times, blood camp),
+Bayans (2 listed, sisters-only hidden on a brothers device), drive + UPI sheet/QR, Urdu RTL — all correct.
+**Open:** O72 clear the incident banner ("Assalamualaikum", red, on every Home) · O71 voice note on staging · O33 grievance officer NOT SET · owner's phone dry
 run (invite on the client's phone, self-registration from a second phone). Docs-only commits held locally until after
 the demo (a push to main redeploys staging). Phase 9 follow-ups: lazy admin login code (#206/#207), view-source
 privilege check (#208), local stack Cloudinary media path (#209), fonts CLS.
