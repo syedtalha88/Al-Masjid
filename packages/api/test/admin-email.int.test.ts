@@ -329,6 +329,48 @@ describe('accept an invite with e-mail (D5b)', () => {
   });
 });
 
+describe('new-login alert (D5f) — the quiet paths', () => {
+  /** Waits until a `mail.failed` line for the new-login alert has been written (the alert runs on setImmediate). */
+  async function failedAlerts(count: number) {
+    const failed = () => log.lines().filter((l) => l['event'] === 'mail.failed' && l['kind'] === 'newSignIn');
+    for (let i = 0; i < 300 && failed().length < count; i += 1) await new Promise((r) => setTimeout(r, 10));
+    return failed();
+  }
+
+  it('an admin without a sign-in address gets no alert', async () => {
+    const adminId = await createAdmin(h(), superScope(newId(), clock.now()), {
+      displayName: 'Test Admin',
+      uiLocale: 'en',
+    });
+    await raw('admin_users').updateOne({ _id: adminId }, { $set: { status: 'active', role: 'masjid_admin' } });
+    const before = alertMailer.sent.length;
+    signInAlerter({ db: h(), keyRing, mailer: alertMailer, logger: log.logger })(adminId, clock.now(), 'Test phone');
+    await settle();
+    expect(alertMailer.sent.length).toBe(before);
+  });
+
+  it('a refused alert is logged by error name only — never the address — and never throws', async () => {
+    const adminId = await adminWithEmail('alert.fail@example.com');
+    const before = (await failedAlerts(0)).length;
+    // A provider library may reject with a non-Error value; the alerter must still log only a safe label ('unknown').
+    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- that non-Error rejection is the case under test
+    const refusing = (reason: unknown) => ({ send: () => Promise.reject(reason) });
+    signInAlerter({ db: h(), keyRing, mailer: refusing(new TypeError('550 refused')), logger: log.logger })(
+      adminId,
+      clock.now(),
+      'Test phone',
+    );
+    signInAlerter({ db: h(), keyRing, mailer: refusing('not an error'), logger: log.logger })(
+      adminId,
+      clock.now(),
+      'Test phone',
+    );
+    const failed = (await failedAlerts(before + 2)).slice(before);
+    expect(failed.map((l) => l['err']).sort()).toEqual(['TypeError', 'unknown']);
+    expect(JSON.stringify(failed)).not.toContain('alert.fail@example.com');
+  });
+});
+
 describe('sign-in address on the profile', () => {
   it('adding needs a step-up and a code mailed to the new address; one admin per address', async () => {
     const adminId = await adminWithEmail('imam.six@example.com');
