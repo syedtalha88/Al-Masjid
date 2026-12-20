@@ -82,6 +82,15 @@ describe('parseCoordinates — links as phones share them (DECISIONS #211)', () 
     });
   });
 
+  it('a broken %-escape in a pasted link is kept as text, never an error', () => {
+    expect(parseCoordinates('https://www.google.com/maps/place/%E0%A4/17.38,78.48')).toEqual({
+      lat: 17.38,
+      lng: 78.48,
+    });
+    expect(parseCoordinates('https://www.google.com/maps/place/%E0%A4')).toBeNull();
+    expect(parseCoordinates('geo:17.38,78.48?q=%E0%A4')).toEqual({ lat: 17.38, lng: 78.48 });
+  });
+
   it('a place link with only a name has no coordinates', () => {
     expect(parseCoordinates('https://maps.google.com/?q=Masjid+e+Noor&ftid=0x3bcb:0x1')).toBeNull();
   });
@@ -91,6 +100,20 @@ describe('findMapUrl / shortMapLink / isMapRedirectHost', () => {
   it('takes the first link out of text, without trailing punctuation', () => {
     expect(findMapUrl('See (https://maps.app.goo.gl/AbC123).')).toBe('https://maps.app.goo.gl/AbC123');
     expect(findMapUrl('no link here')).toBeNull();
+  });
+
+  it('a link that is not a valid URL is no link', () => {
+    expect(findMapUrl('see http://[::1 here')).toBeNull();
+  });
+
+  it('skips impossible values and keeps looking; other g.co links and plain text are no short links', () => {
+    expect(parseCoordinates('https://www.openstreetmap.org/?mlat=99.5&mlon=78.48')).toBeNull();
+    expect(parseCoordinates('https://www.google.com/maps/place/99.5,78.48/@17.38,78.48,15z')).toEqual({
+      lat: 17.38,
+      lng: 78.48,
+    });
+    expect(shortMapLink('https://g.co/other/abc')).toBeNull();
+    expect(shortMapLink('no link here')).toBeNull();
   });
 
   it('recognises short links only', () => {

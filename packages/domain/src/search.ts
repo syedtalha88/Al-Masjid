@@ -17,30 +17,21 @@ const QUERY_MAX = 200;
 // direction marks and controls, word joiner, BOM, soft hyphen).
 const STRIP =
   /[\u093C\u0300-\u036F\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E8\u06EA-\u06ED\u0640\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\u061C\uFEFF\u00AD]/gu;
-/** One spelling per letter (DECISIONS #214) — applied after NFKD and mark removal. */
-const FOLD: Readonly<Record<string, string>> = {
-  '\u0671': '\u0627', // ٱ alef wasla → ا
-  '\u0629': '\u0647', // ة ta marbuta → ه
-  '\u0649': '\u064A', // ى alef maksura → ي
-  '\u06CC': '\u064A', // ی Farsi yeh → ي
-  '\u06D2': '\u064A', // ے yeh barree → ي
-  '\u06A9': '\u0643', // ک keheh → ك
-  '\u06C1': '\u0647', // ہ heh goal → ه
-  '\u06BE': '\u0647', // ھ heh doachashmee → ه
-  '\u06D5': '\u0647', // ە ae → ه
-};
-/** Every character `FOLD` rewrites — text still holding one was normalized before DECISIONS #214. */
+/**
+ * One spelling per letter and digit (DECISIONS #214), applied after NFKD and mark removal: `FOLD_FROM[i]` becomes
+ * `FOLD_TO[i]` — ٱ→ا ة→ه ى→ي ی→ي ے→ي ک→ك ہ→ه ھ→ه ە→ه, then Arabic-Indic, Urdu, Devanagari and Telugu 0–9.
+ */
+const FOLD_FROM =
+  '\u0671\u0629\u0649\u06CC\u06D2\u06A9\u06C1\u06BE\u06D5' +
+  [0x0660, 0x06f0, 0x0966, 0x0c66]
+    .map((zero) => String.fromCodePoint(...Array.from({ length: 10 }, (_, digit) => zero + digit)))
+    .join('');
+const FOLD_TO = '\u0627\u0647\u064A\u064A\u064A\u0643\u0647\u0647\u0647' + '0123456789'.repeat(4);
+const FOLDABLE =
+  /[\u0671\u0629\u0649\u06CC\u06D2\u06A9\u06C1\u06BE\u06D5\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u0C66-\u0C6F]/gu;
+/** Every character folding rewrites, and the nukta — text still holding one was normalized before DECISIONS #214. */
 export const UNFOLDED =
   /[\u093C\u0671\u0629\u0649\u06CC\u06D2\u06A9\u06C1\u06BE\u06D5\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u0C66-\u0C6F]/u;
-const FOLDABLE = /[\u0671\u0629\u0649\u06CC\u06D2\u06A9\u06C1\u06BE\u06D5]/gu;
-// Arabic-Indic, Persian (Urdu), Devanagari and Telugu digits → ASCII.
-const DIGITS = /[\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u0C66-\u0C6F]/gu;
-const DIGIT_ZERO = [0x0660, 0x06f0, 0x0966, 0x0c66];
-const asciiDigit = (char: string): string => {
-  const code = char.codePointAt(0) ?? 0;
-  const zero = DIGIT_ZERO.find((start) => code >= start && code <= start + 9) ?? code;
-  return String(code - zero);
-};
 // Everything that is not part of a word becomes a word break.
 const NON_WORD = /[^\p{L}\p{N}\p{M}]+/gu;
 
@@ -54,8 +45,7 @@ export function normalizeSearch(text: string): string {
     .toLowerCase()
     .normalize('NFKD')
     .replace(STRIP, '')
-    .replace(FOLDABLE, (char) => FOLD[char] ?? char)
-    .replace(DIGITS, asciiDigit)
+    .replace(FOLDABLE, (char) => FOLD_TO.charAt(FOLD_FROM.indexOf(char)))
     .replace(NON_WORD, ' ')
     .trim();
 }

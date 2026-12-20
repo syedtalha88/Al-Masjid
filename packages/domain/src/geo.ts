@@ -49,18 +49,25 @@ function geoUri(text: string): Coordinates | null {
   const match = /^geo:([^?;]+)(?:[;?](.*))?$/i.exec(text.trim());
   if (!match) return null;
   const query = /(?:^|&)q=([^&(]+)/.exec(match[2] ?? '');
-  const fromQuery = query?.[1] ? pair(decodeURIComponent(query[1].replace(/\+/g, ' '))) : null;
-  const point = pair(match[1] ?? '');
+  const fromQuery = query?.[1] ? pair(decoded(query[1].replace(/\+/g, ' '))) : null;
+  const point = pair(String(match[1]));
   // `geo:0,0?q=…` means "search" — the point is in the query.
   if (fromQuery && (!point || (point.lat === 0 && point.lng === 0))) return fromQuery;
   return point;
 }
 
+/** `decodeURIComponent` that keeps text with a broken escape ("%E0%A4") as it is instead of throwing. */
+function decoded(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
 function fromUrl(url: URL): Coordinates | null {
   // Place form first: it is the pin itself, while `@…` is only the map's centre.
-  const place = new RegExp(String.raw`!3d(${NUMBER})!4d(${NUMBER})`).exec(
-    decodeURIComponent(url.pathname) + url.search,
-  );
+  const place = new RegExp(String.raw`!3d(${NUMBER})!4d(${NUMBER})`).exec(decoded(url.pathname) + url.search);
   if (place) return valid(Number(place[1]), Number(place[2]));
   for (const name of ['q', 'query', 'll', 'sll', 'destination', 'daddr', 'center']) {
     const value = url.searchParams.get(name);
@@ -75,13 +82,7 @@ function fromUrl(url: URL): Coordinates | null {
   }
   // `/maps/search/17.38,+78.48`, `/maps/place/17.38,78.48`, `/maps/dir/<from>/<to>` — the last pair is the
   // destination (the masjid).
-  const segments = url.pathname.split('/').map((segment) => {
-    try {
-      return decodeURIComponent(segment);
-    } catch {
-      return segment;
-    }
-  });
+  const segments = url.pathname.split('/').map(decoded);
   if (segments.includes('maps')) {
     for (const segment of [...segments].reverse()) {
       const match = PAIR_IN_PATH.exec(segment.replace(/\s+/g, ''));
