@@ -225,7 +225,14 @@ jobs:
             --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 mc-caddy:local
 
       - name: Playwright browsers
-        run: pnpm exec playwright install --with-deps chromium webkit
+        # A stuck download once held this step until the job's 60-minute limit (20 Dec 2026): 3 tries of 10 minutes.
+        timeout-minutes: 32
+        run: |
+          for attempt in 1 2 3; do
+            timeout 600 pnpm exec playwright install --with-deps chromium webkit && exit 0
+            echo "::warning::playwright install attempt $attempt failed or hung; retrying"
+          done
+          exit 1
       - name: Vite dev server for the dev-only showcase spec (warmed before tests)
         run: |
           pnpm --filter @mc/app dev --port 5173 --strictPort > vite-dev.log 2>&1 &
