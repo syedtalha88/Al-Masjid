@@ -30,7 +30,6 @@ const TIMINGS = {
   jumuah: [{ seq: 1, jamaatTime: '13:30' }],
   notify: false,
 };
-const TITLE = 'Test recorded voice note';
 
 test.describe('B14 recording through the microphone (F54)', () => {
   test.skip(!HOOKS, 'needs the runtime-test stack: E2E_TEST_HOOKS=1 and `pnpm stack:up:test`');
@@ -105,7 +104,8 @@ test.describe('B14 recording through the microphone (F54)', () => {
       await voice.getByRole('button', { name: 'Use this' }).click();
       await expect(voice.getByRole('button', { name: 'Remove voice note' })).toBeVisible();
       await expect(voice.locator('[data-voice-note]')).toHaveAttribute('aria-label', /^Voice message, [23] seconds$/);
-      await top.getByRole('textbox', { name: 'Title of the voice note' }).fill(TITLE);
+      // DECISIONS #213: no title for a voice note.
+      await expect(top.getByRole('textbox', { name: 'Title of the voice note' })).toHaveCount(0);
       await admin.getByRole('button', { name: 'Next: Preview' }).click();
       await admin.getByRole('switch', { name: 'Notify followers' }).click();
       await admin.getByRole('button', { name: 'Publish', exact: true }).click();
