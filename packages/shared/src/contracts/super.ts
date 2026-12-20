@@ -333,6 +333,7 @@ export const AUDIT_ACTION_NAMES = [
   'legal_order.document_read',
   'legal_order.update',
   'library.demo_enable',
+  'library.demo_retire',
   'library.import',
   'library.retire',
   'library.update',

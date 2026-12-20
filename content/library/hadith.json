@@ -1,0 +1,821 @@
+{
+  "format": "masjid-connect-library",
+  "version": 1,
+  "entries": [
+    {
+      "kind": "hadith",
+      "arabic": "عن أبي هريرة رضي الله عنه قال: سمعت النبي صلى الله عليه وسلم يقول: «مَنْ حَجَّ لِلهِ فَلَمْ يَرْفُثْ وَلَمْ يَفْسُقْ رَجَعَ كَيَوْمِ وَلَدَتْهُ أُمُّهُ».",
+      "translation": {
+        "en": "Abu Hurayrah (may Allah be pleased with him) reported: I heard the Messenger of Allah (may Allah’s peace and blessings be upon him) say: \"Whoever performs Hajj without engaging in rafath  (sexual relations or obscene speech) or sinning will return like the day his mother gave birth to him.\"",
+        "hi": "अबू हुरैरा रज़ियल्लाहु अन्हु से वर्णित है, वह कहते हैं कि मैैंनेे अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम को यह कहते हुए सुना है : “जिसने हज किया तथा हज के दिनों में बुरी बात एवं बुरे कार्यों से बचा एवं अवज्ञा से दूर रहा, वह उस दिन की तरह लौटेगा, जिस दिन उसकी माँ ने उसे जन्म दिया था।”",
+        "ur": "ابو ہریرہ رضی اللہ عنہ سے روایت ہے، وہ کہتے ہیں کہ میں نے رسول اللہ ﷺ كو یہ فرماتے ہوئے سنا ہے : ”جس شخص نے حج کیا اور اس نے (اس دوران) جماع اور اس کے مقدمات، فحش گوئی اور گناہ کے کاموں سے پرہیز کیا، تو وہ (حج کے بعد گناہوں سے پاک ہو کر اس طرح) لوٹتا ہے، جیسے اس دن تھا، جس دن اس کی ماں نے اسے جنا تھا“۔",
+        "te": "అబీ హురైరహ్ రజియల్లాహు అన్హు ఉల్లేఖనం : ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలుకుతూ ఉండగా నేను విన్నాను: ఎవరైతే కేవలం అల్లాహ్ కొరకు హజ్ చేస్తారో, అందులో (తన భార్యతో) లైంగిక చర్యలకు మరియు అశ్లీల సంభాషణలకు, చెడు పనులకు పాల్బడడో – అతడు తన తల్లి తనకు జన్మనిచ్చిన దినము వలే తిరిగి వస్తాడు."
+      },
+      "reference": "HadeethEnc #2758 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "virtue-of-hajj-and-umrah"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ عَبْدِ اللهِ بنِ مَسْعُودٍ رضي الله عنه قَالَ: قَالَ رَسُولُ اللهِ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ: «أَوَّلُ مَا يُقْضَى بَيْنَ النَّاسِ يَوْمَ الْقِيَامَةِ فِي الدِّمَاءِ».",
+      "translation": {
+        "en": "‘Abdullah ibn Mas‘ūd (may Allah be pleased with him) reported that the Messenger of Allah (may Allah's peace and blessings be upon him) said: \"The first cases to be settled among people on the Day of Judgement will be the cases of blood (homicide).\"",
+        "hi": "अब्दुल्लाह बिन मसऊद रज़ियल्लाहु अनहु का वर्णन है, वह कहते हैं कि अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"क़यामत के दिन लोगों के बीच सबसे पहले रक्त के बारे में निर्णय किया जाएगा।\"",
+        "ur": "عبداللہ بن مسعود رضی اللہ عنہ سے روایت ہے، وہ کہتے ہیں کہ اللہ کے رسول صلی اللہ علیہ و سلم نے فرمایا: \"قیامت کے دن لوگوں کے درمیان سب سے پہلے خون کے بارے میں فیصلہ کیا جائے گا۔\"",
+        "te": "అబ్దుల్లాహ్ ఇబ్న్ మస్’ఊద్ రజియల్లాహు అన్హు ఉల్లేఖనం : “రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా ప్రవచించినారు: “పునరుత్థాన దినమున తీర్పు చేయబడే మొదటి విషయం – అక్రమంగా చిందించబడిన రక్తము” (అన్యాయంగా, అధర్మంగా ఎవరినైనా చంపడం, హత్య చేయడం.)"
+      },
+      "reference": "HadeethEnc #2962 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "the-hereafter-life",
+        "retribution"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ عَائِشَةَ أُمِّ المؤْمنينَ رَضيَ اللهُ عنها قَالَت: قَالَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ: «تُقْطَعُ اليَدُ فِي رُبُعِ دِينَارٍ فَصَاعِدًا».",
+      "translation": {
+        "en": "‘Ā’ishah, Mother of the Believers, (may Allah be pleased with her) reported: The Prophet (may Allah's peace and blessings be upon him) said: \"The hand is to be cut off for a quarter of a dinar or more.\"",
+        "hi": "मुसलमानों की माता आइशा -रज़ियल्लाहु अनहा- का वर्णन है, वह कहती हैं कि अल्लाह के नबी -सल्लल्लाहु अलैहि व सल्लम- ने फ़रमाया है : \"चोर का हाथ एक चौथाई दीनार या उससे अधिक में  काटा जाएगा।\"",
+        "ur": "عائشہ رضی اللہ عنہا سے روایت ہے کہ رسول اللہ ﷺ نے فرمایا: ”ایک چوتھائی دینار یا اس سے زیادہ قیمت کی چیز چرانے پر ہاتھ کاٹا جائے گا“۔",
+        "te": "ఉమ్ముల్ మోమినీన్ ఆయిషా రదియల్లాహు అన్హా ఉల్లేఖన, ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: \"దీనార్ లో కనీసం నాలుగవ వంతు లేదా అంతకంటే ఎక్కువ విలువైనదాన్ని దొంగతనం చేసిన వారి చేయి నరకాలి.\""
+      },
+      "reference": "HadeethEnc #2964 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "prescribed-punishment-for-theft"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ عُمَرَ رضي الله عنه قَالَ: قَالَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ: «مَنْ لَبِسَ الحَرِيرَ فِي الدُّنْيَا لَمْ يَلْبَسْهُ فِي الآخِرَةِ».",
+      "translation": {
+        "en": "‘Umar (may Allah be pleased with him) reported: The Prophet (may Allah's peace and blessings be upon him) said: \"Whoever wears silk in the life of this world will not wear it in the Hereafter.\"",
+        "hi": "उमर रज़ियल्लाहु अनहु का वर्णन है, वह कहते हैं कि अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"जिसने दुनिया में रेशमी वस्त्र पहना, वह उसे आख़िरत में नहीं पहनेगा।\"",
+        "ur": "عمر رضی اللہ عنہ سے روایت ہے، وہ کہتے ہیں کہ اللہ کے نبی صلی اللہ علیہ و سلم نے فرمایا ہے : \"جس نے دنیا میں ریشمی لباس پہنا، وہ آخرت میں نہيں پہنے گا۔\"",
+        "te": "ఉమర్ ఇబ్న్ అల్ ఖత్తాబ్ రదియల్లాహు అన్హు ఉల్లేఖనం : “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “(పట్టు వస్త్రాలు ధరించకండి, ఎందుకంటే) ఎవరైతే ఈ ప్రపంచములో పట్టు ధరిస్తారో, పరలోక జీవితములో వారు దానిని ధరించలేరు.”"
+      },
+      "reference": "HadeethEnc #2986 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "manners-of-dressing"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أبي موسى الأشعري رضي الله عنه عن النبي صلى الله عليه وسلم قال: «مَنْ حَمَلَ عَلَيْنَا السِّلَاحَ فَلَيْسَ مِنَّا».",
+      "translation": {
+        "en": "Abu Mūsa al-Ash‘ari (may Allah be pleased with him) reported: The Prophet (may Allah’s peace and blessings be upon him) said: \"Whoever carries weapons against us is not one of us.\"",
+        "hi": "अबू मूसा अशअरी रज़ियल्लाहु अनहु का वर्णन है कि अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"जिसने हमपर हथियार उठाया, वह हममें से नहीं है।\"",
+        "ur": "ابو موسی اشعری رضی اللہ عنہ سے روایت ہے کہ اللہ کے نبی صلی اللہ علیہ نے فرمایا : \"جس نے ہم پر ہتھیار اٹھایا وہ ہم میں سے نہیں ہے۔\"",
+        "te": "ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారని అబీ మూసా అల్ అష్అరి రజియల్లాహు అన్హు ఉల్లేఖనం : “ఎవరైతే మనకు (విశ్వాసులకు) వ్యతిరేకంగా ఆయుధాలు ఎత్తుతాడో, వాడు మనలోని వాడు కాడు.”"
+      },
+      "reference": "HadeethEnc #2997 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "immorality",
+        "prescribed-punishment-for-highway"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ أَبِي سَعِيدٍ الخُدْرِيِّ رضي الله عنه أَنَّ رَسُولَ اللَّهِ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ قَالَ: «إِذَا سَمِعْتُمُ النِّدَاءَ، فَقُولُوا مِثْلَ مَا يَقُولُ المُؤَذِّنُ».",
+      "translation": {
+        "en": "Abu Sa‘īd al-Khudri (may Allah be pleased with him) reported that the Messenger of Allah (may Allah's peace and blessings be upon him) said: \"When you hear the Adhan (call to prayer), repeat what the Muezzin says.\"",
+        "hi": "अबू सईद ख़ुदरी रज़ियल्लाहु अनहु से रिवायत है कि अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"जब तुम अज़ान सुनो, तो तुम उसके समान कहो, जो मुअज़्ज़िन कहता है।\"",
+        "ur": "ابو سعید خدری رضی اللہ عنہ سے روایت ہے کہ اللہ کے رسول صلی اللہ علیہ وسلم  نے فرمایا: ”جب تم مؤذّن کو (اذان دیتے ہوئے) سنو، تو ویسے ہی کہو، جیسے وہ کہتا ہے“۔",
+        "te": "అబీ సయీద్ అల్ ఖుద్రీ  రజియల్లాహు అన్హు ఉల్లేఖనం, రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా పలికారు: “నమాజు కొరకు (ముఅజ్జిన్ యొక్క) అజాన్ పిలుపు విన్నపుడు, మీరు కూడా ముఅజ్జిన్ మాదిరిగానే పలకండి”."
+      },
+      "reference": "HadeethEnc #3013 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "the-azan-and-iqaamah"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ أَنَسِ بْنِ مَالِكٍ رضي الله عنه قَالَ: قَالَ رَسُولُ اللهِ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ: «سَوُّوا صُفُوفَكُمْ، فَإِنَّ تَسْوِيَةَ الصَّفِّ مِنْ تَمَامِ الصَّلَاةِ».",
+      "translation": {
+        "en": "Anas ibn Mālik (may Allah be pleased with him) reported: The Messenger of Allah (may Allah's peace and blessings be upon him) said: \"Straighten your rows, for indeed, straightening the row is from the perfection of the prayer.\"",
+        "hi": "अनस बिन मालिक रज़ियल्लाहु अनहु का वर्णन है, वह कहते हैं कि अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"अपनी सफ़ें सीधी कर लिया करो; क्योंकि सफ़ों को सीधा करने का संबंध नमाज़ की पूर्णता से है।\"",
+        "ur": "انس بن مالک رضی اللہ عنہ سے روایت ہے، وہ کہتے ہیں کہ رسول اللہ ﷺ نے فرمایا: اپنی صفیں درست کر لیا کرو۔ اس لیے کہ صفوں کی درستگی نماز کو کامل بنانے والی چیزوں میں سے ایک ہے۔\"",
+        "te": "అనస్ బిన్ మాలిక్ రజియల్లాహు అన్హు ఉల్లేఖనం : “రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “మీ పంక్తులను (వంకర లేకుండా) సరిచేసుకొోండి, ఎందుకంటే నిశ్చయంగా (వంకర లేకుండా) పంక్తులను సరి చేసుకోవడం సలాహ్ యొక్క (నమాజు యొక్క) పరిపూర్ణతలో భాగము.”"
+      },
+      "reference": "HadeethEnc #3031 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "rulings-of-the-imam-and-followers-in",
+        "the-rulings-of-mosques"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ حُذَيْفَةَ رضي الله عنه قَالَ: كَانَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ إِذَا قَامَ مِنَ اللَّيْلِ يَشُوصُ فَاهُ بِالسِّوَاكِ.",
+      "translation": {
+        "en": "Hudhayfah (may Allah be pleased with him) reported: When the Prophet (may Allah's peace and blessings be upon him) got up at night, he would cleanse his mouth with Siwak (tooth-stick).",
+        "hi": "हुज़ैफ़ा रज़ियल्लाहु अनहु से रिवायत है, वह कहते हैं : अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम जब रात में  सोकर उठते, तो अपने मुँह को मिसवाक से रगड़कर साफ़ करते।",
+        "ur": "حذیفہ رضی اللہ عنہ سے روایت ہے، وہ کہتے ہیں : اللہ کے نبی صلی اللہ علیہ و سلم جب رات کى نیند سے بیدار ہوتے، تو اپنے منہ کو مسواک سے رگڑ کر صاف کرتے۔",
+        "te": "హుదైఫా (రదియల్లాహు అన్హు) కధనం : “రాత్రిపూట ప్రవక్త సల్లల్లాహు అలైహి వసల్లం నిద్ర నుండి లేచినట్లయితే, వారు ‘సివాక్’ తో (పందోము పుల్లతో) పళ్ళను శుభ్రపరుచుకునేవారు.”"
+      },
+      "reference": "HadeethEnc #3063 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "natural-cleanliness-practices",
+        "prophet-s-guidance-on-purification"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أبِي هُرَيرةَ رضي الله عنه أنَّ رسول الله صلى الله عليه وسلمَ قال: «إذا قُلْتَ لِصَاحِبِكَ: أَنْصِتْ، يومَ الجمعةِ، والْإِمامُ يَخْطُبُ، فَقَدْ لَغَوْتَ».",
+      "translation": {
+        "en": "Abu Hurayrah (may Allah be pleased with him) reported: The Messenger of Allah (may Allah's peace and blessings be upon him) said: \"If you say to your companion 'listen' on Friday while the Imām is delivering the sermon, you have thus engaged in idle talk.\"",
+        "hi": "अबू हुरैरा रज़ियल्लाहु अन्हु का वर्णन है कि अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"जब जुमा के दिन इमाम खुतबा दे रहा हो और तुम अपने पास बैठे हुए आदमी से कहो कि खामोश हो जाओ, तो (ऐसा कहकर) तुमने खुद एक व्यर्थ कार्य किया।\"",
+        "ur": "ابو ہریرہ رضی اللہ عنہ سے روایت ہے کہ اللہ کے رسول صلی اللہ علیہ و سلم نے فرمایا : ”جب جمعہ کے دن امام خطبہ دے رہا ہو اور تم اپنے پاس بیٹھے ہوئے آدمی سے کہو کہ \"خاموش ہو جاؤ\" تو (ایسا کہہ کر) تم نے خود ایک لغو حرکت کی“۔",
+        "te": "అబూ హురైరహ్  రజియల్లాహు అన్హు ఉల్లేఖనం  “రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా పలికారు: “శుక్రవారము నాడు ఇమాం ఖుత్బా ప్రసంగము ఇస్తూ ఉండగా, నీవు నీ ప్రక్కన కూర్చుని ఉన్న తోటివాడిని “మౌనంగా ఉండు” అని అంటే నీవు పెద్ద పొరపాటు చేసినవాడవు అవుతావు.”"
+      },
+      "reference": "HadeethEnc #3107 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "jumu-ah-prayer"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أبِي هريرة رضي اللَّه عنه: سمعتُ النبِيّ صلى الله عليه وسلم يقول: «الفِطْرَةُ خمسٌ: الخِتَانُ والاستحدادُ وقصُّ الشَّارِبِ وتقليمُ الأظفارِ وَنَتْفُ الآبَاطِ».",
+      "translation": {
+        "en": "Abu Hurayrah (may Allah be pleased with him) reported: I heard the Prophet (may Allah's peace and blessings be upon him) say: \"Five are acts of Fitrah (natural disposition): circumcision, shaving the pubic hair, trimming the mustache, clipping the nails, and plucking the armpit hair.\"",
+        "hi": "अबू हुरैरा रज़ियल्लाहु अन्हु से वर्णित है, वह कहते हैं कि मैंने अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम को यह कहते हुए सुना है : \"पाँच चीज़ें (मानव) प्रकृति (का हिस्सा) हैं ; ख़त्ना करना, नाभी के नीचे के बाल मूँडना, मूँछें छोटी करना, नाख़ून काटना और बग़ल के बाल उखाड़ना।\"",
+        "ur": "ابو ہریرہ رضی اللہ عنہ سے روایت ہے، وہ کہتے ہيں کہ میں نے اللہ کے رسول صلی اللہ علیہ و سلم کو کہتے ہوئے سنا : ”پانچ چیزیں (انسانی) فطرت (کا حصہ) ہیں: ختنہ کرنا، زير ناف بال مونڈنا، مونچھيں چھوٹی کرنا، ناخن تراشنا اور بغل کے بال اکھیڑنا“۔",
+        "te": "అబూ హురైరహ్ రజియల్లాహు అన్హు ఉల్లేఖనం : ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలుకుతూ ఉండగా నేను విన్నాను: “మనిషి సహజత్వ ప్రక్రియలలో ఐదు విషయాలు ఇమిడి ఉన్నాయి: అవి సుంతీ, నాభి క్రింది భాగములోని వెంట్రుకలను తొలగించుట, మీసములను కత్తిరించుట (కురచగా చేయుట), (చేతి వేళ్ళ మరియు కాలి వేళ్ళ) గోళ్ళు కత్తిరించుట మరియు చంకలలోని వెంట్రుకలు తొలగించుట.”"
+      },
+      "reference": "HadeethEnc #3144 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "natural-cleanliness-practices"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ أَنَسٍ رضي الله عنه قَألَ: كَانَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ إِذَا دَخَلَ الخَلاَءَ قَالَ: «اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الخُبُثِ وَالخَبَائِثِ».",
+      "translation": {
+        "en": "Anas (may Allah be pleased with him) reported: The Prophet (may Allah's peace and blessings be upon him) used to say before entering the bathroom: \"Allāhumma inni a‘ūdhu bika min al-khubuth wa al-khabā’ith (O Allah, I seek refuge in You from the male and female devils).\"",
+        "hi": "अनस रज़ियल्लाहु अनहु का वर्णन है, वह कहते हैं : अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम जब शौचालय जाते, तो कहते : \"اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الخُبُثِ وَالخَبَائِثِ\" (ऐ अल्लाह! मैं नापाक जिन्नों और नापाक जिन्नियों से तेरी शरण माँगता हूँ।)",
+        "ur": "انس رضی اللہ عنہ سے روایت ہے، وہ کہتے ہیں: اللہ کے نبی صلی اللہ علیہ و سلم جب قضائے حاجت کی جگہ میں داخل ہوتے، تو یہ دعا پڑھتے : \"اے اللہ! میں ناپاک جنوں اور ناپاک جنیوں سے تیری پناہ مانگتا ہوں۔\"",
+        "te": "అనస్ ఇబ్న్ మాలిక్ రజియల్లాహు అన్హు ఉల్లేఖనం : కాలకృత్యములు తీర్చుకొనుటకు ప్రవక్త సల్లల్లాహు అలైహి వసల్లం మరుగుదొడ్డిలోనికి ప్రవేశించడానికి ముందు ఈ విధంగా పలికేవారు: “అల్లాహుమ్మ, ఇన్నీ అఊజుబిక మినల్ ఖుబుసి, వల్ ఖబాఇసి” (ఓ అల్లాహ్  దుష్టత్వానికి పాల్బడే ఆడ మరియు మగ శక్తులనుండి (ఆడ మరియు మగ షైతానుల నుండి) నీ రక్షణ కోరుతున్నాను)."
+      },
+      "reference": "HadeethEnc #3150 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "toilet-manners"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ أُمِّ عَطِيَّةَ رَضِيَ اللَّهُ عَنْهَا قَالَتْ: نُهِينَا عَنِ اتِّبَاعِ الجَنَائِزِ، وَلَمْ يُعْزَمْ عَلَيْنَا.",
+      "translation": {
+        "en": "’Umm ‘Atiyyah (may Allah be pleased with her) reported: “We were forbidden to follow funeral processions, but the prohibition was not mandatory for us.”",
+        "hi": "उम्मे अतिय्या- रज़ियल्लाहु अन्हा- से रिवायत है, वह कहती हैंः हमें जनाज़े के पीछे चलने से मना किया गया है, लेकिन इस मामले में हमपर सख़्ती नहीं बरती गई है।",
+        "ur": "ام عطیہ انصاریہ رضی اللہ عنہا کہتی ہیں کہ ہمیں جنازوں کے ساتھ جانے سے منع کیا گیا تاہم اس سلسلے میں سختی نہیں کی گئی۔",
+        "te": "ఉమ్మె అతియ్యహ్ రదియల్లాహు అన్హా ఉల్లేఖన: “మమ్మల్ని (స్త్రీలను) జనాజాను అనుసరించకుండా (జనాజా వెంట వెళ్ళడం) నిషేధించారు,  కానీ, దానిని కఠినంగా మాపై నిషేధించలేదు”."
+      },
+      "reference": "HadeethEnc #3228 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "significations-and-inference",
+        "visiting-the-graves"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن ابن عمر رضي الله عنهما عن النبي صلى الله عليه وسلم قال: «أحْفُوا الشَّوَارِبَ وأَعْفُوا اللِّحَى».",
+      "translation": {
+        "en": "Ibn ‘Umar (may Allah be pleased with him) reported: The Prophet (may Allah's peace and blessings be upon him) said: \"Trim the mustaches and let the beards grow.\"",
+        "hi": "अब्दुल्लाह बिन उमर रज़ियल्लाहु अनहुमा का वर्णन है कि अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"मूँछें कतरवाओ और दाढ़ी बढ़ाओ।\"",
+        "ur": "عبداللہ بن عمر رضی اللہ عنہما سے روایت ہے کہ اللہ کے نبی صلی اللہ علیہ و سلم نے فرمایا : ”مونچھیں تراشو اور داڑھیاں بڑھاؤ“۔",
+        "te": "అబ్దుల్లాహ్ బిన్ ఉమర్  రజియల్లాహు అన్హుమా ఉల్లేఖనం : “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: మీసాలు కత్తిరించండి మరియు గడ్డాన్ని వదిలేయండి (పెంచండి)."
+      },
+      "reference": "HadeethEnc #3279 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "natural-cleanliness-practices"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ أَبِي هُرَيْرَةَ رضي الله عنه عَنِ النَّبِيِّ صلى الله عليه وسلم قَالَ: «لَا يَقْبَلُ اللهُ صَلَاةَ أَحَدِكُمْ إِذَا أَحْدَثَ حَتَّى يَتَوَضَّأَ».",
+      "translation": {
+        "en": "Abu Hurayrah (may Allah be pleased with him) reported that the Prophet (may Allah's peace and blessings be upon him) said: \"Allah does not accept the prayer of any of you who is in the state of Hadath (minor ritual impurity) until he performs ablution.\"",
+        "hi": "अबू हुरैरा रज़ियल्लाहु अनहु का वर्णन है कि अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"जब तुममें से किसी का वज़ू टूट जाए, तो जब तक वज़ू न कर ले, अल्लाह उसकी नमाज़ ग्रहण नहीं करता।\"",
+        "ur": "ابو ہریرہ رضی اللہ عنہ سے روایت ہے کہ اللہ کے نبی صلی اللہ علیہ و سلم  نے فرمایا: \"جب تم میں سے کسی کا وضو ٹوٹ جائے، تو جب تک وضو نہ کر لے، اللہ اس کی نماز قبول نہيں فرماتا۔\"",
+        "te": "అబీ హురైరహ్ రజియల్లాహు అన్హు ఉల్లేఖనం : ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికారు: అబీ హురైరహ్ రజియల్లాహు అన్హు ఉల్లేఖనం : “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: \n“మీలో ఎవరైనా చిన్న హదస్ స్థితిలో (తప్పనిసరిగా వుదూ చేయవలసిన అశుద్ధ స్థితిలో) ఉన్నట్లయితే, వారు వుదూ చేయనంత వరకు అల్లాహ్ వారి సలాహ్ ను (నమాజును) స్వీకరించడు.”"
+      },
+      "reference": "HadeethEnc #3534 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "ablution"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أبي هريرة رضي الله عنه قال: قال رسول الله صلى الله عليه وسلم: «مَنْ صَامَ رَمَضَانَ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ»",
+      "translation": {
+        "en": "Abu Hurayrah (may Allah be pleased with him) reported: The Messenger of Allah (may Allah's peace and blessings be upon him) said: \"Whoever fasts Ramadan, out of faith and in pursuit of reward, his past sins will be forgiven.\"",
+        "hi": "अबू हुरैरा रज़ियल्लाहु अनहु से वर्णित है, उन्होंने कहा : अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"जिसने ईमान के साथ और नेकी की आशा मन में लिए हुए, रमज़ान के रोज़े रखे, उसके पिछले सारे गुनाह माफ़ कर दिए जाते हैं।\"",
+        "ur": "ابو ہریرہ رضی اللہ عنہ سے روایت ہے، وہ کہتے ہیں کہ اللہ کے رسول ﷺ نے فرمایا: ”جس نے ایمان کے ساتھ اور اجر و ثواب کے حصول کی نیت سے رمضان کا روزہ رکھا، اس کے سابقہ گناہ بخش دیے جائیں گے۔“",
+        "te": "అబీ హురైరహ్ రజియల్లాహు అన్హు ఉల్లేఖనం, “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికారు: “ఎవరైతే అల్లాహ్ నందు విశ్వాసముతో మరియు కేవలం అల్లాహ్ నుండి మాత్రమే ప్రతిఫలాన్ని ఆశిస్తూ, రమజాన్ నెల ఉపవాసాలు పాటిస్తారో, అతడి పూర్వపు పాపాలన్నీ క్షమించి వేయబడతాయి”."
+      },
+      "reference": "HadeethEnc #4196 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "virtue-of-fasting"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أَبِي مُوسَى الأَشْعَرِيِّ رضي الله عنه: أَنَّ رَسُولَ اللهِ صلى الله عليه وسلم قَالَ: «مَنْ صَلَّى ‌الْبَرْدَيْنِ دَخَلَ الْجَنَّةَ»",
+      "translation": {
+        "en": "Abu Mūsa al-Ash‘ari (may Allah be pleased with him) reported: The Messenger of Allah (may Allah's peace and blessings be upon him) said: \"Whoever prays the Bardayn (Fajr and ‘Asr prayers) will enter Paradise.\"",
+        "hi": "अबू मूसा अशअरी रज़ियल्लाहु अनहु का वर्णन है, वह कहते हैं कि अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"जिसने दो ठंडे समय की नमाज़ें पढ़ीं, वह जन्नत में जाएगा।\"",
+        "ur": "ابو موسی اشعری رضی اللہ عنہ سے روایت ہے کہ اللہ کے رسول ﷺ نے فرمایا: \"جس نے دو ٹھنڈی نمازیں (فجر و عصر کی نمازیں) ادا کیں، وہ جنت میں داخل ہوگا۔\"",
+        "te": "అబూ మూసా అల్ అష్’అరీ రజియల్లాహు అన్హు ఉల్లేఖనం: “రసూల్లల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా పలికారు: “ఎవరైతే ‘బర్దైన్’ నమాజులను’ ఆచరిస్తారో వారు స్వర్గములోనికి ప్రవేశిస్తారు.”"
+      },
+      "reference": "HadeethEnc #4198 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "virtue-of-prayer"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أبي هريرة رضي الله عنه قال: قال رسول الله صلى الله عليه وسلم: «مَنْ يَقُمْ لَيْلَةَ الْقَدْرِ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ»",
+      "translation": {
+        "en": "Abu Hurayrah (may Allah be pleased with him) reported: The Messenger of Allah (may Allah's peace and blessings be upon him) said: \"Whoever performs Qiyām (night prayer) in the Night of Decree, out of faith and in pursuit of reward, his past sins will be forgiven.\"",
+        "hi": "अबू हुरैरा रज़ियल्लाहु अनहु से वर्णित है, उन्होंने कहा : अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"जो ईमान के साथ और नेकी की आशा मन में लिए हुए, लैलतुल क़द्र (सम्मानित रात्रि) में कयाम करता है, उसके पिछले सारे गुनाह माफ़ कर दिए जाते हैं।\"",
+        "ur": "ابو ہریرہ رضی اللہ عنہ سے روایت ہے، وہ کہتے ہیں کہ اللہ کے رسول ﷺ نے فرمایا: \"جوایمان کے ساتھ اور اجر و ثواب کے حصول کی نیت سے شب قدر میں قیام کرتا ہے، اس کے پچھلے گناہ معاف کر دیے جائیں گے\"۔",
+        "te": "అబీ హురైరహ్  రజియల్లాహు అన్హు ఉల్లేఖనం, “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికారు: “ఎవరైతే అల్లాహ్ నందు విశ్వాసముతో మరియు కేవలం అల్లాహ్ నుండి మాత్రమే ప్రతిఫలాన్ని ఆశిస్తూ ‘లైలతుల్ ఖద్ర్’ లో (రమజాన్ నెలలోని ఘనమైన రాత్రి) నమాజు ఆచరిస్తూ (అల్లాహ్ ఆరాధనలలో) గడుపుతారో అతడి పూర్వపు పాపాలన్నీ క్షమించి వేయబడతాయి”."
+      },
+      "reference": "HadeethEnc #4202 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "voluntary-night-prayer",
+        "last-ten-days-of-ramadaan"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ عَائِشَةَ رَضِيَ اللَّهُ عَنْهَا عَنِ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ قَالَ: «الرَّضَاعَةُ تُحَرِّمُ مَا تُحَرِّمُ الوِلَادَةُ».",
+      "translation": {
+        "en": "‘Ā’ishah (may Allah be pleased with her) reported that the Prophet (ﷺ) said: \"Breastfeeding produces the same interdiction that childbirth produces.\"",
+        "hi": "आइशा -रज़ियल्लाहु अनहा- का वर्णन है कि अल्लाह के नबी -सल्लल्लाहु अलैहि व सल्लम- ने फ़रमाया है : ‎“‎दूध पीने से वह रिश्ते हराम हो जाते हैं, जो जन्म के कारण से हराम होते हैं।‎”‎",
+        "ur": "عائشہ رضی اللہ عنہا سے روایت ہے کہ اللہ کے نبی ﷺ  نے فرمایا: ”رضاعت سے (بھی) وہ تمام رشتے حرام ہو جاتے ہیں جو ولادت (نسب) کی وجہ سے حرام ہوتے ہیں۔“",
+        "te": "ఉమ్ముల్ మోమినీన్ ఆయిషా రదియల్లాహు అన్హా ఉల్లేఖన, ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: \"పాలు త్రాగడం (రదా'అ) వలన కూడా, జన్మ సంబంధం వల్ల నిషిద్ధమైన సంబంధాలు నిషిద్ధంగా మారతాయి.\""
+      },
+      "reference": "HadeethEnc #4311 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "breastfeeding"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ سَهْلِ بْنِ سَعْدٍ رَضِيَ اللهُ عَنْهُ أَنَّ رَسُولَ اللهِ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ قَالَ: «لَا يَزَالُ النَّاسُ بِخَيْرٍ مَا عَجَّلُوا الْفِطْرَ».",
+      "translation": {
+        "en": "Sahl ibn Sa‘d (may Allah be pleased with him) reported that the Messenger of Allah (may Allah's peace and blessings be upon him) said: \"People will continue to be good as long as they hasten to break the fast.\"",
+        "hi": "सह्ल बिन साद -रज़ियल्लाहु अनहु- का वर्णन है कि अल्लाह के रसूल -सल्लल्लाहु अलैहि व सल्लम- ने फ़रमाया है : \"लोग उस समय तक भलाई में रहेंगे, जब तक इफ़तार करने में जल्दी करते रहेंगे।\"",
+        "ur": "سهل بن سعد رضی اللہ عنہ سے روایت ہے کہ رسول اللہ ﷺ نے فرمایا: \"لوگ اس وقت تک بھلائی میں رہیں گے، جب تک جلد افطار کرتے رہیں گے۔\"",
+        "te": "సహ్ల్ బిన్ సఅ్’ద్ (రదియల్లాహు అన్హు) ఉల్లేఖన: “రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “ఉపవాస విరమణలో త్వరపడినంత కాలం ప్రజలు శుభాన్ని కలిగి ఉంటారు.”"
+      },
+      "reference": "HadeethEnc #4438 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "recommended-acts-of-fasting"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أَنَسِ بْنِ مَالِكٍ رَضِيَ اللَّهُ عَنْهُ قَالَ: قَالَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ: «تَسَحَّرُوا، فَإِنَّ فِي السَّحُورِ بَرَكَةً».",
+      "translation": {
+        "en": "Anas ibn Mālik (may Allah be pleased with him) reported: The Prophet (may Allah's peace and blessings be upon him) said: \"Have Sahūr (pre-dawn meal) for, indeed, there is a blessing in Sahūr.\"",
+        "hi": "अनस बिन मालिक -रज़ियल्लाहु अनहु- का वर्णन है, वह कहते हैं कि अल्लाह के नबी -सल्लल्लाहु अलैहि व सल्लम- ने फ़रमाया है : \"तुम लोग सहरी खाया करो, क्योंकि सहरी में बरकत है।\"",
+        "ur": "انس رضی اللہ عنہ سے روایت ہے، وہ کہتے ہيں کہ نبی صلی اللہ علیہ و سلم نے فرمایا: \"سحری کھایا کرو، اس لیے کہ سحری میں برکت ہوتی ہے۔\"",
+        "te": "అనస్ ఇబ్నె మాలిక్ రదియల్లాహు అన్హు ఉల్లేఖన, ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: సహరీ భోజనం తినండి, ఎందుకంటే సహరీ భుజించటంలో శుభము ఉన్నది."
+      },
+      "reference": "HadeethEnc #4498 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "recommended-acts-of-fasting"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ أَنَسٍ رَضِيَ اللَّهُ عَنْهُ عَنِ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ قالَ: «لاَ يُؤْمِنُ أَحَدُكُمْ، حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ».",
+      "translation": {
+        "en": "Anas (may Allah be pleased with him) reported: The Prophet (may Allah's peace and blessings be upon him) said: \"None of you believes until he loves for his brother what he loves for himself.\"",
+        "hi": "अनस बिन मालिक रज़ियल्लाहु अनहुमा का वर्णन है कि अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : ''तुममें से कोई व्यक्ति उस समय तक मोमिन नहीं हो सकता, जब तक कि अपने भाई के लिए वही पसंद न करे, जो अपने लिए पसंद करता है।''",
+        "ur": "انس بن مالک رضی اللہ عنہ سے روایت ہے کہ اللہ کے نبی صلی اللہ علیہ و سلم نے فرمایا: ”تم میں سے کوئی شخص اس وقت تک (کامل) مؤمن نہیں ہو سکتا، جب تک وہ اپنے بھائی کے لیے بھی وہی پسند نہ کرے، جو اپنے لیے کرتا ہے“۔",
+        "te": "అనస్ ఇబ్న్ మాలిక్ రదియల్లాహు అన్హు ఉల్లేఖనం : “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “మీలో ఎవడు తన కొరకు తాను ఇష్టపడేదే తన సోదరుని కోసం కూడా ఇష్టపడనంతవరకు అతడు నిజమైన విశ్వాసి కాలేడు.”"
+      },
+      "reference": "HadeethEnc #4717 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "praiseworthy-morals"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن ابن عمر رضي الله عنهما قال: قال رسول الله صلى الله عليه وسلم: «مَا زَالَ يُوصِينِي جِبْرِيلُ بِالْجَارِ، حَتَّى ظَنَنْتُ أَنَّهُ سَيُوَرِّثُهُ».",
+      "translation": {
+        "en": "Ibn ‘Umar (may Allah be pleased with him) reported: The Messenger of Allah (may Allah’s peace and blessings be upon him) said: \"Jibrīl kept enjoining me regarding the good treatment of the neighbor to the extent that I thought he would inherit him.\"",
+        "hi": "अब्दुल्लाह बिन उमर रज़ियल्लाहु अनहुमा से वर्णित है, उन्होंने कहा : अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"जिबरील मुझे बराबर पड़ोसी के बारे में ताकीद करते रहे, यहाँ तक कि मुझे लगने लगा कि वह उसे वारिस बना देंगे।\"",
+        "ur": "عبد اللہ بن عمر رضی اللہ عنہ سے روایت ہے، وہ کہتے ہيں کہ اللہ کے رسول صلی اللہ علیہ و سلم نے فرمایا: ”جبریل مجھے پڑوسی کے (حق کے) بارے میں اس قدر وصیت کرتے رہے کہ مجھے خیال ہونے لگا کہ وہ پڑوسی کو وارث بنادیں گے“۔",
+        "te": "అబ్దుల్లాహ్ ఇబ్న్ ఉమర్  రజియల్లాహు అన్హుమా ఉల్లేఖనం, “రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా ప్రవచించినారు: “(ఒకసారి అల్లాహ్ వద్ద నుండి సందేశం తీసుకుని నా వద్దకు వచ్చినపుడు) జిబ్రయీల్ అలైహిస్సలాం పొరుగువాని హక్కులను గురించి నాకు ఎంతగా ఉపదేశించినారంటే, పొరుగు వానిని వారసుడిగా చేస్తారేమోనని నాకు సందేహం కలిగింది”."
+      },
+      "reference": "HadeethEnc #4965 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "conciliation-and-neighborhood-rulings"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ عَبْدِ اللَّهِ بنِ مَسْعُودٍ رضي الله عنه أَنَّ النَّبِيَّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ قَالَ: «سِبَابُ المُسْلِمِ فُسُوقٌ، وَقِتَالُهُ كُفْرٌ».",
+      "translation": {
+        "en": "‘Abdullah ibn Mas‘ūd (may Allah be pleased with him) reported that the Prophet (may Allah's peace and blessings be upon him) said: \"Reviling a Muslim is Fusūq (deobedience) and fighting him is Kufr (disbelief).\"",
+        "hi": "अब्दुल्लाह बिन मसऊद रज़ियल्लाहु अनहु का वर्णन है कि अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"मुसलमान को गाली देना फ़िस्क़ (घोर पाप) है, और उससे लड़ाई करना कुफ़्र है।\"",
+        "ur": "عبداللہ بن مسعود رضی اللہ عنہ سے روایت ہے، وہ کہتے ہیں کہ اللہ کے رسول صلی اللہ علیہ و سلم نے فرمایا: \"مسلمان کو گالی دینا فسق کا کام اور اس سے لڑنا کفر ہے۔\"",
+        "te": "అబ్దుల్లాహ్ ఇబ్న్ మస్’ఊద్ (రదియల్లాహు అన్హు) ఉల్లేఖన: “ప్రవక్త్ర సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “ఒక ముస్లింను తిట్టుట, దూషించుట, శాపనార్థాలు పెట్టుట అవిధేయత అవుతుంది; మరియు అతనితో కొట్లాటకు దిగుట, యుద్ధానికి దిగుట అవిశ్వాసము.”"
+      },
+      "reference": "HadeethEnc #5333 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "virtues-and-manners",
+        "blameworthy-morals"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أبي هريرة رضي الله عنه أن رسول الله صلى الله عليه وسلم قال: «لَيْسَ الشَّدِيدُ بِالصُّرَعَةِ، إِنَّمَا الشَّدِيدُ الَّذِي يَمْلِكُ نَفْسَهُ عِنْدَ الْغَضَبِ».",
+      "translation": {
+        "en": "Abu Hurayrah (may Allah be pleased with him) reported: The Messenger of Allah (may Allah's peace and blessings be upon him) said: \"The strong man is not the one who can overpower others; rather, the strong man is the one who controls himself when he is angry.\"",
+        "hi": "अबू हुरैरा रज़ियल्लाहु अनहु का वर्णन है कि अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"बलवान वह नहीं है, जो किसी को पछाड़ दे, बलवान तो वह है, जो क्रोध के समय अपने आप को नियंत्रण में रखे।\"",
+        "ur": "ابوھریرہ رضی اللہ عنہ سے روایت ہے کہ اللہ کے رسول ﷺ نے فرمایا: ”طاقتور وہ نہیں جو کسی کو پچھاڑ دیتا ہو، بلکہ طاقتور وہ ہے، جو غصّہ کے وقت اپنے آپ پر قابو رکھے“۔",
+        "te": "అబీ హురైరహ్  రజియల్లాహు అన్హు ఉల్లేఖనం, ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా ప్రవచించినారు: \"బలశాలి అంటే ఇతరులను చిత్తు చేసేవాడు కాదు. వాస్తవానికి బలశాలి అంటే ఎవరైతే కోపం కలిగినపుడు, తనను తాను అదుపులో ఉంచుకుంటాడో అతడు\"."
+      },
+      "reference": "HadeethEnc #5351 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "praiseworthy-morals"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن جُبَير بن مُطْعِم رضي الله عنه أنه سمع النبي صلى الله عليه وسلم يقول: «لَا يَدْخُلُ الْجَنَّةَ قَاطِعُ رَحِمٍ».",
+      "translation": {
+        "en": "Jubayr ibn Mut‘im (may Allah be pleased with him) reported: I heard the Prophet (may Allah's peace and blessings be upon him) say: \"The one who severs the ties of kinship will not enter Paradise.\"",
+        "hi": "जुबैर बिन मुतइम रज़ियल्लाहु अनहु का वर्णन है कि उन्होंने अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम को कहते हुए सुना : \"जन्नत में वह व्यक्ति प्रवेश नहीं करेगा, जो रिश्ते-नातों को काटता हो।\"",
+        "ur": "جبیر بن مطعم رضی اللہ عنہ سے روایت ہے کہ انھوں نے اللہ کے نبی صلی اللہ علیہ و سلم کو کہتے ہوئے سنا: \"رشتے ناتے کو کاٹنے والا جنت میں داخل نہیں ہوگا۔\"",
+        "te": "జుబైర్ బిన్ ముత్’ఇం రజియల్లాహు అన్హు ఉల్లేఖనం : ఆయన ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా సెలవిస్తుండగా విన్నారు: “బంధుత్వాలను త్రెంచుకునే వాడు స్వర్గంలో ప్రవేశించలేడు”."
+      },
+      "reference": "HadeethEnc #5367 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "virtues-and-manners",
+        "merits-of-maintaining-kinship-ties"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن حذيفة رضي الله عنه قال: سمعت النبي صلى الله عليه وسلم يقول: «لَا يَدْخُلُ الْجَنَّةَ قَتَّاتٌ».",
+      "translation": {
+        "en": "Hudhayfah (may Allah be pleased with him) reported: I heard the Prophet (may Allah's peace and blessings be upon him) say: \"A scandalmonger will not enter Paradise.\"",
+        "hi": "हुज़ैफ़ा रज़ियल्लाहु अनहु का वर्णन है, उन्होंने कहा : मैंने अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम को कहते हुए सुना है : \"जन्नत में लगाई-बुझाई करने वाला व्यक्ति प्रवेश नहीं करेगा।\"",
+        "ur": "حذیفہ رضی اللہ عنہ سے روایت ہے، وہ کہتے ہيں کہ میں نے اللہ کے نبی صلی اللہ علیہ و سلم کو کہتے ہوئے سنا: \"جنت میں چغل خور داخل نہيں ہوگا۔\"",
+        "te": "హుజైఫహ్  రజియల్లాహు అన్హు ఉల్లేఖనం : “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా సెలవిస్తుండగా నేను విన్నాను: “అపోహలను కల్పించేవాడు స్వర్గం లోనికి ప్రవేశించడు”."
+      },
+      "reference": "HadeethEnc #5368 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "blameworthy-morals"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنِ ابْنِ عُمَرَ رَضِيَ اللَّهُ عَنْهُمَا أَنَّ رَسُولَ اللَّهِ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ قَالَ: «لاَ يَنْظُرُ اللَّهُ إِلَى مَنْ جَرَّ ثَوْبَهُ خُيَلاَءَ».",
+      "translation": {
+        "en": "Ibn ‘Umar (may Allah be pleased with him and his father) reported that the Messenger of Allah (may Allah's peace and blessings be upon him) said: \"Allah does not look at the one who drags his garment out of conceit.\"",
+        "hi": "अब्दुल्लाह बिन उमर -रज़ियल्लाहु अनहुमा- का वर्णन है, वह कहते हैं कि अल्लाह के रसूल -सल्लल्लाहु अलैहि व सल्लम- ने फ़रमाया है : \"अल्लाह उस व्यक्ति की ओर नहीं देखेगा, जो अभिमान के कारण अपना कपड़ा लटकाकर चलता हो।\"",
+        "ur": "عبداللہ بن عمر رضی اللہ عنہما سے روایت ہے کہ اللہ کے رسول صلی اللہ علیہ و سلم نے فرمایا: \"اللہ تعالیٰ اس شخص کی طرف نہیں دیکھے گا، جو اپنا کپڑا تکبر و غرور سے زمین پر گھسیٹ کر چلتا ہے\"۔",
+        "te": "ఇబ్నె ఉమర్ రదియల్లాహు అన్హుమా ఉల్లేఖన, రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: ఎవరైతే గర్వంతో (అహంకారంతో) తన వస్త్రాన్ని నేలపై ఈడుస్తూ నడుస్తాడో, పరలోకంలో అల్లాహ్ అలాంటి వారి వైపు చూడడు."
+      },
+      "reference": "HadeethEnc #5370 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "manners-of-dressing"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أنس بن مالك رضي الله عنه أن رسول الله صلى الله عليه وسلم قال: «مَنْ أَحَبَّ أَنْ يُبْسَطَ لَهُ فِي رِزْقِهِ، وَيُنْسَأَ لَهُ فِي أَثَرِهِ، فَلْيَصِلْ رَحِمَهُ».",
+      "translation": {
+        "en": "Anas ibn Mālik (may Allah be pleased with him) reported: The Messenger of Allah (may Allah’s peace and blessings be upon him) said: \"Whoever loves to have his sustenance expanded and his term of life prolonged should maintain his kinship ties.\"",
+        "hi": "अनस बिन मालिक रज़ियल्लाहु अनहु का वर्णन है कि अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"जो चाहता हो कि उसकी रोज़ी फैला दी जाए और उसकी आयु बढ़ा दी जाए, वह अपने रिश्तेदारों के साथ अच्छा व्यवहार करे।\"",
+        "ur": "انس بن مالک رضی اللہ عنہ سے روایت ہے کہ اللہ کے رسول صلی اللہ علیہ و سلم  نے فرمایا : ”جو اس بات کا خواہش مند ہو کہ اس کی روزی میں فراخی ہو اور اس کی عمر دراز کر دی جائے، اسے چاہیے کہ صلہ رحمی کیا کرے“۔",
+        "te": "అనస్ బిన్ మాలిక్  రజియల్లాహు అన్హు ఉల్లేఖనం : “రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “ఎవరైతే తన జీవనోపాధి విస్తరించాలని, తన జీవన కాలము పొడిగించ బడాలని ఆశిస్తాడో, అతడు తన బంధువులతో సంబంధాలను నిలిపి ఉంచుకోవాలి (వాటిని సజావుగా కొనసాగించాలి)”."
+      },
+      "reference": "HadeethEnc #5372 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "merits-of-good-deeds"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ عُبَادَةَ بْنِ الصَّامِتِ رضي الله عنه أَنَّ رَسُولَ اللَّهِ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ قَالَ: «لَا صَلَاةَ لِمَنْ لَمْ يَقْرَأْ بِفَاتِحَةِ الكِتَابِ».",
+      "translation": {
+        "en": "‘Ubādah ibn as-Sāmit (may Allah be pleased with him) reported that the Messenger of Allah (may Allah's peace and blessings be upon him) said: \"The prayer of the one who did not recite the Opening of the Book (Surat al-Fātihah) is invalid.\"",
+        "hi": "उबादा बिन सामित रज़ियल्लाहु अनहु का वर्णन है कि अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"जिसने सूरा-ए-फ़ातिहा नहीं पढ़ी, उसकी नमाज़ ही नहीं।\"",
+        "ur": "عبادہ بن صامت رضی اللہ عنہ سے روایت ہے کہ اللہ کے رسول ﷺ نے فرمایا : ''اس شخص کی نماز نہیں، جس نے سورۃ الفاتحہ نہیں پڑھی''۔",
+        "te": "ఉబాదహ్ ఇబ్న్ సామిత్ రజియల్లాహు అన్హు ఉల్లేఖనం : “రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “ఫాతిహతిల్ కితాబ్” (అంటే సూరహ్ అల్ ఫాతిహా) పఠించని వాని సలాహ్ (నమాజు) కాదు” (అనగా చెల్లదు, స్వీకారయోగ్యము కాదు)."
+      },
+      "reference": "HadeethEnc #5378 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "pillars-of-prayer"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن عَبْدِ اللهِ بْنِ عُمَرَ رضي الله عنهما قَالَ: سَمِعْتُ رَسُولَ اللهِ صلى الله عليه وسلم يَقُولُ: «‌مَنْ ‌جَاءَ ‌مِنْكُمُ ‌الْجُمُعَةَ فَلْيَغْتَسِلْ».",
+      "translation": {
+        "en": "‘Abdullah ibn ‘Umar (may Allah be pleased with him and his father) reported: I heard the Messenger of Allah (may Allah's peace and blessings be upon him) say: 'Whoever of you comes to attend the Friday prayer, let him take a shower.\"",
+        "hi": "अब्दुल्लाह बिन अमर रज़ियल्लाहु अनहुमा का वर्णन है, वह कहते हैं कि मैंने अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम को फ़रमाते हुए सुना है : \"तुममें से जो जुमे की नमाज़ के लिए आए, वह स्नान कर ले।\"",
+        "ur": "عبد اللہ بن عمرو رضی اللہ عنہما سے روایت ہے، وہ کہتے ہیں کہ میں نے اللہ کے رسول صلی اللہ علیہ وسلم کو فرماتے ہوئے سنا : \"تم میں سے جو شخص نماز جمعہ کی ادائیگی کے لیے آئے، اسے چاہیے کہ غسل کرکے آئے\"۔",
+        "te": "అబ్దుల్లాహ్ ఇబ్న్ ఉమర్ (రదియల్లాహు అన్హుమా) ఉల్లేఖన: “రసూలల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా పలుకగా నేను విన్నాను: “మీలో ఎవరైనా “శుక్రవారము నమాజు కొరకు వస్తున్నట్లయితే, వారు తలస్నానం చేయాలి”."
+      },
+      "reference": "HadeethEnc #5394 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "ritual-bath",
+        "jumu-ah-prayer"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن جرير بن عبد الله رضي الله عنه قال: قال رسول الله صلى الله عليه وسلم: «مَنْ لَا يَرْحَمِ النَّاسَ لَا يَرْحَمْهُ اللهُ عَزَّ وَجَلَّ».",
+      "translation": {
+        "en": "Jarīr ibn ‘Abdullāh (may Allah be pleased with him) reported: The Messenger of Allah (may Allah's peace and blessings be upon him) said: \"Whoever does not show mercy to people, Allah Almighty does not show mercy to him.\"",
+        "hi": "जरीर बिन अब्दुल्लाह रज़ियल्लाहु अनहु का वर्णन है, वह कहते हैं कि अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया है : \"जो लोगों पर दया नहीं करता, उसपर सर्वशक्तिमान एवं महान अल्लाह भी दया नहीं करता।\"",
+        "ur": "جریر بن عبداللہ رضی اللہ عنہ سے روایت ہے، وہ کہتے ہيں کہ اللہ کے رسول صلی اللہ علیہ و سلم  نے فرمایا: ”جو لوگوں پر رحم نہیں کرتا، اس پر اللہ بھی رحم نہیں کرتا“۔",
+        "te": "జరీర్ బిన్ అబ్దుల్లాహ్  రజియల్లాహు అన్హు ఉల్లేఖనం : రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “ఎవరైతే జనులపై కరుణ చూపడో మహోన్నతుడూ, సర్వ శక్తిమంతుడూ అయిన అల్లాహ్ అటువంటి వానిపై కరుణ చూపడు\"."
+      },
+      "reference": "HadeethEnc #5439 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "praiseworthy-morals"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن عائشة رضي الله عنها عن النبي صلى الله عليه وسلم قال: «إِنَّ أَبْغَضَ الرِّجَالِ إِلَى اللهِ الْأَلَدُّ الْخَصِمُ».",
+      "translation": {
+        "en": "‘Ā’ishah (may Allah be pleased with her) reported: The Prophet (may Allah’s peace and blessings be upon him) said: \"The most hated person in the sight of Allah is the most quarrelsome person.\"",
+        "hi": "आइशा रज़ियल्लाहु अनहा का वर्णन है कि अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : ”अल्लाह के पास सबसे घृणित व्यक्ति वह है, जो अत्यधिक झगड़ालू तथा हमेशा विवाद में रहने वाला हो।”",
+        "ur": "عائشہ رضی اللہ عنہا سے روایت ہے کہ اللہ کے نبی صلی اللہ علیہ و سلم  نے فرمایا: ”اللہ تعالی کے نزدیک سب سے زیادہ ناپسنديده وہ آدمی ہے، جو سخت جھگڑالو ہو“۔",
+        "te": "ఆయిషా రజియల్లాహు అన్హా ఉల్లేఖనం : ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “నిశ్చయంగా, అల్లాహ్ ఎక్కువగా అసహ్యించుకునే వాడు ఎవరంటే, ఎవరైతే (ప్రజలతో) విపరీతంగా జగడాలు, కలహాలు పెట్టుకుంటాడో.”"
+      },
+      "reference": "HadeethEnc #5474 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "virtues-and-manners",
+        "blameworthy-morals"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن عبد الله بن عمر رضي الله عنهما قال: سَمِعَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ رَجُلًا يَعِظُ أَخَاهُ فِي الْحَيَاءِ، فَقَالَ: «الْحَيَاءُ مِنَ الْإِيمَانِ».",
+      "translation": {
+        "en": "‘Abdullāh ibn ‘Umar (may Allah be pleased with him) reported: The Prophet (may Allah's peace and blessings be upon him) heard a man preaching to his brother about modesty; he said: \"Modesty is part of faith.\"",
+        "hi": "अब्दुल्लाह बिन उमर रज़ियल्लाहु अनहुमा का वर्णन है, उन्होंने कहा : अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम ने एक व्यक्ति को अपने भाई को लज्जा के बारे में समझाते हुए सुना, तो फ़रमाया : \"लज्जा ईमान का एक अंश है।”",
+        "ur": "عبداللہ بن عمر رضی اللہ عنہما سے روایت ہے، وہ کہتے ہيں : اللہ کے نبی صلی اللہ علیہ و سلم نے ایک شخص کو اپنے بھائی کو حیا کے بارے میں سمجھاتے ہوئے سنا، تو فرمایا : \"حیا ایمان کا حصہ ہے۔\"",
+        "te": "అబ్దుల్లాహ్ ఇబ్నె ఉమర్  రజియల్లాహు అన్హుమా ఉల్లేఖనం : “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం – ఒక వ్యక్తి తోటి సహోదరునితో ‘వినయం, నమ్రత కలిగి ఉండు’ అని అంటూ ఉండగా విన్నారు. అపుడు ఆయన ఇలా పలికారు “‘అల్ హయా’ (వినయము, నమ్రత) కలిగి ఉండుట విశ్వాసములో ఒక భాగము”."
+      },
+      "reference": "HadeethEnc #5478 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "praiseworthy-morals"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أبي هريرة رضي الله عنه أن رسول الله صلى الله عليه وسلم قال: «قَالَ اللهُ: أَنْفِقْ يَا ابْنَ آدَمَ أُنْفِقْ عَلَيْكَ».",
+      "translation": {
+        "en": "Abu Hurayrah (may Allah be pleased with him) reported: The Messenger of Allah (may Allah's peace and blessings be upon him) said: \"Allah said: 'O son of Adam, spend, and I will spend on you.'\"",
+        "hi": "अबू हुरैरा रज़ियल्लाहु अन्हु का वर्णन है कि अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"अल्लाह फ़रमाता है : ऐ आदम की संतान! व्यय (खर्च) करो, तुमपर व्यय किया जाएगा।\"",
+        "ur": "ابوھریرہ رضی اللہ عنہ سے روایت ہے کہ اللہ کے رسول ﷺ نے فرمایا: \"اللہ تعالی نے فرمایا: ”اے ابن آدم ! خرچ کر، میں تجھ پر خرچ کروں گا“۔",
+        "te": "అబూ హురైరహ్ రజియల్లాహు అన్హు ఉల్లేఖనం : “రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “సర్వశక్తిమంతుడైన అల్లాహ్ ప్రకటన: “ఓ ఆదము కుమారుడా! (అల్లాహ్ మార్గములో) ఖర్చు చేయి, నీపై ఖర్చు చేయబడుతుంది (అంటే అల్లాహ్ నీపై ఖర్చు చేస్తాడు, ప్రసాదిస్తాడు అని అర్థము)."
+      },
+      "reference": "HadeethEnc #5805 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "expenses",
+        "voluntary-charity"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أسامة بن زيد رضي الله عنهما عن النبي صلى الله عليه وسلم قال: «مَا تَرَكْتُ بَعْدِي فِتْنَةً أَضَرَّ عَلَى الرِّجَالِ مِنَ النِّسَاءِ».",
+      "translation": {
+        "en": "’Usāmah ibn Zayd (may Allah be pleased with him) reported: The Prophet (may Allah’s peace and blessings be upon him) said: \"I am not leaving behind a more harmful trial for men than women.\"",
+        "hi": "उसामा बिन ज़ैद रज़ियल्लाहु अनहुमा का वर्णन है कि अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"मैंने अपने बाद कोई ऐसा फ़ितना नहीं छोड़ा, जो पुरुषों के हक़ में स्त्रियों से अधिक हानिकारक हो।\"",
+        "ur": "اسامہ بن زید رضی اللہ عنہما سے روایت ہے کہ اللہ کے نبی صلی اللہ علیہ و سلم نے فرمایا: ”ميں نے اپنے بعد كوئی ایسا فتنہ نہیں چھوڑا، جو مردوں کے حق میں عورتوں سے زیادہ ضرر رساں ہو“۔",
+        "te": "ఉసామా ఇబ్న్ జైద్ రజియల్లాహు అన్హుమా ఉల్లేఖనం : “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “స్త్రీల కంటే ఎక్కువగా మగవారికి హాని కలగజేసే ఏ ‘ఫిత్నా’ (ఏ పరీక్షా, ఏ విపత్తూ) నేను నా వెనుక వదిలి వెళ్ళుట లేదు”."
+      },
+      "reference": "HadeethEnc #5830 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "condemning-whims-and-desires"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أنس بن مالك رضي الله عنه عن النبي صلى الله عليه وسلم قال: «يَسِّرُوا وَلَا تُعَسِّرُوا، وَبَشِّرُوا وَلَا تُنَفِّرُوا».",
+      "translation": {
+        "en": "Anas ibn Mālik (may Allah be pleased with him) reported: The Prophet (may Allah's peace and blessings be upon him) said: \"Make matters easy and do not make them difficult, and give people glad tidings and do not drive them away.\"",
+        "hi": "अनस बिन मालिक रज़ियल्लाहु अनहुमा का वर्णन है कि अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"आसानी पैदा करो और कठिनाई में न डालो तथा सुसमाचार सुनाओ एवं घृणा मत दिलाओ।\"",
+        "ur": "انس بن مالک رضی اللہ عنہ سے روایت ہے کہ اللہ کے نبی صلی اللہ علیہ و سلم نے فرمایا : ”آسانی پیدا کرو، مشکل میں نہ ڈالو، خوش خبری دو اور متنفر نہ کرو“۔",
+        "te": "అనస్ బిన్ మాలిక్ రజియల్లాహు అన్హు ఉల్లేఖనం : “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “(ప్రజల కొరకు) విషయాలను తేలిక చేయండి, కష్టతరం చేయకండి; ప్రజలకు శుభవార్తలు వినిపించండి, వారిని దూరం చేయకండి”."
+      },
+      "reference": "HadeethEnc #5866 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "praiseworthy-morals"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنِ ابْنِ عَبَّاسٍ رَضِيَ اللَّهُ عَنْهُمَا عَنِ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ قَالَ: «أَلْحِقُوا الفَرَائِضَ بِأَهْلِهَا، فَمَا بَقِيَ فَلِأَوْلَى رَجُلٍ ذَكَرٍ».",
+      "translation": {
+        "en": "Ibn ‘Abbās (may Allah be pleased with him and his father) reported that the Prophet (ﷺ) said: \"Give the prescribed shares (of inheritance) to those who are entitled to them, and whatever remains goes to the nearest male relative.\"",
+        "hi": "अब्दुल्लाह बिन अब्बास रज़ियल्लाहु अनहुमा का वर्णन है कि अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया है : \"निर्धारित हिस्से उनके हक़दारों तक पहुँचा दो और निर्धारित हिस्सों के बाद जो शेष बच जाए, वह मरने वाले के निकटतम पुरुष संबंधी के लिए है।\"",
+        "ur": "ابن عباس رضي الله عنهما سے روایت ہے کہ اللہ کے رسول ﷺ  نے فرمایا: ”وراثت کے مقررہ حصے ان کے حق داروں کو دو۔ پھر جو کچھ باقی بچ جائے وہ میت کے سب سے زیادہ قریبی مرد (وارث) کے لیے ہے۔“",
+        "te": "ఇబ్నె అబ్బాస్ రదియల్లాహు అన్హుమా ఉల్లేఖన, ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: నిర్దిష్ట వారసులకు వారి వారసత్వ భాగం (ఫరైద్) ముందుగా కేటాయించండి. (వారసత్వ పంపకాల తరువాత) మిగిలిన సంపత్తి అత్యంత సమీప పురుష వారసునికి (అసబా) చెందుతుంది."
+      },
+      "reference": "HadeethEnc #5887 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "agnates"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَن أَبي هُرَيْرَةَ رضي الله عنه قَالَ: سَمِعْتُ رَسُولَ اللهِ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ يَقُولُ: «الْحَلِفُ مَنْفَقَةٌ لِلسِّلْعَةِ، مَمْحَقَةٌ لِلرِّبْحِ».",
+      "translation": {
+        "en": "Abu Hurayrah (may Allah be pleased with him) reported: I heard the Messenger of Allah (may Allah's peace and blessings be upon him) say: \"An oath is a means for selling a commodity and a means for destroying the profit.\"",
+        "hi": "अबू हुरैरा -रज़ियल्लाहु अनहु- का वर्णन है, वह कहते हैं कि मैंने अल्लाह के रसूल -सल्लल्लाहु अलैहि व सल्लम- को कहते हुए सुना है : \"क़सम सामान को मार्केट में चलाने का माध्यम तो है, लेकिन कमाई की बरकत ख़त्म कर देती है।\"",
+        "ur": "ابو ہریرہ رضی اللہ عنہ سے روایت ہے وہ فرماتے ہیں کہ میں رسول اللہ ﷺ کو فرماتے ہوئے سنا: ”قسم کھانا‘ سامان تجارت کی فروخت کا ذریعہ تو ہے مگر اس سے برکت ختم ہوجاتی ہے“۔",
+        "te": "అబూ హురైరహ్ రదియల్లాహు అన్హు ఉల్లేఖన, రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: ఒక వస్తువును అమ్మేందుకు అల్లాహ్ పై ప్రమాణం చేయడం అనేది తాత్కాలిక ఫలితాన్ని ఇస్తుంది, కానీ అది అసలు లాభాన్ని నాశనం చేస్తుంది."
+      },
+      "reference": "HadeethEnc #5936 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "manners-of-speaking-and-keeping-silent"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أنس رضي الله عنه قال: قال النبي صلى الله عليه وسلم: «لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى أَكُونَ أَحَبَّ إِلَيْهِ مِنْ وَالِدِهِ وَوَلَدِهِ وَالنَّاسِ أَجْمَعِينَ».",
+      "translation": {
+        "en": "Anas (may Allah be pleased with him) reported: The Prophet (may Allah’s peace and blessings be upon him) said: \"None of you truly believes until I become dearer to him than his father, his children, and all people.\"",
+        "hi": "अनस रज़ियल्लाहु अनहु का वर्णन है, उन्होंने कहा : अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"तुममें से कोई उस समय तक मोमिन नहीं हो सकता, जब तक मैं उसके निकट, उसके पिता, उसकी संतान और तमाम लोगों से अधिक प्यारा न हो जाऊँ।\"",
+        "ur": "انس رضی اللہ عنہ سے روایت ہے، وہ کہتے ہيں کہ اللہ کے نبی صلی اللہ علیہ و سلم نے فرمایا: ”تم میں سے کوئی شخص اس وقت تک (کامل) مؤمن نہیں ہو سکتا، جب تک میں اس کے نزدیک اس کے والد، اس کی اولاد اور تمام لوگوں سے زیادہ محبوب نہ ہو جاؤں“۔",
+        "te": "అనస్ రజియల్లాహు అన్హు ఉల్లేఖనం : “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “మీ సంతానము కంటే, మీ తల్లిదండ్రుల కంటే మరియు ప్రజలందరి కంటే నేను మీకు అత్యంత ప్రియమైన వాడిని కానంతవరకు మీరు పరిపూర్ణ (Perfect) విశ్వాసాన్ని పొందజాలరు.”"
+      },
+      "reference": "HadeethEnc #5953 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "acts-of-heart"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن عقبة بن عامر رضي الله عنه قال: قال رسول الله صلى الله عليه وسلم: «أَحَقُّ الشُّرُوطِ أَنْ تُوفُوا بِهِ مَا اسْتَحْلَلْتُمْ بِهِ الْفُرُوجَ».",
+      "translation": {
+        "en": "‘Uqbah ibn ‘Āmir (may Allah be pleased with him) reported: The Messenger of Allah (may Allah’s peace and blessings be upon him) said: \"The worthiest stipulations to be fulfilled are those which make sexual intercourse lawful for you.\"",
+        "hi": "उक़बा बिन आमिर जुहनी रज़ियल्लाहु अनहु का वर्णन है, उन्होंने कहा : अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"वह शर्त, जो इस बात की सबसे ज़्यादा हक़दार है कि उसे पूरा किया जाए, वह शर्त है, जिसके द्वारा (शादी के समय) तुम (स्त्रियों  के) गुप्तांग (अर्थात: योनि) को हलाल करते हो।\"",
+        "ur": "عقبہ بن عامر رضی اللہ عنہ سے روایت ہے، وہ کہتے ہیں کہ اللہ کے رسول صلی اللہ علیہ و سلم نے فرمایا: ”وہ شرط پوری کی جانے کی سب سے زیادہ مستحق ہے، جس کے ذریعہ تم نے عورتوں کی شرم گاہوں کو حلال کیا “۔",
+        "te": "ఉఖబా ఇబ్న్ ఆమిర్ రజియల్లాహు అన్హు ఉల్లేఖనం : “రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “(వివాహ సమయాన వధూవరులు ఒకరిపైనొకరు) విధించుకునే షరతులలో, (మీ) సంభోగమును ఆమోదయోగ్యం (హలాల్) చేయు షరతులు నెరవేర్చుటకు అర్హమైనవి."
+      },
+      "reference": "HadeethEnc #6021 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "conditions-of-marriage"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أنس بن مالك رضي الله عنه قال: كَانَ رَسُولُ اللهِ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ أَحْسَنَ النَّاسِ خُلُقًا.",
+      "translation": {
+        "en": "Anas ibn Mālik (may Allah be pleased with him) reported: The Messenger of Allah (may Allah's peace and blessings be upon him) was the best of people in terms of morals.",
+        "hi": "अनस बिन मालिक रज़ियल्लाहु अनहु का वर्णन है, वह कहते हैं: अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम सबसे उत्तम चरित्र के इनसान थे।",
+        "ur": "انس بن مالک رضی اللہ عنہ سے روایت ہے، وہ کہتے ہیں : اللہ کے نبی صلی اللہ علیہ و سلم سب سے زیادہ اچھے اخلاق والے انسان تھے۔",
+        "te": "అనస్ రజియల్లాహు అన్హు ఉల్లేఖనం : “నైతిక విలువలు మరియు నైతికతకు సంబంధించినంత వరకూ రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం జనులందరిలోనూ అత్యుత్తమములు.”"
+      },
+      "reference": "HadeethEnc #6180 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "moral-attributes"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أبي مسعود رضي الله عنه عن النبي صلى الله عليه وسلم قال: «إِذَا أَنْفَقَ الرَّجُلُ عَلَى أَهْلِهِ يَحْتَسِبُهَا فَهُوَ لَهُ صَدَقَةٌ».",
+      "translation": {
+        "en": "Abu Mas‘ūd (may Allah be pleased with him) reported: The Prophet (may Allah’s peace and blessings be upon him) said: \"If a man spends something on his family, seeking reward from Allah for it, it will be recorded for him as charity.\"",
+        "hi": "अबू मसऊद रज़ियल्लाहु अनहु का वर्णन है कि अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"जब कोई आदमी अपने घर वालों पर, नेकी व सवाब की उम्मीद रखते हुए खर्च करता है, तो यह उसके लिए सदक़ा होता है।\"",
+        "ur": "ابو مسعود رضی اللہ عنہ سے روایت ہے کہ اللہ کے نبی صلی اللہ علیہ و سلم نے فرمایا: ”جب آدمی اپنے اہل و عیال پر ثواب کی نیت سے خرچ کرتا ہے، تو یہ اس کے لیے صدقہ شمار ہوتا ہے“۔",
+        "te": "అబూ మస్’ఊద్ అల్ బద్రీ  రజియల్లాహు అన్హు ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారని ఉల్లేఖిస్తున్నారు: “ఎవరైనా అల్లాహ్ నుండి ప్రతిఫలాన్ని ఆశిస్తూ తన కుటుంబంపై ఖర్చు చేస్తాడో, అది అతని కొరకు (అల్లాహ్ మార్గములో చేసిన) సత్కార్యముగా నమోదు చేయబడుతుంది.”"
+      },
+      "reference": "HadeethEnc #6460 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "expenses"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ أَنَسٍ رضي الله عنه قَالَ: كَانَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ يَغْسِلُ، أَوْ كَانَ يَغْتَسِلُ، بِالصَّاعِ إِلَى خَمْسَةِ أَمْدَادٍ، وَيَتَوَضَّأُ بِالْمُدِّ.",
+      "translation": {
+        "en": "Anas (may Allah be pleased with him) reported: The Prophet (may Allah's peace and blessings be upon him) used to take a ritual bath with one Sā‘ up to five Mudds, and he used to perform ablution with one Mudd.",
+        "hi": "अनस रज़ियल्लाहु अनहु का वर्णन है, वह कहते हैं : “अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम एक साअ से पाँच मुद तक पानी से स्नान करते और एक मुद पानी से वज़ू करते थे।”",
+        "ur": "انس رضی اللہ عنہ سے مروی ہے، وہ کہتے ہیں: نبی ﷺ ایک صاع سے لے کر پانچ مد تک پانی سے نہا لیا کرتے تھے اور ایک مد پانی سے وضو کر لیا کرتھے تھے۔",
+        "te": "అనస్ (రదియల్లాహు అన్హు) ఉల్లేఖనం : “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం స్నానం చేసినా, లేక ‘గుస్ల్’ చేసినా ఒక ‘సా’ నుండి ఐదు ‘ముద్’ ల నీళ్ళతో చేసేవారు.  ఉదూ కేవలం ఒక ‘ముద్’ నీళ్ళతో చేసేవారు."
+      },
+      "reference": "HadeethEnc #8387 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "recommended-acts-and-manners-of-ablution"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن ابن عمر رضي الله عنهما: أَنَّ رَسُولَ اللهِ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ نَهَى عَنِ الْقَزَعِ.",
+      "translation": {
+        "en": "Ibn ‘Umar (may Allah be pleased with him) reported: The Messenger of Allah (may Allah's peace and blessings be upon him) forbade qaza‘ (shaving part of one's head and leaving other parts unshaven).",
+        "hi": "अब्दुल्लाह बिन उमर रज़ियल्लाहु अनहुमा का वर्णन है : अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम ने सर के कुछ भाग के बालों को मूँड़ने और कुछ भाग को छोड़ देने से मना किया है।",
+        "ur": "عبداللہ بن عمر رضی اللہ عنما سے روایت ہے کہ: اللہ کے رسول صلی اللہ علیہ و سلم نے سر کے کچھ جصے کا بال مونڈنے اور کچھ حصے کا بال چھوڑ دینے سے منع فرمایا ہے۔",
+        "te": "ఇబ్నె ఉమర్ రజియల్లాహు అన్హుమా ఉల్లేఖనం : “రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ‘ఖజా’ (అల్ ఖజా – الْقَزَعِ) చేయుటను నిషేధించినారు.”"
+      },
+      "reference": "HadeethEnc #8914 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "rulings-of-newborns",
+        "blameworthy-morals"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ أَبِي طَلْحَةَ رَضِيَ اللَّهُ عَنْهُ عَنِ النَّبِيِّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ قَالَ: «لاَ تَدْخُلُ المَلاَئِكَةُ بَيْتًا فِيهِ كَلْبٌ وَلاَ صُورَةٌ».",
+      "translation": {
+        "en": "Abu Talhah (may Allah be pleased with him) reported: The Prophet (may Allah's peace and blessings be upon him) said: \"Angels do not enter a house with a dog or an image inside it.\"",
+        "hi": "अबू तलहा रज़ियल्लाहु अनहु का वर्णन है कि अल्लाह के नबी सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"फ़रिश्ते उस घर में प्रवेश नहीं करते जिस घर में कुत्ते और चित्र हों।\"",
+        "ur": "ابو طلحہ رضی اللہ عنہ سے روایت ہے کہ اللہ کے نبی صلی اللہ علیہ و سلم  نے فرمایا: \"فرشتے اس گھر میں داخل نہیں ہوتے، جس میں کوئی کتا یا تصویر ہو\"۔",
+        "te": "అబూ తల్హహ్ (రదియల్లాహు అన్హు) ఉల్లేఖనం : “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “కుక్క మరియు చిత్రపటం ఉన్న ఇంటిలోనికి దైవదూతలు ప్రవేశించరు.”"
+      },
+      "reference": "HadeethEnc #8950 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "oneness-of-allah-s-worship"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ أَبِي هُرَيْرَةَ رضي الله عنه قَالَ: قَالَ النَّبِيُّ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ: «لاَ يُصَلِّي أَحَدُكُمْ فِي الثَّوْبِ الوَاحِدِ لَيْسَ عَلَى عَاتِقَيْهِ شَيْءٌ».",
+      "translation": {
+        "en": "Abu Hurayrah (may Allah be pleased with him) reported: The Prophet (may Allah's peace and blessings be upon him) said: \"None of you should pray in a single garment with nothing on his shoulders.\"",
+        "hi": "अबू हुरैरा रज़ियल्लाहु अनहु का वर्णन है, वह कहते हैं कि अल्लाह के रसूल -सल्लल्लाहु अलैहि व सल्लम- ने फ़रमाया है : \"तुममें से कोई भी व्यक्ति एक कपड़े में इस तरह नमाज़ न पढ़े कि उसके कंधे पर कुछ भी न हो।\"",
+        "ur": "ابو ہریرہ رضی اللہ عنہ سے روایت ہے، وہ کہتے ہیں کہ اللہ کے نبی ﷺ نے فرمایا: \"تم میں سے کوئی شخص ایک کپڑے میں اس حال میں نماز نہ پڑھے کہ اس کپڑے کا کوئی بھی حصہ اس کے کندھوں پر نہ ہو۔\"",
+        "te": "అబూ హురైరహ్ (రదియల్లాహు అన్హు) ఉల్లేఖనం: “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “మీలో ఎవరూ మీ భుజాలపై ఏ ఆచ్ఛాదనా లేకుండా ఒకే వస్త్రములో సలాహ్ (నమాజు) ఆచరించకండి”."
+      },
+      "reference": "HadeethEnc #10639 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "conditions-of-prayer"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن عبد الله بن عمر رضي الله عنهما قال: لعن النبي صلى الله عليه وسلم الوَاصِلَةَ والمُسْتَوْصِلَةَ، والوَاشِمَةَ والمُسْتَوشِمَةَ.",
+      "translation": {
+        "en": "‘Abdullah ibn ‘Umar (may Allah be pleased with him and his father) reported: The Prophet (may Allah's peace and blessings be upon him) cursed the woman who adds hair extensions and the one who asks for it to be added, and the woman who tattoos and the one who asks to be tattooed.",
+        "hi": "अब्दुल्लाह बिन उमर -रज़ियल्लाहु अनहुमा- का वर्णन है, वह कहते हैं : अल्लाह के रसूल -सल्लल्लाहु अलैहि व सल्लम- ने कृत्रिम बाल जोड़ने वाली तथा जुड़वाने वाली और गोदने वाली तथा गुदवाने वाली पर लानत भेजी है।",
+        "ur": "عبداللہ بن عمر رضی اللہ عنہما سے روایت ہے وہ کہتے ہیں کہ نبی ﷺ نے مصنوعی بال جوڑنے والیوں اور جڑوانے والیوں اور گودنے والیوں اور گدوانے والیوں پر لعنت کی ہے۔",
+        "te": "అబ్దుల్లాహ్ ఇబ్నె ఉమర్ (రదియల్లాహు అన్హుమా) ఇలా ఉల్లేఖించినారు: తల వెంట్రుకలకు సవరాన్ని జోడించి, వెంట్రుకలను పొడిగించే స్త్రీని మరియు సవరం కొరకు అడిగే స్త్రీని, పచ్చబొట్లు వేసే స్త్రీని మరియు పహ్చబొట్టు వేయమని అడిగే స్త్రీని ప్రవక్త (సల్లల్లాహు అలైహి వసల్లం) శపించారు.”"
+      },
+      "reference": "HadeethEnc #58099 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "clothing-and-adornment"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أبي هريرة رضي الله عنه قال: قال رسول الله صلى الله عليه وسلم: «مَنْ كَذَبَ عَلَيَّ مُتَعَمِّدًا فَلْيَتَبَوَّأْ مَقْعَدَهُ مِنَ النَّارِ».",
+      "translation": {
+        "en": "Abu Hurayrah (may Allah be pleased with him) reported that the Messenger of Allah (may Allah's peace and blessings be upon him) said: \"Whoever tells a lie about me intentionally, let him take his seat in Hellfire.\"",
+        "hi": "अबू हुरैरा रज़ियल्लाहु अनहु से वर्णित है, वह कहते हैं कि अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"जिसने जान-बूझकर मुझपर झूठ बोला, वह अपना ठिकाना जहन्नम बना ले।\"",
+        "ur": "ابو ہریرہ رضی اللہ عنہ سے روایت ہے، وہ کہتے ہیں کہ اللہ کے رسول ﷺ نے فرمایا: \"جو شخص مجھ پر جان بوجھ کر جھوٹ بولے وہ اپنا ٹھکانہ جہنم میں بنا لے۔\"",
+        "te": "అబీ హురైరహ్ రజియల్లాహు అన్హు ఉల్లేఖనం : “రసూలుల్లాహ్ సల్లల్లాహు అలైహి వసల్లం ఇలా పలికినారు: “ఎవరైతే ఉద్దేశ్యపూర్వకంగా నా గురించి అసత్యాలు పలుకుతాడో, అతడు తన నివాస స్థానాన్ని నరకాగ్నిలో ఏర్పాటు చేసుకోవాలి.”"
+      },
+      "reference": "HadeethEnc #65043 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "significance-and-status-of-the-sunnah",
+        "blameworthy-morals"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عن أبي هريرة قال: قال رسول الله صلى الله عليه وسلم: «حَقٌّ عَلَى كُلِّ مُسْلِمٍ أَنْ يَغْتَسِلَ فِي كُلِّ سَبْعَةِ أَيَّامٍ يَوْمًا، يَغْسِلُ فِيهِ رَأْسَهُ وَجَسَدَهُ».",
+      "translation": {
+        "en": "Abu Hurayrah (may Allah be pleased with him) reported: The Messenger of Allah (may Allah's peace and blessings be upon him) said: \"It is due upon every Muslim to bathe for one day every seven days, in which he should wash his head and body.\"",
+        "hi": "अबू हुरैरा रज़ियल्लाहु अनहु से वर्णित है, वह कहते हैं कि अल्लाह के रसूल सल्लल्लाहु अलैहि व सल्लम ने फ़रमाया : \"हर मुसलमान पर यह अनिवार्य है कि हर सात दिन में एक दिन स्नान करे, जिस दिन अपने सर तथा शरीर को धोए।\"",
+        "ur": "ابو ہریرہ رضی اللہ عنہ سے روایت ہے، وہ کہتے ہیں کہ اللہ کے رسول ﷺ نے فرمایا : \"ہر مسلمان کی یہ ذمہ داری ہے کہ ہر سات دن میں ایک دن غسل کرے، جس کے اندر وہ اپنے سر اور جسم کو دھوئے۔\"",
+        "te": "అబూ హురైరహ్  రజియల్లాహు అన్హు ఉల్లేఖనం , “ప్రవక్త సల్లల్లాహు అలైహి వసల్లం ఇలా పలికారు: “ప్రతి ఏడు దినములలో (కనీసం) ఒక దినమున (వారానికొకసారి) తల మరియు శరీరమును (శుభ్రముగా) కడుగుతూ (తల) స్నానము చేయుట ప్రతి ముస్లిము పై విధి.”"
+      },
+      "reference": "HadeethEnc #65084 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "ritual-bath",
+        "rulings-of-the-ritual-bath"
+      ]
+    },
+    {
+      "kind": "hadith",
+      "arabic": "عَنْ عَائِشَةَ أُمِّ المُؤْمِنينَ رَضِيَ اللَّهُ عَنْهَا قَالَتْ: مَا أَكَلَ آلُ مُحَمَّدٍ صَلَّى اللهُ عَلَيْهِ وَسَلَّمَ أَكْلَتَيْنِ فِي يَوْمٍ إِلَّا إِحْدَاهُمَا تَمْرٌ.",
+      "translation": {
+        "en": "‘Ā’ishah, the Mother of the Believers (may Allah be pleased with her), reported: The family of Muhammad (ﷺ) never ate two meals in a day except that one of them was dates.",
+        "hi": "मोमिनों की माता आइशा रज़ियल्लाहु अन्हा का वर्णन है, वह कहती हैं : मुहम्मद सल्लल्लाहु अलैहि व सल्लम के घर वालों ने एक दिन में कभी दो बार पेट भरकर भोजन नहीं किया, परंतु उनमें से एक बार का भोजन अनिवार्य रूप से खजूर होता था।",
+        "ur": "امّ المؤمنین عائشہ رضی اللہ عنہا سے روایت ہے، وہ کہتی ہيں: آلِ محمد ﷺ نے ایک دن میں دو کھانے نہیں کھائے، اِلّا یہ کہ ان میں سے ایک کھجوریں ہوتیں۔",
+        "te": "ఉమ్ముల్ ముమినీన్ ఆయిషా రదియల్లాహు అన్హా ఉల్లేఖన: ముహమ్మద్ సల్లల్లాహు అలైహి వసల్లం ఇంటి వారు ఒక రోజులో రెండు పూటల భోజనం చేస్తే, అందులో ఒకటి కేవలం ఖర్జూరాలు మాత్రమే ఉండేవి."
+      },
+      "reference": "HadeethEnc #65815 · Agreed upon · Authentic",
+      "source_name": "HadeethEnc.com — Encyclopedia of Translated Prophetic Hadiths (2026-12-20)",
+      "source_license": "Unmodified, credited, free and ad-free — HadeethEnc.com API terms (documenter.getpostman.com/view/5211979/TVev3j7q)",
+      "tags": [
+        "asceticism-and-piety",
+        "prophet-s-guidance"
+      ]
+    }
+  ]
+}

@@ -8,7 +8,7 @@
 // Run: node scripts/library-fetch.ts            (answers are cached in node_modules/.cache/library-fetch)
 // Out: content/library/*.json  — import files (≤ 500 entries each) + content/library/REPORT.md
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -78,16 +78,23 @@ const QURAN_KEYS: Record<Lang, string> = {
   te: 'telugu_muhammad',
 };
 
-/** Whole surahs and single ayat imported as `ayah` (references only — the text comes from QuranEnc). */
+/**
+ * Whole surahs and single ayat imported as `ayah` (references only — the text comes from QuranEnc). Kept small on
+ * purpose (owner, 20 Dec 2026: "30 to 50 ayat are enough", DECISIONS #214): 40 ayat, all from the earlier selection.
+ */
 const AYAH_SELECTION: { sura: number; from?: number; to?: number; tags: string[] }[] = [
   { sura: 1, tags: ['al-fatiha'] },
   { sura: 2, from: 255, to: 255, tags: ['ayat-al-kursi', 'protection'] },
   { sura: 2, from: 285, to: 286, tags: ['al-baqarah', 'night'] },
-  { sura: 18, tags: ['al-kahf', 'jumuah'] },
-  { sura: 36, tags: ['yasin'] },
-  { sura: 67, tags: ['al-mulk', 'night'] },
-  ...Array.from({ length: 37 }, (_, index) => ({ sura: 78 + index, tags: ['juz-amma'] })),
+  ...[103, 108, 109, 110, 112, 113, 114].map((sura) => ({ sura, tags: ['juz-amma'] })),
 ];
+
+/**
+ * How many hadith the library keeps (owner, 20 Dec 2026: "30 to 50 popular hadith", DECISIONS #214). Chosen by rule,
+ * not by hand: translated into all four languages, "Agreed upon" (al-Bukhari and Muslim) first, shortest first —
+ * short hadith suit a daily post.
+ */
+const HADITH_MAX = 50;
 
 /**
  * Quranic supplications imported as `dua` (consecutive ayat become one entry). `category` suggests the entry for that
@@ -316,7 +323,17 @@ async function buildHadeeth(): Promise<{ hadith: Row[]; duas: Row[]; dhikr: Row[
     } else if (duaHit) keep(duas, { kind: 'dua', ...base, dua_category: DUA_CATEGORIES.get(duaHit) });
     else keep(hadith, { kind: 'hadith', ...base });
   }
-  return { hadith, duas, dhikr, ids: ids.size };
+  const everyLanguage = (row: Row) => LANGS.every((lang) => Boolean(record(row['translation'])[lang]));
+  const agreed = (row: Row) => (str(row['reference']).includes('Agreed upon') ? 0 : 1);
+  const idOfRow = (row: Row) => Number(/#(\d+)/.exec(str(row['reference']))?.[1] ?? '0');
+  const chosen = hadith
+    .filter(everyLanguage)
+    .sort(
+      (a, b) => agreed(a) - agreed(b) || str(a['arabic']).length - str(b['arabic']).length || idOfRow(a) - idOfRow(b),
+    )
+    .slice(0, HADITH_MAX)
+    .sort((a, b) => idOfRow(a) - idOfRow(b));
+  return { hadith: chosen, duas, dhikr, ids: ids.size };
 }
 
 function writeFiles(name: string, rows: Row[]): string[] {
@@ -334,6 +351,8 @@ function writeFiles(name: string, rows: Row[]): string[] {
 }
 
 mkdirSync(OUT, { recursive: true });
+// Files of an earlier, larger run (quran-ayat-2.json…) must not linger: the generated JSON is written anew.
+for (const file of readdirSync(OUT)) if (file.endsWith('.json')) rmSync(join(OUT, file));
 const quran = await buildQuran();
 const hadeeth = await buildHadeeth();
 const written = [

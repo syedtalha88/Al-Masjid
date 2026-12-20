@@ -216,7 +216,9 @@ describe('demo library (DECISIONS #203)', () => {
 
   it('the bundled library files (content/library) all parse as import files', async () => {
     const entries = await readLibraryFiles(fileURLToPath(new URL('../../../content/library', import.meta.url)));
-    expect(entries.length).toBeGreaterThan(1000);
+    // Small on purpose (DECISIONS #214): 40 ayat, 50 hadith, the duas and adhkar.
+    expect(entries.filter((entry) => entry.kind === 'ayah')).toHaveLength(40);
+    expect(entries.filter((entry) => entry.kind === 'hadith')).toHaveLength(50);
     expect(new Set(entries.map((entry) => entry.kind))).toEqual(new Set(['ayah', 'hadith', 'dua', 'dhikr']));
   });
 });

@@ -106,6 +106,8 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'registration.phone_view': [],
   // Staging demo only (DECISIONS #203): imported library entries switched on before the scholar's review (O63).
   'library.demo_enable': ['entries'],
+  // DECISIONS #214: demo-enabled entries no longer in the bundled files and used nowhere.
+  'library.demo_retire': ['entries'],
   'registration.approve': [],
   'registration.reject': [],
   'audit.export': ['filters', 'rows', 'truncated'],

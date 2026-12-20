@@ -26,7 +26,7 @@ The owner's 7 post-demo issues, on `main`:
 - **#211** map short links (`maps.app.goo.gl` and similar) are resolved by api-admin, which reads redirects only (Google hosts, https, 5 hops). Coordinates are also read out of shared text.
 - **#212** opened posts stop counting as unread: a read set kept on the phone; the tray and the badge clear.
 - **#213** voice notes need no title; a hadith / ayah post can be only the masjid's voice note.
-- **#214** library search: Arabic / Urdu letter folding, Quran references, word beginnings. The whole Quran and every English-translated HadeethEnc hadith are fetched. The demo import runs in chunks of 500, and the worker refolds old `search_text` at start.
+- **#214** library search: Arabic / Urdu letter folding, Quran references, word beginnings. The library is kept **small** at the owner's request: 40 ayat and 50 hadith (by rule: all 4 languages, "Agreed upon", shortest), with the duas unchanged. On staging, the demo job retires demo entries no longer in the files, unless something uses them. Old `search_text` is refolded by the worker at start.
 - **OPEN #215** adhkar source: the owner decides (O73).
 
 Migration `0032_item_voice_optional` needs no new Atlas role. Owner: O73 (adhkar), O74 (10-minute look on staging).

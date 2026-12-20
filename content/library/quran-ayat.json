@@ -1,0 +1,649 @@
+{
+  "format": "masjid-connect-library",
+  "version": 1,
+  "entries": [
+    {
+      "kind": "ayah",
+      "arabic": "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
+      "translation": {
+        "en": "In the name of Allāh, the Entirely Merciful, the Especially Merciful.",
+        "hi": "अल्लाह के नाम से, जो अत्यंत दयावान्, असीम दया वाला है।",
+        "ur": "شروع کرتا ہوں اللہ تعالیٰ کے نام سے جو بڑا مہربان نہایت رحم واﻻ ہے۔",
+        "te": "అనంత కరుణామయుడు అపార కరుణా ప్రదాత అయిన అల్లాహ్ పేరుతో"
+      },
+      "reference": "Quran 1:1",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "al-fatiha"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ",
+      "translation": {
+        "en": "[All] praise is [due] to Allāh, Lord of the worlds -",
+        "hi": "हर प्रकार की प्रशंसा उस अल्लाह के लिए है, जो सारे संसारों का पालनहार है।",
+        "ur": "سب تعریف اللہ تعالیٰ کے لئے ہے جو تمام جہانوں کا پالنے واﻻ ہے۔",
+        "te": "సర్వలోకాలకు ప్రభువైన అల్లాహ్ మాత్రమే సమస్త స్తోత్రాలకు అర్హుడు."
+      },
+      "reference": "Quran 1:2",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "al-fatiha"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
+      "translation": {
+        "en": "The Entirely Merciful, the Especially Merciful,",
+        "hi": "जो अत्यंत दयावान्, असीम दया वाला है।",
+        "ur": "بڑا مہربان نہایت رحم کرنے واﻻ۔",
+        "te": "అనంత కరుణామయుడు, అపార కరుణా ప్రదాత"
+      },
+      "reference": "Quran 1:3",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "al-fatiha"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "مَٰلِكِ يَوۡمِ ٱلدِّينِ",
+      "translation": {
+        "en": "Sovereign of the Day of Recompense.",
+        "hi": "जो बदले के दिन का मालिक है।",
+        "ur": "بدلے کے دن (یعنی قیامت) کا مالک ہے۔",
+        "te": "తీర్పుదినానికి స్వామి."
+      },
+      "reference": "Quran 1:4",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "al-fatiha"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "إِيَّاكَ نَعۡبُدُ وَإِيَّاكَ نَسۡتَعِينُ",
+      "translation": {
+        "en": "It is You we worship and You we ask for help.",
+        "hi": "(ऐ अल्लाह!) हम तेरी ही इबादत करते हैं और तुझी से सहायता माँगते हैं।",
+        "ur": "ہم صرف تیری ہی عبادت کرتے ہیں اور صرف تجھ ہی سے مدد چاہتے ہیں۔",
+        "te": "మేము నిన్నే ఆరాధిస్తున్నాము మరియు నీ సహాయాన్నే అర్థిస్తున్నాము."
+      },
+      "reference": "Quran 1:5",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "al-fatiha"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "ٱهۡدِنَا ٱلصِّرَٰطَ ٱلۡمُسۡتَقِيمَ",
+      "translation": {
+        "en": "Guide us to the straight path -",
+        "hi": "हमें सीधे मार्ग पर चला।",
+        "ur": "ہمیں سیدھی (اور سچی) راه دکھا۔",
+        "te": "మాకు ఋజుమార్గం వైపునకు మార్గదర్శకత్వం చేయి."
+      },
+      "reference": "Quran 1:6",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "al-fatiha"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "صِرَٰطَ ٱلَّذِينَ أَنۡعَمۡتَ عَلَيۡهِمۡ غَيۡرِ ٱلۡمَغۡضُوبِ عَلَيۡهِمۡ وَلَا ٱلضَّآلِّينَ",
+      "translation": {
+        "en": "The path of those upon whom You have bestowed favor, not of those who have earned [Your] anger or of those who are astray.",
+        "hi": "उन लोगों का मार्ग, जिनपर तूने अनुग्रह किया। उनका नहीं, जिनपर तेरा प्रकोप हुआ और न ही उनका, जो गुमराह हैं।",
+        "ur": "ان لوگوں کی راه جن پر تو نے انعام کیا ان کی نہیں جن پر غضب کیا گیا (یعنی وه لوگ جنہوں نے حق کو پہچانا، مگر اس پر عمل پیرا نہیں ہوئے) اور نہ گمراہوں کی (یعنی وه لوگ جو جہالت کے سبب راه حق سے برگشتہ ہوگئے)۔",
+        "te": "నీవు అనుగ్రహించిన వారి మార్గం (మాత్రమే చూపు) నీ ఆగ్రహానికి గురి అయిన వారి (మార్గం కానీ) లేక మార్గభ్రష్టులైన వారి (మార్గం కానీ) కాదు."
+      },
+      "reference": "Quran 1:7",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "al-fatiha"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلۡحَيُّ ٱلۡقَيُّومُۚ لَا تَأۡخُذُهُۥ سِنَةٞ وَلَا نَوۡمٞۚ لَّهُۥ مَا فِي ٱلسَّمَٰوَٰتِ وَمَا فِي ٱلۡأَرۡضِۗ مَن ذَا ٱلَّذِي يَشۡفَعُ عِندَهُۥٓ إِلَّا بِإِذۡنِهِۦۚ يَعۡلَمُ مَا بَيۡنَ أَيۡدِيهِمۡ وَمَا خَلۡفَهُمۡۖ وَلَا يُحِيطُونَ بِشَيۡءٖ مِّنۡ عِلۡمِهِۦٓ إِلَّا بِمَا شَآءَۚ وَسِعَ كُرۡسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلۡأَرۡضَۖ وَلَا يَـُٔودُهُۥ حِفۡظُهُمَاۚ وَهُوَ ٱلۡعَلِيُّ ٱلۡعَظِيمُ",
+      "translation": {
+        "en": "Allāh - there is no deity except Him, the Ever-Living, the Self-Sustaining. Neither drowsiness overtakes Him nor sleep. To Him belongs whatever is in the heavens and whatever is on the earth. Who is it that can intercede with Him except by His permission? He knows what is [presently] before them and what will be after them, and they encompass not a thing of His knowledge except for what He wills. His Kursī extends over the heavens and the earth, and their preservation tires Him not. And He is the Most High, the Most Great.",
+        "hi": "अल्लाह (वह है कि) उसके सिवा कोई पूज्य नहीं। (वह) जीवित है, हर चीज़ को सँभालने (क़ायम रखने) वाला है। न उसे कुछ ऊँघ पकड़ती है और न नींद। उसी का है जो कुछ आकाशों में और जो कुछ धरती में है। कौन है, जो उसके पास उसकी अनुमति के बिना अनुशंसा (सिफ़ारिश) करे? वह जानता है जो कुछ उनके सामने और जो कुछ उनके पीछे है। और वे उसके ज्ञान में से किसी चीज़ को (अपने ज्ञान से) नहीं घेर सकते, परंतु जितना वह चाहे। उसकी कुर्सी आकाशों और धरती को व्याप्त है और उन दोनों की रक्षा उसे नहीं थकाती। और वही सबसे ऊँचा, सबसे महान है।",
+        "ur": "اللہ تعالیٰ ہی معبود برحق ہے جس کے سوا کوئی معبود نہیں جو زنده اور سب کا تھامنے واﻻ ہے، جسے نہ اونگھ آئے نہ نیند، اس کی ملکیت میں زمین اور آسمانوں کی تمام چیزیں ہیں۔ کون ہے جو اس کی اجازت کے بغیر اس کے سامنے شفاعت کرسکے، وه جانتا ہے جو ان کے سامنے ہے اور جو ان کے پیچھے ہے اور وه اس کے علم میں سے کسی چیز کا احاطہ نہیں کرسکتے مگر جتنا وه چاہے ، اس کی کرسی کی وسعت نے زمین و آسمان کو گھیر رکھا ہے اور اللہ تعالیٰ ان کی حفاﻇت سے نہ تھکتا اور نہ اکتاتا ہے، وه تو بہت بلند اور بہت بڑا ہے۔",
+        "te": "అల్లాహ్! ఆయన తప్ప మరొక ఆరాధ్య దేవుడు లేడు. ఆయన సజీవుడు,విశ్వవ్యవస్థకు ఆధార భూతుడు. ఆయనకు కునుకు రాదు మరియు నిదుర రాదు. భూమ్యాకాశాలలో ఉన్న సమస్తమూ ఆయనకు చెందినదే. ఆయన సమ్ముఖంలో - ఆయన అనుజ్ఞ లేకుండా - సిఫారసు చేయగల వాడెవడు? వారి ముందున్నదీ మరియు వారి వెనుక నున్నదీ అన్నీ ఆయనకు బాగా తెలుసు. మరియు ఆయన కోరితే తప్ప, ఆయన జ్ఞానవిశేషాలలో ఏ విషయమునూ వారు గ్రహించజాలరు. ఆయన కుర్సీ ఆకాశాలనూ మరియు భూమినీ పరివేష్టించి ఉన్నది. వాటి సంరక్షణ ఆయనకు ఏ మాత్రం అలసట కలిగించదు. మరియు ఆయన మహోన్నతుడు, సర్వోత్తముడు."
+      },
+      "reference": "Quran 2:255",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "ayat-al-kursi",
+        "protection"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "ءَامَنَ ٱلرَّسُولُ بِمَآ أُنزِلَ إِلَيۡهِ مِن رَّبِّهِۦ وَٱلۡمُؤۡمِنُونَۚ كُلٌّ ءَامَنَ بِٱللَّهِ وَمَلَٰٓئِكَتِهِۦ وَكُتُبِهِۦ وَرُسُلِهِۦ لَا نُفَرِّقُ بَيۡنَ أَحَدٖ مِّن رُّسُلِهِۦۚ وَقَالُواْ سَمِعۡنَا وَأَطَعۡنَاۖ غُفۡرَانَكَ رَبَّنَا وَإِلَيۡكَ ٱلۡمَصِيرُ",
+      "translation": {
+        "en": "The Messenger has believed in what was revealed to him from his Lord, and [so have] the believers. All of them have believed in Allāh and His angels and His books and His messengers, [saying], \"We make no distinction between any of His messengers.\" And they say, \"We hear and we obey. [We seek] Your forgiveness, our Lord, and to You is the [final] destination.\"",
+        "hi": "रसूल उस चीज़ पर ईमान लाए, जो उनकी तरफ़ उनके पालनहार की ओर से उतारी गई तथा सब ईमान वाले भी। हर एक अल्लाह और उसके फ़रिश्तों और उसकी पुस्तकों और उसके रसूलों पर ईमान लाया। (वे कहते हैं) हम उसके रसूलों में से किसी एक के बीच अंतर नहीं करते। और उन्होंने कहा हमने सुना और हमने आज्ञापालन किया। हम तेरी क्षमा चाहते हैं ऐ हमारे पालनहार! और तेरी ही ओर लौटकर जाना है।",
+        "ur": "رسول ایمان ﻻیا اس چیز پر جو اس کی طرف اللہ تعالیٰ کی جانب سے اتری اور مومن بھی ایمان ﻻئے، یہ سب اللہ تعالیٰ اور اس کے فرشتوں پر اور اس کی کتابوں پر اور اس کے رسولوں پر ایمان ﻻئے، اس کے رسولوں میں سے کسی میں ہم تفریق نہیں کرتے، انہوں نے کہہ دیا کہ ہم نے سنا اور اطاعت کی، ہم تیری بخشش طلب کرتے ہیں اے ہمارے رب! اور ہمیں تیری ہی طرف لوٹنا ہے،",
+        "te": "ఈ ప్రవక్త తన ప్రభువు తరఫు నుండి, తనపై అవతరింపజేయబడిన దానిని విశ్వసించాడు మరియు (అదే విధంగా) విశ్వాసులు కూడా (విశ్వసించారు). వారంతా అల్లాహ్ ను, ఆయన దూతలను, ఆయన గ్రంథాలను మరియు ఆయన ప్రవక్తలను విశ్వసించారు. వారంటారు: \"మేము ఆయన ప్రవక్తల మధ్య ఎలాంటి భేదభావాలను చూపము. మరియు మేము (ఆదేశం) విన్నాము మరియు దానిని శిరసావహించాము, నీ క్షమాభిక్షను అర్థిస్తున్నాము, ఓ మా ప్రభూ! మా గమ్యస్థానం నీ వైపుకే ఉంది."
+      },
+      "reference": "Quran 2:285",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "al-baqarah",
+        "night"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "لَا يُكَلِّفُ ٱللَّهُ نَفۡسًا إِلَّا وُسۡعَهَاۚ لَهَا مَا كَسَبَتۡ وَعَلَيۡهَا مَا ٱكۡتَسَبَتۡۗ رَبَّنَا لَا تُؤَاخِذۡنَآ إِن نَّسِينَآ أَوۡ أَخۡطَأۡنَاۚ رَبَّنَا وَلَا تَحۡمِلۡ عَلَيۡنَآ إِصۡرٗا كَمَا حَمَلۡتَهُۥ عَلَى ٱلَّذِينَ مِن قَبۡلِنَاۚ رَبَّنَا وَلَا تُحَمِّلۡنَا مَا لَا طَاقَةَ لَنَا بِهِۦۖ وَٱعۡفُ عَنَّا وَٱغۡفِرۡ لَنَا وَٱرۡحَمۡنَآۚ أَنتَ مَوۡلَىٰنَا فَٱنصُرۡنَا عَلَى ٱلۡقَوۡمِ ٱلۡكَٰفِرِينَ",
+      "translation": {
+        "en": "Allāh does not charge a soul except [with that within] its capacity. It will have [the consequence of] what [good] it has gained, and it will bear [the consequence of] what [evil] it has earned. \"Our Lord, do not impose blame upon us if we have forgotten or erred. Our Lord, and lay not upon us a burden like that which You laid upon those before us. Our Lord, and burden us not with that which we have no ability to bear. And pardon us; and forgive us; and have mercy upon us. You are our protector, so give us victory over the disbelieving people.\"",
+        "hi": "अल्लाह किसी प्राणी पर भार नहीं डालता परंतु उसकी क्षमता के अनुसार। उसी के लिए है जो उसने (नेकी) कमाई और उसी पर है जो उसने (पाप) कमाया। ऐ हमारे पालनहार! हमारी पकड़ न कर यदि हम भूल जाएँ या हमसे चूक हो जाए। ऐ हमारे पालनहार! और हमपर कोई भारी बोझ न डाल, जैसे तूने उसे उन लोगों पर डाला जो हमसे पहले थे। ऐ हमारे पालनहार! और हमसे वह चीज़ न उठवा जिस (के उठाने) की हम में शक्ति न हो। तथा हमें माफ़ कर और हमें क्षमा कर दे और हमपर दया कर। तू ही हमारा स्वामी (संरक्षक) है, इसलिए काफ़िरों के मुक़ाबले में हमारी मदद कर।",
+        "ur": "اللہ تعالیٰ کسی جان کو اس کی طاقت سے زیاده تکلیف نہیں دیتا، جو نیکی وه کرے وه اس کے لئے اور جو برائی وه کرے وه اس پر ہے، اے ہمارے رب! اگر ہم بھول گئے ہوں یا خطا کی ہو تو ہمیں نہ پکڑنا، اے ہمارے رب! ہم پر وه بوجھ نہ ڈال جو ہم سے پہلے لوگوں پر ڈاﻻ تھا، اے ہمارے رب! ہم پر وه بوجھ نہ ڈال جس کی ہمیں طاقت نہ ہو اور ہم سے درگزر فرما! اور ہمیں بخش دے اور ہم پر رحم کر! تو ہی ہمارا مالک ہے، ہمیں کافروں کی قوم پر غلبہ عطا فرما۔",
+        "te": "\"అల్లాహ్, ఏ ప్రాణి పైననూ దాని శక్తికి మించిన భారం వేయడు. తాను సంపాదించిన దానికి (పుణ్య) ఫలితం దానికి లభిస్తుంది మరియు తాను చేసిన దుష్కర్మల శిక్ష అది అనుభవిస్తుంది. ఓ మా ప్రభూ! మేము మరచినా లేక తప్పు చేసినా మమ్మల్ని పట్టకు! ఓ మా ప్రభూ! పూర్వం వారిపై మోపినట్టి భారం మాపై మోపకు. ఓ మా ప్రభూ! మేము సహించలేని భారం మాపై వేయకు. మమ్మల్ని మన్నించు, మమ్మల్ని క్షమించు మరియు మమ్మల్ని కరుణించు. నీవే మా సంరక్షకుడవు, కావున సత్యతిరస్కారులకు విరుద్ధంగా మాకు విజయము (సహాయము) నొసంగు.\""
+      },
+      "reference": "Quran 2:286",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "al-baqarah",
+        "night"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "وَٱلۡعَصۡرِ",
+      "translation": {
+        "en": "By time,",
+        "hi": "अस्र के समय की क़सम!",
+        "ur": "زمانے کی قسم.",
+        "te": "కాలం సాక్షిగా!"
+      },
+      "reference": "Quran 103:1",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "إِنَّ ٱلۡإِنسَٰنَ لَفِي خُسۡرٍ",
+      "translation": {
+        "en": "Indeed, mankind is in loss,",
+        "hi": "निःसंदेह इनसान घाटे में है।",
+        "ur": "بیشک (بالیقین) انسان سرتا سر نقصان میں ہے.",
+        "te": "నిశ్చయంగా మానవుడు నష్టంలో ఉన్నాడు!"
+      },
+      "reference": "Quran 103:2",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "إِلَّا ٱلَّذِينَ ءَامَنُواْ وَعَمِلُواْ ٱلصَّٰلِحَٰتِ وَتَوَاصَوۡاْ بِٱلۡحَقِّ وَتَوَاصَوۡاْ بِٱلصَّبۡرِ",
+      "translation": {
+        "en": "Except for those who have believed and done righteous deeds and advised each other to truth and advised each other to patience.",
+        "hi": "सिवाय उन लोगों के जो ईमान लाए तथा उन्होंने सत्कर्म किए और एक-दूसरे को सत्य की ताकीद की और एक-दूसरे को धैर्य की ताकीद की।",
+        "ur": "سوائے ان لوگوں کے جو ایمان ﻻئے اور نیک عمل کیے اور (جنہوں نے) آپس میں حق کی وصیت کی اور ایک دوسرے کو صبر کی نصیحت کی.",
+        "te": "కాని విశ్వసించి, సత్కార్యాలు చేసేవారు మరియు ఒకరికొకరు సత్యాన్ని బోధించుకునే వారు మరియు ఒకరికొకరు సహనాన్ని (స్థైర్యాన్ని) బోధించుకునే వారు తప్ప!"
+      },
+      "reference": "Quran 103:3",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "إِنَّآ أَعۡطَيۡنَٰكَ ٱلۡكَوۡثَرَ",
+      "translation": {
+        "en": "Indeed, We have granted you, [O Muḥammad], al-Kawthar.",
+        "hi": "(ऐ नबी!) हमने आपको कौसर प्रदान किया है।",
+        "ur": "یقیناً ہم نے تجھے (حوض) کوﺛر (اور بہت کچھ) دیا ہے.",
+        "te": "(ఓ ముహమ్మద్!) నిశ్చయంగా, మేము నీకు కౌసర్ ప్రసాదించాము."
+      },
+      "reference": "Quran 108:1",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "فَصَلِّ لِرَبِّكَ وَٱنۡحَرۡ",
+      "translation": {
+        "en": "So pray to your Lord and offer sacrifice [to Him alone].",
+        "hi": "तो आप अपने पालनहार ही के लिए नमाज़ पढ़ें तथा क़ुर्बानी करें।",
+        "ur": "پس تو اپنے رب کے لئے نماز پڑھ اور قربانی کر.",
+        "te": "కనుక నీవు నీ ప్రభువు కొరకే నమాజ్ చెయ్యి మరియు బలి (ఖుర్బానీ) కూడా (ఆయన కొరకే) ఇవ్వు!"
+      },
+      "reference": "Quran 108:2",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "إِنَّ شَانِئَكَ هُوَ ٱلۡأَبۡتَرُ",
+      "translation": {
+        "en": "Indeed, your enemy is the one cut off.",
+        "hi": "निःसंदेह आपका शत्रु ही बे नाम व निशान है।",
+        "ur": "یقیناً تیرا دشمن ہی ﻻوارث اور بے نام ونشان ہے.",
+        "te": "నిశ్చయంగా నీ శత్రువు, వాడే! వేరు తెగిన వాడిగా (వారసుడూ, పేరూ లేకుండా) అయిపోతాడు."
+      },
+      "reference": "Quran 108:3",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "قُلۡ يَٰٓأَيُّهَا ٱلۡكَٰفِرُونَ",
+      "translation": {
+        "en": "Say, \"O disbelievers,",
+        "hi": "(ऐ नबी!) आप कह दीजिए : ऐ काफ़िरो!",
+        "ur": "آپ کہہ دیجئے کہ اے کافرو!",
+        "te": "ఇలా అను: \"ఓ సత్యతిరస్కారులారా!"
+      },
+      "reference": "Quran 109:1",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "لَآ أَعۡبُدُ مَا تَعۡبُدُونَ",
+      "translation": {
+        "en": "I do not worship what you worship.",
+        "hi": "मैं उसकी इबादत नहीं करता, जिसकी तुम इबादत करते हो।",
+        "ur": "نہ میں عبادت کرتا ہوں اس کی جس کی تم عبادت کرتے ہو.",
+        "te": "మీరు ఆరాధిస్తున్న వాటిని నేను ఆరాధించను;"
+      },
+      "reference": "Quran 109:2",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "وَلَآ أَنتُمۡ عَٰبِدُونَ مَآ أَعۡبُدُ",
+      "translation": {
+        "en": "Nor are you worshippers of what I worship.",
+        "hi": "और न तुम उसकी इबादत करने वाले हो, जिसकी मैं इबादत करता हूँ।",
+        "ur": "نہ تم عبادت کرنے والے ہو اس کی جس کی میں عبادت کرتا ہوں.",
+        "te": "మరియు నేను ఆరాధిస్తున్న ఆయనను (అల్లాహ్ ను) మీరు ఆరాధించేవారు కారు."
+      },
+      "reference": "Quran 109:3",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "وَلَآ أَنَا۠ عَابِدٞ مَّا عَبَدتُّمۡ",
+      "translation": {
+        "en": "Nor will I be a worshipper of what you worship.",
+        "hi": "और न मैं उसकी इबादत करने वाला हूँ, जिसकी इबादत तुमने की है।",
+        "ur": "اور نہ میں عبادت کروں گا جس کی تم عبادت کرتے ہو.",
+        "te": "మరియు మీరు ఆరాధించిన వాటిని నేను ఆరాధించేవాణ్ణి కాను;"
+      },
+      "reference": "Quran 109:4",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "وَلَآ أَنتُمۡ عَٰبِدُونَ مَآ أَعۡبُدُ",
+      "translation": {
+        "en": "Nor will you be worshippers of what I worship.",
+        "hi": "और न तुम उसकी इबादत करने वाले हो, जिसकी मैं इबादत करता हूँ।",
+        "ur": "اور نہ تم اس کی عبادت کرنے والے ہو جس کی میں عبادت کر رہا ہوں.",
+        "te": "మరియు నేను ఆరాధిస్తున్న ఆయనను మీరు ఆరాధించేవారు కారు."
+      },
+      "reference": "Quran 109:5",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "لَكُمۡ دِينُكُمۡ وَلِيَ دِينِ",
+      "translation": {
+        "en": "For you is your religion, and for me is my religion.\"",
+        "hi": "तुम्हारे लिए तुम्हारा धर्म तथा मेरे लिए मेरा धर्म है।",
+        "ur": "تمہارے لئے تمہارا دین ہے اور میرے لئے میرا دین ہے.",
+        "te": "మీ ధర్మం మీకూ మరియు నా ధర్మం నాకు!\""
+      },
+      "reference": "Quran 109:6",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "إِذَا جَآءَ نَصۡرُ ٱللَّهِ وَٱلۡفَتۡحُ",
+      "translation": {
+        "en": "When the victory of Allāh has come and the conquest,",
+        "hi": "(ऐ नबी!) जब अल्लाह की सहायता एवं विजय आ जाए।",
+        "ur": "جب اللہ کی مدد اور فتح آجائے۔",
+        "te": "(ఓ ముహమ్మద్!) ఎప్పుడైతే అల్లాహ్ సహాయం వస్తుందో మరియు విజయం (లభిస్తుందో)!"
+      },
+      "reference": "Quran 110:1",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "وَرَأَيۡتَ ٱلنَّاسَ يَدۡخُلُونَ فِي دِينِ ٱللَّهِ أَفۡوَاجٗا",
+      "translation": {
+        "en": "And you see the people entering into the religion of Allāh in multitudes,",
+        "hi": "और आप लोगों को देखें कि वे अल्लाह के धर्म में दल के दल प्रवेश कर रहे हैं।",
+        "ur": "اور تو لوگوں کو اللہ کے دین میں جوق در جوق آتا دیکھ لے.",
+        "te": "మరియు నీవు ప్రజలను గుంపులు గుంపులుగా అల్లాహ్ ధర్మం (ఇస్లాం)లో ప్రవేశించడం చూస్తావో!"
+      },
+      "reference": "Quran 110:2",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "فَسَبِّحۡ بِحَمۡدِ رَبِّكَ وَٱسۡتَغۡفِرۡهُۚ إِنَّهُۥ كَانَ تَوَّابَۢا",
+      "translation": {
+        "en": "Then exalt [Him] with praise of your Lord and ask forgiveness of Him. Indeed, He is ever Accepting of Repentance.",
+        "hi": "तो आप अपने पालनहार की प्रशंसा के साथ उसकी पवित्रता का वर्णन करें और उससे क्षमा माँगें, निःसंदेह वह बहुत तौबा क़बूल करने वाला है।",
+        "ur": "تو اپنے رب کی تسبیح کرنے لگ حمد کے ساتھ اور اس سے مغفرت کی دعا مانگ، بیشک وه بڑا ہی توبہ قبول کرنے واﻻ ہے.",
+        "te": "అప్పుడు నీవు నీ ప్రభువు స్తోత్రంతో పాటు ఆయన పవిత్రతను కొనియాడు మరియు ఆయన క్షమాభిక్షను అర్థించు. నిశ్చయంగా, ఆయనే పశ్చాత్తాపాన్ని అంగీకరించేవాడు."
+      },
+      "reference": "Quran 110:3",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "قُلۡ هُوَ ٱللَّهُ أَحَدٌ",
+      "translation": {
+        "en": "Say, \"He is Allāh, [who is] One,",
+        "hi": "(ऐ रसूल!) आप कह दीजिए : वह अल्लाह एक है।",
+        "ur": "آپ کہہ دیجئے کہ وه اللہ تعالیٰ ایک (ہی) ہے.",
+        "te": "ఇలా అను: \"ఆయనే అల్లాహ్! ఏకైకుడు."
+      },
+      "reference": "Quran 112:1",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "ٱللَّهُ ٱلصَّمَدُ",
+      "translation": {
+        "en": "Allāh, the Eternal Refuge.",
+        "hi": "अल्लाह बेनियाज़ है।",
+        "ur": "اللہ تعالیٰ بے نیاز ہے.",
+        "te": "ఎవరి అక్కరా లేని వాడు, (సర్వులూ ఆయనపైనే ఆధారపడతారు)."
+      },
+      "reference": "Quran 112:2",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "لَمۡ يَلِدۡ وَلَمۡ يُولَدۡ",
+      "translation": {
+        "en": "He neither begets nor is born,",
+        "hi": "न उसकी कोई संतान है और न वह किसी की संतान है।",
+        "ur": "نہ اس سے کوئی پیدا ہوا نہ وه کسی سے پیدا ہوا.",
+        "te": "ఆయనకు సంతానం లేదు (బిడ్డలను కనడు) మరియు ఆయన కూడా ఎవరి సంతానమూ (ఎవరికీ జన్మించిన వాడునూ) కాడు."
+      },
+      "reference": "Quran 112:3",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "وَلَمۡ يَكُن لَّهُۥ كُفُوًا أَحَدُۢ",
+      "translation": {
+        "en": "Nor is there to Him any equivalent.\"",
+        "hi": "और न कोई उसका समकक्ष है।",
+        "ur": "اور نہ کوئی اس کا ہمسر ہے.",
+        "te": "మరియు (సర్వలోకాలలో) ఆయనతో పోల్చదగినది ఏదీ లేదు.\""
+      },
+      "reference": "Quran 112:4",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "قُلۡ أَعُوذُ بِرَبِّ ٱلۡفَلَقِ",
+      "translation": {
+        "en": "Say, \"I seek refuge in the Lord of daybreak",
+        "hi": "(ऐ नबी!) कह दीजिए : मैं सुबह के पालनहार की शरण लेता हूँ।",
+        "ur": "آپ کہہ دیجئے! کہ میں صبح کے رب کی پناه میں آتا ہوں.",
+        "te": "ఇలా అను: \"నేను ఉదయ కాలపు ప్రభువు (అల్లాహ్) యొక్క శరణు వేడుకుంటున్నాను."
+      },
+      "reference": "Quran 113:1",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "مِن شَرِّ مَا خَلَقَ",
+      "translation": {
+        "en": "From the evil of that which He created",
+        "hi": "उस चीज़ की बुराई से, जो उसने पैदा की।",
+        "ur": "ہر اس چیز کے شر سے جو اس نے پیدا کی ہے.",
+        "te": "ఆయన సృష్టించిన ప్రతిదాని కీడు నుండి;"
+      },
+      "reference": "Quran 113:2",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ",
+      "translation": {
+        "en": "And from the evil of darkness when it settles",
+        "hi": "तथा अंधेरी रात की बुराई से, जब वह छा जाए।",
+        "ur": "اور اندھیری رات کی تاریکی کے شر سے جب اس کا اندھیرا پھیل جائے.",
+        "te": "మరియు చిమ్మచీకటి కీడు నుండి, ఎప్పుడైతే అది క్రమ్ముకుంటుందో!"
+      },
+      "reference": "Quran 113:3",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "وَمِن شَرِّ ٱلنَّفَّٰثَٰتِ فِي ٱلۡعُقَدِ",
+      "translation": {
+        "en": "And from the evil of the blowers in knots",
+        "hi": "तथा गाँठों में फूँकने वालियों की बुराई से।",
+        "ur": "اور گره (لگا کر ان) میں پھونکنے والیوں کے شر سے (بھی).",
+        "te": "మరియు ముడుల మీద మంత్రించి ఊదే వారి కీడు నుండి;"
+      },
+      "reference": "Quran 113:4",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ",
+      "translation": {
+        "en": "And from the evil of an envier when he envies.\"",
+        "hi": "तथा ईर्ष्या करने वाले की बुराई से, जब वह ईर्ष्या करे।",
+        "ur": "اور حسد کرنے والے کی برائی سے بھی جب وه حسد کرے.",
+        "te": "మరియు అసూయపరుడి కీడు నుండి, ఎప్పుడైతే అతడు అసూయపడతాడో!\""
+      },
+      "reference": "Quran 113:5",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "قُلۡ أَعُوذُ بِرَبِّ ٱلنَّاسِ",
+      "translation": {
+        "en": "Say, \"I seek refuge in the Lord of mankind,",
+        "hi": "(ऐ नबी!) कह दीजिए : मैं शरण लेता हूँ लोगों के पालनहार की।",
+        "ur": "آپ کہہ دیجئے! کہ میں لوگوں کے پروردگار کی پناه میں آتا ہوں.",
+        "te": "ఇలా అను: \"నేను మానవుల ప్రభువు (అల్లాహ్) ను శరణుకై వేడుకుంటున్నాను!"
+      },
+      "reference": "Quran 114:1",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "مَلِكِ ٱلنَّاسِ",
+      "translation": {
+        "en": "The Sovereign of mankind,",
+        "hi": "लोगों के बादशाह की।",
+        "ur": "لوگوں کے مالک کی (اور).",
+        "te": "మానవుల సార్వభౌముడు!"
+      },
+      "reference": "Quran 114:2",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "إِلَٰهِ ٱلنَّاسِ",
+      "translation": {
+        "en": "The God of mankind,",
+        "hi": "लोगों के सत्य पूज्य की।",
+        "ur": "لوگوں کے معبود کی (پناه میں).",
+        "te": "మానవుల ఆరాధ్యదైవం (అయిన అల్లాహ్ యొక్క శరణు)!\""
+      },
+      "reference": "Quran 114:3",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "مِن شَرِّ ٱلۡوَسۡوَاسِ ٱلۡخَنَّاسِ",
+      "translation": {
+        "en": "From the evil of the retreating whisperer -",
+        "hi": "वसवसा डालने वाले, पीछे हट जाने वाले की बुराई से।",
+        "ur": "وسوسہ ڈالنے والے پیچھے ہٹ جانے والے کے شر سے.",
+        "te": "కలతలు రేకెత్తించి తొలగిపోయేవాని కీడు నుండి;"
+      },
+      "reference": "Quran 114:4",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "ٱلَّذِي يُوَسۡوِسُ فِي صُدُورِ ٱلنَّاسِ",
+      "translation": {
+        "en": "Who whispers [evil] into the breasts of mankind -",
+        "hi": "जो लोगों के दिलों में वसवसे डालता है।",
+        "ur": "جو لوگوں کے سینوں میں وسوسہ ڈالتا ہے.",
+        "te": "ఎవడైతే మానవుల హృదయాలలో కలతలు రేకెత్తిస్తాడో!"
+      },
+      "reference": "Quran 114:5",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    },
+    {
+      "kind": "ayah",
+      "arabic": "مِنَ ٱلۡجِنَّةِ وَٱلنَّاسِ",
+      "translation": {
+        "en": "From among the jinn and mankind.\"",
+        "hi": "जिन्नों और इनसानों में से।",
+        "ur": "(خواه) وه جن میں سے ہو یا انسان میں سے.",
+        "te": "వాడు జిన్నాతులలోని వాడూ కావచ్చు లేదా మానవులలోని వాడూ కావచ్చు!"
+      },
+      "reference": "Quran 114:6",
+      "source_name": "QuranEnc.com (en saheeh 1.1.2, hi omari 1.1.5, ur junagarhi 1.1.3, te muhammad 1.0.9)",
+      "source_license": "Republished unmodified, credited, version noted, no ads — QuranEnc.com terms (quranenc.com/en/home/api)",
+      "tags": [
+        "juz-amma"
+      ]
+    }
+  ]
+}

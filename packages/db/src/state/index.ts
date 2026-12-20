@@ -164,6 +164,7 @@ export {
   type LibraryPatch,
   listLibraryBatches,
   refreshLibrarySearchText,
+  retireDemoLibraryExtras,
   retireLibraryEntry,
   updateLibraryEntry,
   verifyLibraryBatch,

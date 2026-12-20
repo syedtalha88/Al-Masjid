@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 import { type DbHandle, idText, scoped, systemScope } from '@mc/db';
 import { DEMO_BAYANS, DEMO_BOOKS_DRIVE, DEMO_MASJID_ID, type DemoPhoto, writeDemoSeed } from '@mc/db/seed/demo';
-import { enableDemoLibrary, type LibraryEntryInput } from '@mc/db/state';
+import { enableDemoLibrary, type LibraryEntryInput, retireDemoLibraryExtras } from '@mc/db/state';
 import { calendarDateInZone } from '@mc/domain/time';
 import { libraryImportFileSchema, libraryImportRowSchema } from '@mc/shared/contracts';
 
@@ -75,8 +75,10 @@ export async function ensureDemoMasjid(
   const libraryDir = input.libraryDir === undefined ? DEMO_LIBRARY_DIR : input.libraryDir;
   const entries = libraryDir === null ? [] : await readLibraryFiles(libraryDir);
   const library = entries.length > 0 ? await enableDemoLibrary(handle, scope, { entries, now }) : undefined;
-  // Newly switched-on entries change what the demo can quote: write it again at once.
-  const libraryChanged = library !== undefined && library.inserted + library.enabled > 0;
+  // DECISIONS #214: the bundled library is small on purpose; demo entries no longer in it go (unless in use).
+  const retired = entries.length > 0 ? await retireDemoLibraryExtras(handle, scope, { keep: entries, now }) : 0;
+  // Newly switched-on or retired entries change what the demo can quote: write it again at once.
+  const libraryChanged = library !== undefined && library.inserted + library.enabled + retired > 0;
   const masjid = await scoped({ scope, db: await handle.db() }, 'masjids').findOne({ _id: DEMO_MASJID_ID });
   const updated: unknown = masjid?.['updated_at'];
   const fresh = updated instanceof Date && now.getTime() - updated.getTime() < DEMO_REFRESH_MS;

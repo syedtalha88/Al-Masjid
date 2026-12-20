@@ -26,6 +26,7 @@ import {
   libraryKey,
   listLibraryBatches,
   refreshLibrarySearchText,
+  retireDemoLibraryExtras,
   retireLibraryEntry,
   updateLibraryEntry,
   verifyLibraryBatch,
@@ -459,6 +460,46 @@ describe('DECISIONS #214: the demo import in chunks; search_text refolded', () =
     expect(chunkAudits.length).toBeGreaterThanOrEqual(2); // 500 + 500 + 50
     expect(await enableDemoLibrary(h(), systemScope(), { entries: many, now })).toEqual({ inserted: 0, enabled: 0 });
     expect(await code(enableDemoLibrary(h(), stale(), { entries: [], now }))).toBe('FORBIDDEN');
+  });
+
+  it('retires demo entries no longer in the files — not one a post uses, not a scholar-verified one', async () => {
+    const rows = ['DEV-SHRINK-1', 'DEV-SHRINK-2', 'DEV-SHRINK-3', 'DEV-SHRINK-4'].map((reference) =>
+      entry({ reference, sourceName: 'Shrink fixture', tags: [] }),
+    );
+    const now = new Date();
+    await enableDemoLibrary(h(), systemScope(), { entries: rows, now });
+    const docs = raw('content_library');
+    // DEV-SHRINK-3: a scholar verified it; DEV-SHRINK-4: today's hadith of a masjid quotes it.
+    await docs.updateOne({ reference: 'DEV-SHRINK-3' }, { $set: { verified_by: 'Test Reviewer' } });
+    const used = await byReference('DEV-SHRINK-4');
+    await raw('items').insertOne({
+      _id: newId(),
+      public_id: 'TESTSHRINK01',
+      masjid_id: newId(),
+      status: 'published',
+      notify: false,
+      masjid_visible: true,
+      published_at: now,
+      published_version: Long.fromNumber(1),
+      created_by: newId(),
+      created_at: now,
+      updated_at: now,
+      type: 'daily_content',
+      audience: 'everyone',
+      is_important: false,
+      daily: { library_id: used?._id, kind: 'hadith' },
+    });
+    const keep = rows.slice(0, 1);
+    const before = await retireDemoLibraryExtras(h(), systemScope(), { keep, now });
+    expect(before).toBeGreaterThanOrEqual(1); // DEV-SHRINK-2 (and other demo fixtures of earlier tests)
+    const status = async (reference: string) => (await byReference(reference))?.['status'];
+    expect(await status('DEV-SHRINK-1')).toBe('verified');
+    expect(await status('DEV-SHRINK-2')).toBe('retired');
+    expect(await status('DEV-SHRINK-3')).toBe('verified');
+    expect(await status('DEV-SHRINK-4')).toBe('verified');
+    expect(await audits('library.demo_retire')).not.toHaveLength(0);
+    expect(await retireDemoLibraryExtras(h(), systemScope(), { keep, now })).toBe(0);
+    expect(await code(retireDemoLibraryExtras(h(), stale(), { keep, now }))).toBe('FORBIDDEN');
   });
 
   it('rewrites only entries whose search_text predates letter folding; a second run finds none', async () => {

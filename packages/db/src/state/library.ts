@@ -543,6 +543,72 @@ export async function enableDemoLibrary(
   }
 }
 
+/**
+ * Staging / local demo only (DECISIONS #214, owner 20 Dec 2026: "don't increase it that much"): retires entries the
+ * demo switched on ({@link DEMO_LIBRARY_VERIFIER}) that the bundled files no longer hold — unless a post, a dua
+ * request, a masjid's adhkar list or a Ruqyah entry uses them. A scholar-verified entry is never touched.
+ *
+ * @returns how many entries were retired (0 on a repeat run).
+ * @throws StateError FORBIDDEN outside the system scope.
+ */
+export async function retireDemoLibraryExtras(
+  handle: DbHandle,
+  scope: Scope,
+  input: { keep: readonly LibraryKey[]; now: Date },
+): Promise<number> {
+  if (scope.kind !== 'system') throw new StateError('FORBIDDEN');
+  const db = await handle.db();
+  const keep = new Set(input.keep.map(libraryKey));
+  const candidates = (
+    await scoped({ scope, db }, 'content_library').find({ status: 'verified', verified_by: DEMO_LIBRARY_VERIFIER })
+  ).filter((doc) => !keep.has(`${String(doc['kind'])}|${String(doc['reference'])}`)); // libraryKey's format
+  if (candidates.length === 0) return 0;
+  const used = new Set<string>();
+  const note = (value: unknown) => {
+    if (value instanceof UUID) used.add(idText(value));
+  };
+  for (const item of await scoped({ scope, db }, 'items').find({
+    $or: [{ 'daily.library_id': { $exists: true } }, { 'dua.library_id': { $exists: true } }],
+  })) {
+    note(fieldOf(item['daily'], 'library_id'));
+    note(fieldOf(item['dua'], 'library_id'));
+  }
+  for (const masjid of await scoped({ scope, db }, 'masjids').find({ 'adhkar.library_ids.0': { $exists: true } })) {
+    const ids: unknown = fieldOf(masjid['adhkar'], 'library_ids');
+    if (Array.isArray(ids)) for (const id of ids) note(id);
+  }
+  for (const entry of await scoped({ scope, db }, 'ruqyah_entries').find({ library_id: { $exists: true } })) {
+    note(entry['library_id']);
+  }
+  const ids: UUID[] = [];
+  for (const doc of candidates) {
+    const id: unknown = doc['_id'];
+    if (id instanceof UUID && !used.has(idText(id))) ids.push(id);
+  }
+  let retired = 0;
+  for (let start = 0; start < ids.length; start += DEMO_CHUNK) {
+    const chunk = ids.slice(start, start + DEMO_CHUNK);
+    retired += await withTransaction(handle, scope, async (ctx) => {
+      const count = await scoped(ctx, 'content_library').updateMany(
+        { _id: { $in: chunk }, status: 'verified', verified_by: DEMO_LIBRARY_VERIFIER },
+        { $set: { status: 'retired', updated_at: input.now } },
+      );
+      if (count > 0) {
+        await writeAudit(ctx, { action: 'library.demo_retire', targetType: 'library', meta: { entries: count } });
+      }
+      return count;
+    });
+  }
+  return retired;
+}
+
+/** `value[name]` when `value` is an object. */
+function fieldOf(value: unknown, name: string): unknown {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const found: unknown = Object.getOwnPropertyDescriptor(value, name)?.value;
+  return found;
+}
+
 /** Entries per transaction for {@link enableDemoLibrary} and {@link refreshLibrarySearchText}. */
 const DEMO_CHUNK = 500;
 
