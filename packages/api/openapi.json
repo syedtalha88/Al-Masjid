@@ -1914,6 +1914,13 @@
             "type": "string",
             "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "hadith",
+              "ayah"
+            ]
+          },
           "note": {
             "type": "string",
             "minLength": 1,
@@ -1924,7 +1931,6 @@
           }
         },
         "required": [
-          "libraryId",
           "notify"
         ],
         "additionalProperties": false
@@ -2272,6 +2278,13 @@
                 "type": "string",
                 "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
               },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "hadith",
+                  "ayah"
+                ]
+              },
               "note": {
                 "type": "string",
                 "minLength": 1,
@@ -2279,8 +2292,7 @@
               }
             },
             "required": [
-              "type",
-              "libraryId"
+              "type"
             ],
             "additionalProperties": false
           },
@@ -4557,6 +4569,73 @@
         "required": [
           "masjids"
         ]
+      },
+      "MapLinkResolved": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "found": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "lat": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "lng": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              }
+            },
+            "required": [
+              "found",
+              "lat",
+              "lng"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "found": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "not_a_short_link",
+                  "no_coordinates",
+                  "unreachable"
+                ]
+              }
+            },
+            "required": [
+              "found",
+              "reason"
+            ]
+          }
+        ]
+      },
+      "MapLinkResolve": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
       },
       "SuperMasjidCreated": {
         "type": "object",
@@ -12119,7 +12198,7 @@
     },
     "/api/admin/masjids/{masjidId}/items/daily-content": {
       "post": {
-        "summary": "Publish today's hadith or ayah — a verified library entry and an optional note (B6)",
+        "summary": "Publish today's hadith or ayah — a verified library entry or a voice note, and an optional note (B6)",
         "tags": [
           "masjid"
         ],
@@ -14853,6 +14932,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SuperMasjidCreated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/geo/resolve-link": {
+      "post": {
+        "summary": "Read the coordinates from a map short link's redirect (C2 location field)",
+        "tags": [
+          "super"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MapLinkResolve"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MapLinkResolved"
                 }
               }
             }
