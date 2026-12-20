@@ -163,6 +163,7 @@ export {
   libraryKey,
   type LibraryPatch,
   listLibraryBatches,
+  refreshLibrarySearchText,
   retireLibraryEntry,
   updateLibraryEntry,
   verifyLibraryBatch,

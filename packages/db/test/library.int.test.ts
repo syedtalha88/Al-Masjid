@@ -15,14 +15,17 @@ import {
   listLibraryForSuper,
   suggestLibraryEntry,
 } from '../src/repos/index.ts';
-import { adminScope, superScope } from '../src/scope.ts';
+import { adminScope, superScope, systemScope } from '../src/scope.ts';
 import { scoped } from '../src/scoped.ts';
 import {
+  DEMO_LIBRARY_VERIFIER,
+  enableDemoLibrary,
   findLibraryDuplicates,
   importLibraryEntries,
   type LibraryEntryInput,
   libraryKey,
   listLibraryBatches,
+  refreshLibrarySearchText,
   retireLibraryEntry,
   updateLibraryEntry,
   verifyLibraryBatch,
@@ -375,6 +378,31 @@ describe('library reads (C8 review list; admin browse, search and suggestion)', 
     expect(byTag.rows[0]).not.toHaveProperty('status');
   });
 
+  it('search (DECISIONS #214): word beginnings when whole words find nothing; Quran references in number order', async () => {
+    const { rows, tag } = await setUp();
+    const search = async (q: string, kind?: 'ayah') =>
+      (await listLibraryForAdmin(h(), ownAdmin(), MASJID, { q, ...(kind ? { kind } : {}) })).rows.map(
+        (row) => row.reference,
+      );
+    // "shifa3" is whole-word only; its beginning "shif…" plus another word's beginning still finds the entry.
+    expect(await search(`${tag.slice(0, 4)} develop`)).toEqual(expect.arrayContaining([rows[0]?.reference]));
+    expect(await search(`${tag.slice(0, 4)} absentword`)).toEqual([]);
+    // Placeholder text on Quran-style references — only the numbers matter here.
+    const ayat = ['Quran 113:10', 'Quran 113:2', 'Quran 113:1', 'Quran 11:3'].map((reference) =>
+      entry({ kind: 'ayah', tags: [], reference }),
+    );
+    await importLibraryEntries(h(), fresh(), { entries: ayat });
+    for (const row of ayat) {
+      const doc = await byReference(row.reference);
+      if (doc) await verifyLibraryEntry(h(), stale(), { id: doc._id, verifiedBy: 'Test Reviewer' });
+    }
+    expect(await search('surah 113')).toEqual(['Quran 113:1', 'Quran 113:2', 'Quran 113:10']);
+    expect(await search('113', 'ayah')).toEqual(['Quran 113:1', 'Quran 113:2', 'Quran 113:10']);
+    expect(await search('113:1')).toEqual(['Quran 113:1']);
+    expect(await search('١١٣:٢')).toEqual(['Quran 113:2']); // Arabic-Indic digits
+    expect(await search('Quran 11:3')).toEqual(['Quran 11:3']);
+  });
+
   it("today's suggestion: stable for the day, a verified entry of the kind, not one published in the last 60 days", async () => {
     await setUp();
     const now = new Date('2026-10-28T06:00:00Z');
@@ -410,5 +438,42 @@ describe('library reads (C8 review list; admin browse, search and suggestion)', 
       expect(next?.reference).not.toBe(first.reference);
     }
     expect(await code(suggestLibraryEntry(h(), anAdmin(), MASJID, { kind: 'ayah', now }))).toBe('MASJID_NOT_FOUND');
+  });
+});
+
+describe('DECISIONS #214: the demo import in chunks; search_text refolded', () => {
+  it('imports more entries than one transaction holds, switches them on, and a repeat run adds nothing', async () => {
+    const many = Array.from({ length: 1050 }, (_, index) =>
+      entry({ reference: `DEV-CHUNK-${String(index).padStart(4, '0')}`, sourceName: 'Chunk fixture', tags: [] }),
+    );
+    const now = new Date();
+    expect(await enableDemoLibrary(h(), systemScope(), { entries: many, now })).toEqual({
+      inserted: 1050,
+      enabled: 1050,
+    });
+    const docs = raw('content_library');
+    expect(await docs.countDocuments({ source_name: 'Chunk fixture', verified_by: DEMO_LIBRARY_VERIFIER })).toBe(1050);
+    const chunkAudits = (await audits('library.import')).filter(
+      (audit) => (audit['meta'] as { entries?: number } | undefined)?.entries === 500,
+    );
+    expect(chunkAudits.length).toBeGreaterThanOrEqual(2); // 500 + 500 + 50
+    expect(await enableDemoLibrary(h(), systemScope(), { entries: many, now })).toEqual({ inserted: 0, enabled: 0 });
+    expect(await code(enableDemoLibrary(h(), stale(), { entries: [], now }))).toBe('FORBIDDEN');
+  });
+
+  it('rewrites only entries whose search_text predates letter folding; a second run finds none', async () => {
+    // Placeholder words carrying the folded letters (CLAUDE.md §2.3).
+    const old = entry({
+      reference: 'DEV-FOLD-001',
+      translation: { en: 'Sample translation text for development.', ur: 'نمونی کتاب' },
+    });
+    await importLibraryEntries(h(), fresh(), { entries: [old] });
+    const docs = raw('content_library');
+    await docs.updateOne({ reference: 'DEV-FOLD-001' }, { $set: { search_text: 'نمونی کتاب dev fold 001' } });
+    expect(await refreshLibrarySearchText(h(), systemScope())).toBeGreaterThanOrEqual(1);
+    const doc = await byReference('DEV-FOLD-001');
+    expect(doc?.['search_text']).toContain('نموني كتاب');
+    expect(await refreshLibrarySearchText(h(), systemScope())).toBe(0);
+    expect(await code(refreshLibrarySearchText(h(), stale()))).toBe('FORBIDDEN');
   });
 });

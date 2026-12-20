@@ -234,6 +234,16 @@ describe('tenant isolation', () => {
     // Even inside a content context that claims masjid C, the tenant filter keeps it out.
     const items = scoped({ scope: adminOfD, db: db(), contentMasjidId: masjidC }, 'items');
     await expect(items.insertOne({ _id: new UUID(), masjid_id: masjidC })).rejects.toBeInstanceOf(PolicyDeniedError);
+    // insertMany checks every document before writing any: C's owner slipping another masjid's row in writes nothing.
+    const first = new UUID();
+    await expect(
+      scoped({ scope: ownerOfC, db: db(), contentMasjidId: masjidC }, 'items').insertMany([
+        { _id: first, masjid_id: masjidC },
+        { _id: new UUID(), masjid_id: new UUID() },
+      ]),
+    ).rejects.toBeInstanceOf(PolicyDeniedError);
+    expect(await db().collection<{ _id: UUID }>('items').countDocuments({ _id: first })).toBe(0);
+    await expect(items.insertMany([{ _id: new UUID(), masjid_id: masjidC }])).rejects.toBeInstanceOf(PolicyDeniedError);
     expect(await items.updateOne({ masjid_id: masjidC }, { $set: { title: 'pwned' } })).toBe(0);
     expect(await items.updateMany({}, { $set: { title: 'pwned' } })).toBe(0);
     const timings = scoped({ scope: adminOfD, db: db(), contentMasjidId: masjidC }, 'masjid_timings');

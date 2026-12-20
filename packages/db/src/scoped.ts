@@ -2,7 +2,7 @@
 // ANDs the tenant filter into the query (a caller's filter can never widen it), requires inserted documents to lie
 // inside the tenant, restricts updates to the cell's writable fields, hides fields, and rejects operator-shaped keys
 // (`$…`, dotted) in data — the NoSQL-injection guard of 02 §0.
-import { Binary, type Document, type Filter, Long, ObjectId, type UpdateFilter } from 'mongodb';
+import { Binary, type CollationOptions, type Document, type Filter, Long, ObjectId, type UpdateFilter } from 'mongodb';
 
 import { CONTENT_COLLECTIONS, type Namespace } from './collections.ts';
 import { type Cell, cellFor, type Operation, type PolicyContext, PolicyDeniedError } from './policy.ts';
@@ -133,10 +133,15 @@ function upsertSeed(query: QueryFilter, update: UpdateFilter<Document>): Documen
 export type QueryFilter = Readonly<Record<string, unknown>>;
 
 export interface ScopedCollection {
-  find(filter: QueryFilter, options?: { sort?: Document; limit?: number; skip?: number }): Promise<Document[]>;
+  find(
+    filter: QueryFilter,
+    options?: { sort?: Document; limit?: number; skip?: number; collation?: CollationOptions },
+  ): Promise<Document[]>;
   findOne(filter: QueryFilter): Promise<Document | null>;
   count(filter: QueryFilter): Promise<number>;
   insertOne(doc: Document): Promise<void>;
+  /** Every document passes the same insert checks as {@link insertOne} before any is written; one round trip. */
+  insertMany(docs: readonly Document[]): Promise<void>;
   /** @returns how many documents matched INSIDE the tenant (0 for another tenant's id — never an error). */
   updateOne(filter: QueryFilter, update: UpdateFilter<Document>, options?: { upsert?: boolean }): Promise<number>;
   updateMany(filter: QueryFilter, update: UpdateFilter<Document>): Promise<number>;
@@ -187,6 +192,7 @@ export function scoped(ctx: PolicyContext, namespace: Namespace): ScopedCollecti
       const cursor = collection.find(withTenant(filter, await tenantOf(c, ctx)), {
         ...hiddenProjection(c),
         ...sessionOf(ctx),
+        ...(options.collation ? { collation: options.collation } : {}),
       });
       if (options.sort) cursor.sort(options.sort);
       if (options.skip !== undefined) cursor.skip(options.skip);
@@ -214,6 +220,19 @@ export function scoped(ctx: PolicyContext, namespace: Namespace): ScopedCollecti
       const refused = c.check?.(doc);
       if (refused) throw new PolicyDeniedError(namespace, 'insert', ctx.scope.kind, refused);
       await collection.insertOne(doc, sessionOf(ctx));
+    },
+    async insertMany(docs) {
+      if (docs.length === 0) return;
+      const c = cell('insert');
+      const tenant = await fence(c, 'insert');
+      for (const doc of docs) {
+        assertSafeKeys(doc, namespace);
+        if (!matchesTenant(doc, tenant))
+          throw new PolicyDeniedError(namespace, 'insert', ctx.scope.kind, 'outside tenant');
+        const refused = c.check?.(doc);
+        if (refused) throw new PolicyDeniedError(namespace, 'insert', ctx.scope.kind, refused);
+      }
+      await collection.insertMany([...docs], { ordered: true, ...sessionOf(ctx) });
     },
     async updateOne(filter, update, options = {}) {
       const c = cell('update');

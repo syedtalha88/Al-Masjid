@@ -1,9 +1,11 @@
 // Content Library read repositories (PHASE_03 T3.4): the Super Admin review list (C8 — every status) and, for masjid
 // admins, browse/search and today's suggestion (B6/B7 — verified entries only: the admin policy cell filters on
 // `status: 'verified'` and hides `search_text` / `import_batch_id`, 02 §4.1). Search uses the `search_text` text index
-// with every query word quoted, so all words must match (DECISIONS #106).
+// with every query word quoted, so all words must match (DECISIONS #106). Since DECISIONS #214: a Quran reference
+// ("2:255", "surah 36") finds those ayat in order (36:2 before 36:10); when whole words find nothing, words are matched by
+// their start ("pati" → "patience").
 import { dailyIndex } from '@mc/domain/rotation';
-import { searchTerms } from '@mc/domain/search';
+import { escapeRegex, quranReferenceQuery, searchTerms } from '@mc/domain/search';
 import { calendarDateInZone, istInstant } from '@mc/domain/time';
 import type { Document, UUID } from 'mongodb';
 
@@ -95,35 +97,86 @@ export interface LibraryFilter {
   readonly batch?: UUID;
 }
 
-/** The query for a filter; `terms` non-empty → `$text` with every word quoted (AND). */
-function filterOf(filter: LibraryFilter & { status?: (typeof LIBRARY_STATUS)[number] }) {
-  const terms = filter.q ? searchTerms(filter.q) : [];
+/**
+ * References compare as numbers ("Quran 36:2" before "Quran 36:10"). Only for a reference query (≤ 286 rows): a
+ * collation sort cannot use the {kind, reference} index, and a large in-memory sort is refused on the shared tier.
+ */
+const NATURAL = { locale: 'en', numericOrdering: true } as const;
+
+/** One query to try, its sort, and whether references sort as numbers. */
+interface Try {
+  readonly query: Record<string, unknown>;
+  readonly sort: Document;
+  readonly natural?: boolean;
+}
+
+/** The filters other than the search words. */
+function baseOf(filter: LibraryFilter & { status?: (typeof LIBRARY_STATUS)[number] }): Record<string, unknown> {
   return {
-    terms,
-    query: {
-      ...(filter.status ? { status: filter.status } : {}),
-      ...(filter.kind ? { kind: filter.kind } : {}),
-      ...(filter.category ? { dua_category: filter.category } : {}),
-      ...(filter.tag ? { tags: filter.tag } : {}),
-      ...(filter.batch ? { import_batch_id: filter.batch } : {}),
-      ...(terms.length > 0 ? { $text: { $search: terms.map((term) => `"${term}"`).join(' ') } } : {}),
-    },
+    ...(filter.status ? { status: filter.status } : {}),
+    ...(filter.kind ? { kind: filter.kind } : {}),
+    ...(filter.category ? { dua_category: filter.category } : {}),
+    ...(filter.tag ? { tags: filter.tag } : {}),
+    ...(filter.batch ? { import_batch_id: filter.batch } : {}),
   };
+}
+
+/**
+ * The queries to try for a filter, best first, each with its sort: a Quran reference (when the words are one), the
+ * whole words (`$text`, every word quoted — AND), then the words' beginnings on `search_text` (AND). Without words:
+ * the filters alone.
+ */
+function queriesOf(filter: LibraryFilter & { status?: (typeof LIBRARY_STATUS)[number] }, plainSort: Document): Try[] {
+  const base = baseOf(filter);
+  const terms = filter.q ? searchTerms(filter.q) : [];
+  if (terms.length === 0) return [{ query: base, sort: plainSort }];
+  const tries: Try[] = [];
+  const reference = filter.q ? quranReferenceQuery(filter.q) : null;
+  // A bare number is a surah only among ayat; with another kind it stays a word ("HadeethEnc #36").
+  if (reference && (!reference.bare || filter.kind === 'ayah')) {
+    const pattern =
+      reference.ayah === undefined
+        ? `^Quran ${String(reference.surah)}:`
+        : `^Quran ${String(reference.surah)}:${String(reference.ayah)}(?![0-9])`;
+    tries.push({ query: { ...base, reference: { $regex: pattern } }, sort: { reference: 1, _id: 1 }, natural: true });
+  }
+  tries.push({
+    query: { ...base, $text: { $search: terms.map((term) => `"${term}"`).join(' ') } },
+    sort: { score: { $meta: 'textScore' }, _id: 1 },
+  });
+  tries.push({
+    query: {
+      ...base,
+      $and: terms.map((term) => ({ search_text: { $regex: `(?:^| )${escapeRegex(term)}` } })),
+    },
+    sort: { kind: 1, reference: 1, _id: 1 },
+  });
+  return tries;
 }
 
 async function page<T>(
   handle: DbHandle,
   scope: Scope,
-  query: Record<string, unknown>,
-  sort: Document,
+  tries: readonly Try[],
   cursor: string | undefined,
   read: (doc: Document) => T,
 ): Promise<{ rows: T[]; next: string | undefined }> {
   const offset = decodeOffset(cursor);
-  const docs = await scoped({ scope, db: await handle.db() }, 'content_library').find(query, {
-    sort,
+  const library = scoped({ scope, db: await handle.db() }, 'content_library');
+  // The first query with any match answers every page (counting keeps the pages of one search consistent).
+  let chosen = tries.at(-1);
+  for (const candidate of tries.slice(0, -1)) {
+    if ((await library.count(candidate.query)) > 0) {
+      chosen = candidate;
+      break;
+    }
+  }
+  if (!chosen) return { rows: [], next: undefined };
+  const docs = await library.find(chosen.query, {
+    sort: chosen.sort,
     skip: offset,
     limit: PAGE + 1,
+    ...(chosen.natural ? { collation: NATURAL } : {}),
   });
   const next = docs.length > PAGE && offset + PAGE <= MAX_OFFSET ? encodeOffset(offset + PAGE) : undefined;
   return { rows: docs.slice(0, PAGE).map(read), next };
@@ -140,8 +193,7 @@ export async function listLibraryForSuper(
   input: LibraryFilter & { status?: (typeof LIBRARY_STATUS)[number]; cursor?: string },
 ): Promise<{ rows: SuperLibraryRow[]; next: string | undefined }> {
   if (scope.kind !== 'super') throw new StateError('FORBIDDEN');
-  const { query } = filterOf(input);
-  return page(handle, scope, query, { updated_at: -1, _id: -1 }, input.cursor, superRowOf);
+  return page(handle, scope, queriesOf(input, { updated_at: -1, _id: -1 }), input.cursor, superRowOf);
 }
 
 /**
@@ -172,9 +224,7 @@ export async function listLibraryForAdmin(
   input: LibraryFilter & { cursor?: string },
 ): Promise<{ rows: AdminLibraryRow[]; next: string | undefined }> {
   requireOwnMasjid(scope, masjidId);
-  const { query, terms } = filterOf(input);
-  const sort = terms.length > 0 ? { score: { $meta: 'textScore' }, _id: 1 } : { kind: 1, reference: 1 };
-  return page(handle, scope, query, sort, input.cursor, contentOf);
+  return page(handle, scope, queriesOf(input, { kind: 1, reference: 1, _id: 1 }), input.cursor, contentOf);
 }
 
 /**

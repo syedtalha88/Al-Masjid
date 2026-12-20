@@ -3981,3 +3981,34 @@ note, the player, Save and Share (no "Read full" — there is no text).
 **Migration:** `0032_item_voice_optional` (`items` only — a collection `collMod`, no view: no new Atlas privilege, cf. #208).
 **Tests:** db voice.int (+1, rewritten: untitled notes; voice-only daily; validator), api library-routes.int (+voice-only
 publish, neither / no kind refused), admin daily (+2), voice (rewritten).
+
+### #214 — Library search finds what admins type; the whole Quran and every English-translated hadith in the library — ACCEPTED (owner request, 20 Dec 2026: "the library is too little and search is not that accurate")
+**Search (`packages/domain/search`, `packages/db/repos/library`):**
+- **Letter folding.** `normalizeSearch` now folds letters written more than one way: alef wasla ٱ → ا (Uthmani text uses it throughout, and no keyboard types it), ة → ه, ى → ي, Urdu / Persian ی ے ک ہ ھ ە → ي ي ك ه ه ه. Arabic-Indic, Urdu, Devanagari and Telugu digits become 0–9, and the Devanagari nukta is dropped. Typed and stored text meet in the middle.
+- **Quran references.** "2:255", "2 255", "Quran 2:255", "surah 36", "सूरह 36" and "٢:٢٥٥" find those ayat by `reference`, in number order (36:2 before 36:10, via a numeric collation on at most 286 rows). A single number alone counts as a surah only when the list is filtered to ayat; otherwise it stays an ordinary word.
+- **Word beginnings.** When whole words (`$text`) find nothing, each word is matched against the start of a `search_text` word ("pati" finds "patience"). All words must still match. The query terms are regex-escaped.
+- The scoped `find` gained an optional `collation`. The scoped `insertMany` runs the insert policy checks on every document before writing any; it has a policy test.
+
+**Stored text:** `search_text` written before folding is rewritten by the worker at start (`refreshLibrarySearchText`, system scope, chunks of 500; afterwards it is a no-op). No migration is needed: the migrator user cannot read `content_library`, the worker can, and no new Atlas privilege is involved.
+
+**Library size:** `scripts/library-fetch.ts` now takes every ayah of the 114 surahs (tags `surah-<n>` plus the existing topic tags) and every HadeethEnc hadith with an **English** translation (it was Telugu: 854 then); hi / ur / te are filled where the source has them. Same sources and terms as DECISIONS #196 (QuranEnc, HadeethEnc). Still `draft` until a scholar verifies (O63); on staging the demo job switches them on, marked "Demo only".
+
+**Demo import:** the import is now one transaction per 500 entries. The whole library in one transaction (≈ 9,000 single-document inserts) would outlive MongoDB's 60-second transaction limit on Atlas. Each chunk is all or nothing, and a run cut short is finished by the next, because keys are skipped. Inserts are one `insertMany` per chunk.
+
+**Tests:** domain search (+5: folding, digits, references, escape), db library.int (+3: word beginnings + references; 1,050 entries in chunks + repeat run; refold + second run no-op), policy.int (+insertMany checks every document).
+
+### #215 — Adhkar: a proper source for short adhkar (the HadeethEnc "adhkar" entries are whole hadith) — OPEN (owner request, 20 Dec 2026: "in adhkar, whole paragraphs are coming instead of the adhkar like Bismillah … please use proper")
+**Problem:** the library's `dhikr` entries come from HadeethEnc's remembrance category. Each one is a whole hadith that
+*mentions* a dhikr, not the short phrase itself (with its repeat count) that the Adhkar screen is meant for. Claude Code
+must not write or extract adhkar text itself (CLAUDE.md §2.3), so a source is needed.
+**Research (20 Dec 2026):** no source found offers short adhkar in Arabic + en / hi / ur / te **with stated reuse terms**:
+- *Hisn al-Muslim* (Sa'id al-Qahtani) is the standard collection. IslamHouse has it in Hindi, Urdu, Telugu and English, but only as PDFs, with no reuse terms stated.
+- hisnmuslim.com has an Arabic + English JSON API (text, repeat count, audio), with no terms stated.
+- The GitHub copies have unclear provenance.
+
+**Options:**
+1. **Written permission** for *Hisn al-Muslim*: from the author's office (binwahaf.com) or from IslamHouse / Rowwad (who publish the hi / ur / te translations), or from the hisnmuslim.com operator for its en + audio JSON. A script then imports the text verbatim into `content/library/adhkar.json` as `dhikr`, with the repeat count and occasions, plus a scholar check (O63). *(Recommended: it is the collection people expect, and permission makes it safe.)*
+2. **The owner supplies** a scholar-verified adhkar list (Arabic, translations, repeat counts, source) as a spreadsheet; it is imported through C8 the usual way.
+3. **Meanwhile:** import the HadeethEnc remembrance hadith as `hadith` rather than `dhikr`, so the Adhkar screen shows no paragraphs. It would then be empty for musallis until 1 or 2 is done.
+
+**Until the owner decides:** nothing changes. The entries stay as they are, and the owner can retire any of them in C8.

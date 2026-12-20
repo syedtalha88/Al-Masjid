@@ -10,6 +10,7 @@ import {
   redisSendLedger,
 } from '@mc/api';
 import { ensureDemoMasjid } from '@mc/api/jobs/demo';
+import { refreshLibrarySearch } from '@mc/api/jobs/library';
 import { applyStagingSeed } from '@mc/api/jobs/seed';
 import { startJobWorkers } from '@mc/api/jobs/worker';
 import { createDbHandle } from '@mc/db';
@@ -104,6 +105,18 @@ const jobs = await startJobWorkers({
   },
 });
 await jobs.ready();
+
+// DECISIONS #214: library search text from before letter folding, rewritten once (a no-op afterwards). In the
+// background: search keeps working meanwhile, only Arabic / Urdu spelling variants match less until it is done.
+void refreshLibrarySearch(db).then(
+  (rewritten) => {
+    logger.info({ rewritten }, 'library search text checked');
+  },
+  (error: unknown) => {
+    logger.error({ err: error }, 'library search text refresh failed');
+    sentry?.report(error);
+  },
+);
 
 // Staging only: keep the dev seed present and its relative dates current (PHASE_02 T2.2, DECISIONS #91) — or, with
 // STAGING_SEED=demo, keep it out so only the demo masjid shows (demo plan D8, DECISIONS #204).

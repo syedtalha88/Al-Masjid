@@ -1,7 +1,7 @@
 // Content Library state functions (02 §3, 03 §5, PHASE_03 T3.4, DECISIONS #108): import as draft (★, all or
 // nothing), edit, verify, retire — Super Admin only, each in one transaction with its audit entry. `search_text` is
 // derived here on every content change (DECISIONS #106), never taken from the caller.
-import { librarySearchText } from '@mc/domain/search';
+import { librarySearchText, UNFOLDED } from '@mc/domain/search';
 import { UUID } from 'mongodb';
 
 import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
@@ -100,10 +100,9 @@ async function insertLibraryEntries(
   batchId: UUID,
   now: Date,
 ): Promise<void> {
-  const library = scoped(ctx, 'content_library');
   try {
-    for (const entry of entries) {
-      await library.insertOne({
+    await scoped(ctx, 'content_library').insertMany(
+      entries.map((entry) => ({
         _id: newId(),
         kind: entry.kind,
         arabic: entry.arabic,
@@ -121,8 +120,8 @@ async function insertLibraryEntries(
         search_text: searchTextOf(entry),
         created_at: now,
         updated_at: now,
-      });
-    }
+      })),
+    );
   } catch (error) {
     // Another import inserted the same key in between (unique index) — refuse the whole batch.
     if (isDuplicateKey(error)) throw new StateError('LIBRARY_DUPLICATE');
@@ -493,39 +492,106 @@ export async function enableDemoLibrary(
   if (scope.kind !== 'system') throw new StateError('FORBIDDEN');
   for (const entry of input.entries) assertKindFields(entry);
   const sources = [...new Set(input.entries.map((entry) => entry.sourceName))];
-  return withTransaction(handle, scope, async (ctx) => {
-    const existing = await existingKeys(ctx, input.entries);
-    const seen = new Set<string>();
-    const fresh = input.entries.filter((entry) => {
-      const key = libraryKey(entry);
-      if (existing.has(key) || seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    const batchId = newId();
-    if (fresh.length > 0) {
-      await insertLibraryEntries(ctx, fresh, batchId, input.now);
-      await writeAudit(ctx, {
-        action: 'library.import',
-        targetType: 'library_batch',
-        targetId: idText(batchId),
-        meta: { batch: idText(batchId), entries: fresh.length },
+  const seen = new Set<string>();
+  const batchId = newId();
+  let inserted = 0;
+  let enabled = 0;
+  // One transaction per chunk (DECISIONS #214): the whole library (~9,000 entries) in one would outlive MongoDB's
+  // 60-second transaction limit. A chunk is all or nothing; a run cut short is finished by the next (keys skip).
+  for (let start = 0; start < input.entries.length; start += DEMO_CHUNK) {
+    const chunk = input.entries.slice(start, start + DEMO_CHUNK);
+    const result = await withTransaction(handle, scope, async (ctx) => {
+      const existing = await existingKeys(ctx, chunk);
+      const fresh = chunk.filter((entry) => {
+        const key = libraryKey(entry);
+        if (existing.has(key) || seen.has(key)) return false;
+        seen.add(key);
+        return true;
       });
+      if (fresh.length > 0) {
+        await insertLibraryEntries(ctx, fresh, batchId, input.now);
+        await writeAudit(ctx, {
+          action: 'library.import',
+          targetType: 'library_batch',
+          targetId: idText(batchId),
+          meta: { batch: idText(batchId), entries: fresh.length },
+        });
+      }
+      return {
+        inserted: fresh.length,
+        enabled: await enableDrafts(ctx, { status: 'draft', import_batch_id: batchId }),
+      };
+    });
+    inserted += result.inserted;
+    enabled += result.enabled;
+  }
+  // Drafts of these sources from earlier imports (a run before this one, or one made through C8).
+  enabled += await withTransaction(handle, scope, (ctx) =>
+    enableDrafts(ctx, { status: 'draft', source_name: { $in: sources } }),
+  );
+  return { inserted, enabled };
+
+  /** Switches drafts on with the demo marker; one audit entry when any. */
+  async function enableDrafts(ctx: TxContext, filter: Record<string, unknown>): Promise<number> {
+    const count = await scoped(ctx, 'content_library').updateMany(filter, {
+      $set: { status: 'verified', verified_by: DEMO_LIBRARY_VERIFIER, verified_at: input.now, updated_at: input.now },
+    });
+    if (count > 0) {
+      await writeAudit(ctx, { action: 'library.demo_enable', targetType: 'library', meta: { entries: count } });
     }
-    const enabled = await scoped(ctx, 'content_library').updateMany(
-      { status: 'draft', source_name: { $in: sources } },
-      {
-        $set: {
-          status: 'verified',
-          verified_by: DEMO_LIBRARY_VERIFIER,
-          verified_at: input.now,
-          updated_at: input.now,
-        },
-      },
-    );
-    if (enabled > 0) {
-      await writeAudit(ctx, { action: 'library.demo_enable', targetType: 'library', meta: { entries: enabled } });
-    }
-    return { inserted: fresh.length, enabled };
-  });
+    return count;
+  }
+}
+
+/** Entries per transaction for {@link enableDemoLibrary} and {@link refreshLibrarySearchText}. */
+const DEMO_CHUNK = 500;
+
+/**
+ * Rewrites `search_text` of entries normalized before letter folding (DECISIONS #214: ٱ ة ى ی ے ک ہ ھ, other digits,
+ * the nukta), so typed searches find them. Run by the worker at start; once done, finding none costs one scan that
+ * returns nothing. System scope only — it writes no audit entry (the text a reader sees does not change).
+ *
+ * @returns how many entries were rewritten.
+ * @throws StateError FORBIDDEN outside the system scope.
+ */
+export async function refreshLibrarySearchText(handle: DbHandle, scope: Scope): Promise<number> {
+  if (scope.kind !== 'system') throw new StateError('FORBIDDEN');
+  // MongoDB's PCRE spells a code point \x{…}, not \u….
+  const stale = { search_text: { $regex: UNFOLDED.source.replace(/\\u([0-9A-Fa-f]{4})/g, '\\x{$1}') } };
+  let rewritten = 0;
+  for (;;) {
+    const docs = await scoped({ scope, db: await handle.db() }, 'content_library').find(stale, {
+      sort: { _id: 1 },
+      limit: DEMO_CHUNK,
+    });
+    if (docs.length === 0) return rewritten;
+    let changed = 0;
+    await withTransaction(handle, scope, async (ctx) => {
+      const library = scoped(ctx, 'content_library');
+      for (const doc of docs) {
+        const text = librarySearchText({
+          arabic: typeof doc['arabic'] === 'string' ? doc['arabic'] : '',
+          transliteration: localeTexts(doc['transliteration']),
+          translation: localeTexts(doc['translation']),
+          reference: typeof doc['reference'] === 'string' ? doc['reference'] : '',
+          tags: Array.isArray(doc['tags']) ? doc['tags'].filter((tag) => typeof tag === 'string') : [],
+        });
+        changed += await library.updateOne({ _id: doc['_id'] }, { $set: { search_text: text } });
+      }
+    });
+    rewritten += changed;
+    // Text that still holds such a character after folding cannot happen; stop rather than loop if it ever did.
+    if (changed === 0) return rewritten;
+  }
+}
+
+/** The `{ en?, hi?, ur?, te? }` text map of a stored entry. */
+function localeTexts(value: unknown): Partial<Record<'en' | 'hi' | 'ur' | 'te', string>> {
+  if (typeof value !== 'object' || value === null) return {};
+  const out: Partial<Record<'en' | 'hi' | 'ur' | 'te', string>> = {};
+  for (const locale of ['en', 'hi', 'ur', 'te'] as const) {
+    const text: unknown = (value as Record<string, unknown>)[locale];
+    if (typeof text === 'string') out[locale] = text;
+  }
+  return out;
 }
