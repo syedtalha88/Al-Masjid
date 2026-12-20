@@ -52,6 +52,21 @@ export const superMasjidListSchema = z
   .object({ masjids: z.array(superMasjidRowSchema), next: z.string().optional() })
   .meta({ id: 'SuperMasjidList' });
 
+/**
+ * `POST /geo/resolve-link` (C2, DECISIONS #211): a map short link as pasted (`maps.app.goo.gl/…`, maybe inside other
+ * text) → the coordinates its redirect carries, or why there are none.
+ */
+export const mapLinkResolveSchema = z.strictObject({ text: z.string().trim().min(1).max(500) }).meta({
+  id: 'MapLinkResolve',
+});
+export const mapLinkResolvedSchema = z
+  .discriminatedUnion('found', [
+    z.object({ found: z.literal(true), lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
+    z.object({ found: z.literal(false), reason: z.enum(['not_a_short_link', 'no_coordinates', 'unreachable']) }),
+  ])
+  .meta({ id: 'MapLinkResolved' });
+export type MapLinkResolved = z.infer<typeof mapLinkResolvedSchema>;
+
 export const superMasjidCreateSchema = z.object({
   name: text(120, 1),
   nameI18n: nameI18nSchema.optional(),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseCoordinates } from '../src/geo.ts';
+import { findMapUrl, isMapRedirectHost, parseCoordinates, shortMapLink } from '../src/geo.ts';
 
 describe('parseCoordinates (C2 coordinates input)', () => {
   it('reads plain pairs', () => {
@@ -34,5 +34,81 @@ describe('parseCoordinates (C2 coordinates input)', () => {
     expect(parseCoordinates('95, 78')).toBeNull();
     expect(parseCoordinates('17, 200')).toBeNull();
     expect(parseCoordinates('')).toBeNull();
+  });
+});
+
+describe('parseCoordinates — links as phones share them (DECISIONS #211)', () => {
+  it('finds the link inside the text a Share button copies', () => {
+    expect(
+      parseCoordinates('Masjid-e-Noor\nTolichowki, Hyderabad\nhttps://www.google.com/maps/@17.3850,78.4867,17z.'),
+    ).toEqual({ lat: 17.385, lng: 78.4867 });
+  });
+
+  it('reads dropped-pin search paths, place paths and directions (the last pair is the destination)', () => {
+    expect(parseCoordinates('https://www.google.com/maps/search/17.385,+78.4867?entry=tts')).toEqual({
+      lat: 17.385,
+      lng: 78.4867,
+    });
+    expect(parseCoordinates('https://www.google.com/maps/place/17.385,78.4867/@17.3,78.4,15z')).toEqual({
+      lat: 17.385,
+      lng: 78.4867,
+    });
+    expect(parseCoordinates('https://www.google.com/maps/dir/17.1,78.1/17.385,78.4867/@17.2,78.2,12z')).toEqual({
+      lat: 17.385,
+      lng: 78.4867,
+    });
+    expect(parseCoordinates('https://maps.google.com/?q=@17.39,78.47')).toEqual({ lat: 17.39, lng: 78.47 });
+    expect(parseCoordinates('https://maps.google.com/maps?daddr=17.39,78.47')).toEqual({ lat: 17.39, lng: 78.47 });
+  });
+
+  it('reads the encoded place form', () => {
+    expect(
+      parseCoordinates(
+        'https://www.google.com/maps/place/X/data=%214m6%213m5%211s0x1:0x2%218m2%213d17.4123%214d78.4456',
+      ),
+    ).toEqual({ lat: 17.4123, lng: 78.4456 });
+  });
+
+  it('reads geo: URIs and OpenStreetMap links', () => {
+    expect(parseCoordinates('geo:17.385,78.4867')).toEqual({ lat: 17.385, lng: 78.4867 });
+    expect(parseCoordinates('geo:0,0?q=17.385,78.4867(Masjid)')).toEqual({ lat: 17.385, lng: 78.4867 });
+    expect(parseCoordinates('https://www.openstreetmap.org/?mlat=17.385&mlon=78.4867#map=17/17.385/78.4867')).toEqual({
+      lat: 17.385,
+      lng: 78.4867,
+    });
+    expect(parseCoordinates('https://www.openstreetmap.org/#map=17/17.385/78.4867')).toEqual({
+      lat: 17.385,
+      lng: 78.4867,
+    });
+  });
+
+  it('a place link with only a name has no coordinates', () => {
+    expect(parseCoordinates('https://maps.google.com/?q=Masjid+e+Noor&ftid=0x3bcb:0x1')).toBeNull();
+  });
+});
+
+describe('findMapUrl / shortMapLink / isMapRedirectHost', () => {
+  it('takes the first link out of text, without trailing punctuation', () => {
+    expect(findMapUrl('See (https://maps.app.goo.gl/AbC123).')).toBe('https://maps.app.goo.gl/AbC123');
+    expect(findMapUrl('no link here')).toBeNull();
+  });
+
+  it('recognises short links only', () => {
+    expect(shortMapLink('Masjid https://maps.app.goo.gl/AbC123?g_st=aw')).toBe(
+      'https://maps.app.goo.gl/AbC123?g_st=aw',
+    );
+    expect(shortMapLink('https://share.google/xYz')).toBe('https://share.google/xYz');
+    expect(shortMapLink('https://goo.gl/maps/AbC')).toBe('https://goo.gl/maps/AbC');
+    expect(shortMapLink('https://goo.gl/other')).toBeNull();
+    expect(shortMapLink('http://maps.app.goo.gl/AbC')).toBeNull();
+    expect(shortMapLink('https://www.google.com/maps/@17,78,15z')).toBeNull();
+  });
+
+  it('follows redirects only to Google hosts over https on the default port', () => {
+    expect(isMapRedirectHost(new URL('https://www.google.com/maps/place/X'))).toBe(true);
+    expect(isMapRedirectHost(new URL('http://www.google.com/maps'))).toBe(false);
+    expect(isMapRedirectHost(new URL('https://www.google.com:8443/maps'))).toBe(false);
+    expect(isMapRedirectHost(new URL('https://google.com.evil.example/maps'))).toBe(false);
+    expect(isMapRedirectHost(new URL('https://169.254.169.254/latest'))).toBe(false);
   });
 });

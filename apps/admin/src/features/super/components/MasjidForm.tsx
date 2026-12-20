@@ -1,4 +1,3 @@
-import { parseCoordinates } from '@mc/domain/geo';
 import { useTranslation } from '@mc/i18n/react';
 import {
   ASR_MADHABS,
@@ -9,6 +8,8 @@ import {
 } from '@mc/shared/contracts';
 import { Button, InfoNote, SectionHeader, Select, TextField } from '@mc/ui/components';
 import { type SyntheticEvent, useId, useState } from 'react';
+
+import { useMapLocation } from '../hooks/use-map-location.ts';
 
 type CalcMethod = (typeof CALC_METHODS)[number];
 type AsrMadhab = (typeof ASR_MADHABS)[number];
@@ -64,16 +65,24 @@ export function MasjidForm({ initial, draft, submitLabel, busy, error, onSubmit 
   );
   const [touched, setTouched] = useState(false);
 
-  const coordinates = location.trim() ? parseCoordinates(location) : null;
-  const locationError = !location.trim()
-    ? touched
-      ? t('form.required')
-      : undefined
-    : !coordinates
-      ? t('form.locationInvalid')
-      : !inIndia(coordinates.lat, coordinates.lng)
-        ? t('form.locationOutside')
-        : undefined;
+  const place = useMapLocation(location);
+  const coordinates = place.status === 'found' ? place.coordinates : null;
+  const locationError = (() => {
+    switch (place.status) {
+      case 'empty':
+        return touched ? t('form.required') : undefined;
+      case 'reading':
+        return undefined;
+      case 'place_only':
+        return t('form.locationPlaceOnly');
+      case 'link_failed':
+        return t('form.locationLinkFailed');
+      case 'invalid':
+        return t('form.locationInvalid');
+      case 'found':
+        return inIndia(place.coordinates.lat, place.coordinates.lng) ? undefined : t('form.locationOutside');
+    }
+  })();
   const required = (value: string) => (touched && !value.trim() ? t('form.required') : undefined);
 
   const submit = (event: SyntheticEvent) => {
@@ -185,7 +194,9 @@ export function MasjidForm({ initial, draft, submitLabel, busy, error, onSubmit 
         hint={
           coordinates && !locationError
             ? t('form.locationFound', { latitude: coordinates.lat.toFixed(6), longitude: coordinates.lng.toFixed(6) })
-            : t('form.locationHint')
+            : place.status === 'reading'
+              ? t('form.locationReading')
+              : t('form.locationHint')
         }
         error={locationError}
         onChange={(e) => {

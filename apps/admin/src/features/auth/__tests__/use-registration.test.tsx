@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { authApi } from '../api/auth-api.ts';
-import { checkRegisterForm, type RegisterForm, useRegistration } from '../hooks/use-registration.ts';
+import { checkRegisterForm, mapLinkOf, type RegisterForm, useRegistration } from '../hooks/use-registration.ts';
 
 vi.mock('../api/auth-api.ts', () => ({ authApi: { registerStatus: vi.fn(), register: vi.fn() } }));
 vi.mock('../hooks/use-session.ts', () => ({
@@ -74,6 +74,12 @@ describe('checkRegisterForm', () => {
     });
     expect(checkRegisterForm({ ...FILLED, mapUrl: 'https://example.com/x' }, WORDS)).toEqual({ mapUrl: 'M' });
     expect(checkRegisterForm({ ...FILLED, mapUrl: 'https://maps.app.goo.gl/abc' }, WORDS)).toEqual({});
+    // DECISIONS #211: a phone's Share button copies the place's name before the link.
+    expect(
+      checkRegisterForm({ ...FILLED, mapUrl: 'Masjid-e-Noor\nTolichowki\nhttps://maps.app.goo.gl/abc' }, WORDS),
+    ).toEqual({});
+    expect(mapLinkOf('Masjid-e-Noor https://maps.app.goo.gl/abc.')).toBe('https://maps.app.goo.gl/abc');
+    expect(mapLinkOf('  no link ')).toBe('no link');
   });
 });
 

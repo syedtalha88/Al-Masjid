@@ -1,6 +1,7 @@
 // Masjid self-registration (demo plan D5e, DECISIONS #199, DECISIONS #201): prove the address (e-mail code or Google), fill the
 // short form, done. The server keeps the proved address behind a 30-minute cookie; this hook only orchestrates the
 // three screens and turns the form into the request the server validates again.
+import { findMapUrl } from '@mc/domain/geo';
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import { type ApplicantRole, indianMobileSchema, MAP_URL_REGEX, type RegisterRequest } from '@mc/shared/contracts';
 import { ProblemError } from '@mc/shared/http';
@@ -38,6 +39,14 @@ const EMPTY: RegisterForm = {
   note: '',
 };
 
+/**
+ * The map link out of what was pasted: a phone's Share button copies the place's name and address before the link
+ * (DECISIONS #211). Text without a link is returned trimmed (and then refused by the check).
+ */
+export function mapLinkOf(text: string): string {
+  return findMapUrl(text) ?? text.trim();
+}
+
 export type RegisterFieldErrors = Partial<Record<keyof RegisterForm, string>>;
 
 /** Field checks in the admin's words (the server checks the same again). */
@@ -50,7 +59,7 @@ export function checkRegisterForm(
     if (!form[key].trim()) errors[key] = words.required;
   }
   if (!form.applicantRole) errors.applicantRole = words.required;
-  if (form.mapUrl.trim() && !MAP_URL_REGEX.test(form.mapUrl.trim())) errors.mapUrl = words.mapUrl;
+  if (form.mapUrl.trim() && !MAP_URL_REGEX.test(mapLinkOf(form.mapUrl))) errors.mapUrl = words.mapUrl;
   if (!indianMobileSchema.safeParse(form.phone).success) errors.phone = words.phone;
   return errors;
 }
@@ -109,7 +118,7 @@ export function useRegistration() {
         city: form.city.trim(),
         state: form.state.trim(),
         address: form.address.trim(),
-        ...(form.mapUrl.trim() ? { mapUrl: form.mapUrl.trim() } : {}),
+        ...(form.mapUrl.trim() ? { mapUrl: mapLinkOf(form.mapUrl) } : {}),
         applicantName: form.applicantName.trim(),
         applicantRole: form.applicantRole,
         phone: form.phone,

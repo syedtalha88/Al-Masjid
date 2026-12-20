@@ -3917,3 +3917,39 @@ port and the edge stays the only way in. Host-layer change: the owner runs `prov
 **Follow-up (Phase 9):** the production-like local stack should prove an image through the Cloudinary backend path
 (today the local stack uses `MEDIA_BACKEND=files`, so this never showed).
 
+
+### #210 — The app's `connect-src` allows the media origin; the worker fetches photos with CORS and keeps only 200s — ACCEPTED (Claude Code, 20 Dec 2026, owner bug report after the demo)
+**Context (owner, 20 Dec):** photos of masjids and notices look blurred in the musalli app while the admin's preview is
+sharp; voice notes say "Available when online" although the phone is online. On staging every image size answers 200
+from `media-staging` (checked 20 Dec), so the server was fine. The app's service worker fetches media itself (photos:
+CacheFirst; voice notes: the range handler), and a worker's `fetch()` is checked against the CSP that came with
+`sw.js`: `connect-src 'self' https://challenges.cloudflare.com` — the media origin was only in `img-src` /
+`media-src`. Every photo and voice-note request through the worker was blocked, the catch handler answered
+`Response.error()`, and the app showed the ThumbHash placeholder / "unavailable". The admin app has no media route in
+its worker, which is why its preview worked; first visits (no worker yet) also worked, which hid it in the demo walkthrough.
+**Decision:** (1) `csp-app` `connect-src` gets `{$MEDIA_ORIGIN}` (already set in `web.env` — nothing for the owner to
+change). The media site serves only fixed GET paths, so this opens no new write target. (2) Photos are fetched by the
+worker with `mode: 'cors'` and cached only on 200 (was `[0, 200]`: an opaque no-cors failure was kept for 30 days); the
+media site answers `Access-Control-Allow-Origin: *` on images as it already did on audio. (3) A failed Cloudinary answer
+keeps its status but gets `Cache-Control: no-store` (was "immutable for a year"), and Cloudinary's own `Cache-Control`
+is dropped (two headers were sent). Checked with Caddy 2.11.7: `caddy validate`, and a fake upstream for 200 / 404.
+**Tests:** smoke `security-headers.spec.ts` — `sw.js` lists the media origin in `connect-src`, `img-src`, `media-src`
+(the nightly staging run executes it).
+
+### #211 — Map short links: the location field reads shared text and api-admin follows the short link's redirect — ACCEPTED (Claude Code, 20 Dec 2026, owner bug report "maps links are not working when adding a new masjid")
+**Context:** the C2 location field read coordinates only from long Google Maps URLs. A phone's Share button gives a
+short link (`https://maps.app.goo.gl/…`, newer `https://share.google/…`), usually after the place's name and address —
+both were refused, and the error text even told the admin to tap Share and paste. The applicant's registration form
+refused the same pasted text.
+**Decision:** `@mc/domain/geo` finds the link inside pasted text and reads more forms (`geo:` URIs, `/maps/search|place|dir/…/lat,lng`,
+`q=@lat,lng`, `daddr`, `sll`, `center`, encoded `!3d…!4d…`, OpenStreetMap `mlat/mlon` and `#map=`). A short link goes to
+`POST /api/super/geo/resolve-link` (Super Admin, `superWrites` budget): api-admin reads only the `Location` headers of
+the redirect chain — no page is downloaded or scraped (Google's terms) — each hop `https` on one of Google's own hosts at
+the default port (SSRF: no other host, no internal address), at most 5 hops, 4 s each. A link that names a place but not
+its position answers `no_coordinates`, and the form explains how to share a dropped pin (its link carries the
+coordinates). Registration sends the link found in the pasted text. api-admin already had the `egress` network (Google
+sign-in); the VPS firewall rules are inbound only. **Rejected:** reading coordinates out of Google's HTML (unreliable,
+against Google's terms) and the Places API (paid key, a new service).
+**Tests:** domain geo (+8), api resolver unit (+6: redirect, relative hop, place-only, off-Google / http / port /
+metadata IP never followed, hop limit, no request without a short link), api `super-map-link.int` (+3), admin
+`use-map-location` (+3), registration (+3 assertions).

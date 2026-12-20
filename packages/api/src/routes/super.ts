@@ -66,6 +66,8 @@ import {
   type hijriOffsetSchema,
   inviteLinkSchema,
   invitePurposeSchema,
+  mapLinkResolvedSchema,
+  mapLinkResolveSchema,
   MASJID_STATUSES,
   masjidPhotoQuerySchema,
   moderationQueueSchema,
@@ -116,6 +118,7 @@ import { openSealed, type SealKeys } from '../crypto/seal.ts';
 import { csvCell } from '../http/csv.ts';
 import { defineRoute, fileBodySchema, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
+import { type MapLinkFetch, resolveMapShortLink } from '../maps/short-link.ts';
 import { IMAGE_MAX_BYTES, ImageRejected, sanitizeImage } from '../media/image.ts';
 import { newLegalDocumentKey, type PrivateFileStore } from '../media/private-store.ts';
 import { type MediaStore, newImageKey } from '../media/store.ts';
@@ -145,6 +148,8 @@ export interface SuperRouteDeps {
   readonly privateFiles?: PrivateFileStore | undefined;
   /** Where a failed delete of a replaced document is noted (the new one is already linked) — never fatal. */
   readonly logger?: { readonly warn: (obj: object, msg: string) => void } | undefined;
+  /** Reads map short links' redirects (DECISIONS #211); tests pass a fake Google. Default: the global `fetch`. */
+  readonly mapLinkFetch?: MapLinkFetch | undefined;
 }
 
 const PHONE_CONTEXT = 'admin_users.phone_enc';
@@ -298,6 +303,17 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
         });
         return reply(200, { masjids: page.rows.map(rowOut), ...(page.next ? { next: page.next } : {}) });
       },
+    }),
+    defineRoute({
+      method: 'post',
+      path: '/geo/resolve-link',
+      summary: "Read the coordinates from a map short link's redirect (C2 location field)",
+      tags: ['super'],
+      auth: 'super',
+      rateLimit: writes,
+      request: { body: mapLinkResolveSchema },
+      responses: { 200: mapLinkResolvedSchema },
+      handler: async ({ body, reply }) => reply(200, await resolveMapShortLink(body.text, deps.mapLinkFetch ?? fetch)),
     }),
     defineRoute({
       method: 'post',

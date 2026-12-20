@@ -48,6 +48,7 @@ export function superHarness(
       | 'mailer'
       | 'emailCodes'
       | 'registrationTickets'
+      | 'mapLinkFetch'
     >
   > = {},
   /**

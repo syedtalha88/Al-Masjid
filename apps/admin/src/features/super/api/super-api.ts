@@ -13,6 +13,7 @@ import {
   libraryBatchesSchema,
   libraryImportReportSchema,
   libraryVerifyBatchResultSchema,
+  mapLinkResolvedSchema,
   moderationQueueSchema,
   moderationResultSchema,
   noContentSchema,
@@ -93,6 +94,13 @@ export const superApi = {
   stats: (signal?: AbortSignal) => call(`${SUPER_API}/stats`, superStatsSchema, signal ? { signal } : {}),
   masjids: (params: { q?: string; status?: MasjidStatusFilter; cursor?: string }, signal?: AbortSignal) =>
     call(`${SUPER_API}/masjids${query(params)}`, superMasjidListSchema, signal ? { signal } : {}),
+  /** C2 location field (DECISIONS #211): the coordinates behind a map short link. */
+  resolveMapLink: (text: string, signal?: AbortSignal) =>
+    call(`${SUPER_API}/geo/resolve-link`, mapLinkResolvedSchema, {
+      method: 'POST',
+      body: { text },
+      ...(signal ? { signal } : {}),
+    }),
   createMasjid: (body: SuperMasjidCreate) =>
     call(`${SUPER_API}/masjids`, superMasjidCreatedSchema, { method: 'POST', body }),
   masjid: (masjidId: string, signal?: AbortSignal) =>
