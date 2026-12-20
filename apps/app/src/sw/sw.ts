@@ -82,14 +82,18 @@ registerRoute(
 
 // Masjid / campaign photos from the media origin: content-hashed names → CacheFirst (01 §5.2).
 // Validated at build time (parseClientEnv in vite.config.ts); absent in local dev without a media origin.
+// Fetched with CORS (the media site answers `Access-Control-Allow-Origin: *`) so a failed answer is seen as one and never
+// kept: an opaque no-cors response hides its status, and a cached failure left the blurred placeholder for 30 days
+// (DECISIONS #210). The worker's fetch needs the media origin in the app's connect-src (Caddyfile csp-app).
 const configuredMedia: unknown = import.meta.env['VITE_PUBLIC_MEDIA_ORIGIN'];
 const mediaOrigin = typeof configuredMedia === 'string' && configuredMedia !== '' ? configuredMedia : null;
 registerRoute(
   ({ url, request }) => request.destination === 'image' && url.origin === mediaOrigin,
   new CacheFirst({
     cacheName: CACHE.images,
+    fetchOptions: { mode: 'cors', credentials: 'omit' },
     plugins: plugins(
-      new CacheableResponsePlugin({ statuses: [0, 200] }),
+      new CacheableResponsePlugin({ statuses: [200] }),
       new ExpirationPlugin({ maxEntries: 300, maxAgeSeconds: 30 * DAY, purgeOnQuotaError: true }),
     ),
   }),

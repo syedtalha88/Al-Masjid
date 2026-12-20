@@ -86,6 +86,19 @@ test.describe('static responses (Caddy)', () => {
     });
   }
 
+  // DECISIONS #210: the worker fetches photos and voice notes itself; its fetch() is checked against connect-src of
+  // sw.js. Without the media origin there, every photo stayed a blurred placeholder and every voice note "unavailable".
+  test('app sw.js: connect-src allows the media origin (the worker fetches photos and voice notes)', async ({
+    request,
+  }) => {
+    const response = await request.get(`${APP_URL}/sw.js`);
+    expect(response.status()).toBe(200);
+    const policy = csp(response);
+    expect(policy.get('connect-src')).toContain(new URL(MEDIA_URL).origin);
+    expect(policy.get('img-src')).toContain(new URL(MEDIA_URL).origin);
+    expect(policy.get('media-src')).toContain(new URL(MEDIA_URL).origin);
+  });
+
   test('app hashed asset carries the same headers', async ({ request }) => {
     const html = await (await request.get(APP_URL)).text();
     const script = /src="(\/assets\/[^"]+\.js)"/.exec(html)?.[1];

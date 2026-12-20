@@ -67,8 +67,10 @@ http://:8081 {
 # ('wasm-unsafe-eval' — compiling only, no JS eval; DECISIONS #94) and the YouTube embed after a
 # tap (DECISIONS #39). Trusted Types: only the `default` policy (apps/*/src/trusted-types.ts). MEDIA_ORIGIN = the
 # image host; CSP_CONNECT_EXTRA = extra connect-src sources (the Sentry ingest host, T0.13), empty by default.
+# The app's connect-src lists MEDIA_ORIGIN too: the service worker fetches photos and voice notes itself (to keep them
+# offline), and a worker's fetch() is checked against connect-src of sw.js — not img-src / media-src (DECISIONS #210).
 (csp-app) {
-	header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data: blob: {$MEDIA_ORIGIN}; media-src 'self' blob: {$MEDIA_ORIGIN}; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com {$CSP_CONNECT_EXTRA:}; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types default"
+	header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self'; img-src 'self' data: blob: {$MEDIA_ORIGIN}; media-src 'self' blob: {$MEDIA_ORIGIN}; font-src 'self'; connect-src 'self' https://challenges.cloudflare.com {$MEDIA_ORIGIN} {$CSP_CONNECT_EXTRA:}; frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types default"
 }
 
 # CSP for the admin app: the same without Turnstile and YouTube (unused there — 04 §7 "minus … where unused").
@@ -233,6 +235,15 @@ https://{$ADMIN_HOST} {
 # Images (01 §5.5, DECISIONS #40, PHASE_03 T3.6): only /i/<480|960|1440>/<avif|webp>/m/<masjid id>/<image id> exists;
 # anything else is a plain 404 (no listing, no other Cloudinary path, no ad-hoc transformation). Responses are
 # immutable — a changed photo gets a new key.
+# A failed Cloudinary answer (missing image, transformation not allowed, outage) is passed on with its status but
+# never as "immutable for a year": browsers, the app's worker and Cloudflare would keep the failure (DECISIONS #210).
+(media-upstream-failure) {
+	@failed status 4xx 5xx
+	handle_response @failed {
+		header Cache-Control "no-store"
+		copy_response
+	}
+}
 (media-files) {
 	root * /srv/media
 	rewrite * /i/{re.media.1}/{re.media.2}/m/{re.media.3}/{re.media.4}.{re.media.2}
@@ -244,7 +255,9 @@ https://{$ADMIN_HOST} {
 		header_up Host res.cloudinary.com
 		header_up -Cookie
 		header_up -Authorization
-		# Cloudinary's own cookies, timing and server headers never reach the browser.
+		import media-upstream-failure
+		# Cloudinary's own cookies, caching, timing and server headers never reach the browser (one Cache-Control: ours).
+		header_down -Cache-Control
 		header_down -Set-Cookie
 		header_down -Server
 		header_down -Server-Timing
@@ -266,6 +279,8 @@ https://{$ADMIN_HOST} {
 		header_up Host res.cloudinary.com
 		header_up -Cookie
 		header_up -Authorization
+		import media-upstream-failure
+		header_down -Cache-Control
 		# The media site sets its own CORS headers for audio (one value each).
 		header_down -Access-Control-Allow-Origin
 		header_down -Access-Control-Expose-Headers
@@ -296,6 +311,8 @@ https://{$ADMIN_HOST} {
 	}
 	handle @image {
 		header Cache-Control "public, max-age=31536000, immutable"
+		# Read by the app's service worker with CORS, so it can see a failed answer and never keeps one (DECISIONS #210).
+		header Access-Control-Allow-Origin "*"
 		import media-{$MEDIA_BACKEND:cloudinary}
 	}
 	@audio {
