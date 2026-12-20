@@ -2,6 +2,7 @@
 // the share / directions links.
 import type { ActiveMasjidBundle, FeedItem, IlmContact, ItemType } from '@mc/shared/contracts/public';
 
+import { NO_READ } from '../../../lib/read-items.ts';
 import { unseenCount } from '../../masjids/lib/masjids-view.ts';
 
 export type SectionId =
@@ -56,6 +57,7 @@ export function sectionRows(
   seenAt: string | undefined,
   followedAt: string | null,
   audience: IlmContact['audience'],
+  read: ReadonlySet<string> = NO_READ,
 ): SectionRow[] {
   return SECTIONS.flatMap((section): SectionRow[] => {
     if (section.id === 'adhkar') return bundle.adhkar ? [{ id: section.id, unseen: 0 }] : []; // 07 A20 (T3.14)
@@ -64,7 +66,7 @@ export function sectionRows(
     if (section.id === 'needy') return (bundle.sections?.needy ?? 0) > 0 ? [{ id: section.id, unseen: 0 }] : []; // A23
     if (section.type === null) return [];
     const items = pages.get(section.type) ?? [];
-    const unseen = followedAt === null ? 0 : unseenCount(items, seenAt, followedAt);
+    const unseen = followedAt === null ? 0 : unseenCount(items, seenAt, followedAt, read);
     if (section.id === 'chanda') {
       // Shown by the bundle (the row must not wait for a feed page); new week entries count as they arrive.
       return bundle.masjid.showChanda && (bundle.chanda?.weeks.length ?? 0) > 0 ? [{ id: section.id, unseen }] : [];

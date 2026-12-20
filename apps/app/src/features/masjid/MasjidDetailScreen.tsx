@@ -56,6 +56,7 @@ import { useNow } from '../../lib/clock.ts';
 import { useAppData, useDeviceSelector } from '../../lib/data.tsx';
 import { masjidName, masjidPlace } from '../../lib/masjid.ts';
 import { mediaUrl } from '../../lib/media.ts';
+import { useReadItems } from '../../lib/use-read-items.ts';
 import { CampCards } from '../content/components/CampCards.tsx';
 import { ItemList } from '../content/ItemList.tsx';
 import { RamadanCard } from '../home/components/SeasonCards.tsx';
@@ -476,7 +477,8 @@ function Overview({
   const navigator = useNavigator();
   const view = useMemo(() => prayerView(bundle, now), [bundle, now]);
   const ramadan = useMemo(() => ramadanView([bundle], now), [bundle, now]);
-  const rows = sectionRows(bundle, detail.pages, seenAt, detail.follow?.followedAt ?? null, detail.audience);
+  const read = useReadItems();
+  const rows = sectionRows(bundle, detail.pages, seenAt, detail.follow?.followedAt ?? null, detail.audience, read);
   const camps = useMemo(() => upcomingCamps(detail.pages.get('announcement') ?? [], now), [detail.pages, now]);
   return (
     <div className="flex flex-col gap-4">

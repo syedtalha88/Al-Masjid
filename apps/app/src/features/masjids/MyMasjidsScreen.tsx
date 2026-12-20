@@ -28,6 +28,7 @@ import { useAppData, useDeviceSelector } from '../../lib/data.tsx';
 import { MAX_FOLLOWS, visibleFollows } from '../../lib/device/store.ts';
 import { masjidName, masjidPlace } from '../../lib/masjid.ts';
 import { mediaUrl } from '../../lib/media.ts';
+import { useReadItems } from '../../lib/use-read-items.ts';
 import { type HomeMasjid, useHomeData } from '../home/hooks/useHomeData.ts';
 import { prayerView } from '../home/lib/home-view.ts';
 import { moveItem, soonestIndex, unseenCount } from './lib/masjids-view.ts';
@@ -43,6 +44,7 @@ export function MyMasjidsScreen() {
   const { store, sync } = useAppData();
   const deviceFollows = useDeviceSelector((state) => state.follows);
   const updatesSeenAt = useDeviceSelector((state) => state.updatesSeenAt);
+  const read = useReadItems();
   const data = useHomeData();
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -213,6 +215,7 @@ export function MyMasjidsScreen() {
                       data.itemsByMasjid.get(masjid.id) ?? [],
                       updatesSeenAt,
                       followedAt.get(masjid.id) ?? '',
+                      read,
                     )}
                     onLongPress={enterEditing}
                   />

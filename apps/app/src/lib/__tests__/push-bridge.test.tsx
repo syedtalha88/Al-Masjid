@@ -98,4 +98,21 @@ describe('usePushBridge', () => {
     send({ type: PUSH_OPEN, url: '/updates' });
     expect(nav.selectTab).not.toHaveBeenCalled();
   });
+
+  it('applies the badge again when the app comes to the front (a background push changed it — #212)', async () => {
+    const { hook } = await setup(2);
+    badge.set.mockClear();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(badge.set).toHaveBeenCalledWith(2);
+    hook.rerender({ count: 0 });
+    // Hooks of earlier tests in this file are still mounted: compare this hook's share of the calls.
+    badge.clear.mockClear();
+    document.dispatchEvent(new Event('visibilitychange'));
+    const mounted = badge.clear.mock.calls.length;
+    expect(mounted).toBeGreaterThan(0);
+    hook.unmount();
+    badge.clear.mockClear();
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(badge.clear.mock.calls.length).toBe(mounted - 1);
+  });
 });

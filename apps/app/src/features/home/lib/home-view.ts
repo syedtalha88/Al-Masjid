@@ -16,6 +16,8 @@ import {
 import { addDays, calendarDateInZone, compareCalendarDates } from '@mc/domain/time';
 import type { ActiveMasjidBundle, FeedItem, LibraryEntry, SpecialDate } from '@mc/shared/contracts/public';
 
+import { isUnseen, NO_READ } from '../../../lib/read-items.ts';
+
 /** The schedule the domain resolves, or `null` until the masjid's admin has set timings. */
 export function scheduleOf(bundle: ActiveMasjidBundle): MasjidSchedule | null {
   if (!bundle.timings) return null;
@@ -172,8 +174,11 @@ export function mergeRecent(pages: readonly (readonly FeedItem[])[], limit: numb
     .slice(0, limit);
 }
 
-/** Any item newer than when the Updates tab was last opened (the bell's red dot — 07 A2). */
-export function hasUnseen(items: readonly FeedItem[], seenAt: string | undefined): boolean {
-  if (items.length === 0) return false;
-  return seenAt === undefined || items.some((item) => item.publishedAt > seenAt);
+/** Any item newer than when the Updates tab was last opened and not opened since (the bell's red dot — 07 A2, #212). */
+export function hasUnseen(
+  items: readonly FeedItem[],
+  seenAt: string | undefined,
+  read: ReadonlySet<string> = NO_READ,
+): boolean {
+  return items.some((item) => isUnseen(item, seenAt, read));
 }

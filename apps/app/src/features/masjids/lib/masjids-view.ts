@@ -1,13 +1,20 @@
 // My Masjids view helpers (07 A3): per-masjid "N new updates", the row tinted mint (the soonest jamaat), list moves.
 import type { FeedItem } from '@mc/shared/contracts/public';
 
+import { isUnseen, NO_READ } from '../../../lib/read-items.ts';
+
 /**
  * Items of one masjid the user has not seen: newer than the last Updates visit and than when they followed it (so a
- * freshly followed masjid does not show its whole history as new).
+ * freshly followed masjid does not show its whole history as new), and not opened since (DECISIONS #212).
  */
-export function unseenCount(items: readonly FeedItem[], seenAt: string | undefined, followedAt: string): number {
+export function unseenCount(
+  items: readonly FeedItem[],
+  seenAt: string | undefined,
+  followedAt: string,
+  read: ReadonlySet<string> = NO_READ,
+): number {
   const since = seenAt !== undefined && seenAt > followedAt ? seenAt : followedAt;
-  return items.filter((item) => item.publishedAt > since).length;
+  return items.filter((item) => isUnseen(item, since, read)).length;
 }
 
 /**

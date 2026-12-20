@@ -18,7 +18,9 @@ import { configQuery } from '../../lib/api/queries.ts';
 import { useNow } from '../../lib/clock.ts';
 import { useAppData, useDeviceSelector } from '../../lib/data.tsx';
 import { masjidName } from '../../lib/masjid.ts';
+import { isUnseen } from '../../lib/read-items.ts';
 import { setUnseenCount } from '../../lib/unseen.ts';
+import { useReadItems } from '../../lib/use-read-items.ts';
 import { CampCards } from '../content/components/CampCards.tsx';
 import { ItemList } from '../content/ItemList.tsx';
 import { HomeMasjidCard } from './components/HomeMasjidCard.tsx';
@@ -197,14 +199,13 @@ function HomeBell({
   const { t } = useTranslation();
   const navigator = useNavigator();
   const updatesSeenAt = useDeviceSelector((state) => state.updatesSeenAt);
-  const unseen = hasUnseen(recent, updatesSeenAt);
-  // The Updates tab badge: items of the followed masjids' first pages newer than the last Updates visit.
+  const read = useReadItems();
+  const unseen = hasUnseen(recent, updatesSeenAt, read);
+  // The Updates tab badge: items of the followed masjids' first pages newer than the last Updates visit and not opened
+  // since (DECISIONS #212).
   const unseenCount = useMemo(
-    () =>
-      [...itemsByMasjid.values()]
-        .flat()
-        .filter((item) => updatesSeenAt === undefined || item.publishedAt > updatesSeenAt).length,
-    [itemsByMasjid, updatesSeenAt],
+    () => [...itemsByMasjid.values()].flat().filter((item) => isUnseen(item, updatesSeenAt, read)).length,
+    [itemsByMasjid, updatesSeenAt, read],
   );
   useEffect(() => {
     setUnseenCount(unseenCount);

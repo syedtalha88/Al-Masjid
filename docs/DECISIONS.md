@@ -3953,3 +3953,15 @@ against Google's terms) and the Places API (paid key, a new service).
 **Tests:** domain geo (+8), api resolver unit (+6: redirect, relative hop, place-only, off-Google / http / port /
 metadata IP never followed, hop limit, no request without a short link), api `super-map-link.int` (+3), admin
 `use-map-location` (+3), registration (+3 assertions).
+
+### #212 — Unread counts: an opened item is read; Updates always clears; the tray and the badge follow — ACCEPTED (Claude Code, 20 Dec 2026, owner bug report "the unread number is not disappearing after opening")
+**Context:** the Updates tab count, the Home bell dot and the per-masjid "N new" counts cleared only by staying 1.5 s on
+the Updates tab — and not even then while its list was empty (a filter, a page still loading). Opening the post itself
+(from a notification, Home or the masjid page) changed nothing; its notification stayed in the tray (Android's
+launcher count follows the tray), and the app badge kept the worker's count when the page's count did not change.
+**Decision:** the device document keeps `readItems` — public ids of items opened on this phone, newest last, at most
+300, never sent anywhere (CLAUDE.md §2.1). An item is unseen when it is newer than the last Updates visit (or the
+follow) **and** not opened (`isUnseen`, used by the tab badge, the bell, My Masjids, the masjid page rows and the
+Updates dots). Opening an item marks it read and closes its notification; the Updates visit marks everything seen even
+with an empty list and closes every notification of ours; the page applies the badge again whenever it comes to the front.
+**Tests:** app read-items (+2), push-bridge (+1: badge re-applied on visibility, listener removed on unmount).

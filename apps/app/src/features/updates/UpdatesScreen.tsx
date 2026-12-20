@@ -25,8 +25,11 @@ import { templatesQuery } from '../../lib/api/queries.ts';
 import { now as correctedNow, useNow } from '../../lib/clock.ts';
 import { useAppData } from '../../lib/data.tsx';
 import { masjidName } from '../../lib/masjid.ts';
+import { closeNotifications } from '../../lib/notifications-tray.ts';
+import { isUnseen } from '../../lib/read-items.ts';
 import { sameElements, sameMap } from '../../lib/same.ts';
 import { setUnseenCount } from '../../lib/unseen.ts';
+import { useReadItems } from '../../lib/use-read-items.ts';
 import { useHomeData } from '../home/hooks/useHomeData.ts';
 import { useTimeline } from './hooks/useTimeline.ts';
 import { availableFilters, FILTERS, sectionsByDay, type TimelineFilter } from './lib/timeline.ts';
@@ -49,6 +52,7 @@ export function UpdatesScreen() {
   const timeline = useTimeline(type);
   // Dots compare with the last visit as it was when the screen opened, so they stay while reading.
   const [seenAt] = useState(() => store.current().updatesSeenAt);
+  const read = useReadItems();
   const sentinel = useRef<HTMLDivElement>(null);
 
   const names = useMemo(
@@ -63,12 +67,14 @@ export function UpdatesScreen() {
   const chips = useMemo(() => availableFilters([...home.itemsByMasjid.values()].flat()), [home.itemsByMasjid]);
 
   // Seen after 1.5 s on screen (and only while this tab is in front).
+  // Also with an empty list (a filter, a page still loading): the tab's count must still clear (DECISIONS #212).
   useEffect(() => {
-    if (!isTop || timeline.items.length === 0) return;
+    if (!isTop) return;
     let idle = 0;
     const markSeen = () => {
       void store.update((current) => ({ ...current, updatesSeenAt: correctedNow().toISOString() }));
       setUnseenCount(0);
+      void closeNotifications(null); // everything is seen: the tray (and the launcher's count) empties too
     };
     const timer = setTimeout(() => {
       if (document.visibilityState !== 'visible') return;
@@ -81,7 +87,7 @@ export function UpdatesScreen() {
       clearTimeout(timer);
       if (idle) window.cancelIdleCallback(idle);
     };
-  }, [isTop, timeline.items.length, store]);
+  }, [isTop, store]);
 
   // Infinite scroll.
   const { hasMore, fetching, loadMore } = timeline;
@@ -163,7 +169,14 @@ export function UpdatesScreen() {
             ) : timeline.items.length === 0 ? (
               <p className="py-4 type-callout text-text-secondary">{t('home.noUpdates')}</p>
             ) : (
-              <Sections items={timeline.items} names={names} seenAt={seenAt} now={now} dayTitle={dayTitle} />
+              <Sections
+                items={timeline.items}
+                names={names}
+                seenAt={seenAt}
+                read={read}
+                now={now}
+                dayTitle={dayTitle}
+              />
             )}
             <div ref={sentinel} aria-hidden className="h-px" />
             {timeline.hasMore && timeline.items.length > 0 ? (
@@ -182,6 +195,8 @@ interface SectionsProps {
   readonly items: readonly FeedItem[];
   readonly names: ReadonlyMap<string, string>;
   readonly seenAt: string | undefined;
+  /** Items opened on this device: no "new" dot (DECISIONS #212). */
+  readonly read: ReadonlySet<string>;
   readonly now: Date;
   readonly dayTitle: (date: string) => string;
 }
@@ -191,7 +206,7 @@ interface SectionsProps {
  * re-render a long list (08 §8 fling budget).
  */
 const Sections = memo(
-  function Sections({ items, names, seenAt, now, dayTitle }: SectionsProps) {
+  function Sections({ items, names, seenAt, read, now, dayTitle }: SectionsProps) {
     const { t } = useTranslation();
     const { locale, format } = useLocale();
     const navigator = useNavigator();
@@ -210,7 +225,7 @@ const Sections = memo(
             // Donations and chanda say their figures (T5.6); a free-text notice its text.
             snippet: summary(item) ?? (item.templateKey ? undefined : item.title ? item.body : undefined),
             time: format.relative(new Date(item.publishedAt), now),
-            unseen: seenAt === undefined || item.publishedAt > seenAt,
+            unseen: isUnseen(item, seenAt, read),
             unseenLabel: t('updates.new'),
             onPress: () => {
               navigator.push(`/items/${item.publicId}`);
@@ -224,6 +239,7 @@ const Sections = memo(
     sameElements(previous.items, next.items) &&
     sameMap(previous.names, next.names) &&
     previous.seenAt === next.seenAt &&
+    previous.read === next.read &&
     previous.now === next.now &&
     previous.dayTitle === next.dayTitle,
 );

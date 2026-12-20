@@ -35,11 +35,22 @@ export function usePushBridge(api: NavigatorApi, unseen: number): void {
     };
   }, [api, queryClient]);
 
-  // The app icon's badge = unseen updates (cleared once Updates was opened).
+  // The app icon's badge = unseen updates (cleared once Updates was opened). Applied again whenever the app comes to
+  // the front: a push while it was in the background set the worker's count (DECISIONS #212).
   useEffect(() => {
     if (!('setAppBadge' in navigator)) return;
-    const done = unseen > 0 ? navigator.setAppBadge(unseen) : navigator.clearAppBadge();
-    done.catch(() => undefined);
+    const apply = () => {
+      const done = unseen > 0 ? navigator.setAppBadge(unseen) : navigator.clearAppBadge();
+      done.catch(() => undefined);
+    };
+    apply();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') apply();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [unseen]);
 
   // The subscription check, once per start, after the first screen settled.

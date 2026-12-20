@@ -54,6 +54,7 @@ import { useAppData, useDeviceSelector } from '../../lib/data.tsx';
 import { masjidName } from '../../lib/masjid.ts';
 import { audioUrl, mediaUrl } from '../../lib/media.ts';
 import { useLooksOffline } from '../../lib/reachability.ts';
+import { useMarkItemRead } from '../../lib/use-read-items.ts';
 import { CampaignDetail } from '../campaigns/CampaignDetail.tsx';
 import { ShareSheet } from '../masjid/components/ShareSheet.tsx';
 import { MoreMenu } from '../moderation/MoreMenu.tsx';
@@ -108,6 +109,7 @@ function ItemDetail({ publicId }: { readonly publicId: string }) {
   const { t: tc } = useTranslation();
   const navigator = useNavigator();
   const state = useItem(publicId);
+  useMarkItemRead(state.state === 'ready' ? publicId : null); // DECISIONS #212
 
   if (state.state === 'loading') {
     return (

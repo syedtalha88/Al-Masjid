@@ -13,6 +13,8 @@ export const DEVICE_STATE_VERSION = 1;
 export const MAX_FOLLOWS = 20;
 const MAX_SAVED = 500;
 const MAX_AMEENS = 2000;
+/** Items opened on this device (the unread counts skip them — DECISIONS #212); the newest are kept. */
+export const MAX_READ_ITEMS = 300;
 /** My zakat (07 A24, PHASE_05 T5.9): the limits of the phone-only tracker. */
 export const MAX_ZAKAT_PAYMENTS = 500;
 export const MAX_ZAKAT_LABEL = 20;
@@ -91,6 +93,8 @@ const stateSchema = z.object({
   follows: z.array(followSchema).check(z.maxLength(MAX_FOLLOWS * 2)),
   /** Updates tab: items newer than this are unseen (07 A13). */
   updatesSeenAt: z.optional(instant),
+  /** Items opened since (newest last): not counted as unseen even when newer (DECISIONS #212). Never sent anywhere. */
+  readItems: z.optional(z.array(publicIdText).check(z.maxLength(MAX_READ_ITEMS))),
   /**
    * Notifications (PHASE_04 T4.2): `wanted` — the person turned them on here (only then does the app re-subscribe by
    * itself); `endpoint` — the subscription the server last accepted (a different one is sent again on app open).
