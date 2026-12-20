@@ -60,7 +60,7 @@
 | # | What | Time |
 |---|---|---|
 | O73 | **Decide the adhkar source** (DECISIONS #215): get written permission for *Hisn al-Muslim* from binwahaf.com, IslamHouse / Rowwad, or the hisnmuslim.com operator (recommended); **or** send a scholar-checked adhkar spreadsheet; **or** tell Claude Code to move the paragraph-long "adhkar" into hadith for now (the Adhkar screen would then be empty). Claude Code may not write adhkar itself. | your call |
-| O74 | **Quick look on staging after the deploy (about 10 min, on your phone):** ① a masjid photo and a notice photo look sharp in the musalli app; ② a voice note plays (this also closes O71); ③ Super Admin → Add masjid → paste a `maps.app.goo.gl` link → the location is read; ④ open a notification → the unread number goes down; ⑤ admin → Hadith/Ayah → **Only a voice note** → publish without a title; ⑥ library search "2:255", "surah 36", a word in Urdu. Nothing to set up: migration 0032 and the search-text refresh run by themselves, with no new Atlas role. | 10 min |
+| O74 | **Quick look on staging after the deploy (about 10 min, on your phone):** ① a masjid photo and a notice photo look sharp in the musalli app; ② a voice note plays (this also closes O71); ③ Super Admin → Add masjid → paste a `maps.app.goo.gl` link → the location is read; ④ open a notification → the unread number goes down; ⑤ admin → Hadith/Ayah → **Only a voice note** → publish without a title; ⑥ the library is small now (40 ayat, 50 hadith — your 20 Dec request): search "2:255", "surah 112", a word in Urdu. Nothing to set up: migration 0032 and the search-text refresh run by themselves, with no new Atlas role. | 10 min |
 
 ### ★ 1 — Before the client demo on 19 Dec 2026 — do these now, in this order (DECISIONS #202)
 
