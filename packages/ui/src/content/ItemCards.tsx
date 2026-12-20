@@ -89,7 +89,10 @@ export interface DailyItemCardProps {
   readonly voice?: ReactNode;
 }
 
-/** A8: a hadith / ayah from the verified library with the masjid's note; `null` without its library entry. */
+/**
+ * A8: a hadith / ayah from the verified library with the masjid's note, or the masjid's voice note alone (DECISIONS
+ * #213 — no text, a heading and the player); `null` with neither.
+ */
 export function DailyItemCard({
   item,
   hero,
@@ -103,9 +106,29 @@ export function DailyItemCard({
   const { t } = useTranslation('content');
   const { locale, format } = useLocale();
   const library = item.daily?.library;
-  if (!library) return null;
-  const text = libraryText(library, locale);
   const ayah = item.daily?.kind === 'ayah';
+  if (!library) {
+    if (!item.voice) return null;
+    return (
+      <HadithCard
+        variant={hero ? 'hero' : 'regular'}
+        heading={t(ayah ? 'voiceAyah' : 'voiceHadith')}
+        date={format.date(new Date(item.publishedAt), 'medium')}
+        todayLabel={today ? t(ayah ? 'todayAyah' : 'todayHadith') : undefined}
+        note={item.daily?.note ? { label: t('noteFromMasjid'), text: item.daily.note } : undefined}
+        voice={voice}
+        saved={saved}
+        onToggleSave={onToggleSave}
+        saveLabel={t('save')}
+        savedLabel={t('saved')}
+        onShare={onShare}
+        shareLabel={t('share')}
+        readFullLabel={t('readFull')}
+        art={hero ? <HadithHeroArt /> : undefined}
+      />
+    );
+  }
+  const text = libraryText(library, locale);
   return (
     <HadithCard
       variant={hero ? 'hero' : 'regular'}

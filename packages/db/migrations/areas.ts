@@ -97,4 +97,6 @@ export const SCHEMA_AREAS: Readonly<
   '0030_admin_email': { collections: ['admin_users'] },
   // DECISIONS #199 D5e / #201: masjid self-registration requests.
   '0031_masjid_registrations': { collections: ['masjid_registrations'] },
+  // DECISIONS #213: a voice note's title is optional; today's hadith / ayah may be a voice note alone (no library_id).
+  '0032_item_voice_optional': { collections: ['items'] },
 };

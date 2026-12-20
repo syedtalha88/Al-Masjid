@@ -120,7 +120,8 @@ const specialTimings = documentSchema({
 // --- items: type-specific detail objects, exactly one present (02 §2, DECISIONS #26a) --------------------------------
 const DETAILS = {
   announcement: f.object({ category: f.enum(ANNOUNCEMENT_CATEGORY), event_at: opt(f.instant()) }),
-  daily: f.object({ library_id: f.uuid(), kind: f.enum(['hadith', 'ayah']), note: opt(f.string(200)) }),
+  // `library_id` absent = a voice note alone (DECISIONS #213; `dailyVoiceRule`).
+  daily: f.object({ library_id: opt(f.uuid()), kind: f.enum(['hadith', 'ayah']), note: opt(f.string(200)) }),
   dua: f.object({
     category: f.enum(DUA_CATEGORY),
     person_name: opt(f.string(80)),
@@ -172,7 +173,7 @@ export const ITEM_DETAIL: Readonly<Record<(typeof ITEM_TYPE)[number], Detail>> =
 };
 const detailNames = Object.keys(DETAILS) as Detail[]; // keys of the literal above
 
-/** 02 items.voice (DECISIONS #104, T3.13): a voice note on these types only, and always with a title. */
+/** 02 items.voice (DECISIONS #104, T3.13): a voice note on these types only; its title is optional (DECISIONS #213). */
 export const VOICE_ITEM_TYPES = ['announcement', 'daily_content', 'dua_request'] as const;
 /** `m/<masjid>/a/<recording>` — a stored voice note (T3.13); Ruqyah audio uses the same keys. */
 export const VOICE_KEY_PATTERN =
@@ -183,9 +184,14 @@ const voice = f.object({
   peaks: opt(f.array(f.int(0, 255), { max: 48 })),
 });
 const voiceRule: BsonSchema = {
+  anyOf: [{ not: { required: ['voice'] } }, { properties: { type: { enum: [...VOICE_ITEM_TYPES] } } }],
+};
+/** Today's hadith / ayah without a library entry is a voice note (DECISIONS #213). */
+const dailyVoiceRule: BsonSchema = {
   anyOf: [
-    { not: { required: ['voice'] } },
-    { required: ['title'], properties: { type: { enum: [...VOICE_ITEM_TYPES] } } },
+    { not: { required: ['daily'] } },
+    { properties: { daily: { required: ['library_id'] } } },
+    { required: ['voice'] },
   ],
 };
 const itemOneOf: BsonSchema[] = detailNames.map((detail) => ({
@@ -232,7 +238,7 @@ const itemFields = {
   created_at: f.instant(),
   updated_at: f.instant(),
 };
-const itemsBase = documentSchema(itemFields, { oneOf: itemOneOf, allOf: [voiceRule] });
+const itemsBase = documentSchema(itemFields, { oneOf: itemOneOf, allOf: [voiceRule, dailyVoiceRule] });
 const items = {
   jsonSchema: itemsBase.jsonSchema,
   zod: itemsBase.zod.superRefine((value, ctx) => {
@@ -247,9 +253,14 @@ const items = {
       if (!VOICE_ITEM_TYPES.some((type) => type === doc.type)) {
         ctx.addIssue({ code: 'custom', path: ['voice'], message: `type ${doc.type} carries no voice note` });
       }
-      if (doc['title'] === undefined) {
-        ctx.addIssue({ code: 'custom', path: ['title'], message: 'a voice note needs a title' });
-      }
+    }
+    const daily = doc['daily'];
+    if (typeof daily === 'object' && daily !== null && !('library_id' in daily) && doc['voice'] === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['voice'],
+        message: 'a hadith / ayah without a library entry is a voice note',
+      });
     }
   }),
 };

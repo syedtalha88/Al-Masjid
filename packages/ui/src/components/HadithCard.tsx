@@ -9,16 +9,18 @@ import { Button, IconButton } from './Button.tsx';
 export interface HadithCardProps {
   /** `hero`: today's item with the picture header (07 A8, ref-2/2); `regular`: older items (ref-3/2). */
   readonly variant?: 'hero' | 'regular';
-  /** Licensed library text only (CLAUDE.md §2.3). */
-  readonly arabic: string;
+  /** Licensed library text only (CLAUDE.md §2.3); absent on a voice note alone (DECISIONS #213). */
+  readonly arabic?: string | undefined;
+  /** A voice note alone: the line in place of the text ("Quran recitation from the masjid"). */
+  readonly heading?: string | undefined;
   readonly transliteration?: string | undefined;
   /** In the app language, already in quotation marks. */
-  readonly translation: string;
+  readonly translation?: string | undefined;
   /** "English" when the translation fell back from the app language (00 §4.3). */
   readonly translationTag?: string | undefined;
   /** Italic translation — Latin scripts only (07 A8). */
   readonly italic?: boolean;
-  readonly reference: string;
+  readonly reference?: string | undefined;
   /** "26 Sep 2026": a pill on the hero picture, bottom-end on regular cards. */
   readonly date: string;
   /** "Today's Hadith" / "Today's Ayah" mint pill (hero, when it is today's). */
@@ -34,7 +36,8 @@ export interface HadithCardProps {
   readonly savedLabel: string;
   readonly onShare: () => void;
   readonly shareLabel: string;
-  readonly onReadFull: () => void;
+  /** Absent on a voice note alone (nothing more to read). */
+  readonly onReadFull?: (() => void) | undefined;
   readonly readFullLabel: string;
   /** The hero header picture. */
   readonly art?: ReactNode;
@@ -48,6 +51,7 @@ export interface HadithCardProps {
 export function HadithCard({
   variant = 'regular',
   arabic,
+  heading,
   transliteration,
   translation,
   translationTag,
@@ -85,25 +89,32 @@ export function HadithCard({
           {todayLabel}
         </Tag>
       ) : null}
-      <ArabicText variant={hero ? 'hero' : 'body'} className={hero ? '' : 'pe-8'}>
-        {arabic}
-      </ArabicText>
+      {arabic ? (
+        <ArabicText variant={hero ? 'hero' : 'body'} className={hero ? '' : 'pe-8'}>
+          {arabic}
+        </ArabicText>
+      ) : null}
+      {heading ? <p className={`type-headline text-text ${hero ? '' : 'pe-8'}`}>{heading}</p> : null}
       {transliteration ? (
         <p dir="auto" className="type-callout text-text-secondary">
           {transliteration}
         </p>
       ) : null}
-      <p className={`type-body text-text ${italic ? 'italic' : ''}`}>
-        {translation}
-        {translationTag ? (
-          <Tag tone="neutral" className="ms-2 align-middle not-italic">
-            {translationTag}
-          </Tag>
-        ) : null}
-      </p>
-      <p className="type-caption text-text-secondary">
-        <bdi>{reference}</bdi>
-      </p>
+      {translation ? (
+        <p className={`type-body text-text ${italic ? 'italic' : ''}`}>
+          {translation}
+          {translationTag ? (
+            <Tag tone="neutral" className="ms-2 align-middle not-italic">
+              {translationTag}
+            </Tag>
+          ) : null}
+        </p>
+      ) : null}
+      {reference ? (
+        <p className="type-caption text-text-secondary">
+          <bdi>{reference}</bdi>
+        </p>
+      ) : null}
       {note ? (
         <figure className="rounded-sm bg-mint-50 p-3 text-start">
           <figcaption className="type-caption font-semibold text-primary-700">{note.label}</figcaption>
@@ -117,9 +128,11 @@ export function HadithCard({
         <Button variant="outline" className="flex-1" leadingIcon={<ShareIcon />} onPress={onShare}>
           {shareLabel}
         </Button>
-        <Button variant="secondary" className="flex-1" onPress={onReadFull}>
-          {readFullLabel}
-        </Button>
+        {onReadFull ? (
+          <Button variant="secondary" className="flex-1" onPress={onReadFull}>
+            {readFullLabel}
+          </Button>
+        ) : null}
       </div>
     </div>
   );

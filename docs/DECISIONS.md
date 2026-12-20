@@ -3965,3 +3965,19 @@ follow) **and** not opened (`isUnseen`, used by the tab badge, the bell, My Masj
 Updates dots). Opening an item marks it read and closes its notification; the Updates visit marks everything seen even
 with an empty list and closes every notification of ours; the page applies the badge again whenever it comes to the front.
 **Tests:** app read-items (+2), push-bridge (+1: badge re-applied on visibility, listener removed on unmount).
+
+### #213 — A voice note needs no title; today's hadith / ayah may be the masjid's voice note alone — ACCEPTED (owner request, 20 Dec 2026: "no title needed for voice note"; "I should be able to only select audio as well if I don't want to select any from the default ones")
+**Decision — title:** the contract, the data layer and the `items` validator no longer require a title with a voice
+note (DECISIONS #104 / #126 required one). The admin's notice, hadith / ayah and dua flows no longer show the title
+field; an edited post keeps a title it already had. The musalli app already labels an untitled note by the post's kind
+(push headline falls back the same way). Ruqyah recordings keep their title (they are listed by it — a separate list).
+**Decision — voice-only hadith / ayah:** `POST /items/daily-content` (and the edit) takes either `libraryId` (a verified
+entry; its kind counts) or `kind` + `voice` — never both kinds of source, never neither. Stored as `daily: { kind }`
+without `library_id`; the validator refuses a daily item with neither a library entry nor a voice note. Still no typed
+hadith / ayah text (00 §4.3, CLAUDE.md §2.3): it is the masjid's own recitation or reading. B6 step 1 gets "Only a
+voice note" (also when the library is empty); step 2 then requires the recording. The app's Hadith & Quran list and
+`HadithCard` show such a post with a heading ("Quran recitation from the masjid" / "A hadith read by the masjid"), the
+note, the player, Save and Share (no "Read full" — there is no text).
+**Migration:** `0032_item_voice_optional` (`items` only — a collection `collMod`, no view: no new Atlas privilege, cf. #208).
+**Tests:** db voice.int (+1, rewritten: untitled notes; voice-only daily; validator), api library-routes.int (+voice-only
+publish, neither / no kind refused), admin daily (+2), voice (rewritten).

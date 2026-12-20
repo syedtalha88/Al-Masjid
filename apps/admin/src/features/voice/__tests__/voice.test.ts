@@ -10,7 +10,7 @@ import { dailyPublishBody, draftForEntry } from '../../daily/lib/daily.ts';
 import { draftForCategory, duaPublishBody } from '../../dua/lib/dua.ts';
 import { draftForText, publishBody } from '../../notice/lib/notice.ts';
 import { peaksOf, recordingType } from '../lib/measure.ts';
-import { voiceBody, voiceTitleMissing } from '../lib/voice.ts';
+import { voiceBody } from '../lib/voice.ts';
 
 // 07 B14 (PHASE_03 T3.13): the peak envelope, the recording format, and a voice note in the three flows' bodies — they
 // must pass the server's contracts (a title with every voice note; the free-text notice's own). Fake texts only.
@@ -56,11 +56,10 @@ describe('peaksOf', () => {
 });
 
 describe('voice notes in drafts', () => {
-  it('needs a title only where the post has none of its own', () => {
-    expect(voiceTitleMissing({ voice: VOICE }, true)).toBe(true);
-    expect(voiceTitleMissing({ voice: VOICE, voiceTitle: ' Test title ' }, true)).toBe(false);
-    expect(voiceTitleMissing({ voice: VOICE }, false)).toBe(false);
-    expect(voiceTitleMissing({}, true)).toBe(false);
+  it('needs no title (DECISIONS #213); an edited post keeps the one it had', () => {
+    expect(voiceBody({ voice: VOICE }, true)).not.toHaveProperty('title');
+    expect(voiceBody({ voice: VOICE, voiceTitle: ' Test title ' }, true)).toMatchObject({ title: 'Test title' });
+    expect(voiceBody({ voice: VOICE, voiceTitle: 'Test title' }, false)).not.toHaveProperty('title');
     expect(voiceBody({ voiceTitle: 'Test title' }, true)).toEqual({}); // no title without a voice note
   });
 
@@ -78,7 +77,8 @@ describe('voice notes in drafts', () => {
     expect(notice).not.toHaveProperty('title');
     expect(announcementPublishSchema.safeParse(notice).success).toBe(true);
     const daily = dailyPublishBody({ ...draftForEntry('hadith', ENTRY, false), voice: VOICE }, false);
-    expect(daily).toBeNull(); // the voice note needs a title
+    expect(daily).toMatchObject({ voice: { durationS: 95 } }); // no title needed (DECISIONS #213)
+    expect(dailyContentPublishSchema.safeParse(daily).success).toBe(true);
     const titled = dailyPublishBody(
       { ...draftForEntry('hadith', ENTRY, false), voice: VOICE, voiceTitle: 'Test title' },
       false,

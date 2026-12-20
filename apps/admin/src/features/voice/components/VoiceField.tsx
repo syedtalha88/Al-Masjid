@@ -2,7 +2,7 @@
 // The ownership tick sits above the buttons; the buttons are never disabled — without the tick, Record / Choose file
 // first ask "Did this masjid record this?" and go on after "Yes" (demo plan D1, DECISIONS #195). Then record (live level, timer to 10:00 with auto-stop, pause / resume, stop) or "Choose
 // audio file"; play the recording back, "Use this" (measured and uploaded) or "Record again". An attached note shows the
-// player, "Remove voice note" and — when the post has no title of its own — the title field a voice note needs.
+// player, "Remove voice note" and — for a Ruqyah recording only — its title field (posts ask for none: DECISIONS #213).
 import { useTranslation } from '@mc/i18n/react';
 import { Button, Checkbox, Dialog, Spinner, TextField, useToast, VoiceNote } from '@mc/ui/components';
 import { useMutation } from '@tanstack/react-query';
@@ -30,7 +30,7 @@ export interface VoiceFieldProps {
   readonly masjidId: string | undefined;
   readonly voice: AttachedVoice | null | undefined;
   readonly onVoice: (voice: AttachedVoice | null) => void;
-  /** The voice note's title field — for posts without a title of their own. */
+  /** The title field — a Ruqyah recording's (posts ask for no title: DECISIONS #213). */
   readonly title?: { readonly value: string; readonly onChange: (value: string) => void } | undefined;
 }
 

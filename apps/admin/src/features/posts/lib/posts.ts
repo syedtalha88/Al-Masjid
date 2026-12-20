@@ -19,7 +19,7 @@ export function canEdit(row: AdminItem, now: Date): boolean {
   if (row.editableUntil === undefined || new Date(row.editableUntil).getTime() <= now.getTime()) return false;
   const { item } = row;
   if (item.type === 'announcement') return true;
-  if (item.type === 'daily_content') return item.daily?.library !== undefined;
+  if (item.type === 'daily_content') return item.daily?.library !== undefined || item.voice !== undefined;
   if (item.type === 'dua_request') return item.dua?.library !== undefined;
   return false;
 }
@@ -74,10 +74,11 @@ export function noticeDraftOf(row: AdminItem): NoticeDraft | null {
 /** A hadith / ayah back as its B6 draft. */
 export function dailyDraftOf(row: AdminItem): DailyDraft | null {
   const { daily } = row.item;
-  if (row.item.type !== 'daily_content' || !daily?.library) return null;
+  // A voice note alone (DECISIONS #213) is editable too; a library entry that is gone is not.
+  if (row.item.type !== 'daily_content' || !daily || (!daily.library && !row.item.voice)) return null;
   return {
     kind: daily.kind,
-    entry: adminEntryOf(daily.library),
+    entry: daily.library ? adminEntryOf(daily.library) : null,
     note: daily.note ?? '',
     publishedToday: false,
     ...voiceOf(row, true),

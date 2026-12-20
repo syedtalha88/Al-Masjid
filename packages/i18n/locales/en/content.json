@@ -28,6 +28,8 @@
   "quran": "Quran",
   "todayHadith": "Today’s Hadith",
   "todayAyah": "Today’s Ayah",
+  "voiceAyah": "Quran recitation from the masjid",
+  "voiceHadith": "A hadith read by the masjid",
   "quoted": "“{text}”",
   "english": "English",
   "noteFromMasjid": "Note from masjid",

@@ -18,9 +18,14 @@ import {
   type VoiceInput,
 } from './publish.ts';
 
-/** Today's hadith / ayah as the admin publishes it (the contract checked the note's length and characters). */
+/**
+ * Today's hadith / ayah as the admin publishes it (the contract checked the note's length and characters): a verified
+ * library entry, or only a voice note with the kind the admin chose (DECISIONS #213).
+ */
 export interface DailyContentInput extends VoiceInput {
-  readonly libraryId: UUID;
+  readonly libraryId?: UUID | undefined;
+  /** Without a library entry: what the recording is (with one, the entry's own kind counts). */
+  readonly kind?: 'hadith' | 'ayah' | undefined;
   readonly note?: string | undefined;
   readonly notify: boolean;
 }
@@ -36,23 +41,36 @@ export interface DailyContentPublished {
 
 /**
  * Today's hadith / ayah content: a verified hadith or ayah (read through the admin cell in the caller's transaction) and
- * the note. Shared by publishing and editing (T3.9).
+ * the note, or a voice note alone with its kind (DECISIONS #213 — the masjid's own recitation or reading; still no
+ * typed hadith / ayah text). Shared by publishing and editing (T3.9).
  *
- * @throws StateError LIBRARY_ENTRY_NOT_FOUND (unknown, draft or retired entry, or not a hadith / ayah), VOICE_INVALID.
+ * @throws StateError LIBRARY_ENTRY_NOT_FOUND (unknown, draft or retired entry, or not a hadith / ayah), VOICE_INVALID
+ *   (a recording of another masjid, or neither an entry nor a voice note with its kind).
  */
 export async function dailyContent(
   ctx: TxContext,
   daily: Omit<DailyContentInput, 'notify'>,
   masjidId: UUID,
 ): Promise<{ content: ItemContent; kind: 'hadith' | 'ayah' }> {
+  const { libraryId, note } = daily;
+  if (libraryId === undefined) {
+    if (!daily.voice || daily.kind === undefined) throw new StateError('VOICE_INVALID');
+    return {
+      kind: daily.kind,
+      content: {
+        isImportant: false,
+        ...voiceContent(idText(masjidId), daily),
+        detail: { daily: { kind: daily.kind, ...(note === undefined ? {} : { note }) } },
+      },
+    };
+  }
   // The admin cell reads verified entries only.
   const entry = await scoped(ctx, 'content_library').findOne({
-    _id: daily.libraryId,
+    _id: libraryId,
     kind: { $in: ['hadith', 'ayah'] },
   });
   const kind: unknown = entry?.['kind'];
   if (kind !== 'hadith' && kind !== 'ayah') throw new StateError('LIBRARY_ENTRY_NOT_FOUND');
-  const { libraryId, note } = daily;
   return {
     kind,
     content: {

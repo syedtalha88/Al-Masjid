@@ -28,6 +28,8 @@
   "quran": "क़ुरआन",
   "todayHadith": "आज की हदीस",
   "todayAyah": "आज की आयत",
+  "voiceAyah": "मस्जिद की ओर से क़ुरआन की तिलावत",
+  "voiceHadith": "मस्जिद की ओर से पढ़ी गई हदीस",
   "quoted": "“{text}”",
   "english": "अंग्रेज़ी",
   "noteFromMasjid": "मस्जिद की ओर से नोट",

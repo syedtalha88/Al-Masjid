@@ -366,7 +366,6 @@ admin,notice.issue.title,Please write a title (up to 80 letters).,कृपय�
 admin,notice.issue.body,"Please write the message (up to 1,000 letters).","कृपया संदेश लिखें (1,000 अक्षरों तक)।",no
 admin,notice.issue.event,Please set both the date and the time of the event.,कृपया कार्यक्रम की तारीख़ और समय दोनों सेट करें।,no
 admin,notice.issue.template,This notice is no longer available. Please choose another one.,यह सूचना अब उपलब्ध नहीं है। कृपया दूसरी चुनें।,no
-admin,notice.issue.voiceTitle,Please give the voice note a title.,कृपया वॉइस नोट का शीर्षक लिखें।,no
 admin,notice.preview,Preview,झलक,no
 admin,notice.showIn,Show in,इसमें दिखाएँ,no
 admin,notice.previewNote,Followers see the photo when they open the notice.,फ़ॉलोअर्स सूचना खोलने पर फ़ोटो देखते हैं।,no
@@ -390,6 +389,10 @@ admin,daily.ayah,Ayah,आयत,no
 admin,daily.suggestion,Today’s suggestion,आज का सुझाव,no
 admin,daily.useThis,Use this,यही चुनें,no
 admin,daily.chooseAnother,Choose another,दूसरी चुनें,no
+admin,daily.voiceOnly,Only a voice note,सिर्फ़ आवाज़ का संदेश,no
+admin,daily.voiceOnlyBody,"Record the recitation or the hadith yourself, without choosing from the list.","सूची से चुने बिना, तिलावत या हदीस ख़ुद रिकॉर्ड करें।",no
+admin,daily.voiceOnlyChosen,Your voice note — record it or choose a file below.,आपका आवाज़ का संदेश — नीचे रिकॉर्ड करें या फ़ाइल चुनें।,no
+admin,daily.voiceRequired,Add the voice note to continue.,आगे बढ़ने के लिए आवाज़ का संदेश जोड़ें।,no
 admin,daily.todayHadith,"You already shared a hadith today. If you publish another, followers will see both.",आज आप एक हदीस साझा कर चुके हैं। दूसरी प्रकाशित करेंगे तो फ़ॉलोअर्स दोनों देखेंगे।,no
 admin,daily.todayAyah,"You already shared an ayah today. If you publish another, followers will see both.",आज आप एक आयत साझा कर चुके हैं। दूसरी प्रकाशित करेंगे तो फ़ॉलोअर्स दोनों देखेंगे।,no
 admin,daily.noneHadith,No hadith in the library yet,लाइब्रेरी में अभी कोई हदीस नहीं है,no
@@ -436,7 +439,6 @@ admin,dua.next,Next: Choose the dua,आगे: दुआ चुनें,no
 admin,dua.issue.message,Please write the message (up to 500 characters).,कृपया संदेश लिखें (500 अक्षरों तक)।,no
 admin,dua.issue.name,The name is too long (up to 80 characters).,नाम बहुत लंबा है (80 अक्षरों तक)।,no
 admin,dua.issue.janaza,"Please set both the janaza date and time, or neither.","कृपया जनाज़े की तारीख़ और समय दोनों लगाएँ, या कोई नहीं।",no
-admin,dua.issue.voiceTitle,Please give the voice note a title.,कृपया वॉइस नोट का शीर्षक लिखें।,no
 admin,dua.attachTitle,Choose the dua,दुआ चुनें,no
 admin,dua.attachHint,Followers see this dua under your request.,फ़ॉलोअर्स यह दुआ आपकी गुज़ारिश के नीचे देखेंगे।,no
 admin,dua.noDuas,No dua for this in the library yet,लाइब्रेरी में अभी इसके लिए कोई दुआ नहीं है,no
@@ -1156,6 +1158,8 @@ content,hadith,Hadith,हदीस,no
 content,quran,Quran,क़ुरआन,no
 content,todayHadith,Today’s Hadith,आज की हदीस,no
 content,todayAyah,Today’s Ayah,आज की आयत,no
+content,voiceAyah,Quran recitation from the masjid,मस्जिद की ओर से क़ुरआन की तिलावत,no
+content,voiceHadith,A hadith read by the masjid,मस्जिद की ओर से पढ़ी गई हदीस,no
 content,quoted,“{text}”,“{text}”,no
 content,english,English,अंग्रेज़ी,no
 content,noteFromMasjid,Note from masjid,मस्जिद की ओर से नोट,no
@@ -1916,9 +1920,12 @@ super,form.state,State,राज्य,no
 super,form.address,Address,पता,no
 super,form.location,Location,जगह,no
 super,form.locationHint,"Paste a Google Maps link, or type it like 17.3850, 78.4867.","गूगल मैप्स का लिंक डालें, या ऐसे लिखें: 17.3850, 78.4867",no
-super,form.locationInvalid,"No location found. In Google Maps, open the place, tap Share, and paste the link here.","जगह नहीं मिली। गूगल मैप्स में जगह खोलें, शेयर दबाएँ और लिंक यहाँ डालें।",no
+super,form.locationInvalid,"No location found in this text. Paste a Google Maps link, or type it like 17.3850, 78.4867.","इस लिखावट में जगह नहीं मिली। गूगल मैप्स का लिंक डालें, या ऐसे लिखें: 17.3850, 78.4867",no
 super,form.locationOutside,This place is outside India.,यह जगह भारत से बाहर है।,no
 super,form.locationFound,"Location: {latitude}, {longitude}","जगह: {latitude}, {longitude}",no
+super,form.locationReading,Reading the location from the link…,लिंक से जगह पढ़ी जा रही है…,no
+super,form.locationPlaceOnly,"This link has only the place's name, not its position. In Google Maps, touch and hold the masjid's roof to drop a pin, tap Share, and paste that link here.","इस लिंक में सिर्फ़ जगह का नाम है, उसकी सही स्थिति नहीं। गूगल मैप्स में मस्जिद की छत पर दबाकर रखें ताकि पिन लगे, फिर शेयर दबाएँ और वह लिंक यहाँ डालें।",no
+super,form.locationLinkFailed,"Could not open this link. Check the internet and try again, or type the location like 17.3850, 78.4867.","यह लिंक नहीं खुला। इंटरनेट जाँचकर दोबारा कोशिश करें, या जगह ऐसे लिखें: 17.3850, 78.4867",no
 super,form.calcMethod,Prayer time calculation,नमाज़ के समय की गणना,no
 super,form.calcMethods.karachi,Karachi (University of Islamic Sciences),कराची (इस्लामिक साइंसेज़ विश्वविद्यालय),no
 super,form.calcMethods.mwl,Muslim World League,मुस्लिम वर्ल्ड लीग,no

@@ -8,7 +8,7 @@ import { type AnnouncementPublish, NOTICE_BODY_MAX, NOTICE_TITLE_MAX } from '@mc
 import type { FeedItem, NoticeTemplate } from '@mc/shared/contracts/public';
 
 import type { ItemEditing } from '../../publish/use-publish.ts';
-import { voiceBody, type VoiceDraftFields, voiceTitleMissing } from '../../voice/lib/voice.ts';
+import { voiceBody, type VoiceDraftFields } from '../../voice/lib/voice.ts';
 
 export type NoticeCategory = 'general' | 'event' | 'facilities' | 'timing';
 export const NOTICE_CATEGORIES: readonly NoticeCategory[] = ['general', 'event', 'facilities', 'timing'];
@@ -67,8 +67,7 @@ export function draftForText(locale: Locale): NoticeDraft {
 
 /** Why the draft cannot go to the preview yet (the Fill step shows each one). */
 export type NoticeIssue =
-  | { readonly kind: 'param'; readonly name: string }
-  | { readonly kind: 'title' | 'body' | 'event' | 'template' | 'voiceTitle' };
+  { readonly kind: 'param'; readonly name: string } | { readonly kind: 'title' | 'body' | 'event' | 'template' };
 
 /**
  * @param template - the draft's template (`undefined` while the list loads or when it was retired meanwhile).
@@ -90,7 +89,6 @@ export function noticeIssues(draft: NoticeDraft, template: NoticeTemplate | unde
   if (draft.category === 'event' && (draft.eventDate === null) !== (draft.eventTime === null)) {
     issues.push({ kind: 'event' });
   }
-  if (voiceTitleMissing(draft, content.kind === 'template')) issues.push({ kind: 'voiceTitle' });
   return issues;
 }
 

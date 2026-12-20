@@ -7,16 +7,19 @@ import { createFileRoute } from '@tanstack/react-router';
 
 import { useSignedInAdmin } from '../features/auth/hooks/use-session.ts';
 import { DailyLost, EntryText } from '../features/daily/components/DailyParts.tsx';
+import { voiceMissing } from '../features/daily/lib/daily.ts';
 import { setDailyDraft, useDailyDraft } from '../features/daily/lib/draft-store.ts';
 import { useSelectedMasjid } from '../features/home/hooks/use-selected-masjid.ts';
 import { VoiceField } from '../features/voice/components/VoiceField.tsx';
-import { voiceTitleMissing } from '../features/voice/lib/voice.ts';
 
 export const Route = createFileRoute('/daily/note')({
   component: NoteDailyScreen,
 });
 
-/** B6 step 2 — Note (07 B6): the chosen entry and the masjid's optional short note (≤ 200 characters). */
+/**
+ * B6 step 2 — Note (07 B6): the chosen entry (or "your voice note" — DECISIONS #213, then the recording is required)
+ * and the masjid's optional short note (≤ 200 characters).
+ */
 function NoteDailyScreen() {
   const { t } = useTranslation('admin');
   const navigator = useNavigator();
@@ -30,7 +33,11 @@ function NoteDailyScreen() {
         <StepHeader step={2} total={3} label={t('notice.step', { n: 2, total: 3 })} title={t('daily.noteTitle')} />
         <section className="flex flex-col gap-2">
           <h2 className="type-headline text-text">{t('daily.chosen')}</h2>
-          <EntryText entry={draft.entry} />
+          {draft.entry ? (
+            <EntryText entry={draft.entry} />
+          ) : (
+            <p className="type-body text-text">{t('daily.voiceOnlyChosen')}</p>
+          )}
         </section>
         <TextArea
           label={t('daily.note')}
@@ -50,16 +57,15 @@ function NoteDailyScreen() {
           onVoice={(voice) => {
             setDailyDraft({ ...draft, voice });
           }}
-          title={{
-            value: draft.voiceTitle ?? '',
-            onChange: (voiceTitle) => {
-              setDailyDraft({ ...draft, voiceTitle });
-            },
-          }}
         />
+        {voiceMissing(draft) ? (
+          <p role="status" className="type-footnote text-text-secondary">
+            {t('daily.voiceRequired')}
+          </p>
+        ) : null}
         <PublishBar
           actionLabel={t('notice.next')}
-          disabled={voiceTitleMissing(draft, true)}
+          disabled={voiceMissing(draft)}
           onAction={() => {
             navigator.push('/daily/preview');
           }}

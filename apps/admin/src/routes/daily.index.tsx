@@ -1,7 +1,7 @@
 import { useTranslation } from '@mc/i18n/react';
 import type { AdminLibraryEntry } from '@mc/shared/contracts';
 import { StepHeader } from '@mc/ui/admin';
-import { EmptyState, SegmentedControl, Skeleton } from '@mc/ui/components';
+import { Button, EmptyState, SegmentedControl, Skeleton } from '@mc/ui/components';
 import { BookOpenIcon } from '@mc/ui/icons';
 import { Screen, useNavigator } from '@mc/ui/navigation';
 import { createFileRoute } from '@tanstack/react-router';
@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { useErrorText, useSignedInAdmin } from '../features/auth/hooks/use-session.ts';
 import { LibrarySearchSheet, PublishedTodayNote, SuggestionCard } from '../features/daily/components/DailyParts.tsx';
 import { useSuggestion } from '../features/daily/hooks/use-daily.ts';
-import { DAILY_KINDS, type DailyKind, draftForEntry } from '../features/daily/lib/daily.ts';
+import { DAILY_KINDS, type DailyKind, draftForEntry, draftForVoice } from '../features/daily/lib/daily.ts';
 import { setDailyDraft, useDailyDraft } from '../features/daily/lib/draft-store.ts';
 import { useSelectedMasjid } from '../features/home/hooks/use-selected-masjid.ts';
 
@@ -21,7 +21,8 @@ export const Route = createFileRoute('/daily/')({
 /**
  * B6 step 1 — Choose (07 B6, PHASE_03 T3.7): Hadith | Ayah, today's suggestion from the verified library (the same all
  * day, not one of the masjid's last 60 days) with "Use this", or "Choose another" in the search sheet. A warning when
- * one of the kind already went out today. Picking an entry starts a new draft and opens step 2.
+ * one of the kind already went out today. Picking an entry starts a new draft and opens step 2. "Only a voice note"
+ * starts one without an entry: the masjid's own recitation or reading (DECISIONS #213) — also when the library is empty.
  */
 function ChooseDailyScreen() {
   const { t } = useTranslation('admin');
@@ -73,6 +74,22 @@ function ChooseDailyScreen() {
         ) : (
           <Skeleton className="h-[360px] w-full rounded-md" />
         )}
+        <section className="flex flex-col gap-2" aria-labelledby="daily-voice-only">
+          <p id="daily-voice-only" className="type-footnote text-text-secondary">
+            {t('daily.voiceOnlyBody')}
+          </p>
+          <Button
+            variant="outline"
+            size="lg"
+            fullWidth
+            onPress={() => {
+              setDailyDraft(draftForVoice(kind, suggestion.data?.publishedToday ?? false));
+              navigator.push('/daily/note');
+            }}
+          >
+            {t('daily.voiceOnly')}
+          </Button>
+        </section>
       </div>
       <LibrarySearchSheet
         open={searching}

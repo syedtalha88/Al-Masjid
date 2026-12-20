@@ -125,7 +125,12 @@ function itemEditOf(body: ItemEditBody): ItemEdit {
     case 'daily_content':
       return {
         type: body.type,
-        daily: { libraryId: libraryIdOf(body.libraryId), note: body.note, voice: body.voice, title: body.title },
+        daily: {
+          ...(body.libraryId === undefined ? { kind: body.kind } : { libraryId: libraryIdOf(body.libraryId) }),
+          note: body.note,
+          voice: body.voice,
+          title: body.title,
+        },
       };
     case 'dua_request': {
       const { type, libraryId, janazaAt, ...dua } = body;
@@ -473,7 +478,7 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
     defineRoute({
       method: 'post',
       path: '/masjids/:masjidId/items/daily-content',
-      summary: "Publish today's hadith or ayah — a verified library entry and an optional note (B6)",
+      summary: "Publish today's hadith or ayah — a verified library entry or a voice note, and an optional note (B6)",
       tags: ['masjid'],
       auth: 'session',
       rateLimit: writes,
@@ -481,11 +486,11 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       responses: { 201: itemPublishedSchema },
       handler: async ({ auth, params, body, clock, requestId, reply }) => {
         const masjidId = masjidIdOf(params.masjidId);
-        const libraryId = parseId(body.libraryId);
-        if (!libraryId) throw new ApiProblem(404, 'LIBRARY_ENTRY_NOT_FOUND');
+        // A library entry, or (DECISIONS #213) a voice note alone with its kind — the contract allows nothing else.
+        const source = body.libraryId === undefined ? { kind: body.kind } : { libraryId: libraryIdOf(body.libraryId) };
         const published = await publishDailyContent(db, auth.scope, {
           masjidId,
-          daily: { libraryId, note: body.note, voice: body.voice, title: body.title, notify: body.notify },
+          daily: { ...source, note: body.note, voice: body.voice, title: body.title, notify: body.notify },
           now: clock.now(),
           requestId,
         });

@@ -231,16 +231,6 @@ function FillForm({ draft }: { readonly draft: NoticeDraft }) {
           onVoice={(voice) => {
             update({ voice });
           }}
-          title={
-            content.kind === 'template'
-              ? {
-                  value: draft.voiceTitle ?? '',
-                  onChange: (voiceTitle) => {
-                    update({ voiceTitle });
-                  },
-                }
-              : undefined
-          }
         />
 
         <div ref={issueList}>{tried > 0 ? <NoticeIssues issues={issues} params={template?.params ?? []} /> : null}</div>

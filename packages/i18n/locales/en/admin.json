@@ -407,8 +407,7 @@
       "title": "Please write a title (up to 80 letters).",
       "body": "Please write the message (up to 1,000 letters).",
       "event": "Please set both the date and the time of the event.",
-      "template": "This notice is no longer available. Please choose another one.",
-      "voiceTitle": "Please give the voice note a title."
+      "template": "This notice is no longer available. Please choose another one."
     },
     "preview": "Preview",
     "showIn": "Show in",
@@ -435,6 +434,10 @@
     "suggestion": "Today’s suggestion",
     "useThis": "Use this",
     "chooseAnother": "Choose another",
+    "voiceOnly": "Only a voice note",
+    "voiceOnlyBody": "Record the recitation or the hadith yourself, without choosing from the list.",
+    "voiceOnlyChosen": "Your voice note — record it or choose a file below.",
+    "voiceRequired": "Add the voice note to continue.",
     "todayHadith": "You already shared a hadith today. If you publish another, followers will see both.",
     "todayAyah": "You already shared an ayah today. If you publish another, followers will see both.",
     "noneHadith": "No hadith in the library yet",
@@ -491,8 +494,7 @@
     "issue": {
       "message": "Please write the message (up to 500 characters).",
       "name": "The name is too long (up to 80 characters).",
-      "janaza": "Please set both the janaza date and time, or neither.",
-      "voiceTitle": "Please give the voice note a title."
+      "janaza": "Please set both the janaza date and time, or neither."
     },
     "attachTitle": "Choose the dua",
     "attachHint": "Followers see this dua under your request.",

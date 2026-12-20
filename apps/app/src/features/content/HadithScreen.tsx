@@ -35,7 +35,8 @@ function HadithSection({ masjidId }: { readonly masjidId: string }) {
   const section = useSection(masjidId, 'daily_content');
   const [kind, setKind] = useState<Kind>('hadith');
   const items = useMemo(
-    () => section.timeline.items.filter((item) => item.daily?.library && item.daily.kind === kind),
+    // A library entry, or the masjid's voice note alone (DECISIONS #213).
+    () => section.timeline.items.filter((item) => (item.daily?.library ?? item.voice) && item.daily?.kind === kind),
     [section.timeline.items, kind],
   );
   const now = useNow();

@@ -177,12 +177,6 @@ function DetailsForm({ draft }: { readonly draft: DuaDraft }) {
           onVoice={(voice) => {
             update({ ...draft, voice });
           }}
-          title={{
-            value: draft.voiceTitle ?? '',
-            onChange: (voiceTitle) => {
-              update({ ...draft, voiceTitle });
-            },
-          }}
         />
 
         <div ref={issueList}>{tried > 0 ? <DuaIssues issues={issues} /> : null}</div>

@@ -1,7 +1,8 @@
 // PHASE_03 T3.13 part 2 — voice notes on posts as the real `mc_admin` user: a recording from `POST /audio` on a notice,
-// a hadith / ayah and a dua request, always with a title (the notice's own, or `title`); the masjid's own recordings
-// only; musallis read `voice` (key, length, peaks); an edit can remove it; and the MongoDB validator itself refuses a
-// voice note without a title or on another type (migration 0011). Placeholder library entries, fake texts only.
+// a hadith / ayah and a dua request, with an optional title (DECISIONS #213); today's hadith / ayah may be a voice note
+// alone; the masjid's own recordings only; musallis read `voice` (key, length, peaks); an edit can remove it; and the
+// MongoDB validator itself refuses a voice note on another type (migrations 0011, 0032) and a hadith / ayah with neither
+// a library entry nor a voice note. Placeholder library entries, fake texts only.
 import type { UUID } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -109,14 +110,15 @@ describe('voice notes on posts', () => {
     expect(read?.item.voice).toEqual({ key: voiceOf(ALPHA).key, durationS: 95, peaks: PEAKS });
   });
 
-  it('a template notice, a hadith and a dua request carry it with `title`; without one → VOICE_INVALID', async () => {
+  it('a template notice, a hadith and a dua request carry it, with or without `title` (#213)', async () => {
     const templated = await notice({ ...TEMPLATE, voice: voiceOf(ALPHA), title: 'Test voice title' });
     expect(await raw('items').findOne({ _id: idOf(templated.item.id) })).toMatchObject({
       template_key: 'no_water_time_range',
       title: 'Test voice title',
       voice: { duration_s: 95 },
     });
-    expect(await code(notice({ ...TEMPLATE, voice: voiceOf(ALPHA) }))).toBe('VOICE_INVALID');
+    const untitled = await notice({ ...TEMPLATE, voice: voiceOf(ALPHA) });
+    expect(await raw('items').findOne({ _id: idOf(untitled.item.id) })).not.toHaveProperty('title');
     const daily = await publishDailyContent(adm(), own, {
       masjidId: ALPHA,
       daily: { libraryId: HADITH, voice: voiceOf(ALPHA), title: 'Test voice title', notify: false },
@@ -138,13 +140,34 @@ describe('voice notes on posts', () => {
       now: NOW,
     });
     expect(await raw('items').findOne({ _id: idOf(dua.item.id) })).toMatchObject({ voice: { duration_s: 95 } });
+    const noTitle = await publishDailyContent(adm(), own, {
+      masjidId: ALPHA,
+      daily: { libraryId: HADITH, voice: voiceOf(ALPHA), notify: false },
+      now: NOW,
+    });
+    expect(await raw('items').findOne({ _id: idOf(noTitle.item.id) })).not.toHaveProperty('title');
+  });
+
+  it("today's hadith / ayah as a voice note alone (no library entry — #213); neither → VOICE_INVALID", async () => {
+    const voiceOnly = await publishDailyContent(adm(), own, {
+      masjidId: ALPHA,
+      daily: { kind: 'ayah', voice: voiceOf(ALPHA), notify: false },
+      now: NOW,
+    });
+    expect(voiceOnly.kind).toBe('ayah');
+    const stored = await raw('items').findOne({ _id: idOf(voiceOnly.item.id) });
+    expect(stored?.['daily']).toEqual({ kind: 'ayah' });
+    const read = await getPublicItem(pub(), voiceOnly.item.publicId, ['everyone']);
+    expect(read?.item.daily).toEqual({ kind: 'ayah' });
+    expect(read?.item.voice?.key).toBe(voiceOf(ALPHA).key);
     expect(
       await code(
-        publishDailyContent(adm(), own, {
-          masjidId: ALPHA,
-          daily: { libraryId: HADITH, voice: voiceOf(ALPHA), notify: false },
-          now: NOW,
-        }),
+        publishDailyContent(adm(), own, { masjidId: ALPHA, daily: { kind: 'hadith', notify: false }, now: NOW }),
+      ),
+    ).toBe('VOICE_INVALID');
+    expect(
+      await code(
+        publishDailyContent(adm(), own, { masjidId: ALPHA, daily: { voice: voiceOf(ALPHA), notify: false }, now: NOW }),
       ),
     ).toBe('VOICE_INVALID');
   });
@@ -167,7 +190,7 @@ describe('voice notes on posts', () => {
     expect(await raw('items').findOne({ _id: idOf(result.item.id) })).not.toHaveProperty('voice');
   });
 
-  it('the MongoDB validator refuses a voice note without a title, or on another type (migration 0011)', async () => {
+  it('the MongoDB validator: a voice note only on its types, title optional; a daily item needs an entry or a voice note', async () => {
     const base = {
       public_id: newPublicId(),
       masjid_id: ALPHA,
@@ -184,13 +207,19 @@ describe('voice notes on posts', () => {
     };
     const insert = async (doc: Record<string, unknown>) => {
       try {
-        await raw('items').insertOne({ _id: newId(), ...doc });
+        await raw('items').insertOne({ _id: newId(), ...doc, public_id: newPublicId() });
         return 'ok';
       } catch (error) {
         return error instanceof Error && /validation/i.test(error.message) ? 'refused' : String(error);
       }
     };
-    expect(await insert({ ...base, type: 'announcement', announcement: { category: 'general' } })).toBe('refused');
+    expect(await insert({ ...base, type: 'announcement', announcement: { category: 'general' } })).toBe('ok');
+    expect(await insert({ ...base, type: 'daily_content', daily: { kind: 'hadith' } })).toBe('ok');
+    const { voice: _voice, ...silent } = base;
+    expect(await insert({ ...silent, type: 'daily_content', daily: { kind: 'hadith' } })).toBe('refused');
+    expect(await insert({ ...silent, type: 'daily_content', daily: { kind: 'hadith', library_id: HADITH } })).toBe(
+      'ok',
+    );
     expect(
       await insert({ ...base, type: 'timing_update', title: 'Test title', announcement: { category: 'timing' } }),
     ).toBe('refused');

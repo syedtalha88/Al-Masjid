@@ -174,7 +174,7 @@ export function mergeRecent(pages: readonly (readonly FeedItem[])[], limit: numb
     .slice(0, limit);
 }
 
-/** Any item newer than when the Updates tab was last opened and not opened since (the bell's red dot — 07 A2, #212). */
+/** Any item newer than when the Updates tab was last opened and not opened since (the bell's red dot — 07 A2, DECISIONS #212). */
 export function hasUnseen(
   items: readonly FeedItem[],
   seenAt: string | undefined,

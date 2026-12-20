@@ -14,7 +14,7 @@ import {
 import type { FeedItem } from '@mc/shared/contracts/public';
 
 import type { ItemEditing } from '../../publish/use-publish.ts';
-import { voiceBody, type VoiceDraftFields, voiceTitleMissing } from '../../voice/lib/voice.ts';
+import { voiceBody, type VoiceDraftFields } from '../../voice/lib/voice.ts';
 
 export type { DuaCategory };
 
@@ -36,7 +36,7 @@ export interface DuaDraft extends VoiceDraftFields {
 }
 
 /** What still blocks the next step, in the order the screen shows the fields. */
-export type DuaIssue = 'message' | 'name' | 'janaza' | 'voiceTitle';
+export type DuaIssue = 'message' | 'name' | 'janaza';
 
 /** A new draft for `category`: its first ready-made message in `locale`, the name private, no dua yet. */
 export function draftForCategory(category: DuaCategory, locale: Locale): DuaDraft {
@@ -84,7 +84,6 @@ export function detailIssues(draft: DuaDraft): DuaIssue[] {
   ) {
     issues.push('janaza');
   }
-  if (voiceTitleMissing(draft, true)) issues.push('voiceTitle');
   return issues;
 }
 

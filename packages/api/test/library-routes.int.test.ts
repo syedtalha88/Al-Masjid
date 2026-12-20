@@ -331,6 +331,26 @@ describe('daily content (T3.7): POST /items/daily-content and the "already today
       expect((await publish(body)).body).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' });
     }
     expect((await publish({ libraryId: hadithId, note: 'x'.repeat(200), notify: false })).status).toBe(201);
+
+    // DECISIONS #213: a voice note alone (the masjid's own recording) with the kind the admin chose; no title needed.
+    const voice = {
+      key: `m/${masjidId}/a/0b7f6c2e-1d4a-4f3b-9c8e-2a1b3c4d5e6f`,
+      durationS: 30,
+      peaks: Array.from({ length: 48 }, () => 9),
+    };
+    const voiceOnly = await publish({ kind: 'ayah', voice, notify: false });
+    expect(voiceOnly.status).toBe(201);
+    const voicePublicId = itemPublishedSchema.parse(voiceOnly.body).item.publicId;
+    const stored = await db().collection('items').findOne({ public_id: voicePublicId });
+    expect(stored?.['daily']).toEqual({ kind: 'ayah' });
+    expect(stored).not.toHaveProperty('title');
+    for (const body of [
+      { kind: 'ayah', notify: false }, // neither an entry nor a voice note
+      { voice, notify: false }, // a voice note without its kind
+    ]) {
+      expect((await publish(body)).body).toMatchObject({ status: 400, code: 'VALIDATION_FAILED' });
+    }
+
     expect((await publish({ libraryId: hadithId, notify: false }, '0'.repeat(32))).body).toMatchObject({
       code: 'MASJID_NOT_FOUND',
     });

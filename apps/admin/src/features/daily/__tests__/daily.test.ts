@@ -6,8 +6,10 @@ import {
   dailyPreviewItem,
   dailyPublishBody,
   draftForEntry,
+  draftForVoice,
   noteOf,
   topicChips,
+  voiceMissing,
 } from '../lib/daily.ts';
 
 // 07 B6 (PHASE_03 T3.7): the draft, the publish body (it must pass the server's contract), the item the preview renders
@@ -78,5 +80,40 @@ describe('topicChips', () => {
     expect(topicChips(entries)).toEqual(['family', 'patience', 'charity', 'zeal']);
     expect(topicChips(entries, 2)).toEqual(['family', 'patience']);
     expect(topicChips([])).toEqual([]);
+  });
+});
+
+describe('a voice note alone (DECISIONS #213)', () => {
+  const VOICE = {
+    key: 'm/0b7f6c2e-1d4a-4f3b-9c8e-2a1b3c4d5e6f/a/1b7f6c2e-1d4a-4f3b-9c8e-2a1b3c4d5e6f',
+    durationS: 40,
+    peaks: Array.from({ length: 48 }, () => 7),
+    url: null,
+  };
+
+  it('waits for the recording, then sends the kind instead of a library entry', () => {
+    const draft = draftForVoice('ayah', false);
+    expect(voiceMissing(draft)).toBe(true);
+    expect(dailyPublishBody(draft, false)).toBeNull();
+    const ready = { ...draft, voice: VOICE, note: ' Test note ' };
+    expect(voiceMissing(ready)).toBe(false);
+    const body = dailyPublishBody(ready, true);
+    expect(body).toEqual({
+      kind: 'ayah',
+      note: 'Test note',
+      voice: { key: VOICE.key, durationS: 40, peaks: VOICE.peaks },
+      notify: true,
+    });
+    expect(dailyContentPublishSchema.safeParse(body).success).toBe(true);
+  });
+
+  it('previews without library text', () => {
+    const item = dailyPreviewItem(
+      { ...draftForVoice('hadith', false), voice: VOICE },
+      'masjid',
+      new Date('2026-12-20T05:00:00Z'),
+    );
+    expect(item.daily).toEqual({ kind: 'hadith' });
+    expect(item.voice?.key).toBe(VOICE.key);
   });
 });

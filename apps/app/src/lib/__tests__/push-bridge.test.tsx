@@ -99,7 +99,7 @@ describe('usePushBridge', () => {
     expect(nav.selectTab).not.toHaveBeenCalled();
   });
 
-  it('applies the badge again when the app comes to the front (a background push changed it — #212)', async () => {
+  it('applies the badge again when the app comes to the front (a background push changed it — DECISIONS #212)', async () => {
     const { hook } = await setup(2);
     badge.set.mockClear();
     document.dispatchEvent(new Event('visibilitychange'));

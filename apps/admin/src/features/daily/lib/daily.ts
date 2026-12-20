@@ -1,18 +1,19 @@
-// B6 Hadith / Ayah (07 B6, 00 §4.3 Daily, PHASE_03 T3.7): the draft (a verified library entry and the masjid's
-// optional note — no free-form hadith/ayah text), the publish body, the item the preview renders and the topic chips of
+// B6 Hadith / Ayah (07 B6, 00 §4.3 Daily, PHASE_03 T3.7): the draft (a verified library entry, or only the masjid's
+// voice note — DECISIONS #213 — and the optional note; no free-form hadith/ayah text), the publish body, the item the preview renders and the topic chips of
 // the "Choose another" search.
 import { type AdminLibraryEntry, DAILY_NOTE_MAX, type DailyContentPublish } from '@mc/shared/contracts';
 import type { FeedItem } from '@mc/shared/contracts/public';
 
 import type { ItemEditing } from '../../publish/use-publish.ts';
-import { voiceBody, type VoiceDraftFields, voiceTitleMissing } from '../../voice/lib/voice.ts';
+import { voiceBody, type VoiceDraftFields } from '../../voice/lib/voice.ts';
 
 export type DailyKind = 'hadith' | 'ayah';
 export const DAILY_KINDS: readonly DailyKind[] = ['hadith', 'ayah'];
 
 export interface DailyDraft extends VoiceDraftFields {
   readonly kind: DailyKind;
-  readonly entry: AdminLibraryEntry;
+  /** `null`: a voice note alone (DECISIONS #213) — then the recording is required. */
+  readonly entry: AdminLibraryEntry | null;
   /** As typed; trimmed when published (empty = no note). */
   readonly note: string;
   /** The masjid already published one of this kind today — the preview repeats the warning. */
@@ -26,17 +27,31 @@ export function draftForEntry(kind: DailyKind, entry: AdminLibraryEntry, publish
   return { kind, entry, note: '', publishedToday };
 }
 
+/** A new draft without a library entry: the admin records or picks a voice note (DECISIONS #213). */
+export function draftForVoice(kind: DailyKind, publishedToday: boolean): DailyDraft {
+  return { kind, entry: null, note: '', publishedToday };
+}
+
+/** A voice-only draft still waits for its recording. */
+export function voiceMissing(draft: DailyDraft): boolean {
+  return draft.entry === null && !draft.voice;
+}
+
 /** The note as published: trimmed, `undefined` when empty. */
 export function noteOf(draft: DailyDraft): string | undefined {
   const note = draft.note.trim();
   return note === '' ? undefined : note;
 }
 
-/** The body of `POST /items/daily-content`; `null` when the note is too long (the field also stops at the limit). */
+/**
+ * The body of `POST /items/daily-content`; `null` when the note is too long (the field also stops at the limit) or a
+ * voice-only draft has no recording yet.
+ */
 export function dailyPublishBody(draft: DailyDraft, notify: boolean): DailyContentPublish | null {
   const note = noteOf(draft);
-  if ((note !== undefined && note.length > DAILY_NOTE_MAX) || voiceTitleMissing(draft, true)) return null;
-  return { libraryId: draft.entry.id, ...(note === undefined ? {} : { note }), ...voiceBody(draft, true), notify };
+  if ((note !== undefined && note.length > DAILY_NOTE_MAX) || voiceMissing(draft)) return null;
+  const source = draft.entry ? { libraryId: draft.entry.id } : { kind: draft.kind };
+  return { ...source, ...(note === undefined ? {} : { note }), ...voiceBody(draft, true), notify };
 }
 
 const PREVIEW_ID = 'previewDaily';
@@ -56,16 +71,20 @@ export function dailyPreviewItem(draft: DailyDraft, masjidId: string, now: Date)
     daily: {
       kind: draft.kind,
       ...(note === undefined ? {} : { note }),
-      library: {
-        id: entry.id,
-        kind: entry.kind,
-        arabic: entry.arabic,
-        transliteration: entry.transliteration,
-        translation: entry.translation,
-        reference: entry.reference,
-        sourceName: entry.sourceName,
-        sourceLicense: entry.sourceLicense,
-      },
+      ...(entry
+        ? {
+            library: {
+              id: entry.id,
+              kind: entry.kind,
+              arabic: entry.arabic,
+              transliteration: entry.transliteration,
+              translation: entry.translation,
+              reference: entry.reference,
+              sourceName: entry.sourceName,
+              sourceLicense: entry.sourceLicense,
+            },
+          }
+        : {}),
     },
   };
 }

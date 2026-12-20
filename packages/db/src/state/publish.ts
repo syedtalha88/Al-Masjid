@@ -46,13 +46,13 @@ export interface VoiceNote {
 /** A voice note, with the post's title (required with one), on top of a type's content. */
 export interface VoiceInput {
   readonly voice?: VoiceNote | undefined;
-  /** The post's title: required with a voice note when the content has no title of its own. */
+  /** An optional title for the voice note when the content has no title of its own (DECISIONS #213). */
   readonly title?: string | undefined;
 }
 
 /**
- * The voice note and title part of a post's content, checked: the recording is the masjid's own (`m/<masjid>/a/…`) and
- * the post then has a title (its own text's, or `input.title`).
+ * The voice note and title part of a post's content, checked: the recording is the masjid's own (`m/<masjid>/a/…`).
+ * A title is optional (DECISIONS #213): the post's own text's, or `input.title` when given.
  *
  * @param ownTitle - the title the content already has (a free-text notice), if any.
  * @throws StateError VOICE_INVALID.
@@ -62,10 +62,9 @@ export function voiceContent(
   input: VoiceInput,
   ownTitle?: string,
 ): { readonly voice?: VoiceNote; readonly title?: string } {
-  const title = ownTitle ?? input.title;
   if (!input.voice) return {}; // a title comes with a voice note only (the contract refuses it alone)
-  if (!input.voice.key.startsWith(`m/${masjidId}/a/`) || title === undefined) throw new StateError('VOICE_INVALID');
-  return { voice: input.voice, ...(ownTitle === undefined ? { title } : {}) };
+  if (!input.voice.key.startsWith(`m/${masjidId}/a/`)) throw new StateError('VOICE_INVALID');
+  return { voice: input.voice, ...(ownTitle === undefined && input.title !== undefined ? { title: input.title } : {}) };
 }
 
 /** The common fields of a published item. */

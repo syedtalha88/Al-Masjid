@@ -910,7 +910,7 @@ describe('voice notes on notices (T3.13 part 2)', () => {
 
   it('a free-text notice with a voice note is published; the contract and the data layer refuse the rest', async () => {
     expect((await publish({ ...TEXT, voice: voice(own) })).status).toBe(201);
-    // A free-text notice has its own title; a voice note needs one; peaks are 48 values; the recording is the masjid's.
+    // A free-text notice has its own title (no extra one); peaks are 48 values; the recording is the masjid's.
     expect((await publish({ ...TEXT, voice: voice(own), title: 'Test extra title' })).status).toBe(400);
     expect((await publish({ ...TEXT, voice: { ...voice(own), peaks: [1, 2] } })).status).toBe(400);
     expect((await publish({ ...TEXT, voice: { ...voice(own), key: 'm/x/a/y' } })).status).toBe(400);

@@ -331,8 +331,8 @@ const templateValueSchema = z.union([
  * `event` only); an optional photo from `POST /images` (with the ownership tick again); "Notify followers".
  */
 /**
- * A voice note from `POST /audio` (T3.13, DECISIONS #104) on a notice, hadith / ayah or dua request, and the post's
- * title, which a voice note always needs: a free-text notice has its own; the others send `title`.
+ * A voice note from `POST /audio` (T3.13, DECISIONS #104) on a notice, hadith / ayah or dua request, and an optional
+ * title for it (DECISIONS #213: the musalli app labels an untitled note by the post's kind).
  */
 const voiceFields = {
   voice: z
@@ -344,14 +344,11 @@ const voiceFields = {
     .optional(),
   title: safeText(120, { min: 1 }).optional(),
 };
-/** A voice note needs a title — the post's own (free-text notice) or `title`; `title` comes only with a voice note. */
+/** `title` comes only with a voice note, and not on a free-text notice (it has its own); it is optional (#213). */
 const checkVoice = (
   value: { readonly voice?: unknown; readonly title?: string | undefined; readonly ownTitle?: boolean },
   ctx: z.RefinementCtx,
 ) => {
-  if (value.voice !== undefined && value.title === undefined && value.ownTitle !== true) {
-    ctx.addIssue({ code: 'custom', message: 'a voice note needs a title', path: ['title'] });
-  }
   // The title goes with a voice note only — hadith, ayah and dua posts carry no free text of their own (00 §4.3).
   if (value.voice === undefined && value.title !== undefined) {
     ctx.addIssue({ code: 'custom', message: 'a title goes with a voice note', path: ['title'] });
@@ -432,16 +429,38 @@ export const DAILY_NOTE_MAX = 200;
  * Body of `POST /masjids/:masjidId/items/daily-content` (07 B6): a verified hadith or ayah of the Content Library — the
  * kind is the entry's own; free-form hadith/ayah text is not allowed (00 §4.3) — the optional note, "Notify followers".
  */
-/** Today's hadith / ayah fields — published or edited (T3.9) alike. */
+/**
+ * Today's hadith / ayah fields — published or edited (T3.9) alike: a verified library entry (its kind counts), or a
+ * voice note alone with `kind` (DECISIONS #213).
+ */
 const dailyFields = {
   ...voiceFields,
-  libraryId: z.string().regex(UUID_V4),
+  libraryId: z.string().regex(UUID_V4).optional(),
+  kind: z.enum(['hadith', 'ayah']).optional(),
   note: safeText(DAILY_NOTE_MAX, { min: 1, multiline: true }).optional(),
+};
+/** An entry, or a voice note with its kind — never both kinds of source, never neither. */
+const checkDaily = (
+  value: {
+    readonly libraryId?: string | undefined;
+    readonly kind?: string | undefined;
+    readonly voice?: unknown;
+    readonly title?: string | undefined;
+  },
+  ctx: z.RefinementCtx,
+) => {
+  checkVoice(value, ctx);
+  if (value.libraryId !== undefined && value.kind !== undefined) {
+    ctx.addIssue({ code: 'custom', message: 'the library entry has its own kind', path: ['kind'] });
+  }
+  if (value.libraryId === undefined && (value.kind === undefined || value.voice === undefined)) {
+    ctx.addIssue({ code: 'custom', message: 'a library entry, or a voice note with its kind', path: ['libraryId'] });
+  }
 };
 
 export const dailyContentPublishSchema = z
   .strictObject({ ...dailyFields, notify: z.boolean() })
-  .superRefine(checkVoice)
+  .superRefine(checkDaily)
   .meta({ id: 'DailyContentPublish' });
 export type DailyContentPublish = z.infer<typeof dailyContentPublishSchema>;
 
@@ -470,7 +489,7 @@ const duaFields = {
   janazaAt: z.iso.datetime().optional(),
   janazaPlace: safeText(JANAZA_PLACE_MAX, { min: 1 }).optional(),
 };
-/** A janaza goes with inteqal only; a voice note needs a title. */
+/** A janaza goes with inteqal only; a title only with a voice note. */
 const checkDua = (
   value: {
     readonly category: string;
@@ -517,7 +536,7 @@ export const itemEditSchema = z
   ])
   .superRefine((value, ctx) => {
     if (value.type === 'announcement') checkAnnouncement(value, ctx);
-    if (value.type === 'daily_content') checkVoice(value, ctx);
+    if (value.type === 'daily_content') checkDaily(value, ctx);
     if (value.type === 'dua_request') checkDua(value, ctx);
   })
   .meta({ id: 'ItemEdit' });

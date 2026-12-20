@@ -366,7 +366,6 @@ admin,notice.issue.title,Please write a title (up to 80 letters).,దయచే�
 admin,notice.issue.body,"Please write the message (up to 1,000 letters).","దయచేసి సందేశం రాయండి (1,000 అక్షరాల వరకు).",no
 admin,notice.issue.event,Please set both the date and the time of the event.,దయచేసి కార్యక్రమం తేదీ మరియు సమయం రెండూ సెట్ చేయండి.,no
 admin,notice.issue.template,This notice is no longer available. Please choose another one.,ఈ ప్రకటన ఇప్పుడు అందుబాటులో లేదు. దయచేసి మరొకటి ఎంచుకోండి.,no
-admin,notice.issue.voiceTitle,Please give the voice note a title.,దయచేసి వాయిస్ నోట్‌కు శీర్షిక ఇవ్వండి.,no
 admin,notice.preview,Preview,ప్రివ్యూ,no
 admin,notice.showIn,Show in,ఇందులో చూపించు,no
 admin,notice.previewNote,Followers see the photo when they open the notice.,ఫాలోవర్లు ప్రకటనను తెరిచినప్పుడు ఫోటోను చూస్తారు.,no
@@ -390,6 +389,10 @@ admin,daily.ayah,Ayah,ఆయత్,no
 admin,daily.suggestion,Today’s suggestion,నేటి సూచన,no
 admin,daily.useThis,Use this,ఇదే ఎంచుకోండి,no
 admin,daily.chooseAnother,Choose another,మరొకటి ఎంచుకోండి,no
+admin,daily.voiceOnly,Only a voice note,వాయిస్ నోట్ మాత్రమే,no
+admin,daily.voiceOnlyBody,"Record the recitation or the hadith yourself, without choosing from the list.","జాబితా నుండి ఎంచుకోకుండా, పఠనం లేదా హదీస్‌ను మీరే రికార్డ్ చేయండి.",no
+admin,daily.voiceOnlyChosen,Your voice note — record it or choose a file below.,మీ వాయిస్ నోట్ — క్రింద రికార్డ్ చేయండి లేదా ఫైల్ ఎంచుకోండి.,no
+admin,daily.voiceRequired,Add the voice note to continue.,కొనసాగడానికి వాయిస్ నోట్ జోడించండి.,no
 admin,daily.todayHadith,"You already shared a hadith today. If you publish another, followers will see both.",మీరు ఈ రోజు ఇప్పటికే ఒక హదీస్ పంచుకున్నారు. మరొకటి ప్రచురిస్తే ఫాలోవర్లు రెండూ చూస్తారు.,no
 admin,daily.todayAyah,"You already shared an ayah today. If you publish another, followers will see both.",మీరు ఈ రోజు ఇప్పటికే ఒక ఆయత్ పంచుకున్నారు. మరొకటి ప్రచురిస్తే ఫాలోవర్లు రెండూ చూస్తారు.,no
 admin,daily.noneHadith,No hadith in the library yet,లైబ్రరీలో ఇంకా హదీస్ లేదు,no
@@ -436,7 +439,6 @@ admin,dua.next,Next: Choose the dua,తర్వాత: దువాను ఎ�
 admin,dua.issue.message,Please write the message (up to 500 characters).,దయచేసి సందేశం రాయండి (500 అక్షరాల వరకు).,no
 admin,dua.issue.name,The name is too long (up to 80 characters).,పేరు చాలా పొడవుగా ఉంది (80 అక్షరాల వరకు).,no
 admin,dua.issue.janaza,"Please set both the janaza date and time, or neither.","దయచేసి జనాజా తేదీ, సమయం రెండూ పెట్టండి, లేదా ఏదీ వద్దు.",no
-admin,dua.issue.voiceTitle,Please give the voice note a title.,దయచేసి వాయిస్ నోట్‌కు శీర్షిక ఇవ్వండి.,no
 admin,dua.attachTitle,Choose the dua,దువాను ఎంచుకోండి,no
 admin,dua.attachHint,Followers see this dua under your request.,ఫాలోవర్లు ఈ దువాను మీ విన్నపం కింద చూస్తారు.,no
 admin,dua.noDuas,No dua for this in the library yet,లైబ్రరీలో ఇంకా దీనికి దువా లేదు,no
@@ -1156,6 +1158,8 @@ content,hadith,Hadith,హదీస్,no
 content,quran,Quran,ఖుర్ఆన్,no
 content,todayHadith,Today’s Hadith,నేటి హదీస్,no
 content,todayAyah,Today’s Ayah,నేటి ఆయత్,no
+content,voiceAyah,Quran recitation from the masjid,మస్జిద్ నుండి ఖురాన్ పఠనం,no
+content,voiceHadith,A hadith read by the masjid,మస్జిద్ చదివిన హదీస్,no
 content,quoted,“{text}”,“{text}”,no
 content,english,English,ఇంగ్లీష్,no
 content,noteFromMasjid,Note from masjid,మస్జిద్ నుండి గమనిక,no
@@ -1916,9 +1920,12 @@ super,form.state,State,రాష్ట్రం,no
 super,form.address,Address,చిరునామా,no
 super,form.location,Location,స్థానం,no
 super,form.locationHint,"Paste a Google Maps link, or type it like 17.3850, 78.4867.","గూగుల్ మ్యాప్స్ లింక్ పేస్ట్ చేయండి, లేదా ఇలా టైప్ చేయండి: 17.3850, 78.4867",no
-super,form.locationInvalid,"No location found. In Google Maps, open the place, tap Share, and paste the link here.","స్థానం కనబడలేదు. గూగుల్ మ్యాప్స్‌లో ప్రదేశాన్ని తెరిచి, షేర్ నొక్కి, లింక్‌ను ఇక్కడ పేస్ట్ చేయండి.",no
+super,form.locationInvalid,"No location found in this text. Paste a Google Maps link, or type it like 17.3850, 78.4867.","ఈ వచనంలో స్థానం కనబడలేదు. గూగుల్ మ్యాప్స్ లింక్ పేస్ట్ చేయండి, లేదా ఇలా టైప్ చేయండి: 17.3850, 78.4867",no
 super,form.locationOutside,This place is outside India.,ఈ ప్రదేశం భారతదేశం వెలుపల ఉంది.,no
 super,form.locationFound,"Location: {latitude}, {longitude}","స్థానం: {latitude}, {longitude}",no
+super,form.locationReading,Reading the location from the link…,లింక్ నుండి స్థానాన్ని చదువుతోంది…,no
+super,form.locationPlaceOnly,"This link has only the place's name, not its position. In Google Maps, touch and hold the masjid's roof to drop a pin, tap Share, and paste that link here.","ఈ లింక్‌లో ప్రదేశం పేరు మాత్రమే ఉంది, దాని ఖచ్చితమైన స్థానం లేదు. గూగుల్ మ్యాప్స్‌లో మస్జిద్ పైకప్పుపై నొక్కి పట్టుకుని పిన్ వేయండి, షేర్ నొక్కి, ఆ లింక్‌ను ఇక్కడ పేస్ట్ చేయండి.",no
+super,form.locationLinkFailed,"Could not open this link. Check the internet and try again, or type the location like 17.3850, 78.4867.","ఈ లింక్ తెరవలేకపోయాము. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి, లేదా స్థానాన్ని ఇలా టైప్ చేయండి: 17.3850, 78.4867",no
 super,form.calcMethod,Prayer time calculation,నమాజ్ సమయాల లెక్కింపు,no
 super,form.calcMethods.karachi,Karachi (University of Islamic Sciences),కరాచీ (ఇస్లామిక్ సైన్సెస్ విశ్వవిద్యాలయం),no
 super,form.calcMethods.mwl,Muslim World League,ముస్లిం వరల్డ్ లీగ్,no
