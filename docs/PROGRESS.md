@@ -19,7 +19,19 @@
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
 | 09 | Hardening, Play Store & pilot launch | **ON HOLD until after the demo** (DECISIONS #202) — started 14 Dec 2026 (#184); T9.1 done (#185 – #193); next T9.8 | – | – |
 
-## ▶ 19 Dec 2026, ~20:45 IST — DEMO BUILD ON STAGING (newest)
+## ▶ 20 Dec 2026 — POST-DEMO FIXES (newest)
+
+The owner's 7 post-demo issues, on `main`:
+- **#210** photos sharp and voice notes play in the musalli app. The service worker's `connect-src` lacked the media origin; Caddy no longer caches upstream errors or sends a duplicate Cache-Control.
+- **#211** map short links (`maps.app.goo.gl` and similar) are resolved by api-admin, which reads redirects only (Google hosts, https, 5 hops). Coordinates are also read out of shared text.
+- **#212** opened posts stop counting as unread: a read set kept on the phone; the tray and the badge clear.
+- **#213** voice notes need no title; a hadith / ayah post can be only the masjid's voice note.
+- **#214** library search: Arabic / Urdu letter folding, Quran references, word beginnings. The whole Quran and every English-translated HadeethEnc hadith are fetched. The demo import runs in chunks of 500, and the worker refolds old `search_text` at start.
+- **OPEN #215** adhkar source: the owner decides (O73).
+
+Migration `0032_item_voice_optional` needs no new Atlas role. Owner: O73 (adhkar), O74 (10-minute look on staging).
+
+## ▶ 19 Dec 2026, ~20:45 IST — DEMO BUILD ON STAGING
 
 **Staging runs `7d10851`** (main = feat/phase-09). Merged + CI fixes today: #206 admin JS 230 kB, C6/C7 baselines,
 api coverage tests, #207 warm LCP tolerance, #208 `mc_migrator` find on masjids (Atlas checks a view's sources on
