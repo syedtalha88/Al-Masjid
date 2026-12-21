@@ -49,7 +49,7 @@ For every task `Tn.m` in the phase file:
 2. **Verify third-party APIs before using them.** Your training data may be outdated. For any library or service (Vite, React, TanStack, Motion, Tailwind, Express 5, the `mongodb` Node driver, MongoDB Atlas (custom roles, views, backups), BullMQ, Redis, rate-limiter-flexible, helmet, pino, SimpleWebAuthn, web-push, Cloudinary (upload API, strict transformations, authenticated assets), YouTube embeds/oEmbed, Turnstile, Cloudflare (cache rules, WAF, purge API, origin pulls), Caddy, Docker Compose, Workbox/vite-plugin-pwa, adhan, qr-scanner, Playwright…), check the **current official docs** (web fetch / docs MCP if available) before writing code against it. Record the version you used.
 3. **Test-first where logic is non-trivial** — domain logic (prayer, Hijri, Qibla, UPI, money, codes), policy-matrix cells and DB privileges, API validation, auth flows, job processors. Write the failing test, then the code.
 4. **Implement** in small, reviewable steps. Follow §6 coding standards.
-5. **Verify** — run `pnpm verify:quick` (typecheck + lint + unit tests for touched packages). For DB changes also run `pnpm db:test`. For UI changes, run the relevant Playwright spec and look at the screenshot output.
+5. **Verify** — run the §4.2 pre-push gate (`pnpm verify:quick` alone is NOT enough: it skips coverage, i18n, OpenAPI, integration and e2e). For UI changes, run the relevant Playwright spec and look at the screenshot output.
 6. **Record** — tick the task in `docs/PROGRESS.md`, note anything surprising, and add a `DECISIONS.md` entry if you made a non-obvious choice.
 7. **Commit** — one logical change per commit, Conventional Commits (`feat(app): …`, `fix(api): …`, `test(db): …`, `chore: …`). Never commit secrets, `.env*`, or generated junk.
 
@@ -62,6 +62,52 @@ For every task `Tn.m` in the phase file:
 - You are about to delete or rewrite more than ~200 lines of already-verified code.
 
 Write the question as an `OPEN` entry in `docs/DECISIONS.md` with options + your recommendation, then ask. Don't guess on these.
+
+> §4.1–§4.4 come from the 20 Dec 2026 retrospective (`docs/reports/RETRO_2026-12-20_POST_DEMO_FIXES.md`). Seven small
+> fixes took a day. Most of the loss was a guessed scope, four red CI runs (about an hour each) and costly CI watching.
+
+### 4.1 Before building: scope and cost
+
+- **Owner bug lists / requests:** first restate every item in one line with your interpretation and the files involved.
+- **Ambiguous size or scope:** this covers "more", "too little", "proper", "all", "better", and how many / how big / which source. Ask **one** short question with a recommended default (e.g. "about 50 entries? (recommended)") **before** building. Never pick the biggest interpretation. Clear items can proceed while you wait.
+- **Estimate long jobs before starting:** requests × latency, data size, and transaction size and time. If a job will take more than about 15 minutes, say so or ask first. Scripts that run for minutes print progress (count / total).
+- Batches of 5 or more items: one commit per item, and update the `docs/PROGRESS.md` block as you go, so a context reset loses nothing.
+
+### 4.2 Pre-push gate (CI takes about 55 minutes; a red run costs an hour, so catch it locally)
+
+Run all that apply, **in this order**, and push only when all are green:
+1. `pnpm verify:quick` — typecheck, lint, unit tests and Prettier.
+2. `pnpm test:coverage` — the coverage gates; `packages/domain` requires **100%**. Cover every new branch: an unreachable `??` or `catch` fallback either gets a test or is restructured.
+3. If strings changed: `pnpm i18n:review`, then `pnpm i18n:check`.
+4. If a Zod contract or route changed: `pnpm --filter @mc/api openapi:generate`, and commit `openapi.json`.
+5. If the db layer changed: `pnpm db:test`. If API routes or jobs changed: `pnpm --filter @mc/api test:int`. Run the integration tests **per package**: `turbo run test:int` runs the packages in parallel against one local MongoDB, and its setup hooks time out.
+6. **If UI changed:** for every label, button, field, heading, route or flow step you removed or renamed, run `grep -rn "<old text>" e2e/` and update the specs. Then run the affected specs: `pnpm stack:up:test`, then `E2E_TEST_HOOKS=1 pnpm exec playwright test <spec> --project=pixel-7`.
+7. If the infra or Caddyfile changed: run `caddy validate` with the env vars set, plus the `e2e/smoke` header spec.
+8. **One push per batch.** Every push restarts CI and cancels the previous run. Don't push fix by fix.
+
+### 4.3 CI and staging deploy
+
+- **Watch CI** with `gh run watch <id>`, and read a failure with `gh run view <id> --log-failed`. This needs the `gh` CLI, signed in (owner task O75).
+- **Flaky failure on unchanged code** (same app code as a green run): use `gh run rerun <id> --failed`. **Never** push a dummy commit to restart CI.
+- Without `gh`, the unauthenticated GitHub API allows 60 requests an hour:
+  - check at most every 10 minutes;
+  - read failures from `GET /repos/syedtalha88/Al-Masjid/check-runs/<job id>/annotations`;
+  - wait in one background command, not in repeated foreground sleeps.
+- **"Deployed" means** `https://app-staging.almasjids.com/api/v1/health` and `https://admin-staging.almasjids.com/api/admin/health` both report `version` equal to the pushed commit SHA, with `db` and `redis` at `ok`. Don't infer a deploy from headers or file dates.
+- **Known CI flakes** (re-run them; don't investigate unless the code they cover changed):
+  - Lighthouse cold-load LCP a little over 2.5 s;
+  - WebKit `page.reload` internal error;
+  - a CSP inline-style message in `campaigns` / `zakat`;
+  - a stuck Playwright browser download.
+- The local stack does **not** go through Cloudinary or the media origin (#209). Changes to media, CSP, the service worker or Caddy must be checked **on staging after the deploy**: curl the headers, and add a phone check to the owner's list.
+
+### 4.4 Tool hygiene
+
+- Guard every directory change with `cd "<dir>" && …`. Never run `find` from the repo root (`node_modules` is huge).
+- Long runs (fetch scripts, waits): run them in the background and act on the completion notification.
+- `coverage directory … in use by pid N`: a stale `$TEMP/vitest-coverage-*.lock`. Check the pid with `tasklist`, and delete only that lock file.
+- In code comments, write `DECISIONS #213`, never a bare `#213`: the no-raw-colours test reads `#213` as a hex colour.
+- MongoDB `$regex` is PCRE: write `\x{0671}`, not `\u0671`. A collation sort cannot use an index, and the shared Atlas tier refuses large in-memory sorts. A transaction is limited to 60 seconds, so chunk bulk writes (≤ 500 a transaction, `insertMany`).
 
 ## 5. Phase completion protocol
 
@@ -126,6 +172,7 @@ pnpm db:test           # policy-matrix + DB-privilege + explain tests against lo
 pnpm db:schema:check   # generated validators/indexes/views vs live DB; CI fails on drift
 pnpm db:verify-roles   # privilege checks against a remote env (staging) — read-only
 pnpm test              # unit + component tests (Vitest)
+pnpm test:coverage     # unit tests + coverage gates (domain 100%) — CI runs this, verify:quick does not
 pnpm test:int          # API + job integration tests against local MongoDB/Redis
 pnpm test:e2e          # Playwright (mobile Chrome + mobile WebKit) against the local compose stack
 pnpm i18n:check        # missing/extra keys, ICU syntax, placeholder parity
