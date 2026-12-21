@@ -105,6 +105,7 @@ Run all that apply, **in this order**, and push only when all are green:
 
 - Guard every directory change with `cd "<dir>" && …`. Never run `find` from the repo root (`node_modules` is huge).
 - Long runs (fetch scripts, waits): run them in the background and act on the completion notification.
+- After `git commit`, confirm it landed with `git log -1 --oneline`. A lefthook rejection (e.g. a commit subject that is too long) is easy to miss when the output is filtered. Keep the subject under about 72 characters.
 - `coverage directory … in use by pid N`: a stale `$TEMP/vitest-coverage-*.lock`. Check the pid with `tasklist`, and delete only that lock file.
 - In code comments, write `DECISIONS #213`, never a bare `#213`: the no-raw-colours test reads `#213` as a hex colour.
 - MongoDB `$regex` is PCRE: write `\x{0671}`, not `\u0671`. A collation sort cannot use an index, and the shared Atlas tier refuses large in-memory sorts. A transaction is limited to 60 seconds, so chunk bulk writes (≤ 500 a transaction, `insertMany`).
