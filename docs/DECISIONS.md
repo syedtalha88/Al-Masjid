@@ -4125,3 +4125,27 @@ All three were confirmed with a failing test first.
   hidden field; those that need "has a phone / a private note" already use `idsWhere` (#189).
 - **Not covered:** fields removed by `redact` (a taken-down post's text, `removed_note`) are not in `hidden`, so the
   policy layer would still accept a filter on them. No repository does that today.
+
+### #222 — A content complaint sent through the contact form gets the 24 h / 72 h clock, not the 2 h / 36 h one — OPEN (security review of T9.8 L2, 23 Dec 2026; owner + lawyer, O79)
+**Problem:** 05 §3 gives a complaint about intimate images, impersonation or morphed content **2 hours**, and other content
+complaints 36 hours. Only the Report button on a post or masjid does that. In the contact form **every** category,
+also "Something in the app" (`content`), gets 24 hours to acknowledge and 72 to resolve. The first alert to the Super
+Admin comes after 12 hours (50 % of 24), and the grievance cannot be moved to another clock. The person is told "within
+24 hours", while our draft grievance page says content complaints follow the content policy (2 h / 36 h).
+**What works today:** the complaint does arrive. But the admin app offers "Remove" only for a post that has a report, so the
+Super Admin must first report that post in the musalli app (or suspend the masjid) to take it down. Whether the law's
+2 hours run from filing or from reading is for the lawyer.
+
+**Options:**
+1. **"Treat as content report" in C6:** the Super Admin marks a grievance as an urgent (2 h) or normal (36 h) content
+   complaint; the clock is counted **from the time it was filed**, alerts follow it, and the change is audited. Small, but
+   it starts only when someone reads the grievance, which can already be too late.
+2. **A written triage rule, no code:** the Grievance Officer opens C6 at fixed times each day and handles such
+   complaints within 2 hours of reading. Free, but it depends on a person, leaves no record, and nobody is alerted at night.
+3. **Ask in the form:** a clear choice such as "An intimate picture, or someone pretending to be me" starts the 2-hour
+   clock and alerts the Super Admin at once, as an urgent report does; `content` gets 36 hours. The only option that keeps the
+   2 hours from filing. Needs new texts in 4 languages, a changed contract and a migration.
+
+**Recommendation:** 3 together with 1 (1 catches what people file under the wrong category), before the pilot. Rule 2
+from today until then.
+**Until the owner decides:** nothing changes in the code; #219 (feedback keeps the form's clocks) stays valid.
