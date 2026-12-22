@@ -143,11 +143,11 @@ function Home() {
               />
             )}
           </div>
-          <section aria-labelledby="quick-actions" className="mb-6 flex flex-col gap-3">
+          <section aria-labelledby="quick-actions" className="@container mb-6 flex flex-col gap-3">
             <h2 id="quick-actions" className="type-headline text-text">
               {t('home.quickActions')}
             </h2>
-            <ul className="grid grid-cols-2 gap-3">
+            <ul className="grid grid-cols-2 gap-3 @max-[19.5rem]:grid-cols-1">
               {QUICK.map((tile) => (
                 <li key={tile.key} className="flex">
                   <Pressable
@@ -166,11 +166,11 @@ function Home() {
               ))}
             </ul>
           </section>
-          <section aria-labelledby="all-features" className="flex flex-col gap-3 pb-6">
+          <section aria-labelledby="all-features" className="@container flex flex-col gap-3 pb-6">
             <h2 id="all-features" className="type-headline text-text">
               {t('home.allFeatures')}
             </h2>
-            <ul className="grid grid-cols-2 gap-3">
+            <ul className="grid grid-cols-2 gap-3 @max-[19.5rem]:grid-cols-1">
               {GROUPS.map((item) => (
                 <li key={item.key} className="flex">
                   <AdminTile

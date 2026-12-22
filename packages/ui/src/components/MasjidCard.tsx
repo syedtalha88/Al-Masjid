@@ -39,7 +39,7 @@ export function MasjidCard({ name, place, photo, onPress, children, className }:
           <span className="truncate type-headline text-text">{name}</span>
           <span className="truncate type-footnote text-text-secondary">{place}</span>
         </span>
-        <CaretRightIcon size={20} className="shrink-0 text-text-secondary rtl:-scale-x-100" />
+        <CaretRightIcon size={20} className="shrink-0 text-text-secondary rtl:-scale-x-100 large:hidden" />
       </Pressable>
       {children}
     </Card>

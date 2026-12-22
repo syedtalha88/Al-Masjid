@@ -98,7 +98,9 @@ export default function UpiQrSheet({ open, onClose, payment, note }: UpiQrSheetP
             {payment.payeeName}
           </p>
           <p className="flex items-center gap-1 type-callout text-text-secondary">
-            <bdi data-vpa>{payment.vpa}</bdi>
+            <bdi data-vpa className="min-w-0 wrap-anywhere">
+              {payment.vpa}
+            </bdi>
             <IconButton
               label={t('campaign.qr.copy')}
               icon={copied ? <CheckIcon className="text-primary-700" /> : <CopyIcon />}

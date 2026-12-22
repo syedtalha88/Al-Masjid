@@ -6,6 +6,7 @@ import { BRAND } from '@mc/shared/brand';
 import { configureZodForCsp } from '@mc/shared/browser';
 import { CLIENT_ENV_PREFIX, parseClientEnv } from '@mc/shared/env';
 import { fontBaseName, LOCALE_PRELOAD_FONTS } from '@mc/ui/fonts';
+import { markLargeText } from '@mc/ui/large-text';
 import { mcLicenses, mcPwa } from '@mc/ui/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
@@ -67,7 +68,7 @@ export default defineConfig(({ mode }) => {
       // 05 §10 (T8.6): /licenses.json from the production dependency tree.
       mcLicenses(PKG_NAME),
       // Zod must be jitless before any schema is built, or its eval probe trips Trusted Types (04 §7).
-      mcLocaleBoot({ preloadFonts, before: [configureZodForCsp] }),
+      mcLocaleBoot({ preloadFonts, before: [configureZodForCsp, markLargeText] }),
       ...mcPwa({ app: 'app' }),
     ],
     server: {

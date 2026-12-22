@@ -132,7 +132,7 @@ function DetailsForm({ draft }: { readonly draft: DuaDraft }) {
               <h2 className="type-headline text-text">{t('dua.janaza')}</h2>
               <p className="type-footnote text-text-secondary">{t('dua.janazaOptional')}</p>
             </div>
-            <div className="flex gap-3">
+            <div className="flex gap-3 large:flex-wrap">
               <SlotButton
                 label={t('dua.janazaDate')}
                 value={draft.janazaDate === null ? t('notice.notSet') : format.calendarDate(draft.janazaDate, 'long')}

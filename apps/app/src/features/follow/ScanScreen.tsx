@@ -148,7 +148,7 @@ function Scanner() {
         autoPlay
         className={`absolute inset-0 size-full object-cover ${showCamera ? '' : 'hidden'}`}
       />
-      <header className="relative z-10 flex items-center justify-between px-screen pt-safe">
+      <header className="on-dark relative z-10 flex items-center justify-between px-screen pt-safe">
         <IconButton
           label={tc('nav.close')}
           variant="onImageBare"
@@ -173,7 +173,11 @@ function Scanner() {
         )}
       </header>
 
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-screen">
+      <div
+        className={`relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-screen ${
+          showCamera ? '' : 'large:justify-start large:overflow-y-auto large:pt-4'
+        }`}
+      >
         {showCamera ? (
           <>
             <div ref={frame} className="relative size-64 rounded-xl shadow-[0_0_0_100vmax_var(--color-overlay)]">
@@ -194,7 +198,7 @@ function Scanner() {
         )}
       </div>
 
-      <footer className="relative z-10 px-screen pt-4 pb-safe">
+      <footer className="on-dark relative z-10 px-screen pt-4 pb-safe">
         <Button
           size="lg"
           variant="secondary"

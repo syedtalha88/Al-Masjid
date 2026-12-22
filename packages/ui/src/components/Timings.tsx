@@ -98,7 +98,18 @@ export interface PrayerTableProps {
 /** Header row on surface-muted; rows: icon + name, Adhan, Jamaat (bold); the next row tinted mint (06 §6). */
 export function PrayerTable({ rows, adhanLabel, jamaatLabel, calculatedLabel, caption }: PrayerTableProps) {
   const { format } = useLocale();
-  const time = (value: string) => <Bdi>{format.time(value).text}</Bdi>;
+  // Large text: "12:54" and "PM" may take a line each (`large-text.css` lifts the nowrap of the cells).
+  const time = (value: string) => {
+    const { time: clock, period } = format.time(value);
+    return (
+      <Bdi>
+        {clock}
+        {period ? '\u00A0' : ''}
+        <wbr />
+        {period}
+      </Bdi>
+    );
+  };
   return (
     <table className="w-full border-separate border-spacing-0">
       <caption className="sr-only">{caption}</caption>
@@ -124,13 +135,15 @@ export function PrayerTable({ rows, adhanLabel, jamaatLabel, calculatedLabel, ca
             >
               <th scope="row" className={`rounded-s-md py-3 ps-3 text-start font-normal ${tint}`}>
                 <span className={`inline-flex items-center gap-3 ${row.muted ? 'type-callout' : 'type-body'}`}>
-                  <span aria-hidden className={row.muted ? 'text-text-tertiary' : 'text-primary-700'}>
+                  <span aria-hidden className={`large:hidden ${row.muted ? 'text-text-tertiary' : 'text-primary-700'}`}>
                     {row.icon}
                   </span>
                   {row.label}
                 </span>
               </th>
-              <td className={`py-3 text-end tabular-nums ${row.muted ? 'type-callout' : 'type-body'} ${tint}`}>
+              <td
+                className={`py-3 text-end whitespace-nowrap tabular-nums ${row.muted ? 'type-callout' : 'type-body'} ${tint}`}
+              >
                 <span className="inline-flex items-center gap-1.5">
                   {time(row.adhan)}
                   {row.adhanCalculated && !row.muted ? (
@@ -143,7 +156,9 @@ export function PrayerTable({ rows, adhanLabel, jamaatLabel, calculatedLabel, ca
                   )}
                 </span>
               </td>
-              <td className={`rounded-e-md py-3 pe-3 text-end type-headline tabular-nums ${tint}`}>
+              <td
+                className={`rounded-e-md py-3 pe-3 large:ps-2 text-end type-headline whitespace-nowrap tabular-nums ${tint}`}
+              >
                 {row.muted ? null : row.jamaat ? time(row.jamaat) : '–'}
               </td>
             </tr>

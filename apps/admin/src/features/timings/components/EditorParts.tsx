@@ -37,7 +37,7 @@ export function SlotButton({
     <Pressable
       kind="button"
       onPress={onPress}
-      className="flex min-h-14 flex-1 flex-col items-start justify-center rounded-md bg-surface-muted px-3 py-2 text-start"
+      className="flex min-h-14 flex-1 flex-col large:basis-full items-start justify-center rounded-md bg-surface-muted px-3 py-2 text-start"
     >
       <span className="type-caption text-text-secondary">{label}</span>
       <span className="type-headline text-text tabular-nums">{value}</span>
@@ -91,7 +91,7 @@ export function PrayerCard({ prayer, today, jamaatMode, jamaatOffsetMin, issues,
         <PrayerIcon prayer={prayer} size={28} />
         {prayerName(prayer)}
       </h2>
-      <div className="flex gap-3">
+      <div className="flex gap-3 large:flex-wrap">
         <SlotButton
           label={t('timings.adhan')}
           value={time(today.adhan)}
@@ -148,7 +148,7 @@ export function JumuahEditor({ jumuah, issues, onJamaat, onKhutbah, onAdd, onRem
                 />
               ) : null}
             </div>
-            <div className="flex gap-3">
+            <div className="flex gap-3 large:flex-wrap">
               <SlotButton
                 label={t('timings.khutbah')}
                 value={slot.khutbahTime ? time(slot.khutbahTime) : t('timings.notSet')}

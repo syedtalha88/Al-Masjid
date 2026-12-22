@@ -50,12 +50,14 @@ export interface AmountPairProps {
 /** AmountPair (06 §6, ref-2/3): received `amountLarge` at the start, the goal at the end, each with its caption. */
 export function AmountPair({ received, receivedLabel, target, targetLabel, className }: AmountPairProps) {
   return (
-    <dl className={`flex items-end justify-between gap-4 ${className ?? ''}`}>
+    <dl
+      className={`flex items-end justify-between gap-4 large:flex-col large:items-start large:gap-1 ${className ?? ''}`}
+    >
       <div className="flex min-w-0 flex-col">
         <dt className="order-2 type-caption text-text-secondary">{receivedLabel}</dt>
         <dd className="order-1 type-amount-large text-text">{received}</dd>
       </div>
-      <div className="flex min-w-0 flex-col items-end text-end">
+      <div className="flex min-w-0 flex-col items-end text-end large:items-start large:text-start">
         <dt className="order-2 type-caption text-text-secondary">{targetLabel}</dt>
         <dd className="order-1 type-headline tabular-nums text-text">{target}</dd>
       </div>
@@ -75,7 +77,7 @@ export interface MetaItem {
  */
 export function MetaRow({ items, className }: { readonly items: readonly MetaItem[]; readonly className?: string }) {
   return (
-    <dl className={`grid grid-cols-3 gap-2 ${className ?? ''}`}>
+    <dl className={`grid grid-cols-3 gap-2 large:grid-cols-1 ${className ?? ''}`}>
       {items.map((item) => (
         <div key={item.label} className="flex min-w-0 flex-col">
           <dt className="flex items-center gap-1.5 type-caption text-text-secondary">
@@ -156,7 +158,7 @@ export function CampaignCard({
         </span>
         <ProgressBar value={progress} label={progressLabel} valueText={progressText} decorative />
         <span id={detailId} className="flex flex-col gap-2">
-          <span className="flex items-center justify-between gap-3 type-callout text-text-secondary">
+          <span className="flex items-center justify-between gap-3 type-callout large:flex-wrap large:gap-y-0 text-text-secondary">
             <span className="tabular-nums">{amounts}</span>
             <span className="type-subhead-strong tabular-nums text-primary-700">{progressText}</span>
           </span>

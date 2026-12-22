@@ -48,7 +48,7 @@ export function ListRow({
   const body = (
     <>
       {leading ? <span className="inline-flex shrink-0">{leading}</span> : null}
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 large:basis-3/5">
         <span dir={textDir} className="type-subhead-strong text-text">
           {title}
         </span>
@@ -57,11 +57,13 @@ export function ListRow({
         ) : null}
         {meta ? <span className="type-caption text-text-tertiary">{meta}</span> : null}
       </span>
-      {trailing ? <span className="inline-flex shrink-0 items-center">{trailing}</span> : null}
-      {showChevron ? <CaretRightIcon size={18} className="shrink-0 text-text-tertiary rtl:-scale-x-100" /> : null}
+      {trailing ? <span className="inline-flex shrink-0 items-center large:shrink">{trailing}</span> : null}
+      {showChevron ? (
+        <CaretRightIcon size={18} className="shrink-0 text-text-tertiary rtl:-scale-x-100 large:hidden" />
+      ) : null}
     </>
   );
-  const layout = `flex min-h-14 w-full items-center gap-3 py-3 text-start ${className ?? ''}`;
+  const layout = `flex min-h-14 w-full items-center gap-3 py-3 text-start large:flex-wrap ${className ?? ''}`;
   if (!onPress) return <div className={layout}>{body}</div>;
   return (
     <Pressable kind="card" onPress={onPress} className={`${layout} rounded-sm data-[pressed]:bg-surface-muted`}>

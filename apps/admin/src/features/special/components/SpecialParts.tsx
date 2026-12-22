@@ -210,7 +210,7 @@ export function RamadanCard({ masjid, saved, today, busy, onSave }: RamadanCardP
         }}
       />
       {draft.on ? (
-        <div className="flex gap-3">
+        <div className="flex gap-3 large:flex-wrap">
           <SlotButton
             label={t('special.firstDay')}
             value={day(draft.start)}

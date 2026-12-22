@@ -274,7 +274,7 @@ function Detail({ masjidId }: { readonly masjidId: string }) {
                 <MapPinIcon size={18} className="shrink-0" />
                 <span>{[masjidPlace(bundle.masjid), bundle.masjid.state].filter(Boolean).join(', ')}</span>
               </p>
-              <div className="mt-4 flex justify-center gap-8">
+              <div className="mt-4 flex justify-center gap-8 large:flex-wrap large:gap-4">
                 {detail.follow ? (
                   <CircleAction
                     icon={muted ? <BellSlashIcon /> : <BellIcon />}

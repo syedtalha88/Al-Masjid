@@ -39,7 +39,7 @@ export function TimelineList({
         >
           {/* Connector: from this circle down to the next one. */}
           {index < rows.length - 1 ? (
-            <span aria-hidden className="absolute start-[1.3125rem] top-14 -bottom-2 w-0.5 bg-border" />
+            <span aria-hidden className="absolute start-[1.3125rem] top-14 -bottom-2 w-0.5 bg-border large:hidden" />
           ) : null}
           <Pressable kind="card" onPress={row.onPress} className="flex w-full items-start gap-3 py-2 text-start">
             <span className="relative z-10 shrink-0">{row.icon}</span>
@@ -65,7 +65,7 @@ export function TimelineList({
                   <span className="sr-only">{row.unseenLabel}</span>
                 </span>
               ) : null}
-              <CaretRightIcon size={20} className="text-text-secondary rtl:-scale-x-100" />
+              <CaretRightIcon size={20} className="text-text-secondary rtl:-scale-x-100 large:hidden" />
             </span>
           </Pressable>
         </li>

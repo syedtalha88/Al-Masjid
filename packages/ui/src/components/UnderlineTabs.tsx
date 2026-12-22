@@ -107,7 +107,7 @@ export function UnderlineTabs<Id extends string>({
       ref={list}
       role="tablist"
       aria-label={label}
-      className={`relative flex border-b border-border ${className ?? ''}`}
+      className={`relative flex border-b border-border large:flex-wrap ${className ?? ''}`}
     >
       {tabs.map((tab, index) => {
         const selected = index === activeIndex;
@@ -131,8 +131,10 @@ export function UnderlineTabs<Id extends string>({
               onChange(target.id);
               list.current?.querySelectorAll<HTMLElement>('[role="tab"]')[next]?.focus();
             }}
-            className={`min-h-11 flex-1 px-3 type-callout whitespace-nowrap transition-state ${
-              selected ? 'font-semibold text-primary-700' : 'text-text-secondary'
+            className={`min-h-11 flex-1 px-1 type-callout whitespace-nowrap transition-state ${
+              selected
+                ? 'font-semibold text-primary-700 large:underline large:underline-offset-8'
+                : 'text-text-secondary'
             }`}
           >
             {tab.label}
@@ -142,7 +144,7 @@ export function UnderlineTabs<Id extends string>({
       {/* 100 px wide, scaled to the tab width; origin at the inline start (left in LTR, right in RTL). */}
       <span
         aria-hidden
-        className={`pointer-events-none absolute start-0 -bottom-px h-[2.5px] w-[100px] origin-left rounded-full bg-primary-700 rtl:origin-right ${
+        className={`pointer-events-none absolute start-0 -bottom-px h-[2.5px] w-[100px] origin-left rounded-full bg-primary-700 rtl:origin-right large:hidden ${
           indicator?.animate ? 'transition-indicator' : ''
         }`}
         style={indicator ? { transform: indicator.transform } : HIDDEN}

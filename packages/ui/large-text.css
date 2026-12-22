@@ -1,0 +1,58 @@
+/*
+ * Large text (T9.4, DECISIONS #224): `/boot.js` sets `data-large-text` on <html> while the screen is narrower than 20
+ * times the root font size, i.e. has less room for the text than a 320 px phone at normal size. No phone reaches that
+ * at normal size; most do from about 130 %. Then text goes first: nothing is cut or held on one line, and gaps and
+ * controls grow less than the letters. Components that change their layout use the `large:` variant.
+ */
+@custom-variant large (:root[data-large-text] &);
+
+:root[data-large-text] {
+  --spacing: max(0.15rem, 4px);
+  --mc-gutter: 0.5rem;
+  --mc-hit: max(1.75rem, 44px);
+  --mc-control-md: max(1.75rem, 48px);
+  --mc-control-lg: max(2rem, 56px);
+  --mc-tabbar: max(2.75rem, 72px);
+}
+
+:root[data-large-text][data-app='admin'] {
+  --mc-hit: max(1.75rem, 56px);
+  --mc-control-md: max(1.75rem, 56px);
+  --mc-control-lg: max(2rem, 64px);
+}
+
+/* Unlayered on purpose: these win over the utilities they undo. */
+:root[data-large-text] {
+  body {
+    overflow-wrap: break-word;
+  }
+
+  /* `aria-hidden` copies (a bar's title, while the same title stands in the page) stay on one line. */
+  .truncate:not([aria-hidden='true'], [aria-hidden='true'] *),
+  [class*='line-clamp-'] {
+    display: block;
+    overflow: visible;
+    white-space: normal;
+    -webkit-line-clamp: none;
+  }
+
+  /* Rows that scroll sideways (chips, carousels) keep their labels on one line. */
+  .whitespace-nowrap:not([class*='scroller-x'] *) {
+    white-space: normal;
+  }
+
+  /* The words between rolling digits. */
+  [data-text] {
+    white-space: pre-wrap;
+  }
+
+  /* Paper previews (the guide, the poster) keep their printed layout. */
+  .grid-cols-2:not([data-guide-print] *, [data-poster] *) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Five tabs share the width: their labels grow only as far as they fit. */
+  [data-tab-button] {
+    font-size: 4vw;
+  }
+}

@@ -26,7 +26,8 @@
     "./observability": "./src/observability/errors.ts",
     "./scanner": "./src/scanner/index.ts",
     "./scanner/fallback": "./src/scanner/fallback.ts",
-    "./qr": "./src/qr/index.ts"
+    "./qr": "./src/qr/index.ts",
+    "./large-text": "./src/large-text.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

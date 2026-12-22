@@ -90,7 +90,9 @@ export function NextPrayerPanel({ prayer, countdown, emptyText, onPress, classNa
           <span className="type-callout text-text-secondary">{emptyText}</span>
         )}
       </span>
-      {onPress ? <CaretRightIcon size={20} className="shrink-0 text-text-secondary rtl:-scale-x-100" /> : null}
+      {onPress ? (
+        <CaretRightIcon size={20} className="shrink-0 text-text-secondary rtl:-scale-x-100 large:hidden" />
+      ) : null}
     </>
   );
   const box = `flex w-full items-center gap-3 rounded-lg bg-mint-50 px-4 py-3 ${className ?? ''}`;
@@ -131,26 +133,33 @@ export function PrayerStrip({ slots, activeIndex, label, className }: PrayerStri
     '--mc-index': activeIndex ?? 0,
     width: `${String(100 / count)}%`,
   };
+  const columns: CSSProperties & Record<'--mc-count', number> = { '--mc-count': count };
   return (
     <div className={`relative ${className ?? ''}`}>
       {activeIndex === null ? null : (
         <span
           aria-hidden
           data-strip-highlight
-          className="absolute inset-y-0 start-0 rounded-md bg-mint-100 transition-highlight [transform:translateX(calc(var(--mc-index)*100%))] rtl:[transform:translateX(calc(var(--mc-index)*-100%))]"
+          className="absolute inset-y-0 start-0 rounded-md bg-mint-100 transition-highlight large:hidden [transform:translateX(calc(var(--mc-index)*100%))] rtl:[transform:translateX(calc(var(--mc-index)*-100%))]"
           style={highlight}
         />
       )}
-      <ol aria-label={label} className="relative grid" style={{ gridTemplateColumns: `repeat(${String(count)}, 1fr)` }}>
+      <ol
+        aria-label={label}
+        className="relative grid grid-cols-[repeat(var(--mc-count),1fr)] large:grid-cols-1"
+        style={columns}
+      >
         {slots.map((slot, index) => {
           const time = slot.time === null ? null : format.time(slot.time);
           return (
             <li
               key={`${slot.prayer}-${String(index)}`}
               aria-current={index === activeIndex ? 'time' : undefined}
-              className="flex flex-col items-center gap-0.5 py-2"
+              className={`flex flex-col items-center gap-0.5 py-2 large:flex-row large:flex-wrap large:items-baseline large:gap-x-2 large:rounded-md large:px-3 ${
+                index === activeIndex ? 'large:bg-mint-100' : ''
+              }`}
             >
-              <span className="type-caption text-text-secondary">{name(slot.prayer)}</span>
+              <span className="type-caption text-text-secondary large:me-auto">{name(slot.prayer)}</span>
               {time ? (
                 <>
                   <span className={`type-time-large ${index === activeIndex ? 'text-primary-800' : 'text-text'}`}>

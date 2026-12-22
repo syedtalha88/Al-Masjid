@@ -21,7 +21,9 @@ export function SectionHeader({ title, onSeeAll, level = 2, id, className }: Sec
   const headingId = id ?? autoId;
   const Heading = level === 2 ? 'h2' : 'h3';
   return (
-    <div className={`flex min-h-11 items-center justify-between gap-3 ${className ?? ''}`}>
+    <div
+      className={`flex min-h-11 items-center justify-between gap-3 large:flex-wrap large:gap-y-0 ${className ?? ''}`}
+    >
       <Heading id={headingId} className="min-w-0 truncate type-headline text-text">
         {title}
       </Heading>

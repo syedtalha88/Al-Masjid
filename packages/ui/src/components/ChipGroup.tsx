@@ -128,7 +128,7 @@ export function ChipGroup<Id extends string>({ chips, value, onChange, label, cl
             className="group inline-flex min-h-11 shrink-0 items-center"
           >
             <span
-              className={`inline-flex h-9 items-center rounded-full px-4 type-subhead-strong whitespace-nowrap transition-state ${
+              className={`inline-flex min-h-9 items-center rounded-full px-4 type-subhead-strong whitespace-nowrap transition-state ${
                 selected
                   ? 'bg-primary-700 text-on-primary'
                   : 'bg-surface-muted text-text-secondary group-data-[pressed]:bg-border'

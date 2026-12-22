@@ -43,7 +43,7 @@ export function CountBadge({ count, max = 9, className }: CountBadgeProps) {
     <span
       role="img"
       aria-label={t('ui.newCount', { count })}
-      className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1.5 type-caption font-bold text-on-primary tabular-nums ${
+      className={`inline-flex h-5 min-w-5 items-center large:h-auto justify-center rounded-full bg-danger px-1.5 type-caption font-bold text-on-primary tabular-nums ${
         className ?? ''
       }`}
     >

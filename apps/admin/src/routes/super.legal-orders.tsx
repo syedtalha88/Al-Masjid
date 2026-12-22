@@ -319,7 +319,7 @@ function OrderCard({ row }: { readonly row: Row }) {
   return (
     <article className="flex flex-col gap-3 rounded-md bg-surface p-4 shadow-e1" data-legal-order={row.referenceNo}>
       <header className="flex flex-wrap items-center gap-2">
-        <bdi dir="auto" className="type-headline text-text">
+        <bdi dir="auto" className="type-headline wrap-anywhere text-text">
           {row.referenceNo}
         </bdi>
         <Tag tone={closed ? 'neutral' : 'slate'}>{t(STATUS_KEY[row.status])}</Tag>

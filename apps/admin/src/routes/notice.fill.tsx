@@ -179,7 +179,7 @@ function FillForm({ draft }: { readonly draft: NoticeDraft }) {
         {draft.category === 'event' ? (
           <div className="flex flex-col gap-2">
             <h2 className="type-headline text-text">{t('notice.event')}</h2>
-            <div className="flex gap-3">
+            <div className="flex gap-3 large:flex-wrap">
               <SlotButton
                 label={t('notice.eventDate')}
                 value={draft.eventDate === null ? t('notice.notSet') : format.calendarDate(draft.eventDate, 'long')}

@@ -14,7 +14,7 @@ export type Locale = 'en' | 'hi' | 'ur' | 'te';
 /** A UI string from the app's own locale files (`namespace`, dotted `key`) — so specs work in every language. */
 export function label(
   locale: Locale,
-  namespace: 'admin' | 'super' | 'common' | 'settings' | 'onboarding' | 'guide',
+  namespace: 'admin' | 'super' | 'common' | 'content' | 'follow' | 'settings' | 'onboarding' | 'guide',
   key: string,
 ): string {
   const json: unknown = JSON.parse(

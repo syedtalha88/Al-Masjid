@@ -78,11 +78,11 @@ export function SegmentedControl<Id extends string>({
       ref={group}
       role="radiogroup"
       aria-label={label}
-      className={`relative flex rounded-full bg-surface-muted p-1 ${className ?? ''}`}
+      className={`relative flex rounded-full bg-surface-muted p-1 large:flex-col large:rounded-lg ${className ?? ''}`}
     >
       <span
         aria-hidden
-        className="absolute inset-y-1 start-1 rounded-full bg-primary-700 transition-thumb [transform:translateX(calc(var(--mc-index)*100%))] rtl:[transform:translateX(calc(var(--mc-index)*-100%))]"
+        className="absolute inset-y-1 start-1 rounded-full bg-primary-700 transition-thumb large:hidden [transform:translateX(calc(var(--mc-index)*100%))] rtl:[transform:translateX(calc(var(--mc-index)*-100%))]"
         style={thumb}
       />
       {segments.map((segment, index) => {
@@ -100,7 +100,7 @@ export function SegmentedControl<Id extends string>({
               onKeyDown(event, index);
             }}
             className={`relative z-10 min-h-11 flex-1 rounded-full px-3 type-subhead-strong transition-state ${
-              selected ? 'text-on-primary' : 'text-text-secondary'
+              selected ? 'text-on-primary large:bg-primary-700' : 'text-text-secondary'
             }`}
           >
             {segment.label}

@@ -579,7 +579,7 @@ export function StackNavigator({
         <div
           ref={appLayer}
           className={`absolute inset-0 overflow-hidden bg-bg ${
-            TabBarComponent ? '[--mc-tabbar-h:calc(4rem+env(safe-area-inset-bottom))]' : ''
+            TabBarComponent ? '[--mc-tabbar-h:calc(var(--mc-tabbar)+env(safe-area-inset-bottom))]' : ''
           }`}
           inert={modalOpen}
           aria-hidden={modalOpen || undefined}

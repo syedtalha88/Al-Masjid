@@ -69,10 +69,10 @@ export function MasjidListItem({
             <span className="truncate type-headline text-text">{name}</span>
             <span className="truncate type-footnote text-text-secondary">{place}</span>
           </span>
-          <CaretRightIcon size={20} className="mt-0.5 shrink-0 text-text-secondary rtl:-scale-x-100" />
+          <CaretRightIcon size={20} className="mt-0.5 shrink-0 text-text-secondary rtl:-scale-x-100 large:hidden" />
         </span>
-        <span className="mt-auto flex items-end gap-2 pt-2">
-          <span className="flex min-w-0 flex-1 flex-col">
+        <span className="mt-auto flex items-end gap-2 pt-2 large:flex-wrap">
+          <span className="flex min-w-0 flex-1 flex-col large:basis-full">
             <span className="type-caption text-text-secondary">{t('ui.nextPrayer')}</span>
             {prayer ? (
               <span className="flex flex-wrap items-center gap-x-1.5">
@@ -86,10 +86,10 @@ export function MasjidListItem({
           </span>
           {unseen > 0 ? (
             <span className="flex shrink-0 items-center gap-1.5" data-unseen={unseen}>
-              <span className="inline-flex size-6 items-center justify-center rounded-full bg-primary-700 type-caption text-on-primary tabular-nums">
+              <span className="inline-flex size-6 items-center justify-center large:h-auto large:w-auto large:px-2 rounded-full bg-primary-700 type-caption text-on-primary tabular-nums">
                 {unseen > 9 ? '9+' : String(unseen)}
               </span>
-              <span className="max-w-16 type-micro leading-tight text-text-secondary">
+              <span className="max-w-16 type-micro large:max-w-none leading-tight text-text-secondary">
                 {t('ui.newUpdatesShort', { count: unseen })}
               </span>
             </span>

@@ -26,12 +26,12 @@ export interface TabBarProps {
 function TabButton({ item, active, onSelect }: { item: TabItem; active: boolean; onSelect: () => void }) {
   const { Icon } = item;
   return (
-    <li className="flex flex-1">
+    <li className="flex min-w-0 flex-1">
       <Pressable
         onPress={onSelect}
         aria-current={active ? 'page' : undefined}
         data-tab-button={item.id}
-        className={`flex min-h-11 w-full flex-col items-center justify-center gap-0.5 type-micro ${
+        className={`flex min-h-11 w-full min-w-0 flex-col items-center justify-center gap-0.5 type-micro ${
           active ? 'text-primary-700' : 'text-text-tertiary'
         }`}
       >
@@ -72,7 +72,7 @@ export function TabBar({ api, start, end, label, scan }: TabBarProps) {
       aria-label={label}
       className="absolute inset-x-0 bottom-0 z-20 border-t border-border bg-surface pb-safe px-safe"
     >
-      <ul className="mx-auto flex h-16 max-w-content items-stretch">
+      <ul className="mx-auto flex h-(--mc-tabbar) max-w-content items-stretch">
         {start.map(item)}
         <li className="flex flex-1 justify-center">
           <ScanFab

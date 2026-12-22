@@ -57,7 +57,7 @@ export function NavBar({ title, subtitle, variant, leading, actions, barRef, inl
   return (
     <header
       ref={barRef}
-      className={`relative z-10 grid min-h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 pt-safe px-screen ${
+      className={`relative z-10 grid min-h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 large:flex large:flex-wrap large:py-2 pt-safe px-screen ${
         large ? 'nav-bar-collapsing' : 'bg-bg'
       }`}
     >
@@ -65,7 +65,7 @@ export function NavBar({ title, subtitle, variant, leading, actions, barRef, inl
       <div
         ref={inlineTitleRef}
         aria-hidden={large || undefined}
-        className={`flex min-w-0 max-w-[60vw] flex-col items-center text-center ${large ? 'opacity-0' : ''}`}
+        className={`flex min-w-0 max-w-[60vw] flex-col large:max-w-none large:flex-1 large:basis-2/5 items-center text-center ${large ? 'opacity-0' : ''}`}
       >
         {large ? (
           <span className="truncate type-headline text-text">{title}</span>
@@ -78,7 +78,7 @@ export function NavBar({ title, subtitle, variant, leading, actions, barRef, inl
           <span className="max-w-full truncate type-caption text-text-tertiary">{subtitle}</span>
         ) : null}
       </div>
-      <div className="flex min-w-0 items-center justify-end gap-1">{actions}</div>
+      <div className="flex min-w-0 items-center justify-end gap-1 large:ms-auto">{actions}</div>
     </header>
   );
 }
