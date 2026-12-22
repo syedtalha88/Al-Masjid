@@ -182,7 +182,7 @@ export function VoiceField({ masjidId, voice, onVoice, title }: VoiceFieldProps)
                   style={{ transform: `scaleX(${String(recorder.level)})` }}
                 />
               </div>
-              <div className="flex gap-3">
+              <div className="flex gap-3 large:flex-wrap">
                 <Button
                   variant="secondary"
                   size="lg"
@@ -199,7 +199,7 @@ export function VoiceField({ masjidId, voice, onVoice, title }: VoiceFieldProps)
           ) : recorder.state === 'done' && recorder.recording ? (
             <div className="flex flex-col gap-3">
               <VoiceNote src={preview} durationS={Math.max(1, recorder.seconds)} />
-              <div className="flex gap-3">
+              <div className="flex gap-3 large:flex-wrap">
                 <Button variant="secondary" size="lg" fullWidth onPress={recorder.reset}>
                   {t('voice.again')}
                 </Button>

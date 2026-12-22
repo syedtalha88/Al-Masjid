@@ -135,7 +135,7 @@ function VideoRow({ masjidId, video }: { readonly masjidId: string | undefined; 
         {format.date(new Date(video.publishedAt), 'medium')}
       </p>
       {published ? (
-        <div className="flex gap-3">
+        <div className="flex gap-3 large:flex-col">
           {canEdit ? (
             <Button
               variant="secondary"
