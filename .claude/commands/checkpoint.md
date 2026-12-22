@@ -27,6 +27,9 @@ this one stops, with nothing living only in this conversation.
   - **NEXT**: the exact next task, its plan, and the file paths / functions to start from.
   - **Needs you**: the owner's open items, with their O-numbers.
   - Update the phase status table row too.
+  - **Keep the top small** (DECISIONS #216): every new session and night-mode helper reads it. Keep only the newest
+    START HERE block and at most 2 recent blocks above `## Older hand-offs`; move older blocks, unchanged, to the top of
+    the newest file in `docs/progress-archive/` (start a new file when it passes ~1,500 lines).
 - **`docs/DECISIONS.md`**: every non-obvious choice made in the session (ACCEPTED, or OPEN with options and a
   recommendation).
 - **`owner/MY_PENDING_TASKS.md`**: every owner action, in the right section (before / after the demo, setup / checks).

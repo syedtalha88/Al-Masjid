@@ -4013,3 +4013,31 @@ must not write or extract adhkar text itself (CLAUDE.md §2.3), so a source is n
 3. **Meanwhile:** import the HadeethEnc remembrance hadith as `hadith` rather than `dhikr`, so the Adhkar screen shows no paragraphs. It would then be empty for musallis until 1 or 2 is done.
 
 **Until the owner decides:** nothing changes. The entries stay as they are, and the owner can retire any of them in C8.
+
+### #216 — Night mode: this chat coordinates, a fresh helper agent does each task; PROGRESS keeps only current state — ACCEPTED (owner, 23 Dec 2026: "the context of the chat will get heavy … each task will cost a lot of tokens"; chose option A, "fix the drawbacks of option A")
+**Problem:** night mode ran every task in one long chat. Each message re-sends the whole conversation, so the cost per
+task grew all night, and the automatic summary lost detail.
+**Decision:** `.claude/commands/night-mode.md` is rewritten. The chat is a **coordinator**. Each task (or a batch of 2–4
+small tasks in one area) is done by a fresh `general-purpose` helper agent with a fixed brief. A fork is never used,
+because it copies the chat. One helper runs at a time. Option B, a script that starts a new headless session per task,
+was not chosen: the owner wants to stay in VS Code.
+**The known drawbacks, and how each is handled:**
+1. *Each helper starts with an empty context:* small tasks are batched, and the brief names the exact doc sections to
+   read. The top of `docs/PROGRESS.md` is cut from about 1,140 lines of hand-offs to a short START HERE block. The old
+   blocks are moved, unchanged, to `docs/progress-archive/HANDOFFS_2026-11_to_12.md`, and `/checkpoint` now keeps the
+   top small.
+2. *The coordinator sees only a summary:* the helper replies in a fixed 8-line shape with its log paths. The coordinator
+   checks for itself that the commits landed, the tree is clean, every §4.2 check that applies has a passing log, and
+   PROGRESS was updated. A task in a sensitive area (auth, policy / DB users, uploads, UPI, push, moderation, infra)
+   also gets a `security-reviewer` pass on its diff.
+3. *What a helper learns is lost:* the START HERE block has a "Notes for the next helper" field, and the brief requires
+   it.
+4. *A usage limit can cut a helper off mid-task:* the helper writes "In progress" first. The next helper starts with
+   recovery: it finishes the work or runs `git stash push` on it, never `reset --hard`.
+5. *Only one helper at a time:* this is accepted, since parallel helpers would clash over the repo and the local DB.
+   Long jobs run in the background inside the helper.
+6. *The coordinator chat still grows:* it keeps only short reports and one line per round, and a new chat starts each
+   night. The automatic summary is harmless, because all state is in the files.
+7. *Cron timers and the reset time:* a 30-minute backstop replaces the required reset time, which is now optional.
+   VS Code must stay open and the PC must not sleep (an owner prerequisite).
+Pushes follow CLAUDE.md §4.2 (one per batch, about every 3 rounds or 2 hours), not one per task.
