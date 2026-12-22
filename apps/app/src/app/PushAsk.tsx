@@ -4,7 +4,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { useDeviceSelector } from '../lib/data.tsx';
-import { visibleFollows } from '../lib/device/store.ts';
+import { type DeviceState, visibleFollows } from '../lib/device/store.ts';
 import { pushPromptPossible } from '../lib/platform.ts';
 
 const PushAskSheet = lazy(() => import('../features/settings/PushAskSheet.tsx'));
@@ -12,14 +12,15 @@ const PushAskSheet = lazy(() => import('../features/settings/PushAskSheet.tsx'))
 /** After the follow sheet has closed. */
 const ASK_DELAY_MS = 1500;
 
+/** The question is still open on this phone (whether the browser can ask is `pushPromptPossible`). */
+export const pushAskDue = (state: DeviceState): boolean =>
+  state.onboardedAt !== undefined &&
+  state.pushAskedAt === undefined &&
+  state.push?.wanted !== true &&
+  visibleFollows(state.follows).length > 0;
+
 export function PushAsk() {
-  const due = useDeviceSelector(
-    (state) =>
-      state.onboardedAt !== undefined &&
-      state.pushAskedAt === undefined &&
-      state.push?.wanted !== true &&
-      visibleFollows(state.follows).length > 0,
-  );
+  const due = useDeviceSelector(pushAskDue);
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!due || !pushPromptPossible()) return;

@@ -170,5 +170,21 @@
     "yearlyLead": "Once a year we show you what we keep and why. Nothing has changed unless the notice says so.",
     "accept": "I understand",
     "failed": "Could not save. Please try again."
+  },
+  "whatsNew": {
+    "title": "What’s new",
+    "done": "Got it",
+    "voice": {
+      "title": "Listen to your masjid",
+      "body": "A post can carry a voice note. Tap play to hear it."
+    },
+    "qibla": {
+      "title": "Find the Qibla",
+      "body": "Tap the compass on Home to see the direction."
+    },
+    "opened": {
+      "title": "Opened posts are not “new”",
+      "body": "Open a post and the number on “{updates}” goes down."
+    }
   }
 }

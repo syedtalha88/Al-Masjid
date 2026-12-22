@@ -22,6 +22,7 @@ import { PrivacyRecheck } from './PrivacyRecheck.tsx';
 import { PushAsk } from './PushAsk.tsx';
 import { RouteError } from './RouteError.tsx';
 import { RoutePending } from './RoutePending.tsx';
+import { WhatsNew } from './WhatsNew.tsx';
 
 /** Musalli app navigation (07 Navigation map): four tab roots + the Scan and Qibla modals. */
 export const NAV_CONFIG: NavConfig = {
@@ -84,6 +85,7 @@ function MusalliTabBar({ api }: { readonly api: NavigatorApi }) {
     <>
       <PushAsk />
       <PrivacyRecheck />
+      <WhatsNew />
       <TabBar
         api={api}
         label={t('tabs.label')}

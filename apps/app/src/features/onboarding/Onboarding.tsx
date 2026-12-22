@@ -38,6 +38,7 @@ import { useAppData, useDeviceState } from '../../lib/data.tsx';
 import { visibleFollows } from '../../lib/device/store.ts';
 import { promptInstall, useCanInstall } from '../../lib/install.ts';
 import { isStandalone, platformKind, pushPromptPossible } from '../../lib/platform.ts';
+import { WHATS_NEW_RELEASE } from '../../lib/whats-new.ts';
 import { usePushControls } from '../settings/hooks/usePushControls.ts';
 
 /** Where the app goes after onboarding (the scanner / code entry from page 5, else Home). */
@@ -110,7 +111,12 @@ export default function Onboarding({ arrivedWithCode, onFinished }: OnboardingPr
   }, [locale, reduced]);
 
   const finish = async (target: OnboardingNext) => {
-    await store.update((current) => ({ ...current, onboardedAt: new Date().toISOString() }));
+    // A first install has nothing "new": the current release notes count as seen (T9.8).
+    await store.update((current) => ({
+      ...current,
+      onboardedAt: new Date().toISOString(),
+      whatsNewSeen: WHATS_NEW_RELEASE,
+    }));
     onFinished(target);
   };
   const advance = () => {

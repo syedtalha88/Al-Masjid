@@ -6,12 +6,15 @@ import { BRAND } from '@mc/shared/brand';
 import { Button, Card, EmptyState, InfoNote, ListRow, Skeleton, SkeletonText, Tag } from '@mc/ui/components';
 import { Screen, useNavigator } from '@mc/ui/navigation';
 import { useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { lazy, type ReactNode, Suspense, useState } from 'react';
 
 import { configQuery } from '../../lib/api/queries.ts';
 import { useAppData } from '../../lib/data.tsx';
 import { appRelease } from '../../lib/query/persist.ts';
 import { GrievanceForm } from './GrievanceForm.tsx';
+
+// Lazy: the legal readers and the grievance form share this chunk and must not wait for the sheet.
+const WhatsNewSheet = lazy(() => import('./WhatsNewSheet.tsx'));
 
 const Gate = ({ children }: { readonly children: ReactNode }) => {
   const { ready } = useTranslation('settings');
@@ -198,6 +201,8 @@ function About() {
   const { t } = useTranslation('settings');
   const navigator = useNavigator();
   const release = appRelease();
+  // `null` until first asked for; afterwards it stays mounted, so it can animate out.
+  const [notes, setNotes] = useState<boolean | null>(null);
   return (
     <Screen title={t('about')}>
       <div className="flex flex-col items-center gap-3 pt-8 pb-8 text-center">
@@ -210,6 +215,16 @@ function About() {
         <p className="type-callout text-text-secondary">{t('aboutCommunity')}</p>
       </div>
       <ul className="mb-8 flex flex-col divide-y divide-border rounded-md bg-surface shadow-e1">
+        <li>
+          <ListRow
+            className="px-4"
+            title={t('whatsNew.title')}
+            chevron
+            onPress={() => {
+              setNotes(true);
+            }}
+          />
+        </li>
         {(
           [
             ['terms', '/settings/terms'],
@@ -229,6 +244,16 @@ function About() {
           </li>
         ))}
       </ul>
+      {notes === null ? null : (
+        <Suspense fallback={null}>
+          <WhatsNewSheet
+            open={notes}
+            onClose={() => {
+              setNotes(false);
+            }}
+          />
+        </Suspense>
+      )}
     </Screen>
   );
 }

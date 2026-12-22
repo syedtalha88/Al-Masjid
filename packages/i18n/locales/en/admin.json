@@ -1076,5 +1076,20 @@
     "language": "Language of the guide",
     "print": "Print or save as PDF",
     "printHint": "In the print window choose your printer or “Save as PDF”, with A4 paper. Turn off headers and footers."
+  },
+  "whatsNew": {
+    "title": "What’s new",
+    "done": "Got it",
+    "voice": {
+      "title": "Voice notes without typing",
+      "body": "A voice note needs no title. A hadith or ayah post can be only your recording."
+    },
+    "search": {
+      "title": "Search finds more",
+      "body": "Type the start of a word, or the number of the surah and ayah."
+    },
+    "guide": {
+      "body": "Six steps with pictures. Open it at the bottom of the first screen."
+    }
   }
 }

@@ -23,6 +23,7 @@
     "./contracts/library-schema": "./src/contracts/library-schema.ts",
     "./contracts/template-icons": "./src/contracts/template-icons.ts",
     "./errors": "./src/errors.ts",
+    "./whats-new": "./src/whats-new.ts",
     "./http": "./src/http/request-json.ts",
     "./testing/msw": "./src/testing/msw.ts",
     "./observability": "./src/observability/scrub.ts"

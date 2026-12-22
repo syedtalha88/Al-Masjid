@@ -142,6 +142,8 @@ export async function seedOnboardedDevice(
                 onboardedAt: '2026-01-01T00:00:00.000Z',
                 // Accepted now: the yearly privacy reminder (T8.6) never interrupts an unrelated spec.
                 privacyAcceptedAt: new Date().toISOString(),
+                // Every release's notes seen: the "What's new" sheet (T9.8) never opens over an unrelated spec.
+                whatsNewSeen: 9999,
                 registrationPending: false,
                 follows: [],
                 saved: [],

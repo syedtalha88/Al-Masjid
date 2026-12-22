@@ -925,6 +925,13 @@ admin,guide.lead,"The first steps for a masjid admin, on one page","मस्ज
 admin,guide.language,Language of the guide,गाइड की भाषा,no
 admin,guide.print,Print or save as PDF,छापें या PDF सहेजें,no
 admin,guide.printHint,"In the print window choose your printer or “Save as PDF”, with A4 paper. Turn off headers and footers.","प्रिंट विंडो में अपना प्रिंटर या “PDF के रूप में सहेजें” चुनें, काग़ज़ A4 रखें। हेडर और फ़ुटर बंद करें।",no
+admin,whatsNew.title,What’s new,नया क्या है,no
+admin,whatsNew.done,Got it,ठीक है,no
+admin,whatsNew.voice.title,Voice notes without typing,बिना टाइप किए वॉइस नोट,no
+admin,whatsNew.voice.body,A voice note needs no title. A hadith or ayah post can be only your recording.,वॉइस नोट के लिए शीर्षक ज़रूरी नहीं। हदीस या आयत की पोस्ट में सिर्फ़ आपकी रिकॉर्डिंग भी हो सकती है।,no
+admin,whatsNew.search.title,Search finds more,खोज अब ज़्यादा ढूँढती है,no
+admin,whatsNew.search.body,"Type the start of a word, or the number of the surah and ayah.","शब्द का शुरुआती हिस्सा, या सूरह और आयत का नंबर लिखें।",no
+admin,whatsNew.guide.body,Six steps with pictures. Open it at the bottom of the first screen.,तस्वीरों के साथ छह क़दम। पहली स्क्रीन पर सबसे नीचे से खोलें।,no
 common,appError.title,Something went wrong,कुछ गड़बड़ हो गई,no
 common,appError.body,"Please try again. If it keeps happening, check your internet connection.","कृपया फिर से कोशिश करें। अगर बार-बार हो, तो अपना इंटरनेट कनेक्शन जाँचें।",no
 common,appError.retry,Try again,फिर कोशिश करें,no
@@ -1887,6 +1894,14 @@ settings,privacyNotice.yearlyTitle,Your yearly privacy reminder,आपकी स
 settings,privacyNotice.yearlyLead,Once a year we show you what we keep and why. Nothing has changed unless the notice says so.,साल में एक बार हम दिखाते हैं कि हम क्या रखते हैं और क्यों। सूचना में न लिखा हो तो कुछ नहीं बदला।,no
 settings,privacyNotice.accept,I understand,मैं समझ गया/गई,no
 settings,privacyNotice.failed,Could not save. Please try again.,सहेजा नहीं जा सका। कृपया फिर से कोशिश करें।,no
+settings,whatsNew.title,What’s new,नया क्या है,no
+settings,whatsNew.done,Got it,ठीक है,no
+settings,whatsNew.voice.title,Listen to your masjid,अपनी मस्जिद की आवाज़ सुनें,no
+settings,whatsNew.voice.body,A post can carry a voice note. Tap play to hear it.,पोस्ट में वॉइस नोट हो सकता है। सुनने के लिए प्ले दबाएँ।,no
+settings,whatsNew.qibla.title,Find the Qibla,क़िबला की दिशा जानें,no
+settings,whatsNew.qibla.body,Tap the compass on Home to see the direction.,दिशा देखने के लिए होम पर कंपास दबाएँ।,no
+settings,whatsNew.opened.title,Opened posts are not “new”,खुली हुई पोस्ट “नई” नहीं गिनी जाती,no
+settings,whatsNew.opened.body,Open a post and the number on “{updates}” goes down.,"पोस्ट खोलें, “{updates}” पर दिखने वाली संख्या कम हो जाएगी।",no
 super,title,Super Admin,सुपर एडमिन,no
 super,nav.label,Super Admin sections,सुपर एडमिन के हिस्से,no
 super,nav.dashboard,Dashboard,डैशबोर्ड,no

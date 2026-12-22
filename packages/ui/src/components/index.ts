@@ -110,3 +110,4 @@ export {
   type UnderlineTabsProps,
 } from './UnderlineTabs.tsx';
 export { VoiceNote, type VoiceNoteProps } from './VoiceNote.tsx';
+export { type WhatsNewItem, WhatsNewSheet, type WhatsNewSheetProps } from './WhatsNewSheet.tsx';

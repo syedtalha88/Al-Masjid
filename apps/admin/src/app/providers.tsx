@@ -10,6 +10,7 @@ import { SessionGate } from '../features/auth/components/SessionGate.tsx';
 import { handleSessionError } from '../features/auth/hooks/use-session.ts';
 import { RoutePending } from './RoutePending.tsx';
 import { createAppRouter } from './router.tsx';
+import { WhatsNew } from './WhatsNew.tsx';
 
 const ADMIN_NAMESPACES = ['common', 'errors', 'admin'] as const;
 
@@ -50,6 +51,7 @@ export function AppProviders() {
           <ToastProvider>
             <SessionGate>
               <RouterProvider router={router} />
+              <WhatsNew />
             </SessionGate>
             <AppSurfaces />
           </ToastProvider>

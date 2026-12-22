@@ -4058,3 +4058,27 @@ steps; printing swaps in one A4 sheet with the same words (the QR poster's print
   the entry become separate small preloaded chunks). Owner rule "quality over budgets".
 **Tests:** `e2e/admin/guide.spec.ts` checks every language on Pixel 7 and iPhone 14: nothing leaves its box on paper, even
 with the longer staging address; Chromium also checks the PDF is exactly one A4 page (WebKit has no PDF output).
+
+### #218 — "What's new": one short sheet after an update, in both apps, remembered on the phone only — ACCEPTED (Claude Code, 23 Dec 2026, T9.8 part b)
+**Context:** the phase file only says "in-app 'What's new' sheet". The smallest design that fits the product was chosen.
+**Decision:**
+- **Both apps**, each with its own notes: three at most, each an icon, a short title and one line, for features that are
+  in the app today. The strings are bundled (`settings:whatsNew.*`, `admin:whatsNew.*`); nothing comes from the server.
+- **When:** once per release, by itself, 1.5 s after a start on Home (`WhatsNewPrompt` in `@mc/ui/pwa`). Not on another
+  screen, not over an open sheet or dialog, and not at a start where the privacy notice or the notifications question is
+  due: it then waits for the next start. In the admin app it sits inside the session gate, so never over the login, an
+  invite, a registration or the undertaking. A chunk that cannot load is ignored until the next start.
+- **Never on a first install.** Musalli: the end of onboarding stores the current release; a phone that finished
+  onboarding and has no stored number is older than the notes, so it gets them. Admin: a phone without a number cannot
+  be told from a new one (the app has no onboarding of its own), so the first start only stores the number. Admins who
+  used the app before this release therefore see the sheet by itself from the next release on, and can open it now.
+- **Again:** Settings → About → "What's new" (musalli), My account → "What's new" (admin).
+- **Seen state** is a release number on the phone: `whatsNewSeen` in the device document (removed by "Clear all data"),
+  `mc.admin.whatsNew` in localStorage. Validated with Zod on every read, never sent, no tracking.
+- **To announce a release:** replace the notes and their strings, raise `WHATS_NEW_RELEASE` by one
+  (`apps/app/src/lib/whats-new.ts`, `apps/admin/src/features/whats-new/release.ts`). Skipped releases are not collected.
+- **Budget:** `ADMIN_INITIAL_JS` 231 → **232 kB** (measured 231.21 kB; owner rule "quality over budgets"). Musalli
+  194.5 of 195 kB. The sheets are lazy, also in About, which shares its chunk with the legal readers.
+- **E2E:** the shared fixture's phone has seen every release (`whatsNewSeen: 9999`), so no other spec meets the sheet.
+**Tests:** shared whats-new (3), ui whats-new (6), app whats-new (3), admin use-whats-new (4),
+`e2e/app/whats-new.spec.ts`, `e2e/admin/whats-new.spec.ts`, `e2e/app/onboarding.spec.ts` (a first install stores it).

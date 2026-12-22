@@ -925,6 +925,13 @@ admin,guide.lead,"The first steps for a masjid admin, on one page","మస్జ
 admin,guide.language,Language of the guide,గైడ్ భాష,no
 admin,guide.print,Print or save as PDF,ప్రింట్ చేయండి లేదా PDFగా సేవ్ చేయండి,no
 admin,guide.printHint,"In the print window choose your printer or “Save as PDF”, with A4 paper. Turn off headers and footers.","ప్రింట్ విండోలో మీ ప్రింటర్ లేదా “PDFగా సేవ్ చేయండి” ఎంచుకోండి, A4 కాగితం ఉంచండి. హెడర్‌లు, ఫుటర్‌లు ఆపివేయండి.",no
+admin,whatsNew.title,What’s new,కొత్తగా ఏముంది,no
+admin,whatsNew.done,Got it,సరే,no
+admin,whatsNew.voice.title,Voice notes without typing,టైప్ చేయకుండా వాయిస్ నోట్,no
+admin,whatsNew.voice.body,A voice note needs no title. A hadith or ayah post can be only your recording.,వాయిస్ నోట్‌కు శీర్షిక అవసరం లేదు. హదీస్ లేదా ఆయత్ పోస్ట్‌లో మీ రికార్డింగ్ మాత్రమే ఉండవచ్చు.,no
+admin,whatsNew.search.title,Search finds more,శోధన ఇప్పుడు ఎక్కువ కనుగొంటుంది,no
+admin,whatsNew.search.body,"Type the start of a word, or the number of the surah and ayah.","పదం మొదటి భాగం, లేదా సూరా మరియు ఆయత్ సంఖ్య టైప్ చేయండి.",no
+admin,whatsNew.guide.body,Six steps with pictures. Open it at the bottom of the first screen.,చిత్రాలతో ఆరు దశలు. మొదటి స్క్రీన్‌లో అన్నిటికంటే కింద తెరవండి.,no
 common,appError.title,Something went wrong,ఏదో పొరపాటు జరిగింది,no
 common,appError.body,"Please try again. If it keeps happening, check your internet connection.","దయచేసి మళ్లీ ప్రయత్నించండి. మళ్లీ మళ్లీ జరిగితే, మీ ఇంటర్నెట్ కనెక్షన్ చూడండి.",no
 common,appError.retry,Try again,మళ్లీ ప్రయత్నించండి,no
@@ -1887,6 +1894,14 @@ settings,privacyNotice.yearlyTitle,Your yearly privacy reminder,మీ వార
 settings,privacyNotice.yearlyLead,Once a year we show you what we keep and why. Nothing has changed unless the notice says so.,"సంవత్సరానికి ఒకసారి మేము ఏమి ఉంచుతామో, ఎందుకో చూపిస్తాము. నోటీసులో చెప్పకపోతే ఏమీ మారలేదు.",no
 settings,privacyNotice.accept,I understand,నాకు అర్థమైంది,no
 settings,privacyNotice.failed,Could not save. Please try again.,సేవ్ చేయలేకపోయాము. దయచేసి మళ్లీ ప్రయత్నించండి.,no
+settings,whatsNew.title,What’s new,కొత్తగా ఏముంది,no
+settings,whatsNew.done,Got it,సరే,no
+settings,whatsNew.voice.title,Listen to your masjid,మీ మస్జిద్ వాయిస్ వినండి,no
+settings,whatsNew.voice.body,A post can carry a voice note. Tap play to hear it.,పోస్ట్‌లో వాయిస్ నోట్ ఉండవచ్చు. వినడానికి ప్లే నొక్కండి.,no
+settings,whatsNew.qibla.title,Find the Qibla,ఖిబ్లా దిశ తెలుసుకోండి,no
+settings,whatsNew.qibla.body,Tap the compass on Home to see the direction.,దిశ చూడటానికి హోమ్‌లో దిక్సూచిని నొక్కండి.,no
+settings,whatsNew.opened.title,Opened posts are not “new”,తెరిచిన పోస్ట్ “కొత్తది” కాదు,no
+settings,whatsNew.opened.body,Open a post and the number on “{updates}” goes down.,"పోస్ట్ తెరవండి, “{updates}”పై ఉన్న సంఖ్య తగ్గుతుంది.",no
 super,title,Super Admin,సూపర్ అడ్మిన్,no
 super,nav.label,Super Admin sections,సూపర్ అడ్మిన్ విభాగాలు,no
 super,nav.dashboard,Dashboard,డాష్‌బోర్డ్,no

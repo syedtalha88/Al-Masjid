@@ -69,6 +69,8 @@ for (const locale of LOCALES) {
     expect(device).toMatchObject({ locale: locale.code, audiencePref: 'brothers', privacyVersion: 'draft-1' });
     expect(device?.['credentials']).toMatchObject({ deviceId: expect.stringMatching(/^[0-9a-f-]{36}$/) });
     expect(typeof device?.['onboardedAt']).toBe('string');
+    // A first install never gets "What's new" (T9.8): the current notes count as seen.
+    expect(device?.['whatsNewSeen']).toBeGreaterThanOrEqual(1);
     // A reload goes straight to Home.
     await page.reload();
     await expect(page.getByRole('navigation')).toBeVisible();

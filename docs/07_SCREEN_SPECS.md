@@ -137,7 +137,9 @@ Large title "Settings". Grouped list (iOS style, white grouped cards on canvas):
 6. My data → "What we store" screen showing exactly the device record fields + "Clear all data" (destructive dialog: "This removes all your masjids and settings from this phone and deletes your app ID from our server.").
 7. Privacy Policy · Terms · Content Policy · Licenses → legal reader screen.
 8. Contact & Grievance → Grievance Officer card (name, email, timelines) + form (category, description, optional contact, Turnstile) → confirmation with reference number.
-9. About → app icon, name, version, "Free forever. No ads, ever. No account. No tracking.", "Made for the community."
+9. About → app icon, name, version, "Free forever. No ads, ever. No account. No tracking.", "Made for the community."; rows: **What's new** (sheet, below), Terms, Content Policy, Licenses.
+
+**"What's new" sheet** (T9.8, DECISIONS #218; both apps) — at most a few notes, each a 56 px icon + a short title + one line, and one big "Got it". Shows by itself once per release, 1.5 s after a start on Home, only after an update: never on a first install, over onboarding / login / the undertaking, over another sheet, or at a start where the privacy notice or the notifications question is due. Opened again from About (musalli) or My account (admin). What was seen is remembered on the phone only.
 
 ## A16. Deep-link landings (also served to non-installed browsers)
 - `/m/:code`: masjid preview card (photo, name, area, Verified) + "Follow masjid" (if app context) + install guidance. iOS non-standalone: special explainer (DECISIONS #14) with the follow code shown large: "Open the app and enter code ABCD-EFGH".
@@ -282,7 +284,7 @@ Success: check animation + "Published. 1,240 people will be notified." + buttons
 - Removed items show reason category and a link to the content policy.
 
 ## B13. Masjid Profile
-- Photo (change), names in 4 scripts (view; change requests go to Super Admin), area/address (view), Hijri adjust (−2…+2 with today's Hijri preview), Chanda settings, Payment (B8), Admins list (view; owners only), My account (language, sessions, passkeys list with labels, **"Alerts on this phone"** switch — security and job alerts as push to this admin phone, with blocked / unsupported / install-first-on-iPhone states (PHASE_04 T4.6), "Log out", "Log out all devices"), Undertaking (view accepted version).
+- Photo (change), names in 4 scripts (view; change requests go to Super Admin), area/address (view), Hijri adjust (−2…+2 with today's Hijri preview), Chanda settings, Payment (B8), Admins list (view; owners only), My account (language, sessions, passkeys list with labels, **"Alerts on this phone"** switch — security and job alerts as push to this admin phone, with blocked / unsupported / install-first-on-iPhone states (PHASE_04 T4.6), "What's new" (A15), "Log out", "Log out all devices"), Undertaking (view accepted version).
 
 ## B14. Voice note recorder (in B5, B6, B7, B15) — DECISIONS #104
 - Big record button (56 px+), live level meter, timer counting to 10:00 (auto-stop), pause/resume, play back, re-record,

@@ -24,6 +24,7 @@ import { LanguagePicker } from '../features/auth/components/LanguagePicker.tsx';
 import { SignInEmailSection } from '../features/auth/components/SignInEmailSection.tsx';
 import { StepUpCancelled, StepUpProvider, useStepUp } from '../features/auth/components/StepUpProvider.tsx';
 import { ME_KEY, useErrorText, useSignedInAdmin } from '../features/auth/hooks/use-session.ts';
+import WhatsNewSheet from '../features/whats-new/components/WhatsNewSheet.tsx';
 
 export const Route = createFileRoute('/account')({
   component: Account,
@@ -58,6 +59,7 @@ function AccountContent() {
   const [renaming, setRenaming] = useState<{ id: string; label: string } | null>(null);
   const [link, setLink] = useState<InviteLink | null>(null);
   const [confirmAll, setConfirmAll] = useState(false);
+  const [notes, setNotes] = useState(false);
   const now = new Date();
 
   const onError = (error: unknown) => {
@@ -206,6 +208,17 @@ function AccountContent() {
           </section>
         ) : null}
 
+        <section className="rounded-md bg-surface shadow-e1">
+          <ListRow
+            className="px-4"
+            title={t('whatsNew.title')}
+            chevron
+            onPress={() => {
+              setNotes(true);
+            }}
+          />
+        </section>
+
         {/* 05 §10 (T8.6): the legal texts and licenses. */}
         <section className="flex flex-col gap-3" data-legal-links>
           <SectionHeader title={t('legal.title')} />
@@ -322,6 +335,13 @@ function AccountContent() {
           ) : null}
         </div>
       </Sheet>
+
+      <WhatsNewSheet
+        open={notes}
+        onClose={() => {
+          setNotes(false);
+        }}
+      />
 
       <Dialog
         open={confirmAll}

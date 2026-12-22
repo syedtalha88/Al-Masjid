@@ -4,6 +4,7 @@
 // document, validated on every read (04 §11): data that does not parse is migrated or reset — never trusted.
 import { isLocale, type Locale } from '@mc/i18n/locales';
 import { publicIdText, uuidText } from '@mc/shared/contracts/public';
+import { whatsNewReleaseSchema } from '@mc/shared/whats-new';
 import * as z from 'zod/mini';
 
 import { DEVICE_KEY } from '../sw-protocol.ts';
@@ -107,6 +108,8 @@ const stateSchema = z.object({
   ),
   /** When the notifications soft-ask (sheet after the first follow, onboarding page 7) was answered — asked once. */
   pushAskedAt: z.optional(instant),
+  /** The newest "What's new" release seen on this phone (T9.8, DECISIONS #218). Never sent anywhere. */
+  whatsNewSeen: z.optional(whatsNewReleaseSchema),
   /** The "Adhkar after salah" window whose Home card was dismissed (07 A20): `<masjidId>/<date>/<HH:mm>`. */
   adhkarDismissed: z.optional(z.string().check(z.maxLength(64))),
   saved: z.array(z.object({ publicId: publicIdText, savedAt: instant })).check(z.maxLength(MAX_SAVED)),
