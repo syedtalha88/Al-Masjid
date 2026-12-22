@@ -17,7 +17,7 @@
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
-| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); next T9.8 | – | – |
+| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 a + b done, next T9.8c | – | – |
 
 ## ▶ START HERE (23 Dec 2026)
 
@@ -27,19 +27,27 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 - **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
   the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
 - **In progress:** none.
-- **NEXT:** T9.8b, the in-app "What's new" sheet (nothing exists yet; both apps mount shared surfaces in
-  `packages/ui/src/pwa/AppSurfaces.tsx` from `src/app/providers.tsx`). Then (c) feedback category in the grievance form,
-  (d) pilot-masjid filter for the Super Admin. Then, by #184: T9.4 → T9.5 → T9.2 → T9.3 → T9.7 → T9.6 + T9.9.
-- **Done tonight:** T9.8a 43db82e (quick-start guide, #217).
+- **NEXT:** T9.8c, the feedback category in the grievance form. Check first what is missing: `feedback` is already in
+  `GRIEVANCE_CATEGORIES` (`packages/shared/src/contracts/grievances.ts`), in `GrievanceForm.tsx` and in
+  `settings:grievanceForm.categories`. Then (d) the pilot-masjid filter for the Super Admin. Then, by #184: T9.4 → T9.5 →
+  T9.2 → T9.3 → T9.7 → T9.6 + T9.9.
+- **Done tonight:** T9.8a 43db82e (quick-start guide, #217) · T9.8b 05c9af3 ("What's new" sheet, #218).
 - **Notes for the next helper:**
-  - The stack runs the test build (`stack:up:test`) with T9.8a in it; the DB was not reset.
-  - Bundle room is small: admin initial JS 230.37 of 231 kB, musalli app 194.15 of 195 kB. Keep a new sheet lazy.
-  - WebKit on Windows loads slowly: the musalli app needs about 15 s for its first screen, so `legal-reaccept.spec.ts`
-    "musalli: terms…" times out on `iphone-14` locally (15 s limit; the page does load at 16 s). It also draws no bold and
-    broken Nastaliq; judge Urdu from the pixel-7 screenshots.
+  - The stack runs the test build (`stack:up:test`) with T9.8b in it; the DB was not reset.
+  - Bundle room is small: admin initial JS 231.21 of 232 kB, musalli app 194.5 of 195 kB. A small module that imports zod
+    from a lazy chunk split the admin's zod out of the `contracts` chunk (+3.5 kB): keep such imports out of lazy chunks.
+  - "What's new": e2e phones have `whatsNewSeen: 9999` (config fixture), so the sheet never opens over another spec.
+  - Run the affected specs together with `--workers=1` (as CI does). In parallel, `legal-reaccept` moves the shared undertaking
+    version under other admin specs (seen in a trace: 409, undertaking screen); other parallel failures were aborted page
+    loads, cause not proven. The same specs pass with one worker.
+  - `iphone-14` locally: musalli specs hit the 15 s limits (`legal-reaccept` "musalli: terms…", onboarding, settings).
+    Measured 23 Dec: Windows WebKit loads one file at a time, ~218 ms each whatever its size; Chromium has the same page
+    in 0.9 s from the same stack. So the limit is the test environment, multiplied by our many small chunks (first
+    heading after 64–97 files, 15–22 s). One part is our code: F79. It also draws no bold and broken Nastaliq; judge Urdu
+    from the pixel-7 screenshots.
   - Passkey sign-in for an `iphone-14` spec: sign in with a launched Chromium and copy its cookies (`e2e/admin/guide.spec.ts`).
 - **Needs you (night mode):** O73 (adhkar source, OPEN #215), O74 (10-minute look on staging), O76 (review and
-  print the quick-start guide, later pass); full list in
+  print the quick-start guide, later pass), O77 ("What's new" on a phone, later pass); full list in
   `owner/MY_PENDING_TASKS.md`.
 
 ## ▶ 20 Dec 2026 — POST-DEMO FIXES
@@ -471,7 +479,8 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 - [ ] T9.7 — Google Play (TWA)
 - [ ] T9.8 — Pilot readiness
   - [x] (a) Admin quick-start guide, one A4 page in four languages (23 Dec 2026, `43db82e`, #217); owner review = O76
-  - [ ] (b) "What's new" sheet · (c) feedback category in the grievance form · (d) pilot-masjid filter
+  - [x] (b) "What's new" sheet in both apps (23 Dec 2026, `05c9af3`, #218); owner check = O77
+  - [ ] (c) feedback category in the grievance form · (d) pilot-masjid filter
 - [ ] T9.9 — Launch checklist
 
 ## Open follow-ups (must be empty before a phase can be DONE, unless explicitly deferred with a DECISIONS entry)
@@ -545,6 +554,7 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | F76 | T8.2 (#171) | Automated staging check that a removed post's cached detail URL answers "gone" within a minute (needs a staging-only Super Admin check account) — owner check meanwhile | Phase 9 hardening — **re-targeted 14 Dec 2026:** with the staging ZAP full scan after O60 (needs a staging-only Super Admin check account) |
 | ~~F77~~ | #180 L4 | Warn (confirm step) before restoring a post that was removed for a legal order — new copy ×4 | ✅ **Done 14 Dec 2026 (#191)** |
 | F78 | T9.8a (#217) | The support WhatsApp number (Super Admin → Settings, hint "Shown to admins who need help") is saved but no admin screen or endpoint shows it; 07 B1 wants it on Login. Then the guide can print it instead of a blank line | Phase 9 |
+| F79 | T9.8b (WebKit start-up probe) | On a first launch `AppGate` preloads the five tab screens (~45 files) before the `onboarding` strings are requested, so on a client that loads files one by one the first screen waits for all of them (~10 of 21.8 s on Windows WebKit; real phones multiplex, so the effect there is smaller and not measured). Start the preload after the first onboarding page has drawn | T9.3 performance pass |
 | F75 | Phase 06 verifier (#167) | Admin B10 visual baselines (visual suite is musalli-only; admin screens use per-locale attachments + axe); LOW polish: oEmbed read through Zod, `Intl.ListFormat` for the missing-fields list (Urdu "،"), focus after Play, play-glyph size from tokens, pin the 31st lookup in the 30/hour test | Phase 9 polish |
 | F72 | #165 L12 — `sandbox` on the bayan iframe | Add `allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox` once real-device checks show playback, fullscreen and "Watch on YouTube" still work | Phase 9 hardening — **re-targeted 14 Dec 2026:** enable after the owner's real-device playback check (owner verification pass, #183) |
 | F73 | ~~#165 L13 — removed posts' media deliverable during preservation~~ — **closed 13 Nov 2026 (#171)** | Make removed items' media undeliverable at removal (Cloudinary access control or private type) and purge the CDN then, keeping the copy for 180 days | Phase 8 T8.2 |
