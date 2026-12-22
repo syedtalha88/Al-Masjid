@@ -15,7 +15,7 @@ import {
 // PHASE_08 T8.4 — grievances: a musalli files one from Settings → Contact & Grievance (category card, what happened,
 // an e-mail only for a reply) and gets its reference `GR-YYYY-NNNNNN` with "We will acknowledge it within 24 hours";
 // the Super Admin's C6 lists it with its acknowledgement timer, ★ Show contact (step-up) reveals the e-mail, then
-// Acknowledge and Resolve with a note. The form in 4 locales, Urdu mirrored, axe clean. Fake texts only.
+// Acknowledge and Resolve with a note. Feedback (T9.8) arrives under its own label. The form in 4 locales, Urdu mirrored, axe clean. Fake texts only.
 
 const CONTACT = 'test-grievance@example.invalid';
 const TEXT = `Test grievance ${Date.now().toString(36)}`; // the stack database outlives a run
@@ -84,6 +84,19 @@ test.describe('grievances (T8.4)', () => {
       await dialog.getByRole('button', { name: 'Resolve', exact: true }).click();
       await expect(card).toContainText('Resolved');
       await expect(card).toContainText('Placeholder resolution note');
+
+      // T9.8: pilot feedback goes the same way and is told apart by its label in the queue.
+      await page.goto(`${APP_URL}/settings/grievance`);
+      await form.getByText('An idea or feedback', { exact: true }).click();
+      await form.getByRole('textbox', { name: /What happened/u }).fill(`${TEXT} idea`);
+      await send.click();
+      const feedbackRef = (await sent.locator('[data-grievance-ref]').textContent()) ?? '';
+      expect(feedbackRef).toMatch(/^GR-\d{4}-\d{6}$/u);
+      await admin.reload();
+      const feedback = admin.locator(`[data-grievance="${feedbackRef}"]`);
+      await expect(feedback).toContainText(`${TEXT} idea`);
+      await expect(feedback.getByText('Feedback', { exact: true })).toBeVisible();
+      await expect(feedback.locator('[data-due]')).toContainText('Acknowledge');
     } finally {
       await desk.close();
     }

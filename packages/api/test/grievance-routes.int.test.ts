@@ -6,6 +6,7 @@
 import { generateKeyPairSync } from 'node:crypto';
 
 import { processUserHandle } from '@mc/db/testing';
+import { superDashboardSchema } from '@mc/shared/contracts';
 import { grievanceListSchema, grievanceReceivedSchema } from '@mc/shared/contracts/grievances';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -120,5 +121,28 @@ describe('grievances (T8.4)', () => {
     // No contact left: null, not an error.
     const other = list.grievances.find((entry) => entry.publicRef === 'GR-2026-000002')?.id ?? '';
     expect((await asSuper('get', `/grievances/${other}/contact`)).body).toEqual({ contact: null });
+  });
+
+  it('feedback (T9.8): the category reaches the tracker; same 24 h / 72 h clocks, never a report or a legal order', async () => {
+    const sent = await file({ category: 'feedback', description: 'Test idea for the app' });
+    expect(sent.status).toBe(201);
+    const { publicRef } = grievanceReceivedSchema.parse(sent.body);
+
+    // C6 shows it as feedback, open, with the contact form's own clocks (05 §3: every message sent through it).
+    const list = grievanceListSchema.parse((await asSuper('get', '/grievances')).body);
+    const row = list.grievances.find((entry) => entry.publicRef === publicRef);
+    expect(row).toMatchObject({
+      category: 'feedback',
+      status: 'open',
+      hasContact: false,
+      ackDueAt: new Date(NOW.getTime() + 24 * 3_600_000).toISOString(),
+      resolveDueAt: new Date(NOW.getTime() + 72 * 3_600_000).toISOString(),
+    });
+
+    // The dashboard counts it as a grievance only: no 36 h / 2 h report clock, no 3 h order, nothing to take down.
+    const { sla } = superDashboardSchema.parse((await asSuper('get', '/dashboard')).body);
+    expect(sla.filter((timer) => timer.id === row?.id).map((timer) => timer.kind)).toEqual(['grievance_ack']);
+    expect(await harness.db().collection('reports').countDocuments({})).toBe(0);
+    expect(await harness.db().collection('legal_orders').countDocuments({})).toBe(0);
   });
 });

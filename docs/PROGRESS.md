@@ -26,7 +26,8 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 
 - **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
   the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
-- **In progress:** none.
+- **In progress:** T9.8c + d — `packages/db` (masjids `pilot`, migration 0033, policy, repos, state), `packages/shared/contracts/super.ts`,
+  `packages/api/src/routes/super.ts`, `apps/admin` super dashboard / masjid list / masjid page, `super.json` ×4, tests, docs.
 - **NEXT:** T9.8c, the feedback category in the grievance form. Check first what is missing: `feedback` is already in
   `GRIEVANCE_CATEGORIES` (`packages/shared/src/contracts/grievances.ts`), in `GrievanceForm.tsx` and in
   `settings:grievanceForm.categories`. Then (d) the pilot-masjid filter for the Super Admin. Then, by #184: T9.4 → T9.5 →
@@ -480,7 +481,8 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 - [ ] T9.8 — Pilot readiness
   - [x] (a) Admin quick-start guide, one A4 page in four languages (23 Dec 2026, `43db82e`, #217); owner review = O76
   - [x] (b) "What's new" sheet in both apps (23 Dec 2026, `05c9af3`, #218); owner check = O77
-  - [ ] (c) feedback category in the grievance form · (d) pilot-masjid filter
+  - [x] (c) Feedback category in the grievance form (23 Dec 2026, #219): already complete since T8.4, now proved by tests
+  - [ ] (d) pilot-masjid filter
 - [ ] T9.9 — Launch checklist
 
 ## Open follow-ups (must be empty before a phase can be DONE, unless explicitly deferred with a DECISIONS entry)

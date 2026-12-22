@@ -4082,3 +4082,13 @@ with the longer staging address; Chromium also checks the PDF is exactly one A4 
 - **E2E:** the shared fixture's phone has seen every release (`whatsNewSeen: 9999`), so no other spec meets the sheet.
 **Tests:** shared whats-new (3), ui whats-new (6), app whats-new (3), admin use-whats-new (4),
 `e2e/app/whats-new.spec.ts`, `e2e/admin/whats-new.spec.ts`, `e2e/app/onboarding.spec.ts` (a first install stores it).
+
+### #219 — Feedback goes through the grievance form, with the same clocks — ACCEPTED (Claude Code, 23 Dec 2026, T9.8 part c)
+**Context:** T9.8 asks for a feedback category in the grievance form. It has been there since T8.4: contract, database
+validator, form ("An idea or feedback", four languages) and the Super Admin queue label ("Feedback"). Nothing was built.
+**Decision:** feedback keeps the contact form's clocks (acknowledge in 24 hours, resolve in 72). 05 §3 sets them for the
+form, not per category; the form promises 24 hours to everyone; and a complaint sent as "feedback" must not lose its
+deadline. It never becomes a report or a legal order, so it cannot take anything down. Exempting feedback from the clocks
+would change the legal posture: that is for the owner and the lawyer, not a code default.
+**Tests:** `grievance-routes.int` (category in the tracker, clocks, only a `grievance_ack` timer, no report or order),
+`moderation-legal` (contract), `e2e/admin/grievances.spec.ts` (form → queue label).

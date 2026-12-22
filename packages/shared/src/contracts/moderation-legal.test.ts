@@ -64,6 +64,7 @@ describe('grievances (T8.4)', () => {
     expect(
       grievanceRequestSchema.safeParse({ ...request, description: 'x'.repeat(GRIEVANCE_DESCRIPTION_MAX + 1) }).success,
     ).toBe(false);
+    expect(grievanceRequestSchema.safeParse({ ...request, category: 'feedback' }).success).toBe(true);
     expect(grievanceRequestSchema.safeParse({ ...request, category: 'spam' }).success).toBe(false);
     expect(grievanceRequestSchema.safeParse({ ...request, name: 'Test Person' }).success).toBe(false);
   });
