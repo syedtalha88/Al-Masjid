@@ -4107,3 +4107,21 @@ would change the legal posture: that is for the owner and the lawyer, not a code
 - **Migration** `0033_masjid_pilot` (validator only): no new Atlas role, no view changed, no backfill.
 **Tests:** db `super.int`, `policy.int`, `migrations.int` (a masjid from before the migration), api `pilot-routes.int`
 (incl. the public and masjid-admin answers), `e2e/admin/pilot.spec.ts` (four languages, axe).
+
+### #221 — Security review of T9.8 c/d: the LOW findings fixed in the data layer — ACCEPTED (Claude Code, 23 Dec 2026)
+All three were confirmed with a failing test first.
+- **L1, grievance tracker (C6):** the list was the newest 500 of any status, so an open grievance could disappear behind
+  500 newer ones and then not be acknowledged or resolved there. Now two reads: every unfinished one (earliest due first,
+  up to 5,000, the cap of the deadline alerts, so whatever raises an alert is also in the list) and the newest 500
+  finished ones. Both follow the `status_ack_due` index; no new index or migration.
+- **L3, pilot mark:** #220 says generic writes refuse it, but only updates did. The Super Admin's insert cell for
+  `masjids` now refuses `pilot`, and the masjid admin's insert cell for `audit_log` refuses `masjid.pilot`.
+- **L4, hidden fields:** `hidden` only removed a field from results, so a filter, count or sort on it still revealed it.
+  `scoped()` now refuses such keys (dotted, and inside `$and` / `$or` / `$nor`), and, where a cell hides anything, every
+  other top-level operator (`$expr`, `$where`, `$text`, …), because it can reach a field without naming it. The filters of
+  updates and deletes are checked against the same scope's read cell: the matched count tells as much as a count.
+- **One exception, `queryable`:** the admin library search filters on `search_text`, which its cell hides. That field only
+  repeats the text, reference and tags the admin sees, so the cell lists it (and `$text`). No other repository filtered on a
+  hidden field; those that need "has a phone / a private note" already use `idsWhere` (#189).
+- **Not covered:** fields removed by `redact` (a taken-down post's text, `removed_note`) are not in `hidden`, so the
+  policy layer would still accept a filter on them. No repository does that today.

@@ -33,8 +33,10 @@ export interface PolicyContext {
 export interface Cell {
   /** Tenant filter ANDed with every query (and every inserted document must match it). Absent = all documents. */
   readonly filter?: (ctx: PolicyContext) => Filter<Document> | Promise<Filter<Document>>;
-  /** Fields never returned for this cell. */
+  /** Fields never returned for this cell, nor accepted in a filter or a sort (the answer would reveal them). */
   readonly hidden?: readonly string[];
+  /** Exceptions: hidden fields — or `$text` — a filter may still use, because they tell the reader nothing new. */
+  readonly queryable?: readonly string[];
   /** Top-level fields an update may change (`updated_at` always allowed). Required for `update` cells. */
   readonly writable?: readonly string[];
   /** Post-read redaction (e.g. removed items show no content to admins). */
@@ -395,7 +397,14 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
     super: all(),
   },
   content_library: {
-    admin: { find: { filter: () => ({ status: 'verified' }), hidden: ['search_text', 'import_batch_id'] } },
+    admin: {
+      find: {
+        filter: () => ({ status: 'verified' }),
+        hidden: ['search_text', 'import_batch_id'],
+        // The library search: `search_text` (and its text index) only repeats the text, reference and tags shown.
+        queryable: ['search_text', '$text'],
+      },
+    },
     super: all(),
   },
   notice_templates: {
@@ -572,4 +581,9 @@ export function cellFor(namespace: Namespace, scope: Scope, operation: Operation
   const cell = POLICY[namespace][scope.kind]?.[operation];
   if (!cell) throw new PolicyDeniedError(namespace, operation, scope.kind);
   return cell;
+}
+
+/** The scope's read cell of a namespace, or `undefined` when it cannot read it: what a filter may not ask about. */
+export function readCellOf(namespace: Namespace, scope: Scope): Cell | undefined {
+  return scope.kind === 'system' || scope.kind === 'hook' ? undefined : POLICY[namespace][scope.kind]?.find;
 }

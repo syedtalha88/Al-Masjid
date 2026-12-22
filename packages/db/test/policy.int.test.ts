@@ -477,6 +477,47 @@ describe('fields', () => {
     await superAudit.insertOne({ ...entry('masjid.pilot'), actor_type: 'super_admin' });
   });
 
+  it('a hidden field cannot be asked about either: no filter or sort names it (security review T9.8 L4)', async () => {
+    await raw('masjids').updateOne({ _id: masjidA }, { $set: { pilot: true } });
+    const masjids = scoped({ scope: adminOfA, db: db(), contentMasjidId: masjidA }, 'masjids');
+    for (const filter of [
+      { pilot: true },
+      { pilot: { $exists: true } },
+      { 'pilot.x': 1 },
+      { $and: [{ _id: masjidA }, { pilot: true }] },
+      { $or: [{ name: 'x' }, { $nor: [{ pilot: true }] }] },
+      { $expr: { $eq: ['$pilot', true] } },
+      { $where: 'this.pilot' },
+      { $and: [{ $jsonSchema: { required: ['pilot'] } }] },
+      { $text: { $search: 'x' } },
+    ]) {
+      const label = JSON.stringify(filter);
+      await expect(masjids.find(filter), label).rejects.toBeInstanceOf(PolicyDeniedError);
+      await expect(masjids.findOne(filter), label).rejects.toBeInstanceOf(PolicyDeniedError);
+      await expect(masjids.count(filter), label).rejects.toBeInstanceOf(PolicyDeniedError);
+      // How many documents an update matched answers the same question.
+      const set = { $set: { show_chanda: true } };
+      await expect(masjids.updateOne(filter, set), label).rejects.toBeInstanceOf(PolicyDeniedError);
+      await expect(masjids.updateMany(filter, set), label).rejects.toBeInstanceOf(PolicyDeniedError);
+    }
+    await expect(masjids.find({}, { sort: { pilot: 1 } })).rejects.toBeInstanceOf(PolicyDeniedError);
+    await expect(masjids.find({}, { sort: { name: 1, 'pilot.x': -1 } })).rejects.toBeInstanceOf(PolicyDeniedError);
+    // Fields the cell shows, also inside $and / $or, and the scope whose cell shows the field are untouched.
+    expect(await masjids.count({ $or: [{ _id: masjidA }, { name: 'x' }] })).toBe(1);
+    const bySuper = scoped({ scope: superScope(new UUID()), db: db() }, 'masjids');
+    expect(await bySuper.count({ _id: masjidA, pilot: true })).toBe(1);
+
+    // The same for every other cell that hides fields, and for a delete.
+    const users = scoped({ scope: superScope(new UUID()), db: db() }, 'admin_users');
+    await expect(users.count({ email_hash: 'hash' })).rejects.toBeInstanceOf(PolicyDeniedError);
+    const self = scoped({ scope: device, db: db() }, 'devices');
+    await expect(self.deleteOne({ secret_hash: 'x' })).rejects.toBeInstanceOf(PolicyDeniedError);
+    // The library search is the one exception: `search_text` repeats what the admin reads anyway (DECISIONS #221).
+    const library = scoped({ scope: adminOfA, db: db() }, 'content_library');
+    expect(await library.count({ $and: [{ search_text: { $regex: 'nothing' } }] })).toBe(0);
+    await expect(library.count({ import_batch_id: new UUID() })).rejects.toBeInstanceOf(PolicyDeniedError);
+  });
+
   it('only the listed update operators are allowed', async () => {
     const masjids = scoped({ scope: superScope(new UUID()), db: db() }, 'masjids');
     await expect(masjids.updateOne({ _id: masjidA }, { $rename: { name: 'x' } })).rejects.toBeInstanceOf(

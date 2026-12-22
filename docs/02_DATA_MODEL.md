@@ -185,7 +185,7 @@ State machine (enforced **only** by `packages/db/src/state/payment.ts` — §3):
 
 ### Moderation, grievance, legal, audit
 **reports**: `_id`, `target_type` enum `item|masjid`, `target_id` UUID, `masjid_id`, `reason report_reason`, `details ≤500` optional, `device_id` optional (cleared when the device is deleted), `urgent bool`, `status report_status`, `sla_due_at` (created + 36h; `private_info` 2h when it alleges intimate/impersonation content — see 05 §3), `actioned_by`, `actioned_at`, `resolution_note ≤500`, `created_at`, `closed_at` optional. Indexes: `{status:1, sla_due_at:1}` · `{target_id:1, created_at:-1}` · `{masjid_id:1, created_at:-1}` · `{device_id:1}` partial. Rate-limited per device.
-**grievances**: `_id`, `public_ref` unique (e.g. `GR-2026-000123`), `category` enum `privacy|content|technical|feedback|other`, `description ≤2000`, `contact_enc` optional (encrypted, same `v1:<keyId>:…` format — replaces the old `contact_key_id` column), `status grievance_status`, `ack_due_at` (24h), `resolve_due_at` (per 05 §3), `acknowledged_at`, `resolved_at`, `resolution ≤2000`, `handled_by`, `created_at`. Index `{status:1, ack_due_at:1}`.
+**grievances**: `_id`, `public_ref` unique (e.g. `GR-2026-000123`), `category` enum `privacy|content|technical|feedback|other`, `description ≤2000`, `contact_enc` optional (encrypted, same `v1:<keyId>:…` format — replaces the old `contact_key_id` column), `status grievance_status`, `ack_due_at` (24h), `resolve_due_at` (per 05 §3), `acknowledged_at`, `resolved_at`, `resolution ≤2000`, `handled_by`, `created_at`. Index `{status:1, ack_due_at:1}`. The tracker (C6) reads every unfinished one (safety cap 5,000) and the newest 500 finished ones.
 **grievance_seq**: `_id` = year (e.g. `"2026"`), `seq long` — `findOneAndUpdate({$inc:{seq:1}}, {upsert:true})` produces sequential references per year.
 **legal_orders**: `_id`, `authority ≤200`, `reference_no ≤120`, `received_at`, `due_at` (received + 3h), `target_type`, `target_id`, `summary ≤2000`, `action_taken ≤2000`, `action_log [{at, by, note ≤500}]` ≤ 200, `status legal_order_status`, `document_key` optional (Cloudinary `raw` + `authenticated` asset holding the AES-256-GCM-encrypted file — DECISIONS #40), `handled_by`, timestamps. Index `{status:1, due_at:1}`.
 **audit_log**: `_id` **ObjectId** (ordered), `at Date`, `actor_type actor_type`, `actor_id` UUID optional, `action string ≤80` (dot-namespaced, e.g. `item.publish`, `payment.approve`, `session.revoke`), `masjid_id` optional, `target_type ≤40`, `target_id ≤64`, `meta` object (≤ 4 KB, no secrets/PII — allow-listed keys per action), `request_id ≤64`. **Append-only**: no user except `mc_system` has `update`/`remove` privileges on this collection (§4.3); only the retention job deletes entries older than retention and records the purge as a new audit entry. Indexes: `{at:-1}` · `{masjid_id:1, at:-1}` · `{actor_id:1, at:-1}` · `{action:1, at:-1}`.
@@ -208,7 +208,7 @@ S = find, I = insert, U = update, D = delete. "own" = scope's device / scope's m
 
 | Collection | public (api-public, anonymous) | device | masjid_admin | super_admin |
 |---|---|---|---|---|
-| masjids | S via `v_pub_masjids` (`status='active'`, not deleted; public fields only) and `v_pub_masjid_status` | – | S own; U own **only fields** `photo_key, photo_thumbhash, show_chanda, chanda_week_start, ramadan_*, *_precaution_min, hijri_offset`; never sees `pilot` | S/I/U all (status and `pilot` changes only via state functions) |
+| masjids | S via `v_pub_masjids` (`status='active'`, not deleted; public fields only) and `v_pub_masjid_status` | – | S own; U own **only fields** `photo_key, photo_thumbhash, show_chanda, chanda_week_start, ramadan_*, *_precaution_min, hijri_offset`; never sees `pilot` | S/I/U all (status and `pilot` changes only via state functions; I never with `pilot`) |
 | masjid_stats | – | U (`$inc followers` via follow/unfollow only) | S own | S all |
 | admin_users | – | – | S self + co-admins of own masjids (fields: `display_name, role, status`); U self (`display_name`, `ui_locale`) | S/I/U all (phone decrypt only via ★ endpoint) |
 | masjid_admins | – | – | S own masjids | S/I/D all |
@@ -233,11 +233,14 @@ S = find, I = insert, U = update, D = delete. "own" = scope's device / scope's m
 | reports | – | I | S reports about own masjid (**never** `device_id`) | S/U |
 | grievances, grievance_seq | I via `createGrievance` | – | – | S/U (decrypt contact in API with step-up) |
 | legal_orders | – | – | – | S/I/U |
-| audit_log | – | – (devices never write it — security review M2, DECISIONS #180) | S own masjid entries (never `masjid.pilot`); I | S; I |
+| audit_log | – | – (devices never write it — security review M2, DECISIONS #180) | S own masjid entries (never `masjid.pilot`); I (never `masjid.pilot`) | S; I |
 | app_settings | S via `v_pub_settings` (public fields) | – | S | S/U |
 | stats_snapshots | – | – | – | S |
 
 `hookScope(name)` has no cells in v1 — there are no inbound webhooks since Bunny was dropped (DECISIONS #39); a future webhook adds its own narrow cells + tests. `systemScope()` (worker/scripts) has all cells.
+
+A field a scope never sees is refused in its filters and sorts too, also for updates and deletes: which documents match would
+reveal it. The one exception is the admin library search on `search_text` (DECISIONS #221).
 
 Every cell (allowed **and** denied) has a test (10 §1, "Policy matrix"). A generated checklist test asserts the number of (collection × scope × operation) cells equals the number of tests.
 

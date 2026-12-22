@@ -1,11 +1,11 @@
 // The only gateway from repositories to collections (02 §0, §4.1, PHASE_01 T1.4): every call resolves its policy cell,
 // ANDs the tenant filter into the query (a caller's filter can never widen it), requires inserted documents to lie
-// inside the tenant, restricts updates to the cell's writable fields, hides fields, and rejects operator-shaped keys
-// (`$…`, dotted) in data — the NoSQL-injection guard of 02 §0.
+// inside the tenant, restricts updates to the cell's writable fields, hides fields (from results, filters and sorts),
+// and rejects operator-shaped keys (`$…`, dotted) in data — the NoSQL-injection guard of 02 §0.
 import { Binary, type CollationOptions, type Document, type Filter, Long, ObjectId, type UpdateFilter } from 'mongodb';
 
 import { CONTENT_COLLECTIONS, type Namespace } from './collections.ts';
-import { type Cell, cellFor, type Operation, type PolicyContext, PolicyDeniedError } from './policy.ts';
+import { type Cell, cellFor, type Operation, type PolicyContext, PolicyDeniedError, readCellOf } from './policy.ts';
 
 const ALLOWED_UPDATE_OPERATORS = new Set(['$set', '$unset', '$inc', '$push', '$pull', '$setOnInsert', '$addToSet']);
 
@@ -72,6 +72,34 @@ const sessionOf = (ctx: PolicyContext) => (ctx.session ? { session: ctx.session 
 const hiddenProjection = (cell: Cell) =>
   cell.hidden && cell.hidden.length > 0 ? { projection: Object.fromEntries(cell.hidden.map((f) => [f, 0])) } : {};
 const present = (cell: Cell, doc: Document): Document => (cell.redact ? cell.redact(doc) : doc);
+
+/**
+ * Refuses a filter or sort that names a field the scope may not read: which documents match, how many, or their order
+ * would reveal it. Only `$and` / `$or` / `$nor` are looked into; where fields are hidden, every other top-level operator
+ * (`$expr`, `$where`, `$text`, …) is refused unless the cell lists it, because it can reach a field without naming it.
+ *
+ * @throws PolicyDeniedError naming the namespace and the field or operator.
+ */
+function assertNotHidden(
+  cell: Cell | undefined,
+  namespace: string,
+  operation: Operation,
+  scope: string,
+  keys: QueryFilter,
+): void {
+  const hidden = cell?.hidden ?? [];
+  if (hidden.length === 0) return;
+  for (const [key, condition] of Object.entries(keys)) {
+    if (['$and', '$or', '$nor'].includes(key) && Array.isArray(condition)) {
+      for (const part of condition) if (isPlain(part)) assertNotHidden(cell, namespace, operation, scope, part);
+      continue;
+    }
+    const field = key.split('.')[0] ?? key;
+    if ((key.startsWith('$') || hidden.includes(field)) && !cell?.queryable?.includes(field)) {
+      throw new PolicyDeniedError(namespace, operation, scope, `filter or sort on ${field}`);
+    }
+  }
+}
 
 function assertWritable(cell: Cell, namespace: string, scope: string, update: UpdateFilter<Document>) {
   const writable = new Set([...(cell.writable ?? []), 'updated_at']);
@@ -176,6 +204,10 @@ function contentConfinement(ctx: PolicyContext, namespace: Namespace, operation:
 export function scoped(ctx: PolicyContext, namespace: Namespace): ScopedCollection {
   const collection = ctx.db.collection(namespace);
   const cell = (operation: Operation) => cellFor(namespace, ctx.scope, operation);
+  /** Writes too: how many documents an update or delete matched answers the same question as a count. */
+  const guard = (operation: Operation, keys: QueryFilter) => {
+    assertNotHidden(readCellOf(namespace, ctx.scope), namespace, operation, ctx.scope.kind, keys);
+  };
   /** Tenant filter plus, for content writes, the contentWrite() masjid. */
   // Combined with $and, never merged: both may constrain the same field (masjid_id), and a merge would let the
   // contentWrite() masjid replace the tenant filter (caught by the isolation test, 16 Oct 2026).
@@ -189,6 +221,8 @@ export function scoped(ctx: PolicyContext, namespace: Namespace): ScopedCollecti
   return {
     async find(filter, options = {}) {
       const c = cell('find');
+      guard('find', filter);
+      if (options.sort) guard('find', options.sort);
       const cursor = collection.find(withTenant(filter, await tenantOf(c, ctx)), {
         ...hiddenProjection(c),
         ...sessionOf(ctx),
@@ -201,6 +235,7 @@ export function scoped(ctx: PolicyContext, namespace: Namespace): ScopedCollecti
     },
     async findOne(filter) {
       const c = cell('find');
+      guard('find', filter);
       const doc = await collection.findOne(withTenant(filter, await tenantOf(c, ctx)), {
         ...hiddenProjection(c),
         ...sessionOf(ctx),
@@ -209,6 +244,7 @@ export function scoped(ctx: PolicyContext, namespace: Namespace): ScopedCollecti
     },
     async count(filter) {
       const c = cell('find');
+      guard('find', filter);
       return collection.countDocuments(withTenant(filter, await tenantOf(c, ctx)), sessionOf(ctx));
     },
     async insertOne(doc) {
@@ -236,6 +272,7 @@ export function scoped(ctx: PolicyContext, namespace: Namespace): ScopedCollecti
     },
     async updateOne(filter, update, options = {}) {
       const c = cell('update');
+      guard('update', filter);
       assertWritable(c, namespace, ctx.scope.kind, update);
       if (options.upsert) {
         // An upsert may INSERT: the new document must pass the insert cell too — tenant and value rules (review M-B).
@@ -255,12 +292,14 @@ export function scoped(ctx: PolicyContext, namespace: Namespace): ScopedCollecti
     },
     async updateMany(filter, update) {
       const c = cell('update');
+      guard('update', filter);
       assertWritable(c, namespace, ctx.scope.kind, update);
       const result = await collection.updateMany(withTenant(filter, await fence(c, 'update')), update, sessionOf(ctx));
       return result.matchedCount;
     },
     async deleteOne(filter) {
       const c = cell('delete');
+      guard('delete', filter);
       const result = await collection.deleteOne(withTenant(filter, await fence(c, 'delete')), sessionOf(ctx));
       return result.deletedCount;
     },

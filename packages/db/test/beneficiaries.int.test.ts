@@ -11,6 +11,7 @@ import { MIGRATIONS } from '../migrations/index.ts';
 import type { DbHandle } from '../src/client.ts';
 import { StateError } from '../src/effects.ts';
 import { runMigrations } from '../src/migrate/index.ts';
+import { PolicyDeniedError } from '../src/policy.ts';
 import { getMasjidBundle, listBeneficiariesForAdmin, listPublicBeneficiaries } from '../src/repos/index.ts';
 import { BENEFICIARIES_ACTIVE_MAX, BENEFICIARY_PURGE_DAYS } from '../src/schema/index.ts';
 import { adminScope, publicScope, superScope, systemScope } from '../src/scope.ts';
@@ -502,10 +503,17 @@ describe('admin list (B19) and the private phone / note', () => {
   });
 
   it('`private_enc` is hidden from every generic read — admin and Super Admin', async () => {
+    const stored = await raw('beneficiaries')
+      .find({ masjid_id: ALPHA, private_enc: { $exists: true } })
+      .toArray();
+    expect(stored.length).toBeGreaterThan(0);
     for (const scope of [alpha, superScope(newId(), NOW)]) {
-      const docs = await scoped({ scope, db: t().db }, 'beneficiaries').find({ private_enc: { $exists: true } });
-      expect(docs.length).toBeGreaterThan(0);
+      const people = scoped({ scope, db: t().db }, 'beneficiaries');
+      const docs = await people.find({ _id: { $in: stored.map((doc) => doc._id) } });
+      expect(docs).toHaveLength(stored.length);
       for (const doc of docs) expect(doc).not.toHaveProperty('private_enc');
+      // Nor can it be asked who has one (DECISIONS #221, L4).
+      await expect(people.find({ private_enc: { $exists: true } })).rejects.toBeInstanceOf(PolicyDeniedError);
     }
   });
 
