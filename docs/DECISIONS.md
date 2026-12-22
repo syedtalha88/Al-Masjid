@@ -4149,3 +4149,12 @@ Super Admin must first report that post in the musalli app (or suspend the masji
 **Recommendation:** 3 together with 1 (1 catches what people file under the wrong category), before the pilot. Rule 2
 from today until then.
 **Until the owner decides:** nothing changes in the code; #219 (feedback keeps the form's clocks) stays valid.
+
+### #223 — The test stack can clear the public rate-limit counters, without a new Redis right — ACCEPTED (Claude Code, 23 Dec 2026, F80)
+**Decision:** api-public gets the same e2e hook as api-admin, `DELETE /api/v1/test/rate-limits`, but it clears only the
+counters of the **calling client's IP**. It computes the key names (`rl:pub:<bucket>:<hash>`) from the request and deletes
+them, so `rl_public` still may not list keys (`-scan`, security review L6). The real limits are unchanged.
+**Why it cannot reach staging or production:** the route is in the test-hook module, which only the `runtime-test` image
+contains and which loads only for `APP_ENV=local` with `NODE_ENV=test` (#31). `check:image` searches the shipped image for
+that path, and `e2e/smoke/test-hooks.spec.ts` now expects a 404 for it on both origins of the shipped stack.
+**Not cleared:** per-device counters and the one-minute default per route; no spec needs them.

@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import type { createLogger, JobQueues, PushTransport, RouteDefinition } from '@mc/api';
+import type { ClientIpKeys, createLogger, JobQueues, PushTransport, RouteDefinition } from '@mc/api';
 import type { DbHandle } from '@mc/db';
 import { type Clock, ShiftableClock } from '@mc/shared/clock';
 
@@ -31,7 +31,7 @@ interface TestHookModule {
     service: 'api-public' | 'api-admin';
     clock: ShiftableClock;
     admin?: AdminHookContext;
-    resetRateLimits?: () => Promise<number>;
+    resetRateLimits?: (client: ClientIpKeys) => Promise<number>;
     redis?: CapturedPushReader;
   }) => unknown;
 }
@@ -68,7 +68,7 @@ export interface CapturedPushWriter {
 /** What an entrypoint can hand its hooks besides the clock. */
 export interface TestHookExtras {
   readonly admin?: AdminHookContext;
-  readonly resetRateLimits?: () => Promise<number>;
+  readonly resetRateLimits?: (client: ClientIpKeys) => Promise<number>;
   /** api-admin: reads the pushes the runtime-test worker captured. */
   readonly redis?: CapturedPushReader;
 }

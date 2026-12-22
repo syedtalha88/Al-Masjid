@@ -51,7 +51,9 @@ export type { ErrorReporter } from './http/errors.ts';
 export { ApiProblem, type ProblemBody, type ProblemCode } from './http/problem.ts';
 export {
   type BucketName,
+  clearClientRateLimits,
   clearRedisRateLimits,
+  type ClientIpKeys,
   memoryRateLimiter,
   RATE_LIMITS,
   type RateLimitBucket,

@@ -5,7 +5,7 @@ import { Redis } from 'ioredis';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { redisChallengeStore } from '../src/auth/challenges.ts';
-import { clearRedisRateLimits, redisRateLimiter } from '../src/http/rate-limit.ts';
+import { clearClientRateLimits, clearRedisRateLimits, redisRateLimiter } from '../src/http/rate-limit.ts';
 import { createJobQueues } from '../src/queue/queues.ts';
 import { useTestRedis } from '../src/testing/vitest.ts';
 
@@ -169,6 +169,23 @@ describe('clearing counters (e2e test hooks only)', () => {
     expect(await clearRedisRateLimits(admin, 'rl:adm:')).toBeGreaterThanOrEqual(1);
     expect(await limiter.consume('adminLoginIp', key)).toEqual({ allowed: true });
     expect(await challenges.take('login', `keep-${suffixOf()}`)).toBe(challenge); // chal:* untouched
+  });
+
+  it('api-public clears one client’s IP counters by key: no SCAN right needed, other clients keep theirs (F80)', async () => {
+    const client = await connect(urlOf('REDIS_URL_TEST_RL_PUBLIC'));
+    const limiter = redisRateLimiter(client, 'rl:pub:', { grievancesIp: { points: 1, durationSec: 60 } });
+    const [mine, other] = [`mine-${suffixOf()}`, `other-${suffixOf()}`];
+    for (const key of [mine, other]) {
+      expect(await limiter.consume('grievancesIp', key)).toEqual({ allowed: true });
+      expect((await limiter.consume('grievancesIp', key)).allowed).toBe(false);
+    }
+    expect(await clearClientRateLimits(client, 'rl:pub:', { narrow: mine, wide: null })).toBe(1);
+    expect(await limiter.consume('grievancesIp', mine)).toEqual({ allowed: true });
+    expect((await limiter.consume('grievancesIp', other)).allowed).toBe(false);
+    // Wide siblings are cleared too; under api-admin's prefix the ACL refuses.
+    await limiter.consume('adminLoginIp', other, 'wide');
+    expect(await clearClientRateLimits(client, 'rl:pub:', { narrow: mine, wide: other })).toBe(2);
+    await expect(clearClientRateLimits(client, 'rl:adm:', { narrow: mine, wide: null })).rejects.toThrow(/NOPERM/);
   });
 });
 

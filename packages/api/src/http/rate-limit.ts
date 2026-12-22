@@ -176,6 +176,32 @@ export async function clearRedisRateLimits(redis: Redis, prefix: RateLimitPrefix
   return deleted;
 }
 
+/** The keys a client's IP counts under in the `ip` buckets: the narrow one, and the /48 of an IPv6 client. */
+export interface ClientIpKeys {
+  readonly narrow: string;
+  readonly wide: string | null;
+}
+
+/**
+ * Deletes one client's IP counters under `prefix` — for the e2e test hooks only, like {@link clearRedisRateLimits}, but
+ * by key name: api-public's Redis user may not SCAN (security review L6) and does not need to. Counters with a scope
+ * (the per-route default, one minute) and per-device ones are left alone. Never wired outside test-hook mode.
+ *
+ * @returns how many counters were deleted.
+ */
+export async function clearClientRateLimits(
+  redis: Redis,
+  prefix: RateLimitPrefix,
+  client: ClientIpKeys,
+): Promise<number> {
+  const { narrow, wide } = client;
+  const keys = (Object.keys(RATE_LIMITS) as BucketName[]).flatMap((bucket) => [
+    `${prefix}${bucket}:${hashKey(narrow)}`,
+    ...(wide !== null && hasWide(bucket) ? [`${prefix}wide:${bucket}:${hashKey(wide)}`] : []),
+  ]);
+  return redis.del(...keys);
+}
+
 const pointsOf = (bucket: RateLimitBucket) => ({ points: bucket.points, duration: bucket.durationSec });
 const hasWide = (bucket: BucketName): boolean => 'wide' in RATE_LIMITS[bucket];
 
@@ -321,7 +347,12 @@ export async function consumeInHandler(req: Request, bucket: BucketName, key: st
  * combine it with another key (review D7 M1).
  */
 export function requestIpKey(req: Request): string {
+  return requestIpKeys(req).narrow;
+}
+
+/** Both keys of the request's client IP (see {@link ClientIpKeys}). */
+export function requestIpKeys(req: Request): ClientIpKeys {
   const mode = req.app.locals[PROXY_MODE] === 'cloudflare' ? 'cloudflare' : 'none';
   const ip = clientIp(req, mode);
-  return ip ? rateLimitIpKey(ip) : UNKNOWN_IP_KEY;
+  return ip ? { narrow: rateLimitIpKey(ip), wide: rateLimitWideIpKey(ip) } : { narrow: UNKNOWN_IP_KEY, wide: null };
 }

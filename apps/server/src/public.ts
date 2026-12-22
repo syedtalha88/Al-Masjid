@@ -2,6 +2,7 @@
 import {
   apiPublicRoutes,
   assertSealPublicKey,
+  clearClientRateLimits,
   createLogger,
   createPublicApp,
   deviceAuthenticator,
@@ -25,8 +26,6 @@ const sentry = startServerSentry({
   environment: env.APP_ENV,
   process: 'api-public',
 });
-// e2e hooks only for APP_ENV=local + NODE_ENV=test AND a runtime-test build (10 §3, DECISIONS #31).
-const hooks = await loadTestHooks(env, 'api-public', logger);
 const connections = openApiConnections(
   {
     process: 'api-public',
@@ -37,6 +36,10 @@ const connections = openApiConnections(
   },
   logger,
 );
+// e2e hooks only for APP_ENV=local + NODE_ENV=test AND a runtime-test build (10 §3, DECISIONS #31).
+const hooks = await loadTestHooks(env, 'api-public', logger, undefined, {
+  resetRateLimits: (client) => clearClientRateLimits(connections.redis, 'rl:pub:', client),
+});
 const clock = hooks?.clock ?? systemClock;
 // Turnstile (04 §9): the widget runs on the app origin. Cloudflare's test secrets (local, and staging until the owner
 // switches over — PROGRESS O8) answer with hostname example.com, so the hostname check applies to real secrets only;

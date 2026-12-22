@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { expect } from '@mc/config/playwright';
 import type { APIRequestContext, CDPSession, Page } from '@playwright/test';
 
-import { ADMIN_URL } from '../../playwright.config.ts';
+import { ADMIN_URL, APP_URL } from '../../playwright.config.ts';
 
 export const HOOKS = process.env['E2E_TEST_HOOKS'] === '1';
 
@@ -113,6 +113,8 @@ export async function stepUp(page: Page): Promise<void> {
 export async function resetRateLimits(request: APIRequestContext): Promise<void> {
   const response = await request.delete(`${ADMIN_URL}/api/admin/test/rate-limits`, { headers: CSRF });
   expect(response.status()).toBe(200);
+  // api-public's counters of this machine's IP (5 grievances a day — F80).
+  expect((await request.delete(`${APP_URL}/api/v1/test/rate-limits`)).status()).toBe(200);
 }
 
 /** A new Super Admin invite, as `deploy.sh --bootstrap-super-admin` would print it; returns the token. */

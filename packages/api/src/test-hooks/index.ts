@@ -7,6 +7,7 @@ import { safeText } from '@mc/shared/contracts';
 import { z } from 'zod';
 
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
+import { type ClientIpKeys, requestIpKeys } from '../http/rate-limit.ts';
 import { bootstrapSuperAdminInvite } from '../jobs/bootstrap-super-admin.ts';
 import type { createLogger } from '../logger.ts';
 import type { PushTransport } from '../push/sender.ts';
@@ -45,8 +46,11 @@ export interface TestHookContext {
   readonly clock: AdjustableClock;
   /** api-admin only. */
   readonly admin?: AdminHookContext;
-  /** Clears this process's rate-limit counters (several auth e2e specs share one client IP). */
-  readonly resetRateLimits?: () => Promise<number>;
+  /**
+   * Clears rate-limit counters (the e2e specs share one client IP): api-admin all of its own, api-public those of the
+   * calling client, whose keys it gets (F80: its Redis user may not list keys).
+   */
+  readonly resetRateLimits?: (client: ClientIpKeys) => Promise<number>;
   /**
    * api-admin only: reads the pushes the runtime-test worker captured; sets / clears the worker's e2e clock offset
    * (`WORKER_CLOCK_KEY`, the one `e2e:*` key the local ACL lets api-admin write).
@@ -246,7 +250,7 @@ export function testHookRoutes({ service, clock, admin, resetRateLimits, redis }
           summary: `Test hook (${service}): clear the rate-limit counters`,
           auth: 'none',
           responses: { 200: z.object({ deleted: z.int().min(0) }) },
-          handler: async ({ reply }) => reply(200, { deleted: await resetRateLimits() }),
+          handler: async ({ req, reply }) => reply(200, { deleted: await resetRateLimits(requestIpKeys(req)) }),
         }),
       ]
     : [];

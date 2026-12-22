@@ -28,6 +28,7 @@ test.describe('shipped image', () => {
     });
     expect(seed.status()).toBe(404);
     expect((await request.delete(`${ADMIN_URL}/api/admin/test/rate-limits`, { headers: csrf })).status()).toBe(404);
+    expect((await request.delete(`${APP_URL}/api/v1/test/rate-limits`)).status()).toBe(404);
   });
 });
 

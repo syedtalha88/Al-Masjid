@@ -98,6 +98,21 @@ describe('test hooks mounted (test-hook mode)', () => {
     expect((await request(without.app).get('/api/admin/test/rate-limits')).status).toBe(404);
   });
 
+  it('DELETE /test/rate-limits on api-public hands the reset the calling client’s own keys (F80)', async () => {
+    const clients: unknown[] = [];
+    const { app } = createPublicApp({
+      ...base,
+      logger: silentLogger(),
+      testRoutes: testHookRoutes({
+        service: 'api-public',
+        clock: new ShiftableClock(),
+        resetRateLimits: (client) => Promise.resolve(clients.push(client)),
+      }),
+    });
+    expect((await request(app).delete('/api/v1/test/rate-limits')).body).toEqual({ deleted: 1 });
+    expect(clients).toEqual([{ narrow: '127.0.0.1', wide: null }]);
+  });
+
   it('POST /test/payment-activate: mounted only with queues + redis; the worker runs the job as of this clock', async () => {
     const clock = new ShiftableClock();
     const DAY = 86_400_000;
