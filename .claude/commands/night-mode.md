@@ -16,9 +16,12 @@ If the argument is `off`: see §6. Otherwise:
 
 1. **Timers** (CronCreate, local time). If CronList already shows the night-mode jobs, skip this step; re-create any
    that are gone.
-   - **Backstop** (recurring, every 30 min at off-minutes, e.g. `13,43 * * * *`) → prompt `/night-mode continue`.
-     Jobs fire only while the session is idle, so it does nothing while work runs; after a usage-limit pause it
-     restarts work within 30 minutes. This also covers an unknown reset time and the weekly limit.
+   - **Backstop** (recurring, every 30 min at off-minutes, e.g. `13,43 * * * *`). Use this short prompt, **not**
+     `/night-mode continue` (which would paste this whole file into the chat each time): "Night-mode backstop. If a
+     helper agent is still running, reply 'helper running' and end the turn. Otherwise carry on the loop in
+     .claude/commands/night-mode.md §2 from the START HERE block in docs/PROGRESS.md."
+     It also fires while a helper runs (the chat counts as idle then), so the first check matters. After a usage-limit
+     pause it restarts work within 30 minutes, also when the reset time is unknown.
    - **Optional, if the owner gave a reset time:** one-shot at that time + 2 min, and one at +5 h (`recurring: false`)
      → `/night-mode continue`. Do **not** ask for the time if it wasn't given; the backstop is enough.
    Tell the owner the next-run times CronCreate returns, in one line.
@@ -58,7 +61,10 @@ For each round:
 failing test, the mismatch from §4, the log path). After 2 failed attempts at the same task, park it (§5), write why in
 the START HERE block, and move to the next task.
 
-## 3. The helper brief (copy, fill the `<…>`)
+## 3. The helper brief
+
+Don't paste it. Send the helper: "Read `.claude/commands/night-mode.md` §3 and follow the brief there exactly", then the
+values: task(s), branch, phase file, doc sections, scratchpad path, the exact commit trailer, and any task-specific hints.
 
 ```
 You are doing ONE round of night mode on Masjid Connect (repo: c:\AL Masjid). You start with no context, and that is
