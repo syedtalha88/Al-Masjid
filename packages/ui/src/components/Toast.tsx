@@ -188,7 +188,7 @@ function ToastView({
           if (event.clientY - state.y < -24) onDismiss(entry.id);
           else void animateChannel(node.current, 'y', 0, 'smooth');
         }}
-        className="pointer-events-auto mt-3 flex min-h-12 w-full max-w-content touch-none items-center gap-3 rounded-full bg-text py-2 ps-5 pe-2 text-surface shadow-e2"
+        className="on-dark pointer-events-auto mt-3 flex min-h-12 w-full max-w-content touch-none items-center gap-3 rounded-full bg-text py-2 ps-5 pe-2 text-surface shadow-e2"
       >
         {TONE_ICON[entry.tone ?? 'default']}
         <p className="min-w-0 flex-1 type-callout">{entry.message}</p>

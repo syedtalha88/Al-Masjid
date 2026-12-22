@@ -40,11 +40,18 @@ export function ChandaChart({ bars, label, selectedText, className }: ChandaChar
       <p className="min-h-5 text-center type-subhead-strong text-text" aria-live="polite">
         {picked ? selectedText(picked) : ''}
       </p>
-      <div role="group" aria-label={label} className="flex h-40 items-stretch gap-2">
+      <div
+        role="group"
+        aria-label={label}
+        className="flex h-40 items-stretch gap-2 large:h-auto large:min-h-40 large:scroller-x"
+      >
         {bars.map((bar) => {
           const share = (bar.value ?? 0) / max;
           return (
-            <div key={bar.key} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+            <div
+              key={bar.key}
+              className="flex min-w-0 flex-1 flex-col items-center gap-1 large:min-h-40 large:shrink-0 large:basis-auto"
+            >
               <Pressable
                 aria-label={`${bar.label}: ${bar.valueText}`}
                 aria-pressed={selected === bar.key}
@@ -57,13 +64,18 @@ export function ChandaChart({ bars, label, selectedText, className }: ChandaChar
                 <span
                   aria-hidden
                   className={`block w-full max-w-8 rounded-t-sm ${
-                    bar.value === null ? 'bg-surface-muted' : bar.current ? 'bg-primary-500' : 'bg-mint-200'
+                    bar.value === null
+                      ? 'bg-control-border'
+                      : bar.current
+                        ? 'bg-primary-500'
+                        : 'border border-primary-500 bg-mint-200'
                   } ${selected === bar.key ? 'ring-2 ring-primary-700' : ''}`}
                   // The bar's height is data (a share of the tallest week), not a layout value.
                   style={{ height: `${String(Math.max(share * 100, bar.value === null ? 2 : 4))}%` }}
                 />
               </Pressable>
-              <span className="type-caption whitespace-nowrap text-text-tertiary">{bar.label}</span>
+              {/* Day over month: side by side the labels of eight weeks touch each other on a phone. */}
+              <span className="w-min text-center type-caption text-text-tertiary">{bar.label}</span>
             </div>
           );
         })}

@@ -112,6 +112,7 @@
   --mc-control-md: 3rem;
   --mc-control-lg: 3.5rem;
   --mc-wheel-row: 2.75rem;
+  --mc-tabbar: 4rem;
 }
 
 :root[data-app='admin'] {
@@ -119,6 +120,11 @@
   --mc-control-md: 3.5rem;
   --mc-control-lg: 4rem;
   --mc-wheel-row: 3.5rem;
+}
+
+/* A dark layer (toast, scanner, image viewer): the focus ring of everything on it is light (≥ 3:1, DECISIONS #225). */
+@utility on-dark {
+  --color-focus: var(--color-mint-100);
 }
 
 /* 1px hairline in --color-border; a true 0.5px line on high-density screens (06 §4). */

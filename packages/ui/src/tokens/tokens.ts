@@ -6,7 +6,8 @@
  * Colors (06 §2). Six foregrounds were darkened from the sampled reference values to pass WCAG AA
  * (≥ 4.5:1) on every background they are used on — PROGRESS F8, DECISIONS #41:
  * text-tertiary #8A938E→#676F6A, danger #C93C3C→#C43636, rose #B4475A→#AD4456, info #2E6BE6→#2363E5,
- * heart #D64550→#CB2D39, facilities #9A6A00→#926500.
+ * heart #D64550→#CB2D39, facilities #9A6A00→#926500. `control-border` is the edge of a field (≥ 3:1, DECISIONS #225);
+ * `border` is for hairlines only. The pairs in use are registered in `contrast.ts`.
  */
 export const COLORS = {
   'primary-900': '#0A3324',
@@ -21,6 +22,7 @@ export const COLORS = {
   surface: '#FFFFFF',
   'surface-muted': '#F2F3EF',
   border: '#E6E8E3',
+  'control-border': '#858E89',
   text: '#111814',
   'text-secondary': '#5B6560',
   'text-tertiary': '#676F6A',
@@ -45,39 +47,6 @@ export const COLORS = {
 } as const;
 
 export type ColorToken = keyof typeof COLORS;
-
-/**
- * Text/background pairs used by the design (06 §2 category table, buttons, tags, notes). Every pair must
- * pass WCAG AA for normal text (4.5:1) — enforced by `test/contrast.test.ts`.
- */
-export const TEXT_PAIRS: readonly (readonly [fg: ColorToken, bg: ColorToken])[] = [
-  ['text', 'bg'],
-  ['text', 'surface'],
-  ['text', 'surface-muted'],
-  ['text-secondary', 'bg'],
-  ['text-secondary', 'surface'],
-  ['text-secondary', 'surface-muted'],
-  ['text-tertiary', 'bg'],
-  ['text-tertiary', 'surface'],
-  ['text-tertiary', 'surface-muted'],
-  ['primary-700', 'surface'],
-  ['primary-700', 'bg'],
-  ['primary-700', 'mint-50'],
-  ['primary-700', 'mint-100'],
-  ['primary-800', 'mint-100'],
-  ['primary-900', 'mint-50'],
-  ['on-primary', 'primary-700'],
-  ['on-primary', 'primary-800'],
-  ['on-primary', 'danger'],
-  ['danger', 'danger-bg'],
-  ['danger', 'surface'],
-  ['rose', 'rose-bg'],
-  ['info', 'info-bg'],
-  ['slate', 'slate-bg'],
-  ['purple', 'purple-bg'],
-  ['heart', 'heart-bg'],
-  ['facilities', 'sun-bg'],
-];
 
 /** Radius scale (06 §4). `rounded-full` is a Tailwind built-in. */
 export const RADII = { xs: '8px', sm: '12px', md: '16px', lg: '20px', xl: '28px' } as const;

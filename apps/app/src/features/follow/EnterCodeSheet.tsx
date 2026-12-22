@@ -181,7 +181,11 @@ function CodeBox({
   readonly active: boolean;
   readonly error: boolean;
 }) {
-  const ring = error ? 'border-danger' : active ? 'border-primary-600 ring-2 ring-primary-600/25' : 'border-border';
+  const ring = error
+    ? 'border-danger'
+    : active
+      ? 'border-primary-600 ring-2 ring-primary-600/25'
+      : 'border-control-border';
   return (
     <>
       {gapBefore ? <span className="w-3 shrink-0 text-center type-title2 text-text-tertiary">-</span> : null}

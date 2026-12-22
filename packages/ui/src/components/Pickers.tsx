@@ -59,7 +59,7 @@ export function Select<Value extends string>({
         onPress={() => {
           setOpen(true);
         }}
-        className="flex min-h-(--mc-control-md) w-full items-center gap-2 rounded-sm border border-border bg-surface px-4 text-start data-[pressed]:bg-surface-muted"
+        className="flex min-h-(--mc-control-md) w-full items-center gap-2 rounded-sm border border-control-border bg-surface px-4 text-start data-[pressed]:bg-surface-muted"
       >
         <span
           id={`${labelId}-value`}

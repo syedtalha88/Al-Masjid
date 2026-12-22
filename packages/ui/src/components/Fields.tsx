@@ -121,7 +121,7 @@ export function TextField({ label, hideLabel, optional, hint, error, className, 
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint && !error, error, null)}
-        className={`${INPUT} min-h-(--mc-control-md) ${error ? 'border-danger' : 'border-border'}`}
+        className={`${INPUT} min-h-(--mc-control-md) ${error ? 'border-danger' : 'border-control-border'}`}
       />
     </FieldShell>
   );
@@ -196,7 +196,7 @@ export function TextArea({
         }}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint && !error, error, counter)}
-        className={`${INPUT} resize-none py-3 ${error ? 'border-danger' : 'border-border'}`}
+        className={`${INPUT} resize-none py-3 ${error ? 'border-danger' : 'border-control-border'}`}
       />
     </FieldShell>
   );

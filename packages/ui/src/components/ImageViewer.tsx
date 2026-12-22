@@ -258,7 +258,7 @@ export function ImageViewer({ open, onClose, src, thumbhash, alt, closeLabel }: 
       onClose={() => {
         setMounted(false);
       }}
-      className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-transparent"
+      className="on-dark m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-transparent"
     >
       <div ref={backdrop} aria-hidden className="absolute inset-0 bg-text opacity-0" />
       <div

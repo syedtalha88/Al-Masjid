@@ -195,7 +195,7 @@ export function ParamField({ param, value, onChange, today }: ParamFieldProps) {
       return (
         <div className="flex flex-col gap-2" data-param={param.name}>
           <h2 className="type-headline text-text">{label}</h2>
-          <div className="flex gap-3">
+          <div className="flex gap-3 large:flex-wrap">
             <SlotButton
               label={t('notice.from')}
               value={shown('start')}
@@ -343,7 +343,9 @@ function PrayerChoice({
             <label
               key={prayer}
               className={`flex min-h-14 cursor-pointer items-center justify-center rounded-md border-[1.5px] px-3 type-headline transition-state has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${
-                checked ? 'border-primary-700 bg-mint-50 text-primary-800' : 'border-border bg-surface text-text'
+                checked
+                  ? 'border-primary-700 bg-mint-50 text-primary-800'
+                  : 'border-control-border bg-surface text-text'
               }`}
             >
               <input

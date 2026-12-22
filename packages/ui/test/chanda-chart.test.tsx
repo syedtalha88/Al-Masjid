@@ -39,8 +39,8 @@ describe('ChandaChart', () => {
     expect(heights()).toEqual(['50%', '2%', '100%']);
     const spans = document.querySelectorAll('[data-bar] > span');
     expect(spans[2]?.className).toContain('bg-primary-500');
-    expect(spans[0]?.className).toContain('bg-mint-200');
-    expect(spans[1]?.className).toContain('bg-surface-muted');
+    expect(spans[0]?.className).toContain('border-primary-500 bg-mint-200');
+    expect(spans[1]?.className).toContain('bg-control-border');
   });
 
   it('a tap shows the amount; a second tap hides it', async () => {
