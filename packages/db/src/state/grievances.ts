@@ -10,6 +10,7 @@ import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText, isId, newId, toInt64 } from '../values.ts';
 import { requireSuper } from './guards.ts';
+import { SLA_LEGAL_TIMERS_MAX } from './sla.ts';
 
 export type GrievanceCategory = 'privacy' | 'content' | 'technical' | 'feedback' | 'other';
 export type GrievanceStatus = 'open' | 'acknowledged' | 'resolved' | 'rejected';
@@ -75,20 +76,41 @@ export interface GrievanceRow {
   readonly resolution?: string;
 }
 
+/** The tracker shows at most this many finished grievances (the newest); unfinished ones never compete with them. */
+export const FINISHED_GRIEVANCES_MAX = 500;
+/**
+ * The tracker's two reads, both in the order of the `status_ack_due` index. Unfinished: all of them, up to the safety
+ * cap the deadline alerts use, earliest due first. Finished: newest first (`ack_due_at` is the filing time + 24 h).
+ */
+export const UNFINISHED_GRIEVANCES = {
+  filter: { status: { $in: ['open', 'acknowledged'] } },
+  sort: { ack_due_at: 1 },
+  limit: SLA_LEGAL_TIMERS_MAX,
+} as const;
+export const FINISHED_GRIEVANCES = {
+  filter: { status: { $in: ['resolved', 'rejected'] } },
+  sort: { ack_due_at: -1 },
+  limit: FINISHED_GRIEVANCES_MAX,
+} as const;
+
 const iso = (value: unknown): string | undefined => (value instanceof Date ? value.toISOString() : undefined);
 
 /**
- * The tracker (C6): unfinished first by their next due time, then the finished ones, newest first. Never the contact.
+ * The tracker (C6): every unfinished one first by its next due time, then the newest {@link FINISHED_GRIEVANCES_MAX}
+ * finished ones, newest first. Never the contact.
  *
  * @throws StateError FORBIDDEN unless the Super Admin.
  */
 export async function listGrievances(handle: DbHandle, scope: Scope): Promise<GrievanceRow[]> {
   requireSuper(scope);
-  const docs = await scoped({ scope, db: await handle.db() }, 'grievances').find(
-    {},
-    { sort: { created_at: -1 }, limit: 500 },
-  );
-  const rows = docs.flatMap((doc): GrievanceRow[] => {
+  const grievances = scoped({ scope, db: await handle.db() }, 'grievances');
+  const read = ({ filter, sort, limit }: typeof UNFINISHED_GRIEVANCES | typeof FINISHED_GRIEVANCES) =>
+    grievances.find(filter, { sort, limit });
+  const unfinished = await read(UNFINISHED_GRIEVANCES);
+  const finished = await read(FINISHED_GRIEVANCES);
+  // One finished between the two reads is in both: its finished state is the current one.
+  const byId = new Map([...unfinished, ...finished].map((doc) => [String(doc['_id']), doc]));
+  const rows = [...byId.values()].flatMap((doc): GrievanceRow[] => {
     const id: unknown = doc['_id'];
     if (!isId(id)) return [];
     const acknowledgedAt = iso(doc['acknowledged_at']);

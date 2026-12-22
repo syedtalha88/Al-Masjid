@@ -13,6 +13,7 @@ import { StateError } from '../src/effects.ts';
 import { runMigrations } from '../src/migrate/index.ts';
 import { adminScope, deviceScope, publicScope, superScope, systemScope } from '../src/scope.ts';
 import { buildDevSeed, SEED_FOLLOW_CODES, seedId, seedPublicId, writeDevSeed } from '../src/seed/index.ts';
+import { FINISHED_GRIEVANCES, FINISHED_GRIEVANCES_MAX, UNFINISHED_GRIEVANCES } from '../src/state/grievances.ts'; // the queries, for explain
 import {
   acknowledgeGrievance,
   computeStatsCounts,
@@ -192,6 +193,54 @@ describe('grievances', () => {
       .find({ target_id: idText(one) })
       .toArray();
     expect(audit.map((entry) => entry.action).sort()).toEqual(['grievance.ack', 'grievance.resolve']);
+  });
+
+  it('an open one never drops out behind newer finished ones; both reads use the index', async () => {
+    const collection = t().db.collection<{ _id: UUID } & Record<string, unknown>>('grievances');
+    const plant = (index: number, status: string, createdAt: Date) => ({
+      _id: newId(),
+      public_ref: `GR-2020-${String(index).padStart(6, '0')}`,
+      category: 'other',
+      description: 'Placeholder flood text',
+      status,
+      created_at: createdAt,
+      ack_due_at: new Date(createdAt.getTime() + 24 * HOUR),
+      resolve_due_at: new Date(createdAt.getTime() + 72 * HOUR),
+      ...(status === 'open' ? {} : { acknowledged_at: createdAt }),
+      ...(status === 'resolved' ? { resolved_at: createdAt, resolution: 'Placeholder resolution' } : {}),
+    });
+    const old = new Date(NOW.getTime() - 30 * 24 * HOUR);
+    const finished = FINISHED_GRIEVANCES_MAX + 20;
+    await collection.insertMany([
+      plant(1, 'open', old),
+      plant(2, 'acknowledged', old),
+      ...Array.from({ length: finished }, (_, i) =>
+        plant(i + 3, i % 2 ? 'resolved' : 'rejected', new Date(NOW.getTime() + i * 60_000)),
+      ),
+    ]);
+    try {
+      const rows = await listGrievances(as('mc_admin'), plain());
+      const refs = rows.map((row) => row.publicRef);
+      expect(refs).toContain('GR-2020-000001');
+      expect(refs).toContain('GR-2020-000002');
+      expect(new Set(refs).size).toBe(refs.length);
+      const done = rows.filter((row) => row.status === 'resolved' || row.status === 'rejected');
+      expect(done).toHaveLength(FINISHED_GRIEVANCES_MAX);
+      expect(done[0]?.publicRef).toBe(`GR-2020-${String(finished + 2).padStart(6, '0')}`); // the newest finished one
+      expect(refs).not.toContain('GR-2020-000003'); // the oldest finished one gives way, never an unfinished one
+
+      for (const { filter, sort, limit } of [UNFINISHED_GRIEVANCES, FINISHED_GRIEVANCES]) {
+        const plan = await collection.find(filter).sort(sort).limit(limit).explain('executionStats');
+        const text = JSON.stringify(plan);
+        expect(text).toContain('"indexName":"status_ack_due"');
+        expect(text).not.toContain('"stage":"COLLSCAN"');
+        expect(text).not.toContain('"stage":"SORT"'); // merged from the index, never sorted in memory
+        const stats = plan['executionStats'] as { totalDocsExamined: number; nReturned: number };
+        expect(stats.totalDocsExamined).toBeLessThanOrEqual(stats.nReturned + 2);
+      }
+    } finally {
+      await collection.deleteMany({ public_ref: { $regex: '^GR-2020-' } });
+    }
   });
 
   it('★ contact: step-up, audited only when there is one', async () => {
