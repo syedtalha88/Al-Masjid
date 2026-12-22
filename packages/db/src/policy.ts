@@ -179,6 +179,13 @@ const notRemoved = { status: { $ne: 'removed' } };
 /** A masjid admin never changes a post moderation took down — removed, or auto-hidden waiting for review (#180 L1). */
 const notTakenDown = { status: { $nin: ['removed', 'hidden'] } };
 
+/** The pilot mark is set by `setMasjidPilot` only: audited, and never on a new masjid (DECISIONS #220). */
+const noPilot = (fields: Readonly<Record<string, unknown>>): string | undefined =>
+  'pilot' in fields ? 'pilot is set by setMasjidPilot only' : undefined;
+/** The trail of the pilot mark is the Super Admin's: a masjid admin neither reads such an entry nor writes one. */
+const noPilotEntry = (fields: Readonly<Record<string, unknown>>): string | undefined =>
+  fields['action'] === 'masjid.pilot' ? 'masjid.pilot is a Super Admin entry' : undefined;
+
 const TIMING_WRITABLE = [
   'prayers',
   'jumuah',
@@ -269,7 +276,7 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
       find: { filter: own('_id'), hidden: ['pilot'] },
       update: { filter: own('_id'), writable: ADMIN_MASJID_FIELDS },
     },
-    super: { find: S, insert: S, update: { writable: SUPER_MASJID_FIELDS } },
+    super: { find: S, insert: { check: noPilot }, update: { writable: SUPER_MASJID_FIELDS } },
   },
   masjid_stats: {
     device: { update: { writable: ['followers'] } },
@@ -506,7 +513,7 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
     admin: {
       // The pilot flag is not the masjid's to see, and neither is its trail (T9.8, DECISIONS #220).
       find: { filter: (ctx) => ({ ...own('masjid_id')(ctx), action: { $ne: 'masjid.pilot' } }) },
-      insert: { filter: ownAuditEntry },
+      insert: { filter: ownAuditEntry, check: noPilotEntry },
     },
     super: { find: S, insert: S },
   },

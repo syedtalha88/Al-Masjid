@@ -451,6 +451,32 @@ describe('fields', () => {
     }
   });
 
+  it('no generic insert sets the pilot mark, nor does an admin write its audit entry (T9.8, DECISIONS #220)', async () => {
+    const id = new UUID();
+    const bySuper = scoped({ scope: superScope(new UUID()), db: db(), contentMasjidId: id }, 'masjids');
+    for (const pilot of [true, false]) {
+      await expect(bySuper.insertOne({ _id: id, name: 'Test Pilot', pilot })).rejects.toThrow(/pilot/);
+      await expect(bySuper.insertMany([{ _id: id, name: 'Test Pilot', pilot }])).rejects.toThrow(/pilot/);
+    }
+    expect(await raw('masjids').countDocuments({ _id: id })).toBe(0);
+    await bySuper.insertOne({ _id: id, name: 'Test Pilot' });
+
+    const audit = scoped({ scope: adminOfA, db: db() }, 'audit_log');
+    const entry = (action: string) => ({
+      _id: new ObjectId(),
+      at: new Date(),
+      actor_type: 'admin',
+      actor_id: adminOfA.adminId,
+      masjid_id: masjidA,
+      action,
+    });
+    await expect(audit.insertOne(entry('masjid.pilot'))).rejects.toThrow(/masjid\.pilot/);
+    await audit.insertOne(entry('masjid.profile'));
+    // The Super Admin's own entry (`setMasjidPilot`) still passes.
+    const superAudit = scoped({ scope: superScope(new UUID()), db: db() }, 'audit_log');
+    await superAudit.insertOne({ ...entry('masjid.pilot'), actor_type: 'super_admin' });
+  });
+
   it('only the listed update operators are allowed', async () => {
     const masjids = scoped({ scope: superScope(new UUID()), db: db() }, 'masjids');
     await expect(masjids.updateOne({ _id: masjidA }, { $rename: { name: 'x' } })).rejects.toBeInstanceOf(
