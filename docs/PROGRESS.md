@@ -17,7 +17,7 @@
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
-| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 a + b done, next T9.8c | – | – |
+| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, next T9.4 | – | – |
 
 ## ▶ START HERE (23 Dec 2026)
 
@@ -26,16 +26,21 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 
 - **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
   the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
-- **In progress:** T9.8c + d — `packages/db` (masjids `pilot`, migration 0033, policy, repos, state), `packages/shared/contracts/super.ts`,
-  `packages/api/src/routes/super.ts`, `apps/admin` super dashboard / masjid list / masjid page, `super.json` ×4, tests, docs.
-- **NEXT:** T9.8c, the feedback category in the grievance form. Check first what is missing: `feedback` is already in
-  `GRIEVANCE_CATEGORIES` (`packages/shared/src/contracts/grievances.ts`), in `GrievanceForm.tsx` and in
-  `settings:grievanceForm.categories`. Then (d) the pilot-masjid filter for the Super Admin. Then, by #184: T9.4 → T9.5 →
-  T9.2 → T9.3 → T9.7 → T9.6 + T9.9.
-- **Done tonight:** T9.8a 43db82e (quick-start guide, #217) · T9.8b 05c9af3 ("What's new" sheet, #218).
+- **In progress:** none.
+- **NEXT:** T9.4, the accessibility pass (phase file §T9.4). Start with the parts that need no phone: the contrast audit of
+  every token pair in use (extend `packages/ui/test/tokens.test.ts`), then a 200 % text-size e2e over the main screens
+  of both apps (nothing clipped; no spec does this yet), focus order, and reduced motion. The TalkBack / VoiceOver scripts
+  for 10 flows can be written; running them is the owner's (later pass). Then, by #184: T9.5 → T9.2 → T9.3 → T9.7 →
+  T9.6 + T9.9.
+- **Done tonight:** T9.8a 43db82e (quick-start guide, #217) · T9.8b 05c9af3 ("What's new" sheet, #218) ·
+  T9.8c 4f8353f (feedback category: already there, now tested, #219) · T9.8d 89afcec (pilot masjids, #220). T9.8 is done.
 - **Notes for the next helper:**
-  - The stack runs the test build (`stack:up:test`) with T9.8b in it; the DB was not reset.
-  - Bundle room is small: admin initial JS 231.21 of 232 kB, musalli app 194.5 of 195 kB. A small module that imports zod
+  - The stack runs the test build (`stack:up:test`) with T9.8d in it; the DB was not reset, only migrated.
+  - `stack:up:test` does not run migrations: after a new one, run `pnpm db:migrate`, or a write answers 500.
+  - Node worker processes sometimes die natively on this PC ("Worker exited unexpectedly", code 3221226505 = 0xC0000409), in a
+    different file each time, in Vitest and in Playwright (4 times on 23 Dec; cause unknown). No test fails; run that suite
+    again alone. Coverage: `npx turbo run test:coverage --concurrency=1` was green when the parallel run crashed twice.
+  - Bundle room is small: admin initial JS 231.25 of 232 kB, musalli app 194.5 of 195 kB. A small module that imports zod
     from a lazy chunk split the admin's zod out of the `contracts` chunk (+3.5 kB): keep such imports out of lazy chunks.
   - "What's new": e2e phones have `whatsNewSeen: 9999` (config fixture), so the sheet never opens over another spec.
   - Run the affected specs together with `--workers=1` (as CI does). In parallel, `legal-reaccept` moves the shared undertaking
@@ -48,8 +53,8 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     from the pixel-7 screenshots.
   - Passkey sign-in for an `iphone-14` spec: sign in with a launched Chromium and copy its cookies (`e2e/admin/guide.spec.ts`).
 - **Needs you (night mode):** O73 (adhkar source, OPEN #215), O74 (10-minute look on staging), O76 (review and
-  print the quick-start guide, later pass), O77 ("What's new" on a phone, later pass); full list in
-  `owner/MY_PENDING_TASKS.md`.
+  print the quick-start guide, later pass), O77 ("What's new" on a phone, later pass), O78 (mark the
+  pilot masjids when the pilot starts); full list in `owner/MY_PENDING_TASKS.md`.
 
 ## ▶ 20 Dec 2026 — POST-DEMO FIXES
 
@@ -478,11 +483,11 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 - [ ] T9.5 — Backups, runbooks, monitoring
 - [ ] T9.6 — Production setup
 - [ ] T9.7 — Google Play (TWA)
-- [ ] T9.8 — Pilot readiness
+- [x] T9.8 — Pilot readiness (23 Dec 2026; the owner's guide review is O76)
   - [x] (a) Admin quick-start guide, one A4 page in four languages (23 Dec 2026, `43db82e`, #217); owner review = O76
   - [x] (b) "What's new" sheet in both apps (23 Dec 2026, `05c9af3`, #218); owner check = O77
-  - [x] (c) Feedback category in the grievance form (23 Dec 2026, #219): already complete since T8.4, now proved by tests
-  - [ ] (d) pilot-masjid filter
+  - [x] (c) Feedback category in the grievance form (23 Dec 2026, `4f8353f`, #219): already complete since T8.4, now proved by tests
+  - [x] (d) Pilot masjids: the Super Admin's mark, list and dashboard filter (23 Dec 2026, `89afcec`, #220; migration 0033, no new Atlas role)
 - [ ] T9.9 — Launch checklist
 
 ## Open follow-ups (must be empty before a phase can be DONE, unless explicitly deferred with a DECISIONS entry)
