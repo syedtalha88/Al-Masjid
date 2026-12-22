@@ -19,6 +19,8 @@
 | E2E | Playwright | critical journeys on **Pixel 7 (Chromium)** and **iPhone 14 (WebKit)** device profiles; offline; i18n; RTL | `e2e/**` |
 | Visual regression | Playwright screenshots | key screens × 4 locales, compared to baselines; reviewed against design references | `e2e/visual/**` |
 | Accessibility | `@axe-core/playwright` | every e2e page state; zero serious/critical violations | e2e |
+| Contrast | Vitest, ratios computed from the tokens | every colour pair in use (4.5:1 text, 3:1 parts); an unregistered pair fails (#225) | `packages/ui/test/contrast.test.ts` |
+| Text at 200 % | Playwright, measured text boxes | main screens of both apps × 4 locales: nothing cut, overlapping or scrolling sideways (#224) | `e2e/a11y/` |
 | Performance | Lighthouse CI (mobile, simulated slow 4G, 4× CPU) + `size-limit` | budgets in 01 §9 | CI |
 | Motion perf | Playwright + Chrome trace (Performance API long tasks) during transitions | no long task > 50 ms on the 5 main transitions, 4× CPU throttle | `e2e/**/*.perf.spec.ts` (`perf` project) |
 | Security | Semgrep, CodeQL, gitleaks, osv-scanner, Trivy (images + config), hadolint, ZAP baseline (nightly), CSP violation listener in e2e | | CI |

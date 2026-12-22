@@ -36,24 +36,28 @@ Sampled from references; semantic names only in components.
 | `--color-bg` | `#F8F8F5` | app canvas (warm off-white) |
 | `--color-surface` | `#FFFFFF` | cards, sheets, tab bar |
 | `--color-surface-muted` | `#F2F3EF` | inactive chips, info notes, table header |
-| `--color-border` | `#E6E8E3` | hairlines, dividers |
+| `--color-border` | `#E6E8E3` | hairlines, dividers, card edges (decorative only) |
+| `--color-control-border` | `#858E89` | edge of text fields, pickers, code boxes and unchecked radio tiles (≥ 3:1, #225) |
 | `--color-text` | `#111814` | primary text |
 | `--color-text-secondary` | `#5B6560` | secondary text |
-| `--color-text-tertiary` | `#8A938E` | meta, captions, placeholders |
+| `--color-text-tertiary` | `#676F6A` | meta, captions, placeholders |
 | `--color-on-primary` | `#FFFFFF` | text/icons on primary |
 | `--color-sun` | `#F2B233` | prayer sun icon |
 | `--color-sun-bg` | `#FFF4DA` | |
-| `--color-danger` | `#C93C3C` | Important tag text, count badge, destructive |
+| `--color-danger` | `#C43636` | Important tag text, count badge, destructive |
 | `--color-danger-bg` | `#FDECEB` | Important tag bg, red icon circle |
-| `--color-rose` | `#B4475A` / bg `#FBE3E6` | Illness tag / dua icon circle |
-| `--color-info` | `#2E6BE6` / bg `#EAF1FE` | General info icon |
+| `--color-rose` | `#AD4456` / bg `#FBE3E6` | Illness tag / dua icon circle |
+| `--color-info` | `#2363E5` / bg `#EAF1FE` | General info icon |
 | `--color-slate` | `#5E6B7A` / bg `#EEF1F5` | Inteqal tag/icon (calm, respectful) |
 | `--color-purple` | `#6B4FD8` / bg `#F1EDFE` | Chanda |
-| `--color-heart` | `#D64550` / bg `#FDECEE` | Donation campaign icon |
+| `--color-heart` | `#CB2D39` / bg `#FDECEE` | Donation campaign icon |
 | `--color-overlay` | `rgba(10, 20, 15, 0.45)` | sheet backdrop |
-| `--color-focus` | `#1B6B4C` | 2px focus ring + 2px offset |
+| `--color-focus` | `#1B6B4C` | 2px focus ring + 2px offset; `mint-100` on dark layers (utility `on-dark`) |
 
-Contrast: all text/background pairs must pass WCAG AA (4.5:1 body, 3:1 large). `text-tertiary` only for ≥ 12px meta on white/bg (verify ratio; darken if a pair fails).
+Contrast (WCAG 2.2 AA): text ≥ 4.5:1 at every size, parts of the interface that carry meaning (icons without words, field
+edges, states, focus, chart marks) ≥ 3:1. Every pair in use is registered in `packages/ui/src/tokens/contrast.ts`, with the
+decorative colours and the reason for each; `packages/ui/test/contrast.test.ts` computes the ratios and fails when a
+component uses a colour or a pair that is not registered (DECISIONS #225).
 
 Category → color mapping (icons in circles, tags):
 | Category | Icon (Phosphor) | Circle bg / icon color | Tag |
@@ -105,6 +109,12 @@ Locale adjustments (applied via `[lang]` selectors on `<html>`):
 - Numbers/times always Latin digits (`numberingSystem: 'latn'`) in every locale for clarity.
 
 Admin app: base `body` = 17/24, `headline` = 19/26, buttons 18/24 semibold. Everything else scales up proportionally (+2px).
+
+Large text (WCAG 1.4.4, DECISIONS #224): every size is in rem. When the screen is narrower than 20 × the root font size
+(less room than a 320 px phone at normal size: text from about 130 %), `/boot.js` sets `<html data-large-text>`: lines wrap instead of ending in "…", rows and
+two-column grids stack, gaps and controls grow less than the letters (`packages/ui/large-text.css`). Components change
+their own layout with the `large:` variant. New components: no fixed heights around text (`min-h-*`, not `h-*`);
+`e2e/a11y/text-scaling.spec.ts` measures all main screens in four languages.
 
 ## 4. Spacing, radius, elevation, layout
 

@@ -4158,3 +4158,50 @@ them, so `rl_public` still may not list keys (`-scan`, security review L6). The 
 contains and which loads only for `APP_ENV=local` with `NODE_ENV=test` (#31). `check:image` searches the shipped image for
 that path, and `e2e/smoke/test-hooks.spec.ts` now expects a 404 for it on both origins of the shipped stack.
 **Not cleared:** per-device counters and the one-minute default per route; no spec needs them.
+
+### #224 — Text at 200 %: a large-text mode instead of fixed layouts — ACCEPTED (Claude Code, 23 Dec 2026, T9.4)
+**Problem:** all sizes were already in rem, so a doubled browser font size did enlarge the text, but rows, truncated lines and
+fixed heights did not follow: the first run found 753 cut, overlapping or off-screen lines on 26 musalli screens in four
+languages.
+**Decision:** `/boot.js` sets `<html data-large-text>` while the screen is narrower than 20 × the root font size, that is,
+when the text has less room than on a 320 px phone at normal size. No phone gets there at normal size, so today's look
+does not change; a 412 px phone does from 129 %, a 360 px one from 113 %. In that mode (`packages/ui/large-text.css` and the `large:` variant) lines wrap instead of ending in "…", rows and
+two-column grids stack, and gaps and controls grow less than the letters (never under 44 / 56 px).
+**Given up in that mode only:** row chevrons, the connector line in Updates, the sun icons in the timings table and the
+sliding highlight of tabs and prayers. The five tab-bar labels grow only as far as they fit (4 % of the screen width), as
+native tab bars do.
+**What the check measures:** `e2e/a11y/text-scaling.spec.ts` doubles the root font size. That equals the browser's own font-size
+setting. Page zoom to 200 % turns the same mode on (in rem the screen is equally wide), but was not walked. Not covered: a placeholder in a search field cannot wrap, and a long word can break
+in the middle of a line.
+
+### #225 — Contrast: a register of every colour pair in use, and a darker edge for fields — ACCEPTED (Claude Code, 23 Dec 2026, T9.4)
+**Decision:** `packages/ui/src/tokens/contrast.ts` lists every text pair (≥ 4.5:1 at any size), every part that carries meaning
+(≥ 3:1) and the decorative colours with the reason. The unit test computes the ratios from the tokens and scans both
+apps' classes; the 200 % walk checks the pairs that are really drawn. An unregistered colour fails either.
+**Fixed (all text pairs already passed; three kinds of parts did not):**
+- Edges of text fields, pickers, code boxes and unchecked radio tiles were `border` (1.23:1). New token `control-border`
+  `#858E89`: 3.37 on white, 3.17 on the canvas, 3.03 on `surface-muted`. `border` stays
+  for hairlines and cards, so only fields look different: their edge is clearly darker than in the reference images.
+- Chanda bars of earlier weeks were mint on white (1.38:1): same fill, now with a 1 px `primary-500` edge (3.74). The stub of
+  a week without an entry uses `control-border`. Its labels now stand in two lines (day over month): in Urdu, Hindi and
+  Telugu the dates of eight weeks touched each other at normal size.
+- The focus ring was dark green on dark layers (2.8:1 on the toast, 2.2:1 on the scanner): `on-dark` makes it `mint-100`.
+
+**axe while something slides:** CI reported a contrast failure on the admin guide's language switch. The final colours pass; axe
+had measured while the thumb was still moving. `settle()` (before every axe check and capture) now waits for CSS
+transitions too; nothing is excluded from axe.
+
+### #226 — Should the apps follow the phone's own font size? (`<meta name="text-scale">`) — OPEN (found in T9.4, 23 Dec 2026; owner, O80)
+**Problem:** Chrome on Android, and so the installed app and the Play Store app, ignores the font size set in Android's
+settings unless the page asks for it with `<meta name="text-scale" content="scale">` (new; not in every browser). Safari on
+the iPhone follows its text size only for pages that use Apple's own text style as their base. So today a musalli who set
+large letters on the phone still sees our normal size. They can pinch to zoom.
+**Options:**
+1. **Turn it on for Android** (one tag in both apps). Layouts are ready up to 200 %; Android can ask for more on some phones.
+   Phones set to 110–130 % change at once, in the range between normal and `large:`
+   that was measured only once (at 125 %).
+2. **Leave it off** and rely on pinch zoom.
+3. **Our own "Text size" setting** in the app: works on every phone, but it is a new feature.
+
+**Recommendation:** 1, after a look on a real phone at 125–130 % and at the largest setting (O80), and a run of the walk at 125 %.
+**Until the owner decides:** nothing changes; the tag is not in the apps.

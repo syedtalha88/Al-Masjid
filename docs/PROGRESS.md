@@ -17,7 +17,7 @@
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
-| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, next T9.4 | – | – |
+| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, T9.4 part 1 done, next T9.4 part 2 | – | – |
 
 ## ▶ START HERE (23 Dec 2026)
 
@@ -26,30 +26,32 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 
 - **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
   the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
-- **In progress:** F80 — `packages/api/src/{http/rate-limit,test-hooks/index}.ts`, `apps/server/src/{public,test-hooks-loader}.ts`, `e2e/admin/helpers.ts`; then T9.4 part 1 — `packages/ui/{src/tokens,test}`, a new `e2e/a11y` spec, `docs/reports/A11Y_T9.4.md`.
-- **NEXT:** T9.4, the accessibility pass (phase file §T9.4). Start with the parts that need no phone: the contrast audit of
-  every token pair in use (extend `packages/ui/test/tokens.test.ts`), then a 200 % text-size e2e over the main screens
-  of both apps (nothing clipped; no spec does this yet), focus order, and reduced motion. The TalkBack / VoiceOver scripts
-  for 10 flows can be written; running them is the owner's (later pass). Then, by #184: T9.5 → T9.2 → T9.3 → T9.7 →
-  T9.6 + T9.9.
+- **In progress:** nothing.
+- **NEXT:** T9.4 part 2 (phase file §T9.4): focus order, reduced motion, and the TalkBack / VoiceOver scripts for 10 key flows
+  (writing them needs no phone; running them is the owner's, later pass). Complete `docs/reports/A11Y_T9.4.md` and tick T9.4.
+  Start from that report and `e2e/a11y/`. Then, by #184: T9.5 → T9.2 → T9.3 → T9.7 → T9.6 + T9.9.
 - **Done tonight:** T9.8a 43db82e (quick-start guide, #217) · T9.8b 05c9af3 ("What's new" sheet, #218) ·
   T9.8c 4f8353f (feedback category: already there, now tested, #219) · T9.8d 89afcec (pilot masjids, #220). T9.8 is done.
   Security review of T9.8 c/d, LOW findings (#221): L1 fdf00b3 (open grievances always in C6) · L3 5f3f021 (inserts refuse
   `pilot`) · L4 9a5a420 (no filter or sort on hidden fields) · L2 98d02e5 (OPEN #222, for the owner).
+  F80 f4dabe6 (public rate limits cleared in the test stack, #223) · T9.4 part 1: contrast 8dbcaf7 (#225), text at 200 %
+  78682b9 (#224), axe waits for transitions 658ed2d, baselines 983df9c, video buttons eef0274.
 - **Notes for the next helper:**
-  - The stack runs the test build (`stack:up:test`) with T9.8d in it; the DB was not reset, only migrated.
+  - The stack runs the test build (`stack:up:test`) with F80 in it. For UI changes `pnpm --filter @mc/app --filter @mc/admin build` is
+    enough: Caddy serves `apps/*/dist` from the disk. The DB was reset with today's seed on 23 Dec, then used by the e2e runs.
   - `stack:up:test` does not run migrations: after a new one, run `pnpm db:migrate`, or a write answers 500.
   - Node worker processes sometimes die natively on this PC ("Worker exited unexpectedly", code 3221226505 = 0xC0000409), in a
     different file each time, in Vitest and in Playwright (4 times on 23 Dec; cause unknown). No test fails; run that suite
     again alone. Coverage: `npx turbo run test:coverage --concurrency=1` was green when the parallel run crashed twice.
   - The database suites crash the same way (db 1 of 3 full runs, API 2 of 2; other files each time). With two workers all files ran:
     `pnpm --filter @mc/api test:int --maxWorkers=2`, `pnpm --filter @mc/db test:int --maxWorkers=2`.
-  - `e2e/admin/grievances.spec.ts` (first test) works only twice a day on this PC: it files 2 grievances and the limit is 5 a
-    day per IP; `resetRateLimits` clears api-admin's counters only (F80). Used up now, free again on 24 Dec about 01:55 IST. Until
-    then it fails with "You have sent the most grievances allowed for today". CI starts with an empty Redis.
+  - `resetRateLimits` clears the public counters of this PC too (F80), so `grievances.spec.ts` can run any number of times.
+  - A new colour pair must be added to `packages/ui/src/tokens/contrast.ts`, or a unit test fails (#225). No fixed heights around
+    text; `large:` is the variant for large letters (#224). `pnpm test:visual:update` rewrites all baselines, also those
+    that differ by a badge number or an animation frame: keep only the screens you changed on purpose.
   - `scoped()` refuses a filter or sort on a field the scope's cell hides (#221), in tests too: look the ids up with the
     raw collection, or use `idsWhere` in a repository.
-  - Bundle room is small: admin initial JS 231.25 of 232 kB, musalli app 194.5 of 195 kB. A small module that imports zod
+  - Bundle room is small: admin initial JS 231.3 of 232 kB, musalli app 194.56 of 195 kB. A small module that imports zod
     from a lazy chunk split the admin's zod out of the `contracts` chunk (+3.5 kB): keep such imports out of lazy chunks.
   - "What's new": e2e phones have `whatsNewSeen: 9999` (config fixture), so the sheet never opens over another spec.
   - Run the affected specs together with `--workers=1` (as CI does). In parallel, `legal-reaccept` moves the shared undertaking
@@ -64,7 +66,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 - **Needs you (night mode):** O73 (adhkar source, OPEN #215), O74 (10-minute look on staging), O76 (review and
   print the quick-start guide, later pass), O77 ("What's new" on a phone, later pass), O78 (mark the
   pilot masjids when the pilot starts), **O79 (decide: 2-hour clock for urgent complaints in the contact form, OPEN #222,
-  before the pilot)**; full list in `owner/MY_PENDING_TASKS.md`.
+  before the pilot)**, O80 (large letters on a phone, then decide #226, later pass); full list in `owner/MY_PENDING_TASKS.md`.
 
 ## ▶ 20 Dec 2026 — POST-DEMO FIXES
 
