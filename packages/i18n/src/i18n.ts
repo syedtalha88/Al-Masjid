@@ -14,6 +14,7 @@ export const NAMESPACES = [
   'settings',
   'admin',
   'super',
+  'guide',
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 /** Loaded up front by every app; feature namespaces (e.g. `admin`) are requested by the app that needs them. */

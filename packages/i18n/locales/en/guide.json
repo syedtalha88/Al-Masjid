@@ -1,0 +1,38 @@
+{
+  "signIn": {
+    "title": "Log in",
+    "open": "Open the link the Masjid Connect team sent you, on your own phone.",
+    "create": "Tap “{button}” and use your phone’s screen lock.",
+    "next": "Next time: open {host} and tap “{button}”."
+  },
+  "times": {
+    "title": "Set the prayer times",
+    "open": "Tap “{tile}” on the first screen.",
+    "set": "Set the jamaat time of all five prayers. Your masjid needs them to go live.",
+    "save": "Tap “{button}”."
+  },
+  "notice": {
+    "title": "Publish a notice",
+    "open": "Tap “{tile}” and choose a ready notice.",
+    "fill": "Fill it in and check how it will look.",
+    "publish": "Tap “{button}”. Your followers get a notification."
+  },
+  "fix": {
+    "title": "Correct a mistake",
+    "open": "Tap “{group}”, then “{tile}”.",
+    "edit": "“{button}” works for 24 hours after you publish.",
+    "delete": "“{button}” removes the post at any time."
+  },
+  "poster": {
+    "title": "Put up the QR poster",
+    "get": "Ask the Masjid Connect team for your masjid’s QR poster.",
+    "place": "Put it near the door, where everyone sees it.",
+    "scan": "People scan it with their phone camera to follow the masjid."
+  },
+  "help": {
+    "title": "Get help",
+    "message": "Message the Masjid Connect team: the person who sent you the login link.",
+    "lost": "Lost your phone? Tell them at once. They will send a new link.",
+    "number": "Help number:"
+  }
+}

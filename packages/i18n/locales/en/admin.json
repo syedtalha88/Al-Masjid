@@ -1069,5 +1069,12 @@
     "draftTranslation": "DRAFT TRANSLATION",
     "version": "Version {version}",
     "licensesLead": "This app is built with these open-source packages, fonts and texts. Thank you to their authors."
+  },
+  "guide": {
+    "title": "Quick-start guide",
+    "lead": "The first steps for a masjid admin, on one page",
+    "language": "Language of the guide",
+    "print": "Print or save as PDF",
+    "printHint": "In the print window choose your printer or “Save as PDF”, with A4 paper. Turn off headers and footers."
   }
 }

@@ -14,6 +14,7 @@ import { Route as AccountRouteImport } from './routes/account'
 import { Route as AdhkarRouteImport } from './routes/adhkar'
 import { Route as BloodCampRouteImport } from './routes/blood-camp'
 import { Route as ChandaRouteImport } from './routes/chanda'
+import { Route as GuideRouteImport } from './routes/guide'
 import { Route as NotificationsRouteImport } from './routes/notifications'
 import { Route as PaymentRouteImport } from './routes/payment'
 import { Route as PostsRouteImport } from './routes/posts'
@@ -89,6 +90,11 @@ const BloodCampRoute = BloodCampRouteImport.update({
 const ChandaRoute = ChandaRouteImport.update({
   id: '/chanda',
   path: '/chanda',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuideRoute = GuideRouteImport.update({
+  id: '/guide',
+  path: '/guide',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NotificationsRoute = NotificationsRouteImport.update({
@@ -353,6 +359,7 @@ export interface FileRoutesByFullPath {
   '/adhkar': typeof AdhkarRoute
   '/blood-camp': typeof BloodCampRoute
   '/chanda': typeof ChandaRoute
+  '/guide': typeof GuideRoute
   '/notifications': typeof NotificationsRoute
   '/payment': typeof PaymentRoute
   '/posts': typeof PostsRoute
@@ -411,6 +418,7 @@ export interface FileRoutesByTo {
   '/adhkar': typeof AdhkarRoute
   '/blood-camp': typeof BloodCampRoute
   '/chanda': typeof ChandaRoute
+  '/guide': typeof GuideRoute
   '/notifications': typeof NotificationsRoute
   '/payment': typeof PaymentRoute
   '/posts': typeof PostsRoute
@@ -470,6 +478,7 @@ export interface FileRoutesById {
   '/adhkar': typeof AdhkarRoute
   '/blood-camp': typeof BloodCampRoute
   '/chanda': typeof ChandaRoute
+  '/guide': typeof GuideRoute
   '/notifications': typeof NotificationsRoute
   '/payment': typeof PaymentRoute
   '/posts': typeof PostsRoute
@@ -530,6 +539,7 @@ export interface FileRouteTypes {
     | '/adhkar'
     | '/blood-camp'
     | '/chanda'
+    | '/guide'
     | '/notifications'
     | '/payment'
     | '/posts'
@@ -588,6 +598,7 @@ export interface FileRouteTypes {
     | '/adhkar'
     | '/blood-camp'
     | '/chanda'
+    | '/guide'
     | '/notifications'
     | '/payment'
     | '/posts'
@@ -646,6 +657,7 @@ export interface FileRouteTypes {
     | '/adhkar'
     | '/blood-camp'
     | '/chanda'
+    | '/guide'
     | '/notifications'
     | '/payment'
     | '/posts'
@@ -705,6 +717,7 @@ export interface RootRouteChildren {
   AdhkarRoute: typeof AdhkarRoute
   BloodCampRoute: typeof BloodCampRoute
   ChandaRoute: typeof ChandaRoute
+  GuideRoute: typeof GuideRoute
   NotificationsRoute: typeof NotificationsRoute
   PaymentRoute: typeof PaymentRoute
   PostsRoute: typeof PostsRoute
@@ -791,6 +804,13 @@ declare module '@tanstack/react-router' {
       path: '/chanda'
       fullPath: '/chanda'
       preLoaderRoute: typeof ChandaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guide': {
+      id: '/guide'
+      path: '/guide'
+      fullPath: '/guide'
+      preLoaderRoute: typeof GuideRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/notifications': {
@@ -1173,6 +1193,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdhkarRoute: AdhkarRoute,
   BloodCampRoute: BloodCampRoute,
   ChandaRoute: ChandaRoute,
+  GuideRoute: GuideRoute,
   NotificationsRoute: NotificationsRoute,
   PaymentRoute: PaymentRoute,
   PostsRoute: PostsRoute,

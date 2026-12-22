@@ -4041,3 +4041,20 @@ was not chosen: the owner wants to stay in VS Code.
 7. *Cron timers and the reset time:* a 30-minute backstop replaces the required reset time, which is now optional.
    VS Code must stay open and the PC must not sleep (an owner prerequisite).
 Pushes follow CLAUDE.md §4.2 (one per batch, about every 3 rounds or 2 hours), not one per task.
+
+### #217 — Admin quick-start guide: a screen that reads on the phone and prints one A4 page — ACCEPTED (Claude Code, 23 Dec 2026, T9.8 part a)
+**Decision:** `/guide` in the admin app, opened from the last row of Home. On the screen it is a readable list of six
+steps; printing swaps in one A4 sheet with the same words (the QR poster's print-only copy pattern, #177; the shared
+`@page` rule moved to `features/print/hooks/use-print-page.ts`). No PDF library, no new dependency.
+- **Truthful content.** Button and screen names are the app's own strings passed as parameters, so the guide cannot drift
+  from the app. Masjid admins cannot print the QR poster (C3 is Super Admin only), so step 5 says to ask the team for it.
+- **A sixth step**, "Correct a mistake" (My Posts → Edit within 24 hours, Delete any time), joins the five planned ones:
+  it is the first question after publishing, and it fills the 2 × 3 page.
+- **Help number is a blank line** to fill in by hand: the support WhatsApp number in Super Admin settings is saved but no
+  admin screen or endpoint shows it yet (F78).
+- **Pictures** are drawings built from the design system's icons and tokens; the clock times are examples and the QR is
+  an icon that does not scan.
+- **Budget:** `ADMIN_INITIAL_JS` 230 → **231 kB** (measured 230.37 kB; the guide is lazy, but the glyphs it shares with
+  the entry become separate small preloaded chunks). Owner rule "quality over budgets".
+**Tests:** `e2e/admin/guide.spec.ts` checks every language on Pixel 7 and iPhone 14: nothing leaves its box on paper, even
+with the longer staging address; Chromium also checks the PDF is exactly one A4 page (WebKit has no PDF output).

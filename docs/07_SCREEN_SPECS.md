@@ -312,6 +312,13 @@ Success: check animation + "Published. 1,240 people will be notified." + buttons
   — or a guardian for a child — agreed to be listed with these details"). "Update received" sheet (live %); reaching
   the cap shows "Fulfilled — hidden from the app". Close / delete with confirm.
 
+## B20. Quick-start guide (PHASE_09 T9.8, DECISIONS #217)
+- Admin Home → last row "Quick-start guide" (also for an admin without a masjid and for the Super Admin) → `/guide`.
+- Language switch (4 native names; starts in the app's language, changes only the guide) → "Print or save as PDF" →
+  six steps, each with a drawing of the app's screen and the button to tap ringed: Log in · Set the prayer times ·
+  Publish a notice · Correct a mistake · Put up the QR poster · Get help. Button names come from the app's own strings.
+- Paper: one A4 page, 2 × 3 cells, Urdu mirrored, the admin address in the footer and an empty "Help number" line.
+
 ---
 
 # Part C — Super Admin (`apps/admin` routes under `/super`, desktop-friendly responsive layout with sidebar ≥ 1024px, same design tokens, standard type scale)

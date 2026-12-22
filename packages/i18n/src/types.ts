@@ -5,6 +5,7 @@ import type common from '../locales/en/common.json';
 import type content from '../locales/en/content.json';
 import type errors from '../locales/en/errors.json';
 import type follow from '../locales/en/follow.json';
+import type guide from '../locales/en/guide.json';
 import type masjid from '../locales/en/masjid.json';
 import type onboarding from '../locales/en/onboarding.json';
 import type settings from '../locales/en/settings.json';
@@ -16,6 +17,7 @@ export interface Resources {
   content: typeof content;
   errors: typeof errors;
   follow: typeof follow;
+  guide: typeof guide;
   masjid: typeof masjid;
   onboarding: typeof onboarding;
   settings: typeof settings;

@@ -111,6 +111,7 @@ client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 | O51 | Phase 08 takedown: report a test post, then remove it in Super Admin → Reports. Within a minute the old link says "no longer available" (also in a private window) and the photo stops loading (#171, F76) | 15 min |
 | O54 | Legal order document: Record an order → Attach a PDF → Download it, and the same file opens. In Cloudinary, the `legal/` file is *authenticated* / raw, and its public link shows an error (#174) | 10 min |
 | O56 | QR poster: print A4 + A5 (headers/footers off, scale 100%). Scan from 1.5 m with an Android phone and an iPhone, and check the Hindi, Urdu and Telugu lines on paper (#177) | 20 min |
+| O76 | **Quick-start guide for masjid admins (T9.8):** admin app → Home → last row "Quick-start guide". Read it in all four languages, then print it on A4 from your phone and from a computer (headers/footers off). Is it one page, is the Urdu bold and complete on an iPhone, are the steps right, and would an imam understand it? Write the help number on the blank line before handing it out (DECISIONS #217) | 15 min |
 | O57 | Kill switches: turn admin read-only mode on and off. Show maintenance + incident banners and check them on musalli/admin Home, then take them down (#178) | 10 min |
 | O58 | Super Admin → Stats: numbers, Cloudinary % ("Not available" = tell Claude Code), and job counts (#179) | 5 min |
 | O50 + O28 | Phase 05 checks 5.1–5.22, plus a ₹1 UPI test to **your own** UPI ID on Android and iPhone | 70 min |

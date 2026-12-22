@@ -102,6 +102,7 @@ for (const locale of LOCALES) {
         ['c10-settings', '/super/settings'],
         ['c11-audit', '/super/audit'],
         ['b13-account-super', '/account'],
+        ['b20-guide', '/guide'],
       ] as const) {
         await settled(page, path);
         await shot(name);

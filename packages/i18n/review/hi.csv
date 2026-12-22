@@ -920,6 +920,11 @@ admin,legal.draft,DRAFT — requires legal review,ड्राफ़्ट — �
 admin,legal.draftTranslation,DRAFT TRANSLATION,ड्राफ़्ट अनुवाद,no
 admin,legal.version,Version {version},संस्करण {version},no
 admin,legal.licensesLead,"This app is built with these open-source packages, fonts and texts. Thank you to their authors.","यह ऐप इन ओपन-सोर्स पैकेज, फ़ॉन्ट और पाठों से बना है। इनके लेखकों का शुक्रिया।",no
+admin,guide.title,Quick-start guide,शुरुआती गाइड,no
+admin,guide.lead,"The first steps for a masjid admin, on one page","मस्जिद एडमिन के पहले क़दम, एक ही पेज पर",no
+admin,guide.language,Language of the guide,गाइड की भाषा,no
+admin,guide.print,Print or save as PDF,छापें या PDF सहेजें,no
+admin,guide.printHint,"In the print window choose your printer or “Save as PDF”, with A4 paper. Turn off headers and footers.","प्रिंट विंडो में अपना प्रिंटर या “PDF के रूप में सहेजें” चुनें, काग़ज़ A4 रखें। हेडर और फ़ुटर बंद करें।",no
 common,appError.title,Something went wrong,कुछ गड़बड़ हो गई,no
 common,appError.body,"Please try again. If it keeps happening, check your internet connection.","कृपया फिर से कोशिश करें। अगर बार-बार हो, तो अपना इंटरनेट कनेक्शन जाँचें।",no
 common,appError.retry,Try again,फिर कोशिश करें,no
@@ -1463,6 +1468,30 @@ follow,landing.iosNoApp,Don’t have the app yet? Add it to your Home Screen fir
 follow,landing.iosHere,Use it here in Safari instead,इसके बजाय यहीं Safari में इस्तेमाल करें,no
 follow,landing.codeLabel,Masjid code,मस्जिद कोड,no
 follow,landing.continue,Continue,जारी रखें,no
+guide,signIn.title,Log in,लॉग इन करें,no
+guide,signIn.open,"Open the link the Masjid Connect team sent you, on your own phone.",मस्जिद कनेक्ट टीम का भेजा लिंक अपने फ़ोन पर खोलें।,no
+guide,signIn.create,Tap “{button}” and use your phone’s screen lock.,“{button}” दबाएँ और अपने फ़ोन का स्क्रीन लॉक इस्तेमाल करें।,no
+guide,signIn.next,Next time: open {host} and tap “{button}”.,अगली बार: {host} खोलें और “{button}” दबाएँ।,no
+guide,times.title,Set the prayer times,नमाज़ के समय सेट करें,no
+guide,times.open,Tap “{tile}” on the first screen.,पहली स्क्रीन पर “{tile}” दबाएँ।,no
+guide,times.set,Set the jamaat time of all five prayers. Your masjid needs them to go live.,पाँचों नमाज़ों की जमात का समय सेट करें। मस्जिद शुरू होने के लिए ये ज़रूरी हैं।,no
+guide,times.save,Tap “{button}”.,“{button}” दबाएँ।,no
+guide,notice.title,Publish a notice,सूचना प्रकाशित करें,no
+guide,notice.open,Tap “{tile}” and choose a ready notice.,“{tile}” दबाएँ और तैयार सूचना चुनें।,no
+guide,notice.fill,Fill it in and check how it will look.,उसे भरें और देखें कि वह कैसी दिखेगी।,no
+guide,notice.publish,Tap “{button}”. Your followers get a notification.,“{button}” दबाएँ। आपके फ़ॉलोअर्स को सूचना मिलेगी।,no
+guide,fix.title,Correct a mistake,ग़लती ठीक करें,no
+guide,fix.open,"Tap “{group}”, then “{tile}”.","“{group}” दबाएँ, फिर “{tile}”।",no
+guide,fix.edit,“{button}” works for 24 hours after you publish.,“{button}” प्रकाशित करने के 24 घंटे बाद तक काम करता है।,no
+guide,fix.delete,“{button}” removes the post at any time.,“{button}” से पोस्ट कभी भी हटा सकते हैं।,no
+guide,poster.title,Put up the QR poster,QR पोस्टर लगाएँ,no
+guide,poster.get,Ask the Masjid Connect team for your masjid’s QR poster.,मस्जिद कनेक्ट टीम से अपनी मस्जिद का QR पोस्टर माँगें।,no
+guide,poster.place,"Put it near the door, where everyone sees it.","इसे दरवाज़े के पास लगाएँ, जहाँ सब देख सकें।",no
+guide,poster.scan,People scan it with their phone camera to follow the masjid.,लोग फ़ोन के कैमरे से स्कैन करके मस्जिद को फ़ॉलो करते हैं।,no
+guide,help.title,Get help,मदद लें,no
+guide,help.message,Message the Masjid Connect team: the person who sent you the login link.,मस्जिद कनेक्ट टीम को मैसेज करें: जिन्होंने आपको लॉग इन लिंक भेजा था।,no
+guide,help.lost,Lost your phone? Tell them at once. They will send a new link.,फ़ोन खो गया? उन्हें तुरंत बताएँ। वे नया लिंक भेजेंगे।,no
+guide,help.number,Help number:,मदद का नंबर:,no
 mail,loginCode.subject,Your login code: {code},आपका लॉग इन कोड: {code},no
 mail,loginCode.body,"Assalamu Alaikum, {name}
 

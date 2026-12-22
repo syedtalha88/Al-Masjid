@@ -1,7 +1,7 @@
 import { useTranslation } from '@mc/i18n/react';
 import { AdminTile } from '@mc/ui/admin';
-import { CountBadge, EmptyState, IconButton, IconCircle, RadioCardGroup, Sheet } from '@mc/ui/components';
-import { CaretDownIcon, CaretRightIcon, MasjidTile, ShieldCheckIcon, UserCircleIcon } from '@mc/ui/icons';
+import { CountBadge, EmptyState, IconButton, IconCircle, ListRow, RadioCardGroup, Sheet } from '@mc/ui/components';
+import { CaretDownIcon, CaretRightIcon, InfoIcon, MasjidTile, ShieldCheckIcon, UserCircleIcon } from '@mc/ui/icons';
 import { Pressable } from '@mc/ui/motion';
 import { Screen, useNavigator } from '@mc/ui/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -209,7 +209,7 @@ function Home() {
               }}
             />
           ) : null}
-          <div className="pb-8" />
+          <div className="pb-4" />
         </>
       ) : isSuper ? null : (
         <EmptyState
@@ -219,6 +219,21 @@ function Home() {
           className="mt-8"
         />
       )}
+      {/* T9.8: the printable quick-start guide — also for an admin without a masjid yet, and for the Super Admin. */}
+      <ListRow
+        className="mb-8 rounded-lg bg-surface px-4 shadow-e1"
+        leading={
+          <IconCircle tone="sun" size={48}>
+            <InfoIcon size={26} />
+          </IconCircle>
+        }
+        title={t('guide.title')}
+        subtitle={t('guide.lead')}
+        chevron
+        onPress={() => {
+          navigator.push('/guide');
+        }}
+      />
       {several ? (
         <Sheet
           open={switching}

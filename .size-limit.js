@@ -34,9 +34,10 @@ const APP_INITIAL_JS = '195 kB';
  * Admin `/`: 220 kB (01 §9); 230 kB since the demo build — the login screen is in the entry and now also carries
  * e-mail login, "Continue with Google" and the self-registration link with their validated contracts (D5a–D5e, 228.76 kB,
  * +~16 kB since Phase 08's 212.7 kB). Owner rule "quality over budgets"; making the e-mail / Google sheets lazy is a
- * Phase 9 follow-up (DECISIONS #206).
+ * Phase 9 follow-up (DECISIONS #206). 231 kB since T9.8 — the quick-start guide shares glyphs with the entry, so rolldown
+ * splits them into more small preloaded chunks (230.37 kB; the guide itself is lazy — DECISIONS #217).
  */
-const ADMIN_INITIAL_JS = '230 kB';
+const ADMIN_INITIAL_JS = '231 kB';
 const INITIAL_CSS = '25 kB';
 const LAZY_CHUNK = '60 kB';
 

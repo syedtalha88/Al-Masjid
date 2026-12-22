@@ -35,6 +35,19 @@
     padding: 12mm;
   }
 }
+/* Quick-start guide (PHASE_09 T9.8): the same print-only copy pattern; one A4 sheet. */
+[data-guide-print] {
+  display: none;
+}
+@media print {
+  body:has(> [data-guide-print]) > :not([data-guide-print]) {
+    display: none !important;
+  }
+  [data-guide-print] {
+    display: block;
+  }
+}
+[data-guide-print],
 [data-poster] {
   print-color-adjust: exact;
   -webkit-print-color-adjust: exact;

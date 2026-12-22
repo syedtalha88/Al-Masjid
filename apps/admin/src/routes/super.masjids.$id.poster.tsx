@@ -8,16 +8,17 @@ import { Screen, useScreen } from '@mc/ui/navigation';
 import { QR_QUIET_MODULES, qrMatrix, qrPath, qrPng, qrSvgText } from '@mc/ui/qr';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { type PaperSize, usePrintPage } from '../features/print/hooks/use-print-page.ts';
 import { superApi } from '../features/super/api/super-api.ts';
 
 export const Route = createFileRoute('/super/masjids/$id/poster')({
   component: PosterScreen,
 });
 
-type Size = 'a4' | 'a5';
+type Size = PaperSize;
 type Masjid = SuperMasjidDetail['masjid'];
 
 /** The follow link the poster's QR opens (04 §6: only `https://<app origin>/m/<code>` is accepted by the app). */
@@ -86,22 +87,6 @@ function PosterScreen() {
       </div>
     </Screen>
   );
-}
-
-/**
- * The printed page size while the poster screen is open: one `@page` rule in a constructable stylesheet (allowed by the
- * CSP, which forbids inline <style>), replaced on an A4 / A5 change and removed when the screen closes.
- */
-function usePrintPage(size: Size): void {
-  useEffect(() => {
-    if (typeof CSSStyleSheet === 'undefined' || !('adoptedStyleSheets' in document)) return;
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(`@page { size: ${size === 'a4' ? 'A4' : 'A5'}; margin: 0; }`);
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-    return () => {
-      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((adopted) => adopted !== sheet);
-    };
-  }, [size]);
 }
 
 function PosterTools({
