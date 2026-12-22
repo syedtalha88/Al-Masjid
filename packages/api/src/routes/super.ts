@@ -15,6 +15,7 @@ import {
   listChangeRequests,
   listMasjids,
   listModerationQueue,
+  listPilotMasjidIds,
   type MasjidRow,
 } from '@mc/db/repos';
 import {
@@ -44,6 +45,7 @@ import {
   setAdminReadOnly,
   setLegalOrderDocument,
   setMasjidPhotoBySuper,
+  setMasjidPilot,
   setPushPaused,
   setsBanner,
   SLA_WINDOW_MS,
@@ -73,6 +75,7 @@ import {
   moderationQueueSchema,
   moderationResultSchema,
   nameI18nSchema,
+  pilotFilterSchema,
   pushPauseRequestSchema,
   pushPauseResponseSchema,
   readOnlyRequestSchema,
@@ -90,6 +93,8 @@ import {
   superMasjidDetailSchema,
   superMasjidListSchema,
   superMasjidPatchSchema,
+  superPilotResponseSchema,
+  superPilotSchema,
   superQuotaSchema,
   superSettingsPatchSchema,
   superSettingsSchema,
@@ -178,6 +183,7 @@ const rowOut = (row: MasjidRow) => ({
   followCode: row.followCode,
   adminCount: row.adminCount,
   createdAt: row.createdAt.toISOString(),
+  pilot: row.pilot,
 });
 
 const adminOut = (a: AdminOfMasjid) => ({
@@ -246,16 +252,19 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
       method: 'get',
       path: '/dashboard',
       summary:
-        "Pending activations, masjid counts, active donation campaigns, passkey clone alerts and admins' change requests (C1)",
+        "Pending activations, masjid counts, active donation campaigns, passkey clone alerts and admins' change requests (C1); `pilot=true` limits the masjid figures to the pilot masjids, never the deadlines, `attention` or alerts",
       tags: ['super'],
       auth: 'super',
+      request: { query: z.object({ pilot: pilotFilterSchema }) },
       responses: {
         200: superDashboardSchema,
       },
-      handler: async ({ auth, clock, reply }) => {
-        const dashboard = await getDashboard(db, auth.scope, { now: clock.now() });
-        const changeRequests = await listChangeRequests(db, auth.scope, { now: clock.now() });
-        const push = await getPushStats(db, auth.scope, new Date(clock.now().getTime() - DAY_MS));
+      handler: async ({ auth, query, clock, reply }) => {
+        const masjidIds = query.pilot ? await listPilotMasjidIds(db, auth.scope) : undefined;
+        const only = { now: clock.now(), ...(masjidIds ? { masjidIds } : {}) };
+        const dashboard = await getDashboard(db, auth.scope, only);
+        const changeRequests = await listChangeRequests(db, auth.scope, only);
+        const push = await getPushStats(db, auth.scope, new Date(clock.now().getTime() - DAY_MS), masjidIds);
         const sla = (await listSlaTimers(db, auth.scope)).slice(0, DASHBOARD_SLA_MAX).map((timer) => ({
           kind: timer.kind,
           id: idText(timer.id),
@@ -289,6 +298,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
         query: z.object({
           q: z.string().max(80).optional(),
           status: z.enum(MASJID_STATUSES).optional(),
+          pilot: pilotFilterSchema,
           cursor: z.string().max(200).optional(),
         }),
       },
@@ -299,6 +309,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
         const page = await listMasjids(db, auth.scope, {
           ...(query.q ? { q: query.q } : {}),
           ...(query.status ? { status: query.status } : {}),
+          ...(query.pilot ? { pilotOnly: true } : {}),
           ...(query.cursor ? { cursor: query.cursor } : {}),
         });
         return reply(200, { masjids: page.rows.map(rowOut), ...(page.next ? { next: page.next } : {}) });
@@ -384,6 +395,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
               ? { hijriOffset: m['hijri_offset'] as z.infer<typeof hijriOffsetSchema> } // validator: -2..2
               : {}),
             pushDailyQuota: Number(m['push_daily_quota']),
+            pilot: m['pilot'] === true,
             adminCount: Number(m['admin_count']),
             ...(m['verified_at'] instanceof Date ? { verifiedAt: m['verified_at'].toISOString() } : {}),
             createdAt: (m['created_at'] as Date).toISOString(), // validator-enforced date
@@ -465,6 +477,24 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
           requestId,
         });
         return reply(200, { changed: [...changed] });
+      },
+    }),
+    defineRoute({
+      method: 'patch',
+      path: '/masjids/:id/pilot',
+      summary: 'Mark a masjid as a pilot masjid, or take the mark off (T9.8; only the Super Admin sees it; audited)',
+      tags: ['super'],
+      auth: 'super',
+      rateLimit: writes,
+      request: { params: z.object({ id: Id }), body: superPilotSchema },
+      responses: { 200: superPilotResponseSchema },
+      handler: async ({ auth, params, body, requestId, reply }) => {
+        const changed = await setMasjidPilot(db, auth.scope, {
+          masjidId: idOr404(params.id, 'MASJID_NOT_FOUND'),
+          pilot: body.pilot,
+          requestId,
+        });
+        return reply(200, { pilot: body.pilot, changed });
       },
     }),
     ...(

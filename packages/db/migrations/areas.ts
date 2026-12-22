@@ -99,4 +99,6 @@ export const SCHEMA_AREAS: Readonly<
   '0031_masjid_registrations': { collections: ['masjid_registrations'] },
   // DECISIONS #213: a voice note's title is optional; today's hadith / ayah may be a voice note alone (no library_id).
   '0032_item_voice_optional': { collections: ['items'] },
+  // T9.8 (DECISIONS #220): the Super Admin's `pilot` flag on a masjid; no view carries it.
+  '0033_masjid_pilot': { collections: ['masjids'] },
 };

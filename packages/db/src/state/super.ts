@@ -86,6 +86,47 @@ export async function updateMasjid(
   return fields;
 }
 
+/**
+ * Marks a masjid as a pilot masjid, or takes the mark off (T9.8, DECISIONS #220). Only the Super Admin sees it, so
+ * nothing changes for followers: no content version bump (phones download nothing). Its own audit action, because a
+ * `masjid.update` entry would close the masjid's open change request.
+ *
+ * @returns whether the mark changed (`false`: it already was so; nothing is written or audited).
+ * @throws StateError FORBIDDEN, MASJID_NOT_FOUND (unknown or deleted).
+ */
+export async function setMasjidPilot(
+  handle: DbHandle,
+  scope: Scope,
+  input: { masjidId: UUID; pilot: boolean; requestId?: string; now?: Date },
+): Promise<boolean> {
+  requireSuper(scope);
+  return withTransaction(handle, scope, async (ctx) => {
+    const session = { session: ctx.session };
+    const masjids = ctx.db.collection<{ _id: UUID; pilot?: boolean; updated_at: Date; deleted_at?: Date }>('masjids');
+    const masjid = await masjids.findOne(
+      { _id: input.masjidId, deleted_at: { $exists: false } },
+      { ...session, projection: { pilot: 1 } },
+    );
+    if (!masjid) throw new StateError('MASJID_NOT_FOUND');
+    if ((masjid.pilot === true) === input.pilot) return false;
+    const updated_at = input.now ?? new Date();
+    await masjids.updateOne(
+      { _id: input.masjidId },
+      input.pilot ? { $set: { pilot: true, updated_at } } : { $set: { updated_at }, $unset: { pilot: true } },
+      session,
+    );
+    await writeAudit(ctx, {
+      action: 'masjid.pilot',
+      masjidId: input.masjidId,
+      targetType: 'masjid',
+      targetId: input.masjidId.toHexString(),
+      meta: { pilot: input.pilot },
+      ...(input.requestId ? { requestId: input.requestId } : {}),
+    });
+    return true;
+  });
+}
+
 async function requireAdminExists(ctx: TxContext, adminId: UUID): Promise<void> {
   const count = await ctx.db
     .collection<{ _id: UUID }>('admin_users')

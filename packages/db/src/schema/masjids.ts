@@ -55,6 +55,8 @@ const masjids = documentSchema({
   content_version: f.long(1, MAX_SAFE),
   admin_count: f.int(0, 5),
   removals_90d_cache: opt(f.int(0, 10_000)),
+  // T9.8 (DECISIONS #220): a pilot masjid, for the Super Admin's eyes only. `true` or absent (never `false`).
+  pilot: opt(f.bool()),
   // "Adhkar after salah" (DECISIONS #104, PHASE_03 T3.14): verified `dhikr` library entries, in order.
   adhkar: opt(f.object({ enabled: f.bool(), library_ids: f.array(f.uuid(), { max: ADHKAR_MAX, unique: true }) })),
   ...timestamps,

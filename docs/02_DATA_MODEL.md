@@ -91,6 +91,7 @@ record_status:        active | deleted                                      -- r
 | admin_count | int 0..5, default 0 | maintained by data layer; enforces ≤ 5 admins |
 | removals_90d_cache | int, optional | repeat-violation counter cache (Phase 8) |
 | adhkar | `{enabled bool, library_ids [UUID] ≤ 30}`, optional | "Adhkar after salah" set — `dhikr` library entries, in order (DECISIONS #104) |
+| pilot | bool, optional | pilot masjid (T9.8, DECISIONS #220): `true` or absent; set only by `setMasjidPilot` (super), audited; in no view and hidden from masjid admins |
 | created_at, updated_at, deleted_at | Date | |
 Indexes: `{follow_code:1}` unique · `{status:1, created_at:-1}` · `{name:1}` (super admin search; plus `{city:1}`).
 
@@ -197,7 +198,7 @@ All live in `packages/db/src/` and are the **only** way to perform these changes
 - **Scope helpers** (replace `app.current_admin_id()`, `app.is_super_admin()`, `app.is_masjid_admin()`, `app.current_device_id()`): the API builds a typed `Scope` from the authenticated session/device **after** loading memberships from `masjid_admins` + `admin_users.status = 'active'`; repositories read only from the scope object, never from request input.
 - `bumpMasjidVersion(masjidId, session)` — `$inc content_version`; called by `contentWrite()` (§5).
 - `genFollowCode()` — random 40-bit Crockford code; insert retried (max 5) on duplicate-key error.
-- State functions (only path to mutate sensitive state): `requestPaymentChange`, `approvePaymentChange`, `rejectPaymentChange`, `activateDuePaymentProfiles` (system), `removeItem` (super), `restoreItem` (super), `suspendMasjid` / `unsuspendMasjid` / `activateMasjid` / `deleteMasjid` (super), `recordAmeen(duaItemId)` (device), `consumeInvite(tokenHash)`, `followMasjid` / `unfollowMasjid` (device), `deleteDevice` (device/system), `setShowChanda` (admin), `setDevicePush` / `setDevicePrefs` (device).
+- State functions (only path to mutate sensitive state): `requestPaymentChange`, `approvePaymentChange`, `rejectPaymentChange`, `activateDuePaymentProfiles` (system), `removeItem` (super), `restoreItem` (super), `suspendMasjid` / `unsuspendMasjid` / `activateMasjid` / `deleteMasjid` (super), `setMasjidPilot` (super, T9.8), `recordAmeen(duaItemId)` (device), `consumeInvite(tokenHash)`, `followMasjid` / `unfollowMasjid` (device), `deleteDevice` (device/system), `setShowChanda` (admin), `setDevicePush` / `setDevicePrefs` (device).
 - Each function asserts the scope (e.g. `approvePaymentChange` requires `superScope` with a fresh step-up flag passed from the API) and throws `PolicyDeniedError` otherwise.
 
 ## 4. Authorization (replaces RLS — DECISIONS #20)
@@ -207,7 +208,7 @@ S = find, I = insert, U = update, D = delete. "own" = scope's device / scope's m
 
 | Collection | public (api-public, anonymous) | device | masjid_admin | super_admin |
 |---|---|---|---|---|
-| masjids | S via `v_pub_masjids` (`status='active'`, not deleted; public fields only) and `v_pub_masjid_status` | – | S own; U own **only fields** `photo_key, photo_thumbhash, show_chanda, chanda_week_start, ramadan_*, *_precaution_min, hijri_offset` | S/I/U all (status changes only via state functions) |
+| masjids | S via `v_pub_masjids` (`status='active'`, not deleted; public fields only) and `v_pub_masjid_status` | – | S own; U own **only fields** `photo_key, photo_thumbhash, show_chanda, chanda_week_start, ramadan_*, *_precaution_min, hijri_offset`; never sees `pilot` | S/I/U all (status and `pilot` changes only via state functions) |
 | masjid_stats | – | U (`$inc followers` via follow/unfollow only) | S own | S all |
 | admin_users | – | – | S self + co-admins of own masjids (fields: `display_name, role, status`); U self (`display_name`, `ui_locale`) | S/I/U all (phone decrypt only via ★ endpoint) |
 | masjid_admins | – | – | S own masjids | S/I/D all |
@@ -232,7 +233,7 @@ S = find, I = insert, U = update, D = delete. "own" = scope's device / scope's m
 | reports | – | I | S reports about own masjid (**never** `device_id`) | S/U |
 | grievances, grievance_seq | I via `createGrievance` | – | – | S/U (decrypt contact in API with step-up) |
 | legal_orders | – | – | – | S/I/U |
-| audit_log | – | – (devices never write it — security review M2, DECISIONS #180) | S own masjid entries; I | S; I |
+| audit_log | – | – (devices never write it — security review M2, DECISIONS #180) | S own masjid entries (never `masjid.pilot`); I | S; I |
 | app_settings | S via `v_pub_settings` (public fields) | – | S | S/U |
 | stats_snapshots | – | – | – | S |
 

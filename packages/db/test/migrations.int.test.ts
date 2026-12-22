@@ -171,6 +171,7 @@ describe('validators reject what 02 forbids', () => {
     ['content_version as int, not long', { content_version: new Int32(1) }],
     ['malformed follow code (O is not Crockford)', { follow_code: 'K7M2Q9XO' }],
     ['unknown status', { status: 'archived' }],
+    ['pilot as text', { pilot: 'yes' }],
   ])('masjid: %s', async (_label, overrides) => {
     expect(await insert('masjids', masjid(overrides))).toBe(VALIDATION_FAILED);
   });
@@ -226,7 +227,39 @@ describe('validators reject what 02 forbids', () => {
   });
 });
 
+describe('0033_masjid_pilot (T9.8, DECISIONS #220)', () => {
+  it('a masjid from before the migration stays valid and editable after it, without being marked', async () => {
+    const old = await createTestDatabase('migrations_pilot');
+    try {
+      const before = MIGRATIONS.findIndex((m) => m.id === '0033_masjid_pilot');
+      await runMigrations(old.db, MIGRATIONS.slice(0, before));
+      const masjids = old.db.collection<{ _id: UUID } & Record<string, unknown>>('masjids');
+      const doc = masjid({ follow_code: 'P1X0T000' });
+      await masjids.insertOne(doc);
+      await expect(masjids.updateOne({ _id: doc._id }, { $set: { pilot: true } })).rejects.toThrow(/validation/i);
+
+      await runMigrations(old.db, MIGRATIONS);
+      expect(await masjids.findOne({ _id: doc._id })).not.toHaveProperty('pilot');
+      await masjids.updateOne({ _id: doc._id }, { $set: { area: 'Test Area 2' } });
+      await masjids.updateOne({ _id: doc._id }, { $set: { pilot: true } });
+      expect(await masjids.findOne({ _id: doc._id })).toMatchObject({ area: 'Test Area 2', pilot: true });
+    } finally {
+      await old.dispose();
+    }
+  });
+});
+
 describe('views hide what they must (02 §4.2)', () => {
+  it('no masjid view carries the pilot mark (T9.8)', async () => {
+    const pilot = masjid({ follow_code: 'P1X0T001', status: 'active', pilot: true });
+    expect(await insert('masjids', pilot)).toBe('ok');
+    for (const name of ['v_pub_masjids', 'v_pub_masjid_status']) {
+      const doc = await t().db.collection<{ _id: UUID }>(name).findOne({ _id: pilot._id });
+      expect(doc, name).not.toBeNull();
+      expect(doc, name).not.toHaveProperty('pilot');
+    }
+  });
+
   it('v_pub_masjids lists only active, not deleted masjids', async () => {
     const active = masjid({ follow_code: 'ACT1VE00', status: 'active' });
     const deleted = masjid({ follow_code: 'DE1ETED0', status: 'active', deleted_at: now });

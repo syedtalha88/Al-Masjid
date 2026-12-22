@@ -4092,3 +4092,18 @@ deadline. It never becomes a report or a legal order, so it cannot take anything
 would change the legal posture: that is for the owner and the lawyer, not a code default.
 **Tests:** `grievance-routes.int` (category in the tracker, clocks, only a `grievance_ack` timer, no report or order),
 `moderation-legal` (contract), `e2e/admin/grievances.spec.ts` (form → queue label).
+
+### #220 — Pilot masjids: a private mark set by the Super Admin, and a dashboard limited to them — ACCEPTED (Claude Code, 23 Dec 2026, T9.8 part d)
+**Decision:** `masjids.pilot` (`true` or absent, so older masjids need no change), set with a switch on the masjid's page
+(`PATCH /api/super/masjids/:id/pilot`). It is a label only: no feature behaves differently for a pilot masjid.
+- **Nobody else sees it.** It is in no view, hidden from masjid admins by the policy cell (as is its `masjid.pilot` audit
+  entry), and in no public or masjid-admin response.
+- **Its own state function and audit action.** Generic writes refuse the field. A `masjid.update` entry would close the
+  masjid's open change request, and a content version bump would make every follower's phone download again for nothing.
+  No step-up: it changes nothing for anyone but the Super Admin.
+- **Filter:** a "Pilot" chip on the masjid list; on the dashboard "All masjids / Pilot masjids". The choice covers the
+  figures below it (counts, campaigns, notifications, waiting for activation, change requests, recent activity). "Needs
+  your attention", the deadlines and the passkey alert always cover every masjid: a filter must not hide a legal deadline.
+- **Migration** `0033_masjid_pilot` (validator only): no new Atlas role, no view changed, no backfill.
+**Tests:** db `super.int`, `policy.int`, `migrations.int` (a masjid from before the migration), api `pilot-routes.int`
+(incl. the public and masjid-admin answers), `e2e/admin/pilot.spec.ts` (four languages, axe).

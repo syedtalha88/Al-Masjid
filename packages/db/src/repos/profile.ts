@@ -79,21 +79,26 @@ export interface ChangeRequestRow {
 
 /**
  * The open "Request change" notes of the last {@link CHANGE_REQUEST_DAYS} days, newest first: a note is closed once the
- * Super Admin edits that masjid after it (`masjid.update` audit entry).
+ * Super Admin edits that masjid after it (`masjid.update` audit entry). With `masjidIds` (the pilot masjids, T9.8)
+ * only theirs.
  *
  * @throws StateError FORBIDDEN outside the Super Admin scope.
  */
 export async function listChangeRequests(
   handle: DbHandle,
   scope: Scope,
-  input: { readonly now: Date },
+  input: { readonly now: Date; readonly masjidIds?: readonly UUID[] },
 ): Promise<ChangeRequestRow[]> {
   if (scope.kind !== 'super') throw new StateError('FORBIDDEN');
   const db = await handle.db();
   const audit = scoped({ scope, db }, 'audit_log');
   const since = new Date(input.now.getTime() - CHANGE_REQUEST_DAYS * DAY_MS);
   const requests = await audit.find(
-    { action: 'masjid.change_request', at: { $gte: since } },
+    {
+      action: 'masjid.change_request',
+      at: { $gte: since },
+      ...(input.masjidIds ? { masjid_id: { $in: [...input.masjidIds] } } : {}),
+    },
     { sort: { at: -1 }, limit: 50 },
   );
   const masjidOf = (entry: Document): UUID | undefined => {

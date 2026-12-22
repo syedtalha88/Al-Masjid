@@ -97,6 +97,8 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'masjid.suspend': ['reason'],
   'masjid.unsuspend': ['reason'],
   'masjid.delete': ['reason'],
+  // T9.8 (DECISIONS #220): marked as a pilot masjid, or no longer one.
+  'masjid.pilot': ['pilot'],
   'admin.create': ['role'],
   'admin.add_to_masjid': ['role'],
   'admin.remove_from_masjid': [],

@@ -59,17 +59,27 @@ export interface MasjidRow {
   readonly followCode: string;
   readonly adminCount: number;
   readonly createdAt: Date;
+  /** A pilot masjid (T9.8, DECISIONS #220); masjids without the field are not. */
+  readonly pilot: boolean;
 }
 
 /**
- * C2 list: newest first, optional status filter and name/city/follow-code search (case-insensitive, literal text).
+ * C2 list: newest first, optional status and pilot filters and name/city/follow-code search (case-insensitive, literal
+ * text).
  *
  * @throws StateError FORBIDDEN (not super), INVALID_CURSOR.
  */
 export async function listMasjids(
   handle: DbHandle,
   scope: Scope,
-  input: { q?: string; status?: MasjidRow['status']; cursor?: string; limit?: number },
+  input: {
+    q?: string;
+    status?: MasjidRow['status'];
+    pilotOnly?: boolean;
+    masjidIds?: readonly UUID[];
+    cursor?: string;
+    limit?: number;
+  },
 ): Promise<{ rows: readonly MasjidRow[]; next: string | undefined }> {
   requireSuperScope(scope);
   const limit = Math.min(Math.max(input.limit ?? 50, 1), MAX_PAGE);
@@ -78,6 +88,8 @@ export async function listMasjids(
   const search = q ? new RegExp(escapeRegex(q.slice(0, 80)), 'i') : undefined;
   const parts: Record<string, unknown>[] = [
     ...(input.status ? [{ status: input.status }] : []),
+    ...(input.pilotOnly ? [{ pilot: true }] : []),
+    ...(input.masjidIds ? [{ _id: { $in: [...input.masjidIds] } }] : []),
     ...(search
       ? [{ $or: [{ name: search }, { city: search }, { area: search }, { follow_code: q?.toUpperCase() }] }]
       : []),
@@ -101,6 +113,7 @@ export async function listMasjids(
         followCode: String(doc['follow_code']),
         adminCount: Number(doc['admin_count']),
         createdAt: doc['created_at'] as Date, // validator-enforced date
+        pilot: doc['pilot'] === true,
       },
     ];
   });
@@ -109,6 +122,18 @@ export async function listMasjids(
     rows,
     next: docs.length > limit && last ? encodeCursor([last.createdAt.toISOString(), last.id.toHexString()]) : undefined,
   };
+}
+
+/**
+ * The pilot masjids' ids (T9.8, DECISIONS #220): what the dashboard's "Pilot masjids" view is limited to.
+ *
+ * @returns an empty list when none is marked (the dashboard then shows zeros, never every masjid).
+ * @throws StateError FORBIDDEN (not super).
+ */
+export async function listPilotMasjidIds(handle: DbHandle, scope: Scope): Promise<UUID[]> {
+  requireSuperScope(scope);
+  const docs = await scoped({ scope, db: await handle.db() }, 'masjids').find({ pilot: true });
+  return docs.map((doc): unknown => doc['_id']).filter(isId);
 }
 
 export interface AdminOfMasjid {
@@ -273,12 +298,16 @@ const RECENT_AUDIT = 8;
  * the last 30 days because their sign counter went backwards (possible clone, 04 §3 — the push alert is Phase 4), and
  * how many donation campaigns are active and visible to followers right now (T5.6).
  *
+ * With `masjidIds` (the pilot masjids, T9.8) the masjid figures — `pending`, `counts`, `activeCampaigns` and
+ * `recentAudit` — cover those masjids only. `attention` and `passkeyAlerts` always cover everything: a filter must never
+ * hide work with a legal deadline or a security alert.
+ *
  * @throws StateError FORBIDDEN (not super).
  */
 export async function getDashboard(
   handle: DbHandle,
   scope: Scope,
-  input: { now?: Date } = {},
+  input: { now?: Date; masjidIds?: readonly UUID[] } = {},
 ): Promise<{
   pending: readonly MasjidRow[];
   counts: Readonly<Record<MasjidRow['status'], number>>;
@@ -297,17 +326,26 @@ export async function getDashboard(
     'meta.reason': 'counter_regression',
     at: { $gte: since },
   });
+  const ids = input.masjidIds ? { $in: [...input.masjidIds] } : undefined;
+  const ofMasjids = ids ? { masjid_id: ids } : {};
   const masjids = scoped({ scope, db }, 'masjids');
   const [pending, active, suspended, deleted] = await Promise.all(
-    (['pending', 'active', 'suspended', 'deleted'] as const).map((status) => masjids.count({ status })),
+    (['pending', 'active', 'suspended', 'deleted'] as const).map((status) =>
+      masjids.count({ status, ...(ids ? { _id: ids } : {}) }),
+    ),
   );
-  const { rows } = await listMasjids(handle, scope, { status: 'pending', limit: 20 });
+  const { rows } = await listMasjids(handle, scope, {
+    status: 'pending',
+    limit: 20,
+    ...(input.masjidIds ? { masjidIds: input.masjidIds } : {}),
+  });
   // Index `campaign_status_ends` (partial: campaigns only).
   const activeCampaigns = await scoped({ scope, db }, 'items').count({
     type: 'campaign',
     'campaign.status': 'active',
     status: 'published',
     masjid_visible: true,
+    ...ofMasjids,
   });
   const [payments, reports, grievances, libraryDrafts, registrations] = await Promise.all([
     scoped({ scope, db }, 'payment_profiles').count({ status: 'pending' }),
@@ -317,7 +355,7 @@ export async function getDashboard(
     // Self-registration requests waiting for a decision (DECISIONS #201).
     scoped({ scope, db }, 'masjid_registrations').count({ status: 'open' }),
   ]);
-  const audit = await scoped({ scope, db }, 'audit_log').find({}, { sort: { at: -1 }, limit: RECENT_AUDIT });
+  const audit = await scoped({ scope, db }, 'audit_log').find(ofMasjids, { sort: { at: -1 }, limit: RECENT_AUDIT });
   const recentAudit = audit.flatMap((doc) => {
     const at: unknown = doc['at'];
     const action: unknown = doc['action'];

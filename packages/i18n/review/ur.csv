@@ -1946,12 +1946,17 @@ super,dashboard.allClearBody,Nothing is waiting for you right now.,ابھی آپ
 super,dashboard.recent,Recent activity,حالیہ سرگرمی,no
 super,dashboard.recentNone,Nothing has happened yet.,ابھی تک کچھ نہیں ہوا۔,no
 super,dashboard.waiting,"{count, plural, one {# thing waits for you} other {# things wait for you}}","{count, plural, one {# کام آپ کا منتظر ہے} other {# کام آپ کے منتظر ہیں}}",no
+super,dashboard.show,Show figures for,کس کے اعداد و شمار دکھائیں,no
+super,dashboard.showAll,All masjids,تمام مساجد,no
+super,dashboard.showPilot,Pilot masjids,پائلٹ مساجد,no
+super,dashboard.pilotNone,No pilot masjids yet. Open a masjid and turn on “Pilot masjid”.,ابھی کوئی پائلٹ مسجد نہیں ہے۔ کوئی مسجد کھولیں اور ”پائلٹ مسجد“ آن کریں۔,no
 super,masjids.search,"Search by name, city or code",نام، شہر یا کوڈ سے تلاش کریں,no
 super,masjids.all,All,سب,no
 super,masjids.new,New masjid,نئی مسجد,no
 super,masjids.empty,No masjids found,کوئی مسجد نہیں ملی,no
 super,masjids.loadMore,Show more,مزید دکھائیں,no
 super,masjids.admins,"{count, plural, one {# admin} other {# admins}}","{count, plural, one {# ایڈمن} other {# ایڈمن}}",no
+super,masjids.pilot,Pilot,پائلٹ,no
 super,form.newTitle,New masjid,نئی مسجد,no
 super,form.editTitle,Edit masjid,مسجد میں تبدیلی,no
 super,form.name,Name (English),نام (انگریزی),no
@@ -2006,6 +2011,8 @@ super,detail.changed,Saved,محفوظ ہو گیا,no
 super,detail.poster,QR poster,QR پوسٹر,no
 super,detail.audit,Audit log,آڈٹ لاگ,no
 super,detail.adminAudit,Their actions in the audit log,آڈٹ لاگ میں ان کے کام,no
+super,detail.pilot,Pilot masjid,پائلٹ مسجد,no
+super,detail.pilotHint,Only you see this. Followers and the masjid's admins notice nothing.,یہ صرف آپ کو نظر آتا ہے۔ فالوورز اور مسجد کے ایڈمن کو کچھ پتہ نہیں چلتا۔,no
 super,admin.name,Name,نام,no
 super,admin.phone,Phone,فون,no
 super,admin.phoneHint,Optional. Stored encrypted; viewing it is recorded.,اختیاری۔ انکرپٹ کر کے رکھا جاتا ہے؛ دیکھنا درج ہوتا ہے۔,no

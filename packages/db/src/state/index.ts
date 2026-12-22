@@ -292,6 +292,7 @@ export {
   revokeAdminPasskeys,
   revokeAdminSessions,
   setAdminReadOnly,
+  setMasjidPilot,
   setPushPaused,
   setsBanner,
   type SettingsPatch,

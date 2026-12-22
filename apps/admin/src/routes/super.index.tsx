@@ -3,11 +3,13 @@ import { slaProgress } from '@mc/shared/compliance';
 import {
   Button,
   Card,
+  EmptyState,
   IconCircle,
   InfoNote,
   ListRow,
   NoticeBanner,
   SectionHeader,
+  SegmentedControl,
   SkeletonText,
   Tag,
   type Tone,
@@ -25,9 +27,9 @@ import { Pressable } from '@mc/ui/motion';
 import { useNavigator } from '@mc/ui/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 
-import { useSignedInAdmin } from '../features/auth/hooks/use-session.ts';
+import { useErrorText, useSignedInAdmin } from '../features/auth/hooks/use-session.ts';
 import { superApi } from '../features/super/api/super-api.ts';
 import { StatusTag, SUPER_SECTIONS, SuperFrame } from '../features/super/components/SuperFrame.tsx';
 
@@ -68,14 +70,25 @@ const ATTENTION: readonly {
 
 /**
  * C1 Dashboard: the push kill-switch and admin read-only banners (T4.7, T8.9), 24-hour delivery (T4.5), masjid counts and pending activations;
- * the SLA card (open report timers, earliest due first — PHASE_08 T8.3).
+ * the SLA card (open report timers, earliest due first — PHASE_08 T8.3). The masjid figures can be limited to the pilot
+ * masjids (T9.8).
  */
 function Dashboard() {
   const { t: ta } = useTranslation('admin');
   const { t } = useTranslation('super');
+  const { t: tc } = useTranslation();
   const { format } = useLocale();
   const navigator = useNavigator();
   const dashboard = useQuery({ queryKey: ['super', 'dashboard'], queryFn: ({ signal }) => superApi.dashboard(signal) });
+  // T9.8: the masjid figures of the pilot masjids only, loaded when asked for.
+  const [view, setView] = useState<'all' | 'pilot'>('all');
+  const pilot = useQuery({
+    queryKey: ['super', 'dashboard', 'pilot'],
+    queryFn: ({ signal }) => superApi.pilotDashboard(signal),
+    enabled: view === 'pilot',
+  });
+  const shown = view === 'pilot' ? pilot : dashboard;
+  const errorText = useErrorText();
   const me = useSignedInAdmin();
 
   return (
@@ -227,14 +240,50 @@ function Dashboard() {
         </section>
       ) : null}
 
+      {/* T9.8 (DECISIONS #220): everything below follows this choice; what waits and the deadlines above never do. */}
+      <SegmentedControl<'all' | 'pilot'>
+        label={t('dashboard.show')}
+        className="mb-6 max-w-md"
+        value={view}
+        onChange={setView}
+        segments={[
+          { id: 'all', label: t('dashboard.showAll') },
+          { id: 'pilot', label: t('dashboard.showPilot') },
+        ]}
+      />
+      {shown.isError ? (
+        <EmptyState
+          className="mb-6"
+          title={errorText(shown.error)}
+          action={
+            <Button
+              size="lg"
+              onPress={() => {
+                void shown.refetch();
+              }}
+            >
+              {tc('appError.retry')}
+            </Button>
+          }
+        />
+      ) : null}
+      {view === 'pilot' && shown.data && COUNTS.every((status) => shown.data.counts[status] === 0) ? (
+        <InfoNote className="mb-6">{t('dashboard.pilotNone')}</InfoNote>
+      ) : null}
+
       <section className="flex flex-col gap-3">
-        <SectionHeader title={t('dashboard.counts')} />
-        {dashboard.data ? (
+        <SectionHeader
+          title={t('dashboard.counts')}
+          onSeeAll={() => {
+            navigator.push(view === 'pilot' ? '/super/masjids?pilot=true' : '/super/masjids');
+          }}
+        />
+        {shown.data ? (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {COUNTS.map((status) => (
               <li key={status}>
                 <Card className="flex flex-col items-start gap-2">
-                  <span className="type-amount-large text-text">{format.number(dashboard.data.counts[status])}</span>
+                  <span className="type-amount-large text-text">{format.number(shown.data.counts[status])}</span>
                   <StatusTag status={status} />
                 </Card>
               </li>
@@ -245,35 +294,35 @@ function Dashboard() {
         )}
       </section>
 
-      {dashboard.data ? (
+      {shown.data ? (
         // T5.6: donation campaigns running right now, across all masjids.
         <Card className="mt-3 flex items-center gap-3" data-active-campaigns>
-          <span className="type-amount-large text-text">{format.number(dashboard.data.activeCampaigns)}</span>
+          <span className="type-amount-large text-text">{format.number(shown.data.activeCampaigns)}</span>
           <span className="type-callout text-text-secondary">{t('dashboard.campaigns')}</span>
         </Card>
       ) : null}
 
       <section className="mt-8 flex flex-col gap-3" data-push-stats>
         <SectionHeader title={t('push.stats')} />
-        {dashboard.data ? (
+        {shown.data ? (
           <Card className="flex flex-col gap-1">
             <span className="type-headline text-text">
-              {dashboard.data.push.successRate === null
+              {shown.data.push.successRate === null
                 ? t('push.rateNone')
-                : t('push.rate', { rate: dashboard.data.push.successRate })}
+                : t('push.rate', { rate: shown.data.push.successRate })}
             </span>
             <span className="type-callout text-text-secondary">
               {t('push.statsLine', {
-                sent: dashboard.data.push.sent,
-                failed: dashboard.data.push.failed,
-                pruned: dashboard.data.push.pruned,
+                sent: shown.data.push.sent,
+                failed: shown.data.push.failed,
+                pruned: shown.data.push.pruned,
               })}
             </span>
             <span className="type-footnote text-text-tertiary">
               {t('push.jobs', {
-                jobs: dashboard.data.push.jobs,
-                running: dashboard.data.push.running,
-                failedJobs: dashboard.data.push.failedJobs,
+                jobs: shown.data.push.jobs,
+                running: shown.data.push.running,
+                failedJobs: shown.data.push.failedJobs,
               })}
             </span>
           </Card>
@@ -284,10 +333,10 @@ function Dashboard() {
 
       <section className="mt-8 flex flex-col gap-3">
         <SectionHeader title={t('dashboard.pending')} />
-        {dashboard.data ? (
-          dashboard.data.pending.length > 0 ? (
+        {shown.data ? (
+          shown.data.pending.length > 0 ? (
             <ul className="flex flex-col divide-y divide-border rounded-md bg-surface shadow-e1">
-              {dashboard.data.pending.map((m) => (
+              {shown.data.pending.map((m) => (
                 <li key={m.id}>
                   <ListRow
                     className="px-4"
@@ -313,10 +362,10 @@ function Dashboard() {
 
       <section className="mt-8 flex flex-col gap-3" data-change-requests>
         <SectionHeader title={t('dashboard.changeRequests')} />
-        {dashboard.data ? (
-          dashboard.data.changeRequests.length > 0 ? (
+        {shown.data ? (
+          shown.data.changeRequests.length > 0 ? (
             <ul className="flex flex-col divide-y divide-border rounded-md bg-surface shadow-e1">
-              {dashboard.data.changeRequests.map((request) => (
+              {shown.data.changeRequests.map((request) => (
                 <li key={request.id}>
                   <ListRow
                     className="px-4"
@@ -348,10 +397,10 @@ function Dashboard() {
             navigator.push('/super/audit');
           }}
         />
-        {dashboard.data ? (
-          dashboard.data.recentAudit.length > 0 ? (
+        {shown.data ? (
+          shown.data.recentAudit.length > 0 ? (
             <ul className="flex flex-col divide-y divide-border rounded-md bg-surface shadow-e1">
-              {dashboard.data.recentAudit.map((entry, index) => (
+              {shown.data.recentAudit.map((entry, index) => (
                 <li key={`${entry.at}-${String(index)}`}>
                   <ListRow
                     className="px-4"

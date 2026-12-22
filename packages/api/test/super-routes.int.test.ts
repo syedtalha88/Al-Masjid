@@ -206,6 +206,7 @@ describe('/api/super role guard (04 §5)', () => {
       ['get', `/masjids/${id}`],
       ['patch', `/masjids/${id}`],
       ['patch', `/masjids/${id}/quotas`],
+      ['patch', `/masjids/${id}/pilot`],
       ['post', `/masjids/${id}/activate`],
       ['post', `/masjids/${id}/suspend`],
       ['post', `/masjids/${id}/unsuspend`],

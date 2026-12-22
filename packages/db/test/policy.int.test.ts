@@ -2,7 +2,7 @@
 // through `scoped()` against a real MongoDB and compared with an independent transcription of the table; plus
 // cross-masjid isolation (crafted ids, injected filters), an admin without memberships, allow-listed fields, hidden
 // fields, redaction, forged scopes and the operator-key guard.
-import { type Db, UUID } from 'mongodb';
+import { type Db, ObjectId, UUID } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { COLLECTIONS, CONTENT_COLLECTIONS, type Namespace, NAMESPACES, VIEW_SOURCES } from '../src/collections.ts';
@@ -427,6 +427,28 @@ describe('fields', () => {
     await expect(outside.updateOne({ _id: masjidA }, { $set: { show_chanda: true } })).rejects.toBeInstanceOf(
       PolicyDeniedError,
     );
+  });
+
+  it('the pilot mark: hidden from masjid admins, with its audit trail; no generic write sets it (T9.8)', async () => {
+    const asA = { scope: adminOfA, db: db() };
+    await raw('masjids').updateOne({ _id: masjidA }, { $set: { pilot: true } });
+    const mine = await scoped(asA, 'masjids').findOne({ _id: masjidA });
+    expect(mine).toMatchObject({ name: 'Test Masjid Alpha' });
+    expect(mine).not.toHaveProperty('pilot');
+    const bySuper = { scope: superScope(new UUID()), db: db(), contentMasjidId: masjidA };
+    expect(await scoped(bySuper, 'masjids').findOne({ _id: masjidA })).toMatchObject({ pilot: true });
+
+    const entry = (action: string) => ({ _id: new ObjectId(), at: new Date(), action, masjid_id: masjidA });
+    await raw('audit_log').insertMany([entry('masjid.pilot'), entry('masjid.update')] as never);
+    const seen = await scoped(asA, 'audit_log').find({ masjid_id: masjidA });
+    expect(seen.map((doc): unknown => doc['action'])).toContain('masjid.update');
+    expect(seen.map((doc): unknown => doc['action'])).not.toContain('masjid.pilot');
+
+    for (const ctx of [{ ...asA, contentMasjidId: masjidA }, bySuper]) {
+      await expect(
+        scoped(ctx, 'masjids').updateOne({ _id: masjidA }, { $set: { pilot: false } }),
+      ).rejects.toBeInstanceOf(PolicyDeniedError);
+    }
   });
 
   it('only the listed update operators are allowed', async () => {

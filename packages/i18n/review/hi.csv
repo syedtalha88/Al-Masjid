@@ -1946,12 +1946,17 @@ super,dashboard.allClearBody,Nothing is waiting for you right now.,अभी आ
 super,dashboard.recent,Recent activity,हाल की गतिविधि,no
 super,dashboard.recentNone,Nothing has happened yet.,अभी तक कुछ नहीं हुआ।,no
 super,dashboard.waiting,"{count, plural, one {# thing waits for you} other {# things wait for you}}","{count, plural, one {# काम आपका इंतज़ार कर रहा है} other {# काम आपका इंतज़ार कर रहे हैं}}",no
+super,dashboard.show,Show figures for,किसके आँकड़े दिखाएँ,no
+super,dashboard.showAll,All masjids,सभी मस्जिदें,no
+super,dashboard.showPilot,Pilot masjids,पायलट मस्जिदें,no
+super,dashboard.pilotNone,No pilot masjids yet. Open a masjid and turn on “Pilot masjid”.,अभी कोई पायलट मस्जिद नहीं है। कोई मस्जिद खोलें और “पायलट मस्जिद” चालू करें।,no
 super,masjids.search,"Search by name, city or code","नाम, शहर या कोड से खोजें",no
 super,masjids.all,All,सभी,no
 super,masjids.new,New masjid,नई मस्जिद,no
 super,masjids.empty,No masjids found,कोई मस्जिद नहीं मिली,no
 super,masjids.loadMore,Show more,और दिखाएँ,no
 super,masjids.admins,"{count, plural, one {# admin} other {# admins}}","{count, plural, one {# एडमिन} other {# एडमिन}}",no
+super,masjids.pilot,Pilot,पायलट,no
 super,form.newTitle,New masjid,नई मस्जिद,no
 super,form.editTitle,Edit masjid,मस्जिद बदलें,no
 super,form.name,Name (English),नाम (अंग्रेज़ी),no
@@ -2006,6 +2011,8 @@ super,detail.changed,Saved,सहेज लिया,no
 super,detail.poster,QR poster,QR पोस्टर,no
 super,detail.audit,Audit log,ऑडिट लॉग,no
 super,detail.adminAudit,Their actions in the audit log,ऑडिट लॉग में इनके काम,no
+super,detail.pilot,Pilot masjid,पायलट मस्जिद,no
+super,detail.pilotHint,Only you see this. Followers and the masjid's admins notice nothing.,यह सिर्फ़ आपको दिखता है। फ़ॉलोअर और मस्जिद के एडमिन को कुछ पता नहीं चलता।,no
 super,admin.name,Name,नाम,no
 super,admin.phone,Phone,फ़ोन,no
 super,admin.phoneHint,Optional. Stored encrypted; viewing it is recorded.,वैकल्पिक। एन्क्रिप्ट करके रखा जाता है; देखने पर दर्ज होता है।,no

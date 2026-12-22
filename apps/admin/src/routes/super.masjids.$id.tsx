@@ -11,6 +11,7 @@ import {
   Select,
   Sheet,
   SkeletonText,
+  Switch,
   Tag,
   TextField,
   useToast,
@@ -103,6 +104,13 @@ function Body({ data }: { readonly data: SuperMasjidDetail }) {
     onError: fail,
   });
 
+  // T9.8 (DECISIONS #220): the Super Admin's own mark. The switch shows the new position while it is being saved.
+  const pilot = useMutation({
+    mutationFn: (value: boolean) => superApi.setPilot(masjid.id, value),
+    onSuccess: refresh,
+    onError: fail,
+  });
+
   const actions: readonly { transition: Transition; label: string; variant: 'primary' | 'outline' | 'danger' }[] =
     masjid.status === 'pending'
       ? [
@@ -130,6 +138,7 @@ function Body({ data }: { readonly data: SuperMasjidDetail }) {
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
               <StatusTag status={masjid.status} />
+              {masjid.pilot ? <Tag tone="purple">{t('masjids.pilot')}</Tag> : null}
               <span className="type-footnote text-text-secondary">
                 {t('detail.followers', { count: data.followers })}
               </span>
@@ -221,7 +230,16 @@ function Body({ data }: { readonly data: SuperMasjidDetail }) {
       ) : null}
 
       {masjid.status === 'deleted' ? null : (
-        <section className="flex max-w-xs flex-col gap-3">
+        <section className="flex max-w-md flex-col gap-4">
+          <Switch
+            checked={pilot.isPending ? pilot.variables : masjid.pilot}
+            disabled={pilot.isPending}
+            onChange={(value) => {
+              pilot.mutate(value);
+            }}
+            label={t('detail.pilot')}
+            description={t('detail.pilotHint')}
+          />
           <Select<(typeof QUOTAS)[number]>
             label={t('form.quota')}
             value={

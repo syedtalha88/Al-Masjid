@@ -4540,6 +4540,9 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "pilot": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -4550,7 +4553,8 @@
           "status",
           "followCode",
           "adminCount",
-          "createdAt"
+          "createdAt",
+          "pilot"
         ]
       },
       "SuperMasjidList": {
@@ -4766,6 +4770,9 @@
               "pushDailyQuota": {
                 "type": "number"
               },
+              "pilot": {
+                "type": "boolean"
+              },
               "adminCount": {
                 "type": "number"
               },
@@ -4793,6 +4800,7 @@
               "calcMethod",
               "asrMadhab",
               "pushDailyQuota",
+              "pilot",
               "adminCount",
               "createdAt"
             ]
@@ -4882,6 +4890,21 @@
           }
         },
         "required": [
+          "changed"
+        ]
+      },
+      "SuperMasjidPilot": {
+        "type": "object",
+        "properties": {
+          "pilot": {
+            "type": "boolean"
+          },
+          "changed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pilot",
           "changed"
         ]
       },
@@ -14720,9 +14743,22 @@
     },
     "/api/super/dashboard": {
       "get": {
-        "summary": "Pending activations, masjid counts, active donation campaigns, passkey clone alerts and admins' change requests (C1)",
+        "summary": "Pending activations, masjid counts, active donation campaigns, passkey clone alerts and admins' change requests (C1); `pilot=true` limits the masjid figures to the pilot masjids, never the deadlines, `attention` or alerts",
         "tags": [
           "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            },
+            "required": false,
+            "name": "pilot",
+            "in": "query"
+          }
         ],
         "responses": {
           "200": {
@@ -14766,6 +14802,17 @@
             },
             "required": false,
             "name": "status",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            },
+            "required": false,
+            "name": "pilot",
             "in": "query"
           },
           {
@@ -15289,6 +15336,56 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SuperChanged"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/masjids/{id}/pilot": {
+      "patch": {
+        "summary": "Mark a masjid as a pilot masjid, or take the mark off (T9.8; only the Super Admin sees it; audited)",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "pilot": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "pilot"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuperMasjidPilot"
                 }
               }
             }

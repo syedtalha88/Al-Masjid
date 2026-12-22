@@ -179,14 +179,22 @@ export interface PushStats {
 }
 
 /**
- * Push delivery of every masjid since `since`.
+ * Push delivery since `since`, of every masjid or — with `masjidIds` (the pilot masjids, T9.8) — of those only.
  *
  * @throws StateError FORBIDDEN (not the Super Admin).
  */
-export async function getPushStats(handle: DbHandle, scope: Scope, since: Date): Promise<PushStats> {
+export async function getPushStats(
+  handle: DbHandle,
+  scope: Scope,
+  since: Date,
+  masjidIds?: readonly UUID[],
+): Promise<PushStats> {
   if (scope.kind !== 'super') throw new StateError('FORBIDDEN');
   const db = await handle.db();
-  const docs = await scoped({ scope, db }, 'notification_jobs').find({ created_at: { $gte: since } }, { limit: 5000 });
+  const docs = await scoped({ scope, db }, 'notification_jobs').find(
+    { created_at: { $gte: since }, ...(masjidIds ? { masjid_id: { $in: [...masjidIds] } } : {}) },
+    { limit: 5000 },
+  );
   let sent = 0;
   let failed = 0;
   let pruned = 0;

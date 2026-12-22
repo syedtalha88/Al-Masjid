@@ -1,6 +1,6 @@
 import { useTranslation } from '@mc/i18n/react';
 import { Bdi } from '@mc/i18n/react';
-import { Button, ChipGroup, EmptyState, ListRow, SearchField, SkeletonText } from '@mc/ui/components';
+import { Button, ChipGroup, EmptyState, ListRow, SearchField, SkeletonText, Tag } from '@mc/ui/components';
 import { MasjidTile, PlusIcon } from '@mc/ui/icons';
 import { useNavigator, useScreen } from '@mc/ui/navigation';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -14,17 +14,24 @@ export const Route = createFileRoute('/super/masjids/')({
   component: Masjids,
 });
 
-type Filter = 'all' | MasjidStatusFilter;
+type Filter = 'all' | 'pilot' | MasjidStatusFilter;
 
-/** C2 Masjids: search (name, city, area, follow code), status chips, newest first, "Show more" pages. */
+/** C2 Masjids: search (name, city, area, follow code), status and pilot (T9.8) chips, newest first, "Show more" pages. */
 function Masjids() {
   const { t } = useTranslation('super');
   const navigator = useNavigator();
   const [q, setQ] = useState('');
-  // `?status=pending` from the dashboard's "Needs your attention" (demo plan D4).
-  const initial = useScreen().search['status'];
+  // `?status=pending` from the dashboard's "Needs your attention" (demo plan D4); `?pilot=true` from its pilot view.
+  const { search: params } = useScreen();
+  const initial = params['pilot'] === 'true' ? 'pilot' : params['status'];
   const [filter, setFilter] = useState<Filter>(
-    initial === 'pending' || initial === 'active' || initial === 'suspended' || initial === 'deleted' ? initial : 'all',
+    initial === 'pilot' ||
+      initial === 'pending' ||
+      initial === 'active' ||
+      initial === 'suspended' ||
+      initial === 'deleted'
+      ? initial
+      : 'all',
   );
   const search = useDeferredValue(q.trim());
   const list = useInfiniteQuery({
@@ -33,7 +40,7 @@ function Masjids() {
       superApi.masjids(
         {
           ...(search ? { q: search } : {}),
-          ...(filter === 'all' ? {} : { status: filter }),
+          ...(filter === 'all' ? {} : filter === 'pilot' ? { pilot: 'true' } : { status: filter }),
           ...(pageParam ? { cursor: pageParam } : {}),
         },
         signal,
@@ -71,6 +78,7 @@ function Masjids() {
             { id: 'active', label: t('status.active') },
             { id: 'suspended', label: t('status.suspended') },
             { id: 'deleted', label: t('status.deleted') },
+            { id: 'pilot', label: t('masjids.pilot') },
           ]}
         />
       </div>
@@ -90,7 +98,12 @@ function Masjids() {
                     title={<span dir="auto">{m.name}</span>}
                     subtitle={[m.area, m.city].filter(Boolean).join(', ')}
                     meta={<Bdi>{m.followCode}</Bdi>}
-                    trailing={<StatusTag status={m.status} />}
+                    trailing={
+                      <span className="flex flex-col items-end gap-1">
+                        <StatusTag status={m.status} />
+                        {m.pilot ? <Tag tone="purple">{t('masjids.pilot')}</Tag> : null}
+                      </span>
+                    }
                     onPress={() => {
                       navigator.push(`/super/masjids/${m.id}`);
                     }}

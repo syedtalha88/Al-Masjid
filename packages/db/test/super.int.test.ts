@@ -10,7 +10,16 @@ import { MIGRATIONS } from '../migrations/index.ts';
 import { createDbHandle, type DbHandle } from '../src/client.ts';
 import { StateError } from '../src/effects.ts';
 import { runMigrations } from '../src/migrate/index.ts';
-import { getDashboard, getMasjidDetail, getSettings, listAudit, listMasjids } from '../src/repos/index.ts';
+import {
+  getDashboard,
+  getMasjidDetail,
+  getPushStats,
+  getSettings,
+  listAudit,
+  listChangeRequests,
+  listMasjids,
+  listPilotMasjidIds,
+} from '../src/repos/index.ts';
 import { adminScope, publicScope, superScope } from '../src/scope.ts';
 import {
   acceptUndertaking,
@@ -19,9 +28,11 @@ import {
   createAdminForMasjid,
   createMasjid,
   readAdminPhone,
+  requestMasjidChange,
   resolveSession,
   revokeAdminPasskeys,
   revokeAdminSessions,
+  setMasjidPilot,
   updateMasjid,
   updateSettings,
 } from '../src/state/index.ts';
@@ -155,6 +166,104 @@ describe('updateMasjid', () => {
     await expect(updateMasjid(h(), fresh(), { masjidId: id, patch: { lat: 51.5 } })).rejects.toThrow(/validation/i);
     const admin = adminScope({ adminId: newId(), masjids: [{ id, role: 'owner' }] });
     expect(await code(updateMasjid(h(), admin, { masjidId: id, patch: { name: 'x' } }))).toBe('FORBIDDEN');
+  });
+});
+
+describe('pilot masjids (T9.8, DECISIONS #220)', () => {
+  const pilotActions = (id: UUID) => raw('audit_log').countDocuments({ action: 'masjid.pilot', masjid_id: id });
+
+  it('setMasjidPilot: marks and unmarks with an audit entry each, no version bump; the same again changes nothing', async () => {
+    const { id } = await masjid('Test Masjid Pilot');
+    const before = await version(id);
+    expect(await setMasjidPilot(h(), stale(), { masjidId: id, pilot: false })).toBe(false); // never marked
+    expect(await setMasjidPilot(h(), stale(), { masjidId: id, pilot: true, requestId: 'pilot-1' })).toBe(true);
+    expect(await setMasjidPilot(h(), stale(), { masjidId: id, pilot: true })).toBe(false);
+    expect(await raw('masjids').findOne({ _id: id })).toMatchObject({ pilot: true });
+    expect(await raw('audit_log').findOne({ action: 'masjid.pilot', request_id: 'pilot-1' })).toMatchObject({
+      actor_type: 'super_admin',
+      actor_id: SUPER_ID,
+      target_id: id.toHexString(),
+      meta: { pilot: true },
+    });
+    expect(await setMasjidPilot(h(), stale(), { masjidId: id, pilot: false })).toBe(true);
+    expect(await raw('masjids').findOne({ _id: id })).not.toHaveProperty('pilot');
+    expect(await pilotActions(id)).toBe(2);
+    expect(await version(id)).toBe(before);
+  });
+
+  it('refuses masjid admins, the public, unknown and deleted masjids', async () => {
+    const { id } = await masjid('Test Masjid Pilot Refused');
+    const owner = adminScope({ adminId: newId(), masjids: [{ id, role: 'owner' }] });
+    for (const scope of [owner, publicScope()]) {
+      expect(await code(setMasjidPilot(h(), scope, { masjidId: id, pilot: true }))).toBe('FORBIDDEN');
+      expect(await code(listPilotMasjidIds(h(), scope))).toBe('FORBIDDEN');
+    }
+    expect(await code(setMasjidPilot(h(), stale(), { masjidId: newId(), pilot: true }))).toBe('MASJID_NOT_FOUND');
+    await raw('masjids').updateOne({ _id: id }, { $set: { status: 'deleted', deleted_at: new Date() } });
+    expect(await code(setMasjidPilot(h(), stale(), { masjidId: id, pilot: true }))).toBe('MASJID_NOT_FOUND');
+    expect(await pilotActions(id)).toBe(0);
+  });
+
+  it('the list filter and the dashboard figures cover the marked masjids only; what waits is never filtered', async () => {
+    const now = new Date();
+    // None marked: zeros, not every masjid.
+    expect(await listPilotMasjidIds(h(), stale())).toEqual([]);
+    expect(await getDashboard(h(), stale(), { masjidIds: [] })).toMatchObject({
+      pending: [],
+      counts: { pending: 0, active: 0, suspended: 0, deleted: 0 },
+      activeCampaigns: 0,
+      recentAudit: [],
+    });
+
+    const { id: pilot } = await masjid('Test Masjid In Pilot', 'Karimnagar');
+    const { id: other } = await masjid('Test Masjid Not In Pilot', 'Karimnagar');
+    await setMasjidPilot(h(), stale(), { masjidId: pilot, pilot: true });
+    const listed = (await listMasjids(h(), stale(), { q: 'karimnagar' })).rows;
+    expect(listed.map((row) => [row.id.toHexString(), row.pilot]).sort()).toEqual(
+      [
+        [pilot.toHexString(), true],
+        [other.toHexString(), false],
+      ].sort(),
+    );
+    const only = (await listMasjids(h(), stale(), { q: 'karimnagar', status: 'pending', pilotOnly: true })).rows;
+    expect(only.map((row) => row.id.toHexString())).toEqual([pilot.toHexString()]);
+
+    for (const id of [pilot, other]) {
+      await requestMasjidChange(h(), adminScope({ adminId: newId(), masjids: [{ id, role: 'owner' }] }), {
+        masjidId: id,
+        note: 'Test note',
+      });
+      await raw('notification_jobs').insertOne(
+        { _id: newId(), masjid_id: id, status: 'done', sent: 3, failed: 0, pruned: 0, created_at: now },
+        { bypassDocumentValidation: true },
+      );
+    }
+    await raw('grievances').insertOne({ _id: newId(), status: 'open' }, { bypassDocumentValidation: true });
+
+    const masjidIds = await listPilotMasjidIds(h(), stale());
+    expect(masjidIds.map((id) => id.toHexString())).toEqual([pilot.toHexString()]);
+    const all = await getDashboard(h(), stale());
+    const dashboard = await getDashboard(h(), stale(), { masjidIds });
+    expect(dashboard.counts).toEqual({ pending: 1, active: 0, suspended: 0, deleted: 0 });
+    expect(all.counts.pending).toBeGreaterThan(1);
+    expect(dashboard.pending.map((row) => row.id.toHexString())).toEqual([pilot.toHexString()]);
+    expect(dashboard.recentAudit.map((entry) => entry.masjidId?.toHexString())).toEqual(
+      dashboard.recentAudit.map(() => pilot.toHexString()),
+    );
+    expect(dashboard.attention).toEqual(all.attention);
+    expect(dashboard.attention.grievances).toBeGreaterThanOrEqual(1);
+
+    const requests = await listChangeRequests(h(), stale(), { now: new Date(), masjidIds });
+    expect(requests.map((row) => row.masjidName)).toEqual(['Test Masjid In Pilot']);
+    const since = new Date(now.getTime() - 60_000);
+    expect(await getPushStats(h(), stale(), since, masjidIds)).toMatchObject({ jobs: 1, sent: 3 });
+    expect((await getPushStats(h(), stale(), since)).jobs).toBeGreaterThanOrEqual(2);
+
+    // The mark does not close the masjid's open change request (a `masjid.update` entry would).
+    await setMasjidPilot(h(), stale(), { masjidId: other, pilot: true });
+    expect(
+      (await listChangeRequests(h(), stale(), { now: new Date() })).filter((row) => row.note === 'Test note'),
+    ).toHaveLength(2);
   });
 });
 

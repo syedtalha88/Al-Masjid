@@ -37,6 +37,7 @@ import {
   superMasjidListSchema,
   type SuperMasjidPatch,
   superPaymentListSchema,
+  superPilotResponseSchema,
   superRegistrationApprovedSchema,
   superRegistrationDetailSchema,
   superRegistrationListSchema,
@@ -90,10 +91,15 @@ const fileForm = (file: Blob, name: string) => {
 
 export const superApi = {
   dashboard: (signal?: AbortSignal) => call(`${SUPER_API}/dashboard`, superDashboardSchema, signal ? { signal } : {}),
+  /** C1 limited to the pilot masjids (T9.8); what waits and the deadlines still cover everything. */
+  pilotDashboard: (signal?: AbortSignal) =>
+    call(`${SUPER_API}/dashboard?pilot=true`, superDashboardSchema, signal ? { signal } : {}),
   /** C12 (T8.10): the newest hourly snapshot and the 30-day trend. */
   stats: (signal?: AbortSignal) => call(`${SUPER_API}/stats`, superStatsSchema, signal ? { signal } : {}),
-  masjids: (params: { q?: string; status?: MasjidStatusFilter; cursor?: string }, signal?: AbortSignal) =>
-    call(`${SUPER_API}/masjids${query(params)}`, superMasjidListSchema, signal ? { signal } : {}),
+  masjids: (
+    params: { q?: string; status?: MasjidStatusFilter; pilot?: 'true'; cursor?: string },
+    signal?: AbortSignal,
+  ) => call(`${SUPER_API}/masjids${query(params)}`, superMasjidListSchema, signal ? { signal } : {}),
   /** C2 location field (DECISIONS #211): the coordinates behind a map short link. */
   resolveMapLink: (text: string, signal?: AbortSignal) =>
     call(`${SUPER_API}/geo/resolve-link`, mapLinkResolvedSchema, {
@@ -109,6 +115,9 @@ export const superApi = {
     call(`${SUPER_API}/masjids/${id(masjidId)}`, changedSchema, { method: 'PATCH', body }),
   setQuota: (masjidId: string, pushDailyQuota: number) =>
     call(`${SUPER_API}/masjids/${id(masjidId)}/quotas`, changedSchema, { method: 'PATCH', body: { pushDailyQuota } }),
+  /** T9.8: the Super Admin's own mark; the masjid and its followers never see it. */
+  setPilot: (masjidId: string, pilot: boolean) =>
+    call(`${SUPER_API}/masjids/${id(masjidId)}/pilot`, superPilotResponseSchema, { method: 'PATCH', body: { pilot } }),
   transition: (masjidId: string, transition: Transition, reason?: string) =>
     transition === 'delete'
       ? call(`${SUPER_API}/masjids/${id(masjidId)}`, noContentSchema, {

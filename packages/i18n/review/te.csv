@@ -1946,12 +1946,17 @@ super,dashboard.allClearBody,Nothing is waiting for you right now.,ప్రస�
 super,dashboard.recent,Recent activity,ఇటీవలి కార్యకలాపం,no
 super,dashboard.recentNone,Nothing has happened yet.,ఇంకా ఏమీ జరగలేదు.,no
 super,dashboard.waiting,"{count, plural, one {# thing waits for you} other {# things wait for you}}","{count, plural, one {# పని మీ కోసం వేచి ఉంది} other {# పనులు మీ కోసం వేచి ఉన్నాయి}}",no
+super,dashboard.show,Show figures for,ఎవరి గణాంకాలు చూపించాలి,no
+super,dashboard.showAll,All masjids,అన్ని మస్జిద్‌లు,no
+super,dashboard.showPilot,Pilot masjids,పైలట్ మస్జిద్‌లు,no
+super,dashboard.pilotNone,No pilot masjids yet. Open a masjid and turn on “Pilot masjid”.,ఇంకా పైలట్ మస్జిద్‌లు లేవు. ఒక మస్జిద్ తెరిచి “పైలట్ మస్జిద్” ఆన్ చేయండి.,no
 super,masjids.search,"Search by name, city or code","పేరు, నగరం లేదా కోడ్‌తో వెతకండి",no
 super,masjids.all,All,అన్నీ,no
 super,masjids.new,New masjid,కొత్త మస్జిద్,no
 super,masjids.empty,No masjids found,మస్జిద్‌లు కనబడలేదు,no
 super,masjids.loadMore,Show more,మరిన్ని చూపించు,no
 super,masjids.admins,"{count, plural, one {# admin} other {# admins}}","{count, plural, one {# అడ్మిన్} other {# అడ్మిన్‌లు}}",no
+super,masjids.pilot,Pilot,పైలట్,no
 super,form.newTitle,New masjid,కొత్త మస్జిద్,no
 super,form.editTitle,Edit masjid,మస్జిద్ మార్చండి,no
 super,form.name,Name (English),పేరు (ఇంగ్లీష్),no
@@ -2006,6 +2011,8 @@ super,detail.changed,Saved,సేవ్ అయింది,no
 super,detail.poster,QR poster,QR పోస్టర్,no
 super,detail.audit,Audit log,ఆడిట్ లాగ్,no
 super,detail.adminAudit,Their actions in the audit log,ఆడిట్ లాగ్‌లో వీరి పనులు,no
+super,detail.pilot,Pilot masjid,పైలట్ మస్జిద్,no
+super,detail.pilotHint,Only you see this. Followers and the masjid's admins notice nothing.,"ఇది మీకు మాత్రమే కనిపిస్తుంది. ఫాలోవర్లకు, మస్జిద్ అడ్మిన్‌లకు ఏమీ తెలియదు.",no
 super,admin.name,Name,పేరు,no
 super,admin.phone,Phone,ఫోన్,no
 super,admin.phoneHint,Optional. Stored encrypted; viewing it is recorded.,ఐచ్ఛికం. ఎన్‌క్రిప్ట్ చేసి ఉంచబడుతుంది; చూసినప్పుడు నమోదవుతుంది.,no

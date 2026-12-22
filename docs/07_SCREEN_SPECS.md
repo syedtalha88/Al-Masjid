@@ -326,10 +326,10 @@ Success: check animation + "Published. 1,240 people will be notified." + buttons
 # Part C — Super Admin (`apps/admin` routes under `/super`, desktop-friendly responsive layout with sidebar ≥ 1024px, same design tokens, standard type scale)
 
 ## C1. Dashboard
-Cards: **SLA alerts** (legal orders, urgent reports, reports, grievances — sorted by due time, red when < 20% time left), Pending payment approvals, Pending masjid activations, Stats (masjids active/pending/suspended, devices, follows, push success 24h, storage used, job lag), Recent audit events.
+Cards: **SLA alerts** (legal orders, urgent reports, reports, grievances — sorted by due time, red when < 20% time left), Pending payment approvals, Pending masjid activations, Stats (masjids active/pending/suspended, devices, follows, push success 24h, storage used, job lag), Recent audit events. A switch "All masjids / Pilot masjids" (T9.8, #220) limits the masjid figures below it; what waits and the deadlines above it always cover everything.
 
 ## C2. Masjids
-Table/list with search & status filter → Masjid page: profile edit (all fields incl. map pin picker, names in 4 scripts, calc method, madhab, Hijri offset, quotas), status actions (Activate / Suspend with reason / Delete), admins (invite, re-invite, revoke sessions, revoke passkeys, remove, view phone ★), payment history, follower count, removal history count (90 days), **Generate poster**.
+Table/list with search & status / pilot filter → Masjid page: profile edit (all fields incl. map pin picker, names in 4 scripts, calc method, madhab, Hijri offset, quotas), the "Pilot masjid" switch (only the Super Admin sees it — #220), status actions (Activate / Suspend with reason / Delete), admins (invite, re-invite, revoke sessions, revoke passkeys, remove, view phone ★), payment history, follower count, removal history count (90 days), **Generate poster**.
 
 ## C2b. Registrations (demo plan D5e, DECISIONS #199 / #201)
 Chips Waiting / Approved / Rejected → list (masjid, area · city, applicant · role · date, status tag) → detail: address, applicant, mail language, note, "Open the map link", **Show phone ★** (then "Call"), **Approve… ★** (masjid form pre-filled from the request; the Super Admin sets the exact location; creates a pending masjid with the applicant as owner admin, then opens it), **Reject… ★** (sheet with an optional reason that is mailed). The dashboard's "Needs your attention" shows the waiting count.

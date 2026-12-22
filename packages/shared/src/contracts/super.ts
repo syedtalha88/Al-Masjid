@@ -44,6 +44,8 @@ export const superMasjidRowSchema = z
     followCode: z.string(),
     adminCount: z.number(),
     createdAt: z.iso.datetime(),
+    /** A pilot masjid (T9.8, DECISIONS #220). */
+    pilot: z.boolean(),
   })
   .meta({ id: 'SuperMasjidRow' });
 export type SuperMasjidRow = z.infer<typeof superMasjidRowSchema>;
@@ -102,6 +104,14 @@ export const superMasjidPatchSchema = z.object({
 export type SuperMasjidPatch = z.infer<typeof superMasjidPatchSchema>;
 
 export const superQuotaSchema = z.object({ pushDailyQuota: z.int().min(0).max(50) });
+/** `PATCH /masjids/:id/pilot` (T9.8, DECISIONS #220): the Super Admin's own mark; no other response carries it. */
+export const superPilotSchema = z.strictObject({ pilot: z.boolean() });
+/** The answer: whether the mark moved. */
+export const superPilotResponseSchema = z.object({ pilot: z.boolean(), changed: z.boolean() }).meta({
+  id: 'SuperMasjidPilot',
+});
+/** `?pilot=true` on `GET /masjids` and `GET /dashboard`: pilot masjids only; absent = all. */
+export const pilotFilterSchema = z.literal('true').optional();
 export const changedSchema = z.object({ changed: z.array(z.string()) }).meta({ id: 'SuperChanged' });
 
 export const superAdminRowSchema = z
@@ -138,6 +148,8 @@ export const superMasjidDetailSchema = z
       asrMadhab: z.enum(ASR_MADHABS),
       hijriOffset: hijriOffsetSchema.optional(),
       pushDailyQuota: z.number(),
+      /** A pilot masjid (T9.8, DECISIONS #220) — seen and set only by the Super Admin. */
+      pilot: z.boolean(),
       adminCount: z.number(),
       verifiedAt: z.iso.datetime().optional(),
       createdAt: z.iso.datetime(),
@@ -343,6 +355,7 @@ export const AUDIT_ACTION_NAMES = [
   'masjid.change_request',
   'masjid.create',
   'masjid.delete',
+  'masjid.pilot',
   'masjid.profile',
   'masjid.suspend',
   'masjid.unsuspend',

@@ -91,6 +91,7 @@ export {
   getSettings,
   listAudit,
   listMasjids,
+  listPilotMasjidIds,
   type MasjidRow,
 } from './super.ts';
 export {

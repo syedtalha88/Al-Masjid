@@ -49,7 +49,11 @@
     "allClearBody": "Nothing is waiting for you right now.",
     "recent": "Recent activity",
     "recentNone": "Nothing has happened yet.",
-    "waiting": "{count, plural, one {# thing waits for you} other {# things wait for you}}"
+    "waiting": "{count, plural, one {# thing waits for you} other {# things wait for you}}",
+    "show": "Show figures for",
+    "showAll": "All masjids",
+    "showPilot": "Pilot masjids",
+    "pilotNone": "No pilot masjids yet. Open a masjid and turn on “Pilot masjid”."
   },
   "masjids": {
     "search": "Search by name, city or code",
@@ -57,7 +61,8 @@
     "new": "New masjid",
     "empty": "No masjids found",
     "loadMore": "Show more",
-    "admins": "{count, plural, one {# admin} other {# admins}}"
+    "admins": "{count, plural, one {# admin} other {# admins}}",
+    "pilot": "Pilot"
   },
   "form": {
     "newTitle": "New masjid",
@@ -119,7 +124,9 @@
     "changed": "Saved",
     "poster": "QR poster",
     "audit": "Audit log",
-    "adminAudit": "Their actions in the audit log"
+    "adminAudit": "Their actions in the audit log",
+    "pilot": "Pilot masjid",
+    "pilotHint": "Only you see this. Followers and the masjid's admins notice nothing."
   },
   "admin": {
     "name": "Name",

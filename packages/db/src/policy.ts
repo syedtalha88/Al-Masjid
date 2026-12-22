@@ -106,7 +106,7 @@ export const ADMIN_MASJID_FIELDS = [
   'hijri_offset',
   'adhkar',
 ] as const;
-/** Fields the Super Admin may change directly; status, deletion, follow code and counters only via state functions. */
+/** Fields the Super Admin may change directly; status, deletion, follow code, counters, `pilot` only via state functions. */
 const SUPER_MASJID_FIELDS = [
   ...ADMIN_MASJID_FIELDS,
   'name',
@@ -264,7 +264,11 @@ const viewCells = (filter?: Cell['filter']): Cells => {
 /** 02 §4.1, cell by cell. */
 export const POLICY: Readonly<Record<Namespace, Cells>> = {
   masjids: {
-    admin: { find: { filter: own('_id') }, update: { filter: own('_id'), writable: ADMIN_MASJID_FIELDS } },
+    admin: {
+      // `pilot` is the Super Admin's own note (T9.8, DECISIONS #220): a masjid admin never reads it.
+      find: { filter: own('_id'), hidden: ['pilot'] },
+      update: { filter: own('_id'), writable: ADMIN_MASJID_FIELDS },
+    },
     super: { find: S, insert: S, update: { writable: SUPER_MASJID_FIELDS } },
   },
   masjid_stats: {
@@ -499,7 +503,11 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
     // device id, which outlived "Clear all data" for 2 years.
     // An admin's entry names the admin as actor and one of their masjids or none (phase-verifier 22 Oct 2026): no
     // entries planted in another masjid's audit view.
-    admin: { find: { filter: own('masjid_id') }, insert: { filter: ownAuditEntry } },
+    admin: {
+      // The pilot flag is not the masjid's to see, and neither is its trail (T9.8, DECISIONS #220).
+      find: { filter: (ctx) => ({ ...own('masjid_id')(ctx), action: { $ne: 'masjid.pilot' } }) },
+      insert: { filter: ownAuditEntry },
+    },
     super: { find: S, insert: S },
   },
   app_settings: {
