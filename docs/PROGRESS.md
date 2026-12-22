@@ -17,17 +17,18 @@
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
-| 09 | Hardening, Play Store & pilot launch | **ON HOLD until after the demo** (DECISIONS #202) — started 14 Dec 2026 (#184); T9.1 done (#185 – #193); next T9.8 | – | – |
+| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); next T9.8 | – | – |
 
 ## ▶ START HERE (23 Dec 2026)
 
 Night mode and new sessions read from here down to `## Older hand-offs`. Helpers keep these fields current
 (`.claude/commands/night-mode.md`, DECISIONS #216).
 
-- **State:** branch `main`, post-demo fixes #210–#214 done (block below).
+- **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
+  the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
 - **In progress:** none.
-- **NEXT:** not set yet. Phase 9 was ON HOLD for the demo (#202); its resume point is T9.8 (archived 14 Dec block).
-  The owner confirms whether Phase 9 resumes now.
+- **NEXT:** T9.8, in parts: (a) admin quick-start guide, (b) "What's new" sheet, (c) feedback category in the grievance form,
+  (d) pilot-masjid filter for the Super Admin. Then, by #184: T9.4 → T9.5 → T9.2 → T9.3 → T9.7 → T9.6 + T9.9.
 - **Done tonight:** none.
 - **Notes for the next helper:** none.
 - **Needs you (night mode):** O73 (adhkar source, OPEN #215), O74 (10-minute look on staging); full list in
