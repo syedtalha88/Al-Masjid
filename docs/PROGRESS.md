@@ -34,12 +34,21 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   T9.6 + T9.9.
 - **Done tonight:** T9.8a 43db82e (quick-start guide, #217) · T9.8b 05c9af3 ("What's new" sheet, #218) ·
   T9.8c 4f8353f (feedback category: already there, now tested, #219) · T9.8d 89afcec (pilot masjids, #220). T9.8 is done.
+  Security review of T9.8 c/d, LOW findings (#221): L1 fdf00b3 (open grievances always in C6) · L3 5f3f021 (inserts refuse
+  `pilot`) · L4 9a5a420 (no filter or sort on hidden fields) · L2 98d02e5 (OPEN #222, for the owner).
 - **Notes for the next helper:**
   - The stack runs the test build (`stack:up:test`) with T9.8d in it; the DB was not reset, only migrated.
   - `stack:up:test` does not run migrations: after a new one, run `pnpm db:migrate`, or a write answers 500.
   - Node worker processes sometimes die natively on this PC ("Worker exited unexpectedly", code 3221226505 = 0xC0000409), in a
     different file each time, in Vitest and in Playwright (4 times on 23 Dec; cause unknown). No test fails; run that suite
     again alone. Coverage: `npx turbo run test:coverage --concurrency=1` was green when the parallel run crashed twice.
+  - The database suites crash the same way (db 1 of 3 full runs, API 2 of 2; other files each time). With two workers all files ran:
+    `pnpm --filter @mc/api test:int --maxWorkers=2`, `pnpm --filter @mc/db test:int --maxWorkers=2`.
+  - `e2e/admin/grievances.spec.ts` (first test) works only twice a day on this PC: it files 2 grievances and the limit is 5 a
+    day per IP; `resetRateLimits` clears api-admin's counters only (F80). Used up now, free again on 24 Dec about 01:55 IST. Until
+    then it fails with "You have sent the most grievances allowed for today". CI starts with an empty Redis.
+  - `scoped()` refuses a filter or sort on a field the scope's cell hides (#221), in tests too: look the ids up with the
+    raw collection, or use `idsWhere` in a repository.
   - Bundle room is small: admin initial JS 231.25 of 232 kB, musalli app 194.5 of 195 kB. A small module that imports zod
     from a lazy chunk split the admin's zod out of the `contracts` chunk (+3.5 kB): keep such imports out of lazy chunks.
   - "What's new": e2e phones have `whatsNewSeen: 9999` (config fixture), so the sheet never opens over another spec.
@@ -54,7 +63,8 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   - Passkey sign-in for an `iphone-14` spec: sign in with a launched Chromium and copy its cookies (`e2e/admin/guide.spec.ts`).
 - **Needs you (night mode):** O73 (adhkar source, OPEN #215), O74 (10-minute look on staging), O76 (review and
   print the quick-start guide, later pass), O77 ("What's new" on a phone, later pass), O78 (mark the
-  pilot masjids when the pilot starts); full list in `owner/MY_PENDING_TASKS.md`.
+  pilot masjids when the pilot starts), **O79 (decide: 2-hour clock for urgent complaints in the contact form, OPEN #222,
+  before the pilot)**; full list in `owner/MY_PENDING_TASKS.md`.
 
 ## ▶ 20 Dec 2026 — POST-DEMO FIXES
 
@@ -562,6 +572,7 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | ~~F77~~ | #180 L4 | Warn (confirm step) before restoring a post that was removed for a legal order — new copy ×4 | ✅ **Done 14 Dec 2026 (#191)** |
 | F78 | T9.8a (#217) | The support WhatsApp number (Super Admin → Settings, hint "Shown to admins who need help") is saved but no admin screen or endpoint shows it; 07 B1 wants it on Login. Then the guide can print it instead of a blank line | Phase 9 |
 | F79 | T9.8b (WebKit start-up probe) | On a first launch `AppGate` preloads the five tab screens (~45 files) before the `onboarding` strings are requested, so on a client that loads files one by one the first screen waits for all of them (~10 of 21.8 s on Windows WebKit; real phones multiplex, so the effect there is smaller and not measured). Start the preload after the first onboarding page has drawn | T9.3 performance pass |
+| F80 | T9.8 review fixes (e2e, 23 Dec 2026) | The e2e hook `DELETE /api/admin/test/rate-limits` clears only `rl:adm:`, so `grievances.spec.ts` (2 public submissions a run, limit 5 a day per IP) fails from the third local run of a day, and a second CI retry would too. Clear the public counters in the test stack as well; api-public's Redis user has no SCAN right on purpose, so decide how | Phase 9 |
 | F75 | Phase 06 verifier (#167) | Admin B10 visual baselines (visual suite is musalli-only; admin screens use per-locale attachments + axe); LOW polish: oEmbed read through Zod, `Intl.ListFormat` for the missing-fields list (Urdu "،"), focus after Play, play-glyph size from tokens, pin the 31st lookup in the 30/hour test | Phase 9 polish |
 | F72 | #165 L12 — `sandbox` on the bayan iframe | Add `allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox` once real-device checks show playback, fullscreen and "Watch on YouTube" still work | Phase 9 hardening — **re-targeted 14 Dec 2026:** enable after the owner's real-device playback check (owner verification pass, #183) |
 | F73 | ~~#165 L13 — removed posts' media deliverable during preservation~~ — **closed 13 Nov 2026 (#171)** | Make removed items' media undeliverable at removal (Cloudinary access control or private type) and purge the CDN then, keeping the copy for 180 days | Phase 8 T8.2 |
