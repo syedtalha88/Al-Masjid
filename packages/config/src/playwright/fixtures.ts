@@ -83,9 +83,18 @@ export interface McFixtures {
   perfTrace: PerfTrace;
 }
 
-/** Waits until nothing animates: the navigator/sheet driver marks moving layers with `data-animating`. */
+/**
+ * Waits until nothing moves: the navigator/sheet driver marks moving layers with `data-animating`, and CSS transitions
+ * (a sliding thumb, a colour crossfade) are asked for directly. Endless animations (skeletons, pulses) do not count.
+ */
 export async function settle(page: Page): Promise<void> {
-  await page.waitForFunction(() => document.querySelector('[data-animating]') === null);
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-animating]') === null &&
+      !document
+        .getAnimations()
+        .some((animation) => animation instanceof CSSTransition && animation.playState === 'running'),
+  );
 }
 
 /**
