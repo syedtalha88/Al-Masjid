@@ -6,6 +6,7 @@ import { createContext, type ReactNode, use, useEffect, useMemo, useState, useSy
 
 import { type ApiClient, createApiClient } from './api/client.ts';
 import { recordServerTime } from './clock.ts';
+import { confirmVersions } from './confirmed-versions.ts';
 import { DEVICE_DB, idbBackend, QUERY_CACHE_DB } from './device/idb.ts';
 import { createDeviceStore, type DeviceState, type DeviceStore, visibleFollows } from './device/store.ts';
 import type { SyncDeps } from './device/sync.ts';
@@ -52,6 +53,7 @@ export function createAppData(options: CreateAppDataOptions): AppData {
     credentials: () => store.current().credentials,
     onServerTime: recordServerTime,
     onReachability: reportReachability,
+    onVersions: confirmVersions,
     onAuthLost: () => {
       const sync = holder.sync;
       if (sync)

@@ -186,6 +186,47 @@ describe('createApiClient', () => {
     expect(reports).toEqual([]);
   });
 
+  it('versions: tells what the server answered and since when it holds, never a cached answer (#233, U2)', async () => {
+    const told: [readonly string[], unknown, number][] = [];
+    const api = createApiClient({
+      base: BASE,
+      credentials: () => undefined,
+      onVersions: (...answer) => told.push(answer),
+      backoff: noWait,
+    });
+    const body = { [ID]: { v: 3, status: 'active' as const } };
+    const answers = (headers: Record<string, string>) => {
+      server.use(http.get(`${BASE}/masjids/versions`, () => HttpResponse.json(body, { headers })));
+    };
+    for (const source of ['fallback', 'cache']) {
+      answers({ 'X-MC-SW': source });
+      expect(await api.versions([ID])).toEqual(body);
+    }
+    expect(told).toEqual([]);
+    const before = Date.now();
+    answers({});
+    await api.versions([ID]);
+    expect(told[0]?.slice(0, 2)).toEqual([[ID], body]);
+    expect(told[0]?.[2]).toBeGreaterThanOrEqual(before);
+    expect(told[0]?.[2]).toBeLessThanOrEqual(Date.now());
+    answers({ Age: '12' });
+    await api.versions([ID]);
+    expect(told[1]?.[2]).toBeLessThanOrEqual(Date.now() - 12_000);
+
+    // The first try fails, the worker answers the second from its cache: nothing was confirmed.
+    let calls = 0;
+    server.use(
+      http.get(`${BASE}/masjids/versions`, () => {
+        calls += 1;
+        return calls === 1
+          ? problem(503, 'SERVICE_UNAVAILABLE')
+          : HttpResponse.json(body, { headers: { 'X-MC-SW': 'fallback' } });
+      }),
+    );
+    await api.versions([ID]);
+    expect(told).toHaveLength(2);
+  });
+
   it('covers every endpoint shape (follow, mute, unfollow, register, bundle, feed, item, ameen, library)', async () => {
     server.use(
       http.post(`${BASE}/devices`, () => HttpResponse.json({ deviceId: ID, secret: 'B'.repeat(43) }, { status: 201 })),

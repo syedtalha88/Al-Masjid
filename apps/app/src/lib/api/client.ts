@@ -71,6 +71,11 @@ export interface ApiClientOptions {
    * the service worker fell back to its cache). Answers from the worker's cache of immutable responses say neither.
    */
   readonly onReachability?: (reachable: boolean) => void;
+  /**
+   * Each versions answer that came from the server or the CDN, not from the worker's cache: the ids asked for, the answer,
+   * and since when it holds at the earliest (ms, phone clock; NaN when the answer does not say).
+   */
+  readonly onVersions?: (asked: readonly string[], versions: MasjidVersions, at: number) => void;
   readonly fetch?: typeof fetch;
   /** Backoff before retry `attempt` (1-based); default 300–600 ms × attempt with jitter. */
   readonly backoff?: (attempt: number) => Promise<void>;
@@ -131,6 +136,8 @@ export function createApiClient(options: ApiClientOptions) {
       /** Device auth with these credentials instead of the current ones (a queued "Clear all data"). */
       as?: DeviceCredentials;
       signal?: AbortSignal;
+      /** Sees each response (also of a repeated try) before its body is read. */
+      onResponse?: (headers: Headers, sentAt: number) => void;
     } = {},
   ): Promise<T> {
     const method = init.method ?? 'GET';
@@ -147,7 +154,12 @@ export function createApiClient(options: ApiClientOptions) {
           method,
           headers,
           timeoutMs: API_TIMEOUT_MS,
-          fetch: timedFetch,
+          fetch: async (input, options_) => {
+            const sentAt = Date.now();
+            const response = await timedFetch(input, options_);
+            init.onResponse?.(response.headers, sentAt);
+            return response;
+          },
           ...(init.body === undefined ? {} : { body: init.body }),
           ...(init.signal ? { signal: init.signal } : {}),
         });
@@ -198,12 +210,24 @@ export function createApiClient(options: ApiClientOptions) {
     unfollow: (masjidId: string): Promise<undefined> =>
       call(`/devices/me/follows/${enc(masjidId)}`, empty, { method: 'DELETE', device: true }),
     /** Ids are sorted so every device asks the CDN for the same URL (01 §5.2). */
-    versions: (ids: readonly string[], signal?: AbortSignal): Promise<MasjidVersions> =>
-      call(
+    versions: async (ids: readonly string[], signal?: AbortSignal): Promise<MasjidVersions> => {
+      /** Since when the answer holds; `null` for the worker's cached copy. */
+      const holds: { since: number | null } = { since: null };
+      const versions = await call(
         `/masjids/versions${query({ ids: [...ids].sort().join(',') })}`,
         masjidVersionsSchema,
-        signal ? { signal } : {},
-      ),
+        {
+          ...(signal ? { signal } : {}),
+          onResponse: (headers, sentAt) => {
+            // `Age`: how long a shared cache has had it (the CDN keeps it 15 s).
+            holds.since =
+              headers.get(SW_SOURCE_HEADER) === null ? sentAt - Number(headers.get('age') ?? 0) * 1000 : null;
+          },
+        },
+      );
+      if (holds.since !== null) options.onVersions?.(ids, versions, holds.since);
+      return versions;
+    },
     bundle: (masjidId: string, v: number, signal?: AbortSignal): Promise<MasjidBundle> =>
       call(`/masjids/${enc(masjidId)}/bundle${query({ v })}`, masjidBundleSchema, signal ? { signal } : {}),
     feed: (masjidId: string, params: FeedParams, signal?: AbortSignal): Promise<FeedPage> =>

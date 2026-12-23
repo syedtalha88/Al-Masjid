@@ -199,6 +199,44 @@ test('offline: the campaign stays readable, but no UPI ID, QR or Donate button (
   await expect(buttons).toHaveCount(2);
 });
 
+test('the worker answers from its cache while the phone says "online": no UPI ID, QR or button (#233, U2)', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', "Playwright's WebKit does not run service workers offline reliably");
+  // Patchy 4G as the app sees it: `navigator.onLine` is true, but the server's answers do not get through.
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'onLine', { get: () => true });
+  });
+  const url = `${APP_URL}/items/${RENOVATION}`;
+  const detail = screen(page);
+  const buttons = detail.getByRole('button', { name: /^(Donate Now|Show UPI QR Code)$/ });
+  await page.goto(url);
+  await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+  await page.reload(); // through the worker, which keeps what it gets
+  await expect(buttons).toHaveCount(2);
+  const versions = () =>
+    page.evaluate(async () => {
+      const cache = await caches.open('mc-versions-v1');
+      const [stored] = await cache.keys();
+      return stored ? (await fetch(stored.url)).headers.get('x-mc-sw') : 'none';
+    });
+  await expect.poll(versions).toBeNull();
+
+  await context.setOffline(true);
+  await page.reload();
+  expect(await versions()).toBe('fallback');
+  await expect(detail.getByText('₹1,00,000')).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(detail.locator('[data-upi-unconfirmed]')).toContainText('Connect to the internet', { timeout: 15_000 });
+  await expect(buttons).toHaveCount(0);
+
+  // As soon as the server answers, without waiting for the next poll.
+  await context.setOffline(false);
+  await expect(buttons).toHaveCount(2, { timeout: 15_000 });
+});
+
 test('a closed campaign: the thank-you banner instead of the buttons', async ({ page }) => {
   await page.goto(`${APP_URL}/items/${BLANKETS}`);
   const detail = screen(page);

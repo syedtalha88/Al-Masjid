@@ -4,6 +4,7 @@
 // by UPI needs the internet anyway. In doubt: no UPI ID.
 import { useEffect, useState } from 'react';
 
+import { useConfirmedVersion } from './confirmed-versions.ts';
 import { useLooksOffline } from './reachability.ts';
 import { useMasjidVersions } from './versions.ts';
 
@@ -11,6 +12,8 @@ import { useMasjidVersions } from './versions.ts';
 export const UPI_CONFIRMED_MS = 5 * 60_000;
 /** How long "being checked" may take before the screen says that the internet is needed. */
 export const UPI_CHECK_WAIT_MS = 8_000;
+/** How often the server is asked again while a UPI ID waits for its answer (the usual poll is every 60 s). */
+export const UPI_ASK_AGAIN_MS = 10_000;
 
 /**
  * `ready`: show the UPI ID. `checking`: the answer is on its way (buttons wait). `unconfirmed`: offline, or no answer —
@@ -22,7 +25,8 @@ export type UpiCheck = 'ready' | 'checking' | 'unconfirmed';
  * The rule, without React.
  *
  * @param input.shownVersion - the content version of the details on screen; `undefined` when there are none.
- * @param input.currentVersion - the masjid's version as the server last said; `undefined` when it never did.
+ * @param input.currentVersion - the masjid's version as the server itself last said (never an answer from the service
+ *   worker's cache); `undefined` when it has not since the app was opened.
  * @param input.confirmedAt - when it said so (ms), 0 = never.
  */
 export function upiCheck(input: {
@@ -33,13 +37,17 @@ export function upiCheck(input: {
   readonly now: number;
 }): UpiCheck {
   if (input.offline) return 'unconfirmed';
-  const age = input.now - input.confirmedAt;
-  const recent = age < UPI_CONFIRMED_MS && age > -UPI_CONFIRMED_MS; // a phone clock set back counts as unknown
   const current =
     input.shownVersion !== undefined &&
     input.currentVersion !== undefined &&
     input.shownVersion >= input.currentVersion;
-  return recent && current ? 'ready' : 'checking';
+  return isRecent(input.confirmedAt, input.now) && current ? 'ready' : 'checking';
+}
+
+/** Whether a confirmation still counts. A phone clock that was set back makes it unknown. */
+function isRecent(confirmedAt: number, now: number): boolean {
+  const age = now - confirmedAt;
+  return age < UPI_CONFIRMED_MS && age > -UPI_CONFIRMED_MS;
 }
 
 /**
@@ -67,15 +75,27 @@ function usePhoneClock(): number {
  * version stands in for the one being loaded). Re-checked every minute and whenever the versions or the network change.
  */
 export function useUpiCheck(masjidId: string, shownVersion: number | undefined): UpiCheck {
-  const { versions, checkedAt } = useMasjidVersions([masjidId]);
+  const { ask } = useMasjidVersions([masjidId]); // polls; only what the server confirms counts here
+  const confirmed = useConfirmedVersion(masjidId);
   const offline = useLooksOffline();
-  const check = upiCheck({
-    offline,
-    shownVersion,
-    currentVersion: versions?.[masjidId]?.v,
-    confirmedAt: checkedAt,
-    now: usePhoneClock(),
-  });
+  const now = usePhoneClock();
+  const confirmedAt = confirmed?.at ?? 0;
+  const check = upiCheck({ offline, shownVersion, currentVersion: confirmed?.v, confirmedAt, now });
+
+  // The versions kept from last time can be fresh enough for the poll to wait up to 60 s, and on a slow network the
+  // worker's cached answer ends the question: ask at once, and again, for as long as the UPI ID waits for it.
+  const unanswered = offline || !isRecent(confirmedAt, now);
+  useEffect(() => {
+    if (!unanswered) return;
+    const askNow = () => {
+      if (navigator.onLine && document.visibilityState === 'visible') ask();
+    };
+    askNow();
+    const timer = setInterval(askNow, UPI_ASK_AGAIN_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [unanswered, ask]);
   const [waitedTooLong, setWaitedTooLong] = useState(false);
   const checking = check === 'checking';
   useEffect(() => {

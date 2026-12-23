@@ -2,7 +2,7 @@
 // screens that show masjid content load it with their chunk.
 import type { MasjidVersions } from '@mc/shared/contracts/public';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 
 import { pruneStaleVersions, versionsQuery } from './api/queries.ts';
 import { useAppData, useFollowedIds } from './data.tsx';
@@ -18,10 +18,10 @@ export function useMasjidVersions(only?: readonly string[]): {
   readonly versions: MasjidVersions | undefined;
   /** `error` only when no versions are known at all (first open offline); cached versions keep working. */
   readonly failed: boolean;
-  /** When the server last answered with them (ms; 0 = not yet, also while older ones stand in). */
-  readonly checkedAt: number;
   /** Checks the versions now (pull-to-refresh); resolves when the answer is in. */
   readonly refresh: () => Promise<void>;
+  /** Asks the server now, unless a question is already on its way (stable between renders). */
+  readonly ask: () => void;
 } {
   const { api, queryClient } = useAppData();
   const followed = useFollowedIds();
@@ -30,12 +30,16 @@ export function useMasjidVersions(only?: readonly string[]): {
   useEffect(() => {
     if (query.data) pruneStaleVersions(queryClient, query.data);
   }, [query.data, queryClient]);
+  const { refetch } = query;
+  const ask = useCallback(() => {
+    void refetch({ cancelRefetch: false });
+  }, [refetch]);
   return {
     versions: query.data,
     failed: query.isError && query.data === undefined,
-    checkedAt: query.isPlaceholderData ? 0 : query.dataUpdatedAt,
     refresh: async () => {
-      await query.refetch();
+      await refetch();
     },
+    ask,
   };
 }
