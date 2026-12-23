@@ -24,6 +24,9 @@ x-hardened: &hardened
 x-server: &server
   <<: *hardened
   image: ${SERVER_IMAGE:?set by deploy.sh from the verified release manifest}
+  # As deploy.sh (`docker stop -t 30`), for every other stop too: up to 10 s for open requests, then held mails, whose SMTP
+  # connection may take 20 s (DECISIONS #232, AP6). Docker's default is 10 s.
+  stop_grace_period: 30s
   tmpfs:
     - /tmp:size=16m
   depends_on:

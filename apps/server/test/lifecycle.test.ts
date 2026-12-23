@@ -145,16 +145,19 @@ describe('exitOnUncaughtError (review of DECISIONS #232, AN1)', () => {
     }
   });
 
-  it('does not wait longer than 3 s for the sending', () => {
+  it.each([undefined, 10_000])('does not wait longer than 3 s, or the given time, for the sending', (maxWaitMs) => {
     vi.useFakeTimers();
     const { proc, emitter, exits } = fakeProcess();
     exitOnUncaughtError(
       { fatal: vi.fn() },
       { ...proc, exit: (code: number): never => exits.push(code) as never },
       () => new Promise(() => undefined),
+      maxWaitMs,
     );
     emitter.emit('uncaughtException', refused());
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime((maxWaitMs ?? 3000) - 1);
+    expect(exits).toEqual([]);
+    vi.advanceTimersByTime(1);
     expect(exits).toEqual([1]);
     vi.useRealTimers();
   });

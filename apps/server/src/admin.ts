@@ -44,7 +44,10 @@ const sentry = startServerSentry({
   environment: env.APP_ENV,
   process: 'api-admin',
 });
-exitOnUncaughtError(logger, process, sentry?.flush);
+const mailHold = createMailHold();
+// Held notices ("your login was ended") are in memory only: they go out before a fatal error ends the process too (review of
+// DECISIONS #232, AP6). A mail over TLS can take longer than an error report, so there is more time than elsewhere.
+exitOnUncaughtError(logger, process, () => Promise.allSettled([mailHold.flush(), sentry?.flush()]), 10_000);
 const connections = openApiConnections(
   {
     process: 'api-admin',
@@ -70,7 +73,6 @@ const monitor = jobMonitor({
 });
 const pepper = Buffer.from(env.SESSION_PEPPER, 'base64'); // validated: ≥ 32 bytes (env.ts)
 const mailer = mailerFromEnv(env);
-const mailHold = createMailHold();
 // e2e hooks only for APP_ENV=local + NODE_ENV=test AND a runtime-test build (10 §3, DECISIONS #31).
 const hooks = await loadTestHooks(env, 'api-admin', logger, undefined, {
   admin: { db: connections.db, pepper, adminOrigin: env.ADMIN_ORIGIN, queues, logger },

@@ -32,12 +32,14 @@ export function bootEnv<P extends ServerProcess>(name: P, proc: ProcessLike): Re
  * Node itself prints the error with everything on it, for example the arguments of a refused Redis command
  * (review of DECISIONS #232, AN1).
  *
- * @param flush - sends what error tracking has queued; waited for, but not for longer than 3 s.
+ * @param flush - sends what is still queued (error tracking, held mails).
+ * @param maxWaitMs - how long `flush` may take at most.
  */
 export function exitOnUncaughtError(
   logger: Pick<ReturnType<typeof createLogger>, 'fatal'>,
   proc: ProcessLike,
-  flush?: () => Promise<void>,
+  flush?: () => Promise<unknown>,
+  maxWaitMs = 3000,
 ): void {
   let ending = false;
   proc.on('uncaughtException', (error) => {
@@ -45,7 +47,7 @@ export function exitOnUncaughtError(
     if (ending) return;
     ending = true;
     const end = () => proc.exit(1);
-    setTimeout(end, 3000).unref();
+    setTimeout(end, maxWaitMs).unref();
     (flush?.() ?? Promise.resolve()).then(end, end);
   });
 }
