@@ -572,8 +572,10 @@ export async function restoreBeneficiaryUpi(
     const { person, masjidId, ownerIds } = await anyPerson(ctx, input.id);
     if (person['vpa'] !== normalizeVpa(input.expectedVpa)) throw new StateError('BENEFICIARY_UPI_CHANGED');
     const switchId = () => switchIdOf(ctx, masjidId, input.id, 'beneficiary.upi_restore');
-    if (person['status'] === 'active')
-      return { masjidId, ownerIds, status: 'active', changed: false, switchId: await switchId() };
+    // Not switched off (any more): a second try only repeats the purge and the alerts, also when the first ended in `fulfilled`.
+    const current = person['status'];
+    if (current === 'active' || current === 'fulfilled')
+      return { masjidId, ownerIds, status: current, changed: false, switchId: await switchId() };
     const fulfilled = (numberOf(person, 'received_paise') ?? 0) >= (numberOf(person, 'cap_paise') ?? 0);
     const status = fulfilled ? 'fulfilled' : 'active';
     const allowed = vpaKey(input.expectedVpa);
@@ -610,8 +612,8 @@ export async function restoreBeneficiaryUpi(
 
 /**
  * ★ F82 (DECISIONS #233, note of the review U1): the Super Admin lets a switched-off UPI ID be used again although no
- * listed person has it — it was switched off by mistake, and the person was closed or deleted, or has another ID by now.
- * Nothing becomes visible by this; the masjid can type the ID in again. If other records of the masjid hold the same ID,
+ * listed person has it — it was switched off by mistake, and the person got what they need, was closed or
+ * deleted, or has another ID by now. Nothing becomes visible by this; the masjid can type the ID in again. If other records of the masjid hold the same ID,
  * it stays off until those are cleared too.
  *
  * @param input.vpa - the ID as the Super Admin was shown it.

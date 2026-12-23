@@ -445,9 +445,10 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
     super: {
       find: { hidden: ['private_enc'] },
       update: {
-        // Closed and deleted people too: letting a UPI ID be used again clears the stop fields kept on their record. They
-        // can't be listed again that way: the validator allows no `closed_at` on a listed person, and it isn't writable.
-        filter: () => ({ status: { $in: ['active', 'upi_stopped', 'closed', 'deleted'] } }),
+        // Fulfilled, closed and deleted people too: letting a UPI ID be used again clears what is kept about it on their
+        // record. `allowBeneficiaryUpi` never writes the status, and a closed or deleted person can't be listed again at all:
+        // the validator allows no `closed_at` on a listed person, and it isn't writable.
+        filter: () => ({ status: { $in: ['active', 'upi_stopped', 'fulfilled', 'closed', 'deleted'] } }),
         writable: BENEFICIARY_UPI_SWITCH,
       },
     },

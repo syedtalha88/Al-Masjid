@@ -332,11 +332,13 @@ export function superPaymentRoutes(deps: PaymentRouteDeps): RouteDefinition[] {
       request: { params: IdParams, body: beneficiaryUpiRestoreSchema },
       responses: { 204: Empty },
       handler: async ({ auth, params, body, clock, requestId, reply }) => {
-        await allowBeneficiaryUpi(db, auth.scope, {
-          id: personIdOf(params.id),
-          vpa: body.vpa,
-          now: clock.now(),
-          requestId,
+        const [id, now] = [personIdOf(params.id), clock.now()];
+        await allowBeneficiaryUpi(db, auth.scope, { id, vpa: body.vpa, now, requestId });
+        // Nothing is shown by this, so the masjid isn't told; the other Super Admins are, as for every lifted switch-off.
+        void deps.alerts?.raise({
+          type: 'super_upi_restored',
+          to: { kind: 'super' },
+          key: `${idText(id)}.${String(now.getTime())}`,
         });
         return reply(204, {});
       },

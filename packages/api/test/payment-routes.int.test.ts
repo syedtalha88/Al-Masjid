@@ -451,9 +451,11 @@ describe('F82: stop showing a UPI ID (DECISIONS #233)', () => {
     expect(byOwner.status).toBe(403);
     const alerts = raised.length;
     expect((await asSuper('post', `/beneficiaries/${id}/upi-allow`).send({ vpa: person.vpa })).status).toBe(204);
-    expect(raised).toHaveLength(alerts); // nothing became visible: nobody is alerted, the audit log has it
+    // Nothing became visible, so not the masjid's owners; every Super Admin (AP8).
+    expect(raised.slice(alerts)).toMatchObject([{ type: 'super_upi_restored', to: { kind: 'super' } }]);
     const again = await asSuper('post', `/beneficiaries/${id}/upi-allow`).send({ vpa: person.vpa });
     expect([again.status, errorCode(again)]).toEqual([409, 'BENEFICIARY_UPI_NOT_STOPPED']);
+    expect(raised).toHaveLength(alerts + 1);
     expect((await upi()).blocked).toEqual([]);
     expect((await add()).status).toBe(201);
   });

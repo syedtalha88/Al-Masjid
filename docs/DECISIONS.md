@@ -4429,6 +4429,12 @@ Migration 0035 adds the two states and changes one view; existing data stays val
 - **U7, an admin app that has not updated itself.** Its Needy list can't read the new status `upi_stopped` and shows the error screen with **Retry**. No code change: only a masjid with a switched-off person
   is affected, nothing is lost or shown to donors, and on opening the app finds the new version and shows "Update available" (`AppSurfaces`, both apps). The status is not on any server yet.
 
+**Note (23 Dec 2026, last review, AP8; shown by failing tests first).**
+- **Allow this UPI ID again** always answered 409 for a person who had received the full amount (cap reached after the correction, or while the ID was off), so the ID stayed off in the
+  whole masjid. It works now; the person stays `fulfilled`.
+- The other Super Admins get the same alert for it as for **Show again** (`super_upi_restored`). The masjid is not told, because nothing is shown by it.
+- **Try again** after a **Show again** that ended in `fulfilled` answered 409, so a lost purge or alert could not be repeated. It answers like the first time now.
+
 **Limits that stay.**
 - The block lasts as long as the person's record: 90 days after the person is closed or removed it is deleted, and the masjid could type the ID in again. Keeping the ID longer would break the
   90-day promise (05 §1).

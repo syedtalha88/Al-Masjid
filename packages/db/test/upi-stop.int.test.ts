@@ -628,6 +628,44 @@ describe('a switched-off UPI ID does not come back without the Super Admin (revi
     expect(await publicVpas(GAMMA)).toContain('fine.id@okexample');
   });
 
+  it.each(['reached later', 'reached while it was off'])(
+    'an earlier ID of a person who got what they need can be allowed again: cap %s (AP8)',
+    async (way) => {
+      const [off, fine] =
+        way === 'reached later' ? ['met.a@okexample', 'met.b@okexample'] : ['met.c@okexample', 'met.d@okexample'];
+      const id = await addPerson(GAMMA, { vpa: off });
+      const reachCap = () =>
+        setBeneficiaryReceived(as('admin'), ownerOf(GAMMA), { masjidId: GAMMA, id, receivedPaise: 100_000, now: NOW });
+      await stopPerson(id);
+      await save(GAMMA, id, { vpa: fine });
+      if (way !== 'reached later') await reachCap();
+      await restorePerson(id, fine);
+      if (way === 'reached later') await reachCap();
+      expect(await person(id)).toMatchObject({ status: 'fulfilled', upi_refused: [{ vpa: off }] });
+      expect(await code(addPerson(GAMMA, { vpa: off }))).toBe('BENEFICIARY_UPI_STOPPED');
+      expect(await code(allowBeneficiaryUpi(as('admin'), fresh(), { id, vpa: off, now: NOW }))).toBe('ok');
+      expect(await person(id)).toMatchObject({ status: 'fulfilled', vpa: fine });
+      expect(await person(id)).not.toHaveProperty('upi_refused');
+      expect(await publicVpas(GAMMA)).not.toContain(fine);
+      expect(await code(addPerson(GAMMA, { vpa: off }))).toBe('ok');
+    },
+  );
+
+  it('"Try again" after a restore that ended in fulfilled answers like the first time (AP8)', async () => {
+    const id = await addPerson(GAMMA, { vpa: 'met.again@okexample' });
+    await stopPerson(id);
+    await setBeneficiaryReceived(as('admin'), ownerOf(GAMMA), {
+      masjidId: GAMMA,
+      id,
+      receivedPaise: 100_000,
+      now: NOW,
+    });
+    const first = await restorePerson(id, 'met.again@okexample');
+    expect(first).toMatchObject({ status: 'fulfilled', changed: true });
+    expect(await restorePerson(id, 'met.again@okexample')).toEqual({ ...first, changed: false });
+    expect(await audits('beneficiary.upi_restore', id)).toHaveLength(1);
+  });
+
   it('a closed person cannot be listed again through the switch', async () => {
     const id = await addPerson(GAMMA, { vpa: 'closed.id@okexample' });
     await stopPerson(id);
