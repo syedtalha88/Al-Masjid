@@ -47,6 +47,7 @@ export function superHarness(
       | 'privateFiles'
       | 'mailer'
       | 'emailCodes'
+      | 'mailHold'
       | 'registrationTickets'
       | 'mapLinkFetch'
     >

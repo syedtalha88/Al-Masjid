@@ -7,6 +7,7 @@ import {
   createAdminApp,
   createJobQueues,
   createLogger,
+  createMailHold,
   jobMonitor,
   keyRingFromEnv,
   mailerFromEnv,
@@ -69,6 +70,7 @@ const monitor = jobMonitor({
 });
 const pepper = Buffer.from(env.SESSION_PEPPER, 'base64'); // validated: ≥ 32 bytes (env.ts)
 const mailer = mailerFromEnv(env);
+const mailHold = createMailHold();
 // e2e hooks only for APP_ENV=local + NODE_ENV=test AND a runtime-test build (10 §3, DECISIONS #31).
 const hooks = await loadTestHooks(env, 'api-admin', logger, undefined, {
   admin: { db: connections.db, pepper, adminOrigin: env.ADMIN_ORIGIN, queues, logger },
@@ -104,11 +106,12 @@ const { app } = createAdminApp({
     // D5e: masjid self-registration tickets (a proved applicant address, 30 minutes; Redis `chal:reg:`).
     registrationTickets: redisRegistrationTicketStore(connections.redis),
     // D5f: and the new-login alert to a masjid admin's sign-in address.
+    mailHold,
     ...(mailer
       ? {
           mailer,
           emailCodes: redisEmailCodeStore(connections.redis, pepper),
-          signInAlert: signInAlerter({ db: connections.db, keyRing: keyRingFromEnv(env), mailer, logger }),
+          signInAlert: signInAlerter({ db: connections.db, keyRing: keyRingFromEnv(env), mailer, mailHold, logger }),
         }
       : {}),
     // D5d (#199): Google sign-in — only with both GOOGLE_* values (otherwise the button hides).
@@ -158,6 +161,7 @@ onShutdownSignal(async (signal) => {
   logger.info({ signal }, 'shutting down: draining in-flight requests');
   stopMonitor();
   await server.shutdown();
+  await mailHold.flush(); // notices kept back to be merged (AN5)
   await queues.close();
   await connections.close();
   await sentry?.flush();

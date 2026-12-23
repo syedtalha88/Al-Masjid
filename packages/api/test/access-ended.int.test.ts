@@ -15,6 +15,7 @@ import { memoryEmailCodeStore } from '../src/auth/email-codes.ts';
 import { encryptField, hashToken } from '../src/crypto/field.ts';
 import { processAlertSend } from '../src/jobs/alerts/send.ts';
 import { bootstrapSuperAdminInvite } from '../src/jobs/bootstrap-super-admin.ts';
+import { createMailHold } from '../src/mail/mail-hold.ts';
 import type { Mailer, OutgoingMail } from '../src/mail/mailer.ts';
 import { createPushSender } from '../src/push/sender.ts';
 import { alertService } from '../src/queue/alerts.ts';
@@ -54,11 +55,12 @@ const mailer: Mailer = {
     return Promise.resolve();
   },
 };
+const mailHold = createMailHold();
 const codes = memoryEmailCodeStore(new ManualClock(NOW), randomBytes(32));
 const harness = superHarness(
   'access-ended',
   NOW,
-  { alerts: alertService(queues, log.logger), mailer, emailCodes: codes },
+  { alerts: alertService(queues, log.logger), mailer, mailHold, emailCodes: codes },
   { logger: log.logger },
 );
 const { app, asSuper, asSuperOnAdmin, clock, db, register, stepUp } = harness;
@@ -91,7 +93,11 @@ async function rang(): Promise<Record<string, string[]>> {
   push.reset();
   return shown;
 }
-const mailedTo = () => mails.splice(0).map((mail) => mail.to);
+/** Who got a mail; also ends every hold, so that the next change is mailed at once again (the merging has its own test). */
+const mailedTo = () => {
+  void mailHold.flush();
+  return mails.splice(0).map((mail) => mail.to);
+};
 
 const as = (cookie: string, method: 'get' | 'post' | 'put' | 'delete', path: string) => {
   const call = request(app())[method](`/api/admin${path}`).set('Cookie', cookie);
@@ -184,6 +190,8 @@ beforeEach(async () => {
   mails.length = 0;
   options.length = 0;
   mailFails = false;
+  void mailHold.flush();
+  mails.length = 0;
   push.reset();
   await db().collection('admin_push_subscriptions').deleteMany({});
   await stepUp(true);
@@ -313,6 +321,26 @@ describe('a masjid admin: every phone that was logged in, and the address from b
     // The lock-out that follows still reaches the real phones.
     expect((await asSuper('post', `/admins/${admin.adminId}/revoke-sessions`)).status).toBe(200);
     expect(await rang()).toMatchObject({ real: ['login_ended'], second: ['login_ended'] });
+  });
+
+  it('AN5: logging out again and again rings the phone each time, but the mails are merged', async () => {
+    const admin = await masjidAdmin('looping');
+    const seen: number[] = [];
+    for (let round = 0; round < 7; round += 1) {
+      const other = await addPhone(admin, `loop-${String(round)}`);
+      const { sessions } = (await as(other.cookie, 'get', '/auth/sessions')).body as {
+        sessions: { id: string; current: boolean }[];
+      };
+      const id = sessions.find((s) => s.current)?.id ?? '';
+      expect((await as(admin.cookie, 'delete', `/auth/sessions/${id}`)).status).toBe(204);
+      expect(await rang()).toMatchObject({ [`loop-${String(round)}`]: ['login_ended'] });
+      seen.push(mails.length);
+    }
+    expect(seen).toEqual([1, 1, 1, 1, 1, 1, 1]);
+    await mailHold.flush();
+    expect(mails.map((mail) => mail.to)).toEqual([admin.address, admin.address]);
+    expect(mails[1]?.text.match(/2026-12-23 13:30 IST/g)).toHaveLength(5);
+    expect(mails[1]?.text).toContain('…\n2026-12-23');
   });
 
   it('a refused mail or an unreachable phone changes nothing; no address or push key is logged or kept in Redis', async () => {

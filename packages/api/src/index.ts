@@ -63,6 +63,7 @@ export {
 } from './http/rate-limit.ts';
 export { DRAIN_TIMEOUT_MS, type RunningServer, SERVER_TIMEOUTS, startHttpServer } from './http/server.ts';
 export { createLogger } from './logger.ts';
+export { createMailHold, type MailHold } from './mail/mail-hold.ts';
 export { type Mailer, mailerFromEnv, memoryMailer } from './mail/mailer.ts';
 export { type SignInAlert, signInAlerter } from './mail/sign-in-alert.ts';
 export { type CdnPurger, cloudflarePurger, mediaDeliveryUrls, noCdnPurger } from './media/cdn-purge.ts';

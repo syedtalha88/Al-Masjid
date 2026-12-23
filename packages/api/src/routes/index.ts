@@ -2,6 +2,7 @@
 // contract always matches what is mounted.
 import type { RouteDefinition } from '../http/define-route.ts';
 import { accessEndedNotifier } from '../mail/access-ended.ts';
+import type { MailHold } from '../mail/mail-hold.ts';
 import { type AdminAuthDeps, adminSessionRoutes } from './admin-auth.ts';
 import { adminContactRoutes } from './admin-contacts.ts';
 import { type AdminEmailDeps, adminEmailRoutes } from './admin-email.ts';
@@ -30,7 +31,10 @@ export type AdminRouteDeps = AdminAuthDeps &
   SuperRouteDeps &
   PaymentRouteDeps &
   Pick<AdminMasjidRouteDeps, 'media' | 'notifier'> &
-  Pick<VideoRouteDeps, 'video'>;
+  Pick<VideoRouteDeps, 'video'> & {
+    /** Merges notice mails to one address; the process flushes it when it ends (AN5). */
+    readonly mailHold?: MailHold | undefined;
+  };
 export type { PublicRouteDeps };
 
 /** api-public feature routes (03 §3, PHASE_02 T2.2). */

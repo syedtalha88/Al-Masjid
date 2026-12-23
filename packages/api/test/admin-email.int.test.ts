@@ -20,6 +20,7 @@ import { EMAIL_CODE_MAX_TRIES, memoryEmailCodeStore } from '../src/auth/email-co
 import { sessionAuthenticator } from '../src/auth/session.ts';
 import { encryptField, type FieldKeyRing, hashToken, newToken } from '../src/crypto/field.ts';
 import { memoryRateLimiter } from '../src/http/rate-limit.ts';
+import { createMailHold } from '../src/mail/mail-hold.ts';
 import { memoryMailer } from '../src/mail/mailer.ts';
 import { signInAlerter } from '../src/mail/sign-in-alert.ts';
 import { adminSessionRoutes } from '../src/routes/admin-auth.ts';
@@ -337,6 +338,32 @@ describe('new-login alert (D5f) — the quiet paths', () => {
     for (let i = 0; i < 300 && failed().length < count; i += 1) await new Promise((r) => setTimeout(r, 10));
     return failed();
   }
+
+  it('AN5: many logins in a row are one mail at once and one with the rest, to the address of that moment', async () => {
+    const adminId = await adminWithEmail('alert.many@example.com');
+    const mailHold = createMailHold();
+    const mailer = memoryMailer();
+    const alert = signInAlerter({ db: h(), keyRing, mailer, mailHold, logger: log.logger });
+    for (const device of ['Phone A', 'Phone B', 'Phone — C']) {
+      alert(adminId, clock.now(), device);
+      await settle();
+    }
+    await expect.poll(() => mailer.sent.length).toBe(1);
+    // The thief sets their own address before the merged mail goes out: it still goes to the one from before.
+    await raw('admin_users').updateOne(
+      { _id: adminId },
+      { $set: { email_enc: encryptField(keyRing, 'thief@example.com', EMAIL_CONTEXT) } },
+    );
+    await expect
+      .poll(async () => {
+        await mailHold.flush();
+        return mailer.sent.length;
+      })
+      .toBe(2);
+    expect(mailer.sent.map((mail) => mail.to)).toEqual(['alert.many@example.com', 'alert.many@example.com']);
+    expect(mailer.sent[0]?.text).toContain(' — Phone A\n');
+    expect(mailer.sent[1]?.text).toMatch(/ IST — Phone B\n.* IST — Phone — C\n/);
+  });
 
   it('an admin without a sign-in address gets no alert', async () => {
     const adminId = await createAdmin(h(), superScope(newId(), clock.now()), {
