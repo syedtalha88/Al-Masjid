@@ -29,7 +29,7 @@ export async function processPaymentActivate(deps: PaymentActivateDeps): Promise
   if (stopped.length > 0) {
     deps.logger.warn({ stopped: stopped.map((id) => idText(id)) }, 'payment changes stopped: requester lost access');
   }
-  // Masjid suspended, or the notice template not active (DECISIONS #160): they wait for a later run. Ids only.
+  // Admin read-only mode on (#233), masjid suspended, or the notice template not active (#160): they wait. Ids only.
   if (heldBack.length > 0) {
     deps.logger.warn({ heldBack: heldBack.map((id) => idText(id)) }, 'payment profiles due but held back');
   }

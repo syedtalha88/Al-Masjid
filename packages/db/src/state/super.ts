@@ -486,7 +486,8 @@ export async function setPushPaused(
 /**
  * Admin read-only mode (C10 ★, PHASE_08 T8.9 — 04 §13 incident kill switch): while on, every masjid admin's write
  * answers 503 `READ_ONLY_MODE` (enforced by api-admin's route layer from the resolved session); reading, signing in
- * and out, and the Super Admin's own work go on. Needs a step-up within the last 5 minutes.
+ * and out, and the Super Admin's own work go on. An approved UPI change does not go live while it is on (DECISIONS
+ * #233, checked by the activation job). Needs a step-up within the last 5 minutes.
  *
  * @returns whether the value changed (audited `settings.read_only_on` / `settings.read_only_off` only then).
  * @throws StateError FORBIDDEN (not super), STEP_UP_REQUIRED.

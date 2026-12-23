@@ -369,8 +369,8 @@ class HeldBack extends Error {}
 export interface PaymentActivationRun {
   readonly activated: PaymentActivation[];
   /**
-   * Due but kept on hold (DECISIONS #160): the masjid is suspended (followers could not be told now), or the notice
-   * template is not active. They go live, with the notice, on a later run.
+   * Due but kept on hold (DECISIONS #160, #233): admin read-only mode is on, the masjid is suspended (followers could
+   * not be told now), or the notice template is not active. They go live, with the notice, on a later run.
    */
   readonly heldBack: UUID[];
   /** Due but closed instead: the requester lost access (review #161 L1). They never go live. */
@@ -421,6 +421,11 @@ export async function activateDuePaymentProfiles(
 
 async function activateOne(ctx: TxContext, profile: ProfileDoc, now: Date): Promise<PaymentActivation | 'stopped'> {
   const masjidId = profile['masjid_id'] as UUID; // a UUID by schema
+  // DECISIONS #233: the emergency switch stops what was approved before it too. Unknown counts as on.
+  const settings = await ctx.db
+    .collection<{ _id: string; admin_read_only?: boolean }>('app_settings')
+    .findOne({ _id: 'global' }, { ...session(ctx), projection: { admin_read_only: 1 } });
+  if (settings?.admin_read_only !== false) throw new HeldBack();
   const masjid = await ctx.db.collection<ProfileDoc>('masjids').findOne({ _id: masjidId }, session(ctx));
   // Review L1: a suspended masjid's followers cannot be told now — and would see the new UPI ID without a notice once
   // it is restored. Wait. (A pending masjid has no followers yet: it goes live quietly, as before.)

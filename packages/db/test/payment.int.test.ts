@@ -29,6 +29,7 @@ import {
   requestPaymentChange,
   revokeAdminSessions,
   revokeSessions,
+  setAdminReadOnly,
 } from '../src/state/index.ts';
 import { createTestDatabase, processUserHandle, type TestDatabase } from '../src/testing/index.ts';
 import { idText, newId, parseId } from '../src/values.ts';
@@ -485,6 +486,57 @@ describe('followers are always told (DECISIONS #160, security review M1 + L1)', 
     expect(live).toMatchObject({ heldBack: [], activated: [{ masjidId: BETA, ownerIds: await ownersOf(BETA) }] });
     expect(await status()).toBe('active');
     expect(await notices()).toBe(1);
+  });
+});
+
+describe('the admin read-only switch covers UPI changes (DECISIONS #233)', () => {
+  const at = (days: number) => new Date(NOW.getTime() + days * HOLD * MINUTE);
+  const profile = (id: string) => raw('payment_profiles').findOne({ _id: idOf(id) });
+  const setSwitch = (readOnly: boolean, now: Date) => setAdminReadOnly(as('admin'), fresh(now), { readOnly, now });
+  const notices = () => raw('items').countDocuments({ masjid_id: BETA, template_key: PAYMENT_NOTICE_TEMPLATE });
+
+  it('an approved change waits while it is on, and goes live with its notice once it is off', async () => {
+    const { id } = await request(BETA, 'readonly.wait@okbank', adminOf(BETA), at(13));
+    await approve(id, at(13));
+    const before = { version: await version(BETA), notices: await notices() };
+    await setSwitch(true, at(13));
+    try {
+      for (const day of [14, 15]) {
+        const waiting = await run(at(day));
+        expect(waiting.activated).toEqual([]);
+        expect(waiting.heldBack.map((held) => idText(held))).toEqual([id]);
+      }
+      expect(await profile(id)).toMatchObject({ status: 'approved_on_hold', open: true, effective_at: at(14) });
+      expect({ version: await version(BETA), notices: await notices() }).toEqual(before);
+      expect((await raw('payment_live').findOne({ masjid_id: BETA }))?.['vpa']).not.toBe('readonly.wait@okbank');
+    } finally {
+      await setSwitch(false, at(15));
+    }
+    expect((await run(at(15))).activated.map((entry) => idText(entry.profileId))).toEqual([id]);
+    expect((await raw('payment_live').findOne({ masjid_id: BETA }))?.['vpa']).toBe('readonly.wait@okbank');
+    expect(await notices()).toBe(before.notices + 1);
+  });
+
+  it('switched off before the hold ends: the change still waits for its full hold', async () => {
+    const { id } = await request(BETA, 'readonly.early@okbank', adminOf(BETA), at(16));
+    await approve(id, at(16));
+    await setSwitch(true, at(16));
+    await setSwitch(false, at(16));
+    const almost = new Date(at(17).getTime() - 1);
+    expect(await run(almost)).toMatchObject({ activated: [], heldBack: [] });
+    expect((await profile(id))?.['status']).toBe('approved_on_hold');
+    expect((await run(at(17))).activated).toHaveLength(1);
+  });
+
+  it('the Super Admin can still stop a waiting change; it never goes live afterwards', async () => {
+    const { id } = await request(BETA, 'readonly.stop@okbank', adminOf(BETA), at(18));
+    await approve(id, at(18));
+    await setSwitch(true, at(18));
+    expect((await run(at(19))).heldBack).toHaveLength(1);
+    await rejectPaymentChange(as('admin'), fresh(at(19)), { profileId: idOf(id), reason: 'Not theirs', now: at(19) });
+    await setSwitch(false, at(19));
+    expect(await run(at(20))).toMatchObject({ activated: [], heldBack: [] });
+    expect((await profile(id))?.['status']).toBe('rejected');
   });
 });
 
