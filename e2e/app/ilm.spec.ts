@@ -2,7 +2,7 @@ import { APP_LOCALES, expect, test } from '@mc/config/playwright';
 import type { Page } from '@playwright/test';
 
 import { APP_URL } from '../../playwright.config.ts';
-import { followByCode } from '../support/device.ts';
+import { followByCode, gotoAfterStart } from '../support/device.ts';
 
 // PHASE_03 T3.16 — A21 "Ask the masjid": the dev seed lists two Ilm contacts on Test Masjid Alpha (TESTA001), one for
 // brothers and one for sisters (fake numbers +91000000000{1,2}). A brothers device sees only the brothers' contact and a
@@ -27,7 +27,7 @@ const GREETING: Readonly<Record<string, string>> = {
 async function openIlm(page: Page, row: string): Promise<void> {
   await page.goto(APP_URL);
   const [masjidId = ''] = await followByCode(page, APP_URL, ['TESTA001']);
-  await page.goto(`${APP_URL}/masjid/${masjidId}`);
+  await gotoAfterStart(page, `${APP_URL}/masjid/${masjidId}`);
   await screen(page).getByRole('button', { name: row }).click();
   await expect(page.locator('[data-ilm-list] [data-ilm-contact]').first()).toBeVisible();
 }
@@ -74,7 +74,7 @@ for (const [audience, own, other, number] of [
 test('a masjid without contacts for this device shows no "Ask the masjid" row', async ({ page }) => {
   await page.goto(APP_URL);
   const [masjidId = ''] = await followByCode(page, APP_URL, ['TESTB002']);
-  await page.goto(`${APP_URL}/masjid/${masjidId}`);
+  await gotoAfterStart(page, `${APP_URL}/masjid/${masjidId}`);
   // The row comes from the bundle, which the heading needs too.
   await expect(screen(page).getByRole('heading', { level: 1, name: /Test Masjid Beta/ })).toBeVisible();
   await page.waitForLoadState('networkidle');

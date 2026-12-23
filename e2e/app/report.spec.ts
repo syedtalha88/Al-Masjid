@@ -2,7 +2,7 @@ import { APP_LOCALES, expect, test } from '@mc/config/playwright';
 import type { Locator, Page } from '@playwright/test';
 
 import { APP_URL } from '../../playwright.config.ts';
-import { followByCode, registerDevice } from '../support/device.ts';
+import { followByCode, gotoAfterStart, registerDevice } from '../support/device.ts';
 
 // PHASE_08 T8.1 — reporting from the app (00 §4.7): "…" on a post → Report → a reason (Send stays off until one is
 // picked) → optional details → Send → "Thank you"; the request carries only the target, reason, details and the
@@ -23,7 +23,7 @@ async function openPostReport(page: Page) {
   await page.goto(APP_URL);
   await registerDevice(page);
   await followByCode(page, APP_URL, ['TESTA001']);
-  await page.goto(`${APP_URL}/items/${POST}`);
+  await gotoAfterStart(page, `${APP_URL}/items/${POST}`);
   await screen(page).locator('[data-more-menu]').click();
 }
 
@@ -72,7 +72,7 @@ test('a masjid: Masjid Detail menu → Report → fraud → Thank you', async ({
   await page.goto(APP_URL);
   await registerDevice(page);
   const [alpha = ''] = await followByCode(page, APP_URL, ['TESTA001']);
-  await page.goto(`${APP_URL}/masjid/${alpha}`);
+  await gotoAfterStart(page, `${APP_URL}/masjid/${alpha}`);
   await page.getByRole('button', { name: 'More options' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Report' }).click();
   const sheet = dialog(page, 'Report this masjid');

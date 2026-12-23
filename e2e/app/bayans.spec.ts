@@ -2,7 +2,7 @@ import { APP_LOCALES, expect, test } from '@mc/config/playwright';
 import type { Page, Request } from '@playwright/test';
 
 import { APP_URL } from '../../playwright.config.ts';
-import { followByCode } from '../support/device.ts';
+import { followByCode, gotoAfterStart } from '../support/device.ts';
 
 // PHASE_06 T6.3 — A12 Bayans, journey 10 (07 A12, DECISIONS #39): a sisters-only bayan never reaches a brothers device
 // and is listed on a sisters device; list, detail and player make NO request to any Google / YouTube host before Play
@@ -32,7 +32,7 @@ function watchGoogle(page: Page): string[] {
 async function openBayans(page: Page, row = ROW['en'] ?? '') {
   await page.goto(APP_URL);
   const [delta = ''] = await followByCode(page, APP_URL, [DELTA]);
-  await page.goto(`${APP_URL}/masjid/${delta}`);
+  await gotoAfterStart(page, `${APP_URL}/masjid/${delta}`);
   await screen(page)
     .getByRole('button', { name: new RegExp(`^${row}`, 'u') })
     .click();
@@ -86,7 +86,7 @@ test.describe('A12 on a brothers device (journey 10)', () => {
   test('a sisters-only bayan opened by its link is not shown to a brothers device', async ({ page }) => {
     await page.goto(APP_URL);
     await followByCode(page, APP_URL, [DELTA]);
-    await page.goto(`${APP_URL}/items/${SISTERS}`);
+    await gotoAfterStart(page, `${APP_URL}/items/${SISTERS}`);
     await expect(screen(page).getByText('Test bayan for sisters')).toHaveCount(0);
     await expect(screen(page).locator('[data-video-facade]')).toHaveCount(0);
   });

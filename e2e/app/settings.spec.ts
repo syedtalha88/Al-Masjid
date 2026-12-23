@@ -2,7 +2,7 @@ import { expect, test } from '@mc/config/playwright';
 import type { Page } from '@playwright/test';
 
 import { APP_URL } from '../../playwright.config.ts';
-import { followByCode, registerDevice, storedDevice } from '../support/device.ts';
+import { followByCode, gotoAfterStart, registerDevice, storedDevice } from '../support/device.ts';
 
 // PHASE_02 T2.12 — A15 Settings and the A16 post landing: 10 §6 journey 12 (Clear all data → the server record is
 // deleted), Brother/Sister and language reach the server device record and refilter feeds, Saved, Vibration, the
@@ -132,7 +132,7 @@ test('Brother/Sister and language reach the server device record; feeds refilter
 test('Saved lists bookmarked posts; Vibration is remembered (Android)', async ({ page, browserName }) => {
   await page.goto(APP_URL);
   const [masjidId = ''] = await followByCode(page, APP_URL, ['TESTA001']);
-  await page.goto(`${APP_URL}/masjid/${masjidId}/hadith`);
+  await gotoAfterStart(page, `${APP_URL}/masjid/${masjidId}/hadith`);
   await screen(page).getByRole('button', { name: 'Save' }).first().click();
   await expect(screen(page).getByRole('button', { name: 'Saved' }).first()).toBeVisible();
 

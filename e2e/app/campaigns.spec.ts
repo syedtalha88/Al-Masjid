@@ -4,7 +4,7 @@ import { APP_LOCALES, expect, test } from '@mc/config/playwright';
 import type { Page } from '@playwright/test';
 
 import { APP_URL } from '../../playwright.config.ts';
-import { followByCode } from '../support/device.ts';
+import { followByCode, gotoAfterStart } from '../support/device.ts';
 
 // PHASE_05 T5.4 — A10 Donation Campaigns (07 A10, ref-3/4 + ref-2/3): the list (active → completed → closed, closed ones
 // for 30 days), the detail (status pill, received "reported by masjid" vs goal, bar, last updated, meta, About), Donate
@@ -48,7 +48,7 @@ test('list: active, then completed, then closed (30 days); a card opens the deta
 }) => {
   await page.goto(APP_URL);
   const [delta = ''] = await followByCode(page, APP_URL, [DELTA]);
-  await page.goto(`${APP_URL}/masjid/${delta}`);
+  await gotoAfterStart(page, `${APP_URL}/masjid/${delta}`);
   await screen(page)
     .getByRole('button', { name: /Donation Campaigns/ })
     .last()
@@ -89,7 +89,7 @@ test('Home and Updates: money lines, the Donations and Chanda chips, a chanda ro
 }) => {
   await page.goto(APP_URL);
   await followByCode(page, APP_URL, [DELTA]);
-  await page.goto(APP_URL);
+  await gotoAfterStart(page, APP_URL);
   // Home: the newest week's entry has no words of its own — its row says the figure.
   const recent = screen(page).getByRole('region', { name: 'Recent Updates' });
   await expect(recent.getByRole('button', { name: /₹18,500 collected in the week of/ })).toBeVisible();
