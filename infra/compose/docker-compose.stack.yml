@@ -119,7 +119,9 @@ services:
       - no-new-privileges:true
     deploy:
       resources:
-        limits: { cpus: '0.50', memory: 128m }
+        # 128 MB held Caddy's heap but not its program and the files it serves as well: under load it read them from the
+        # disk again and again (T9.2, DECISIONS #234).
+        limits: { cpus: '0.50', memory: 256m }
     healthcheck:
       test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8081/healthz']
       interval: 10s

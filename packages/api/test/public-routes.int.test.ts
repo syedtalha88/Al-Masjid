@@ -403,6 +403,63 @@ describe('versions, bundle, feed (01 §5.2 caching)', () => {
     }
   });
 
+  it('a change shows in the very next request, although answers are shared for a second (DECISIONS #234)', async () => {
+    const masjids = t().db.collection<{ _id: Raw['_id']; area: string; content_version: number }>('masjids');
+    const read = async (kind: 'bundle' | 'feed', v: number) =>
+      request(app()).get(`/api/v1/masjids/${BETA}/${kind}?v=${String(v)}`);
+    const before = await versionOf(BETA);
+    const old = masjidBundleSchema.parse((await read('bundle', before)).body);
+    expect((await read('feed', before)).status).toBe(200);
+    await masjids.updateOne({ _id: seedId('masjid-beta') }, { $set: { area: 'Moved' }, $inc: { content_version: 1 } });
+    try {
+      expect((await read('bundle', before)).status).toBe(302);
+      expect((await read('feed', before)).status).toBe(302);
+      const now = masjidBundleSchema.parse((await read('bundle', before + 1)).body);
+      expect(now.status === 'active' && now.masjid.area).toBe('Moved');
+    } finally {
+      const area = old.status === 'active' ? old.masjid.area : '';
+      await masjids.updateOne({ _id: seedId('masjid-beta') }, { $set: { area }, $inc: { content_version: 1 } });
+    }
+  });
+
+  it('shared answers keep masjids, audiences and pages apart, also when all ask at once (DECISIONS #234)', async () => {
+    const [alpha, beta] = [await versionOf(ALPHA), await versionOf(BETA)];
+    const feedOf = async (query: string) => {
+      const response = await request(app()).get(`/api/v1/masjids/${ALPHA}/feed?v=${String(alpha)}${query}`);
+      expect(response.status, query).toBe(200);
+      return feedPageSchema.parse(response.body);
+    };
+    // Twice each: the second round is answered from the first one's builds.
+    for (let round = 0; round < 2; round += 1) {
+      const [everyone, brothers, sisters, short, duas, other, ownBundle, otherBundle] = await Promise.all([
+        feedOf(''),
+        feedOf('&aud=brothers'),
+        feedOf('&aud=sisters'),
+        feedOf('&aud=sisters&limit=1'),
+        feedOf('&aud=sisters&type=dua_request'),
+        request(app()).get(`/api/v1/masjids/${BETA}/feed?v=${String(beta)}&aud=sisters`),
+        request(app()).get(`/api/v1/masjids/${ALPHA}/bundle?v=${String(alpha)}`),
+        request(app()).get(`/api/v1/masjids/${BETA}/bundle?v=${String(beta)}`),
+      ]);
+      const audiences = (page: typeof everyone) => new Set(page.items.map((item) => item.audience));
+      expect(audiences(everyone)).toEqual(new Set(['everyone']));
+      expect(audiences(brothers).has('sisters')).toBe(false);
+      expect(audiences(sisters).has('brothers')).toBe(false);
+      expect(audiences(sisters).has('sisters')).toBe(true);
+      expect(short.items).toHaveLength(1);
+      expect(new Set(duas.items.map((item) => item.type))).toEqual(new Set(['dua_request']));
+      expect(feedPageSchema.parse(other.body).items.every((item) => item.masjidId === BETA)).toBe(true);
+      expect(sisters.items.every((item) => item.masjidId === ALPHA)).toBe(true);
+      for (const [response, id] of [
+        [ownBundle, ALPHA],
+        [otherBundle, BETA],
+      ] as const) {
+        const parsed = masjidBundleSchema.parse(response.body);
+        expect(parsed.status === 'active' && parsed.masjid.id).toBe(id);
+      }
+    }
+  });
+
   it('feed: redirects keep the other parameters; pages, type and audience filters', async () => {
     const v = await versionOf(ALPHA);
     const redirect = await request(app()).get(`/api/v1/masjids/${ALPHA}/feed?type=dua_request&aud=sisters&v=1`);

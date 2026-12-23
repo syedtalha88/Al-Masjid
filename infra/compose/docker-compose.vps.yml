@@ -61,7 +61,9 @@ services:
       retries: 3
     deploy:
       resources:
-        limits: { cpus: '0.50', memory: 128m }
+        # 128 MB held Caddy's heap but not its program and the files it serves as well: under load it read them from the
+        # disk again and again (T9.2, DECISIONS #234).
+        limits: { cpus: '0.50', memory: 256m }
     depends_on:
       api-public:
         condition: service_healthy

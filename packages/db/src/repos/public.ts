@@ -163,19 +163,32 @@ const SPECIAL_DATES_MAX = 100;
  * the last 8 weeks of chanda when the masjid shows it, and the section counts (Masjid Detail rows without loading the
  * lists — Ruqyah entries, needy people; 03 §3).
  *
+ * The parts do not depend on each other, so they are read side by side: one wait for the database instead of eleven.
+ *
  * @param fromDate - "YYYY-MM-DD" (today − 7 days in IST: the timetable's DateStepper range).
+ * @param known - the masjid's version and status when the caller has just read them; otherwise they are read here.
  * @returns `null` for unknown, pending and deleted masjids; `{status: 'suspended', v}` for a suspended one.
  */
-export async function getMasjidBundle(handle: DbHandle, id: UUID, fromDate: string) {
-  const status = (await getMasjidVersions(handle, [id])).get(idText(id));
+export async function getMasjidBundle(handle: DbHandle, id: UUID, fromDate: string, known?: MasjidVersion) {
+  const status = known ?? (await getMasjidVersions(handle, [id])).get(idText(id));
   if (!status) return null;
   if (status.status === 'suspended') return { status: 'suspended' as const, v: status.v };
   const masjid = await (await view(handle, 'v_pub_masjids')).findOne({ _id: id });
   if (!masjid) return null; // suspended/deleted between the two reads
-  const timings = await (await view(handle, 'v_pub_timings')).findOne({ _id: id });
-  const specials = await (
-    await view(handle, 'v_pub_special_timings')
-  ).find({ masjid_id: id, date: { $gte: fromDate } }, { limit: SPECIAL_DATES_MAX }); // the view sorts by date
+  const showChanda = masjid['show_chanda'] === true;
+  const [timings, specials, adhkar, contacts, ruqyah, needy, payment, campaigns, weeks] = await Promise.all([
+    view(handle, 'v_pub_timings').then((timing) => timing.findOne({ _id: id })),
+    view(handle, 'v_pub_special_timings').then((dates) =>
+      dates.find({ masjid_id: id, date: { $gte: fromDate } }, { limit: SPECIAL_DATES_MAX }),
+    ), // the view sorts by date
+    adhkarEntries(handle, masjid),
+    getPublicContacts(handle, id),
+    view(handle, 'v_pub_ruqyah').then((entries) => entries.count({ masjid_id: id })),
+    countPublicBeneficiaries(handle, id),
+    activePayment(handle, id),
+    activeCampaigns(handle, id),
+    showChanda ? recentChanda(handle, id) : null,
+  ]);
   const start = text(masjid, 'ramadan_start');
   const end = text(masjid, 'ramadan_end');
   return {
@@ -189,7 +202,7 @@ export async function getMasjidBundle(handle: DbHandle, id: UUID, fromDate: stri
       calcMethod: oneOf(masjid, 'calc_method', CALC_METHOD),
       asrMadhab: oneOf(masjid, 'asr_madhab', ASR_MADHAB),
       hijriOffset: numberOf(masjid, 'hijri_offset'),
-      showChanda: masjid['show_chanda'] === true,
+      showChanda,
       chandaWeekStart: numberOf(masjid, 'chanda_week_start') ?? 5,
     }),
     timings: timings ? timingsOf(timings) : null,
@@ -212,15 +225,12 @@ export async function getMasjidBundle(handle: DbHandle, id: UUID, fromDate: stri
             iftarPrecautionMin: numberOf(masjid, 'iftar_precaution_min') ?? 0,
           }
         : null,
-    adhkar: await adhkarEntries(handle, masjid),
-    contacts: await getPublicContacts(handle, id),
-    sections: {
-      ruqyah: await (await view(handle, 'v_pub_ruqyah')).count({ masjid_id: id }),
-      needy: await countPublicBeneficiaries(handle, id),
-    },
-    payment: await activePayment(handle, id),
-    campaigns: await activeCampaigns(handle, id),
-    chanda: masjid['show_chanda'] === true ? { weeks: await recentChanda(handle, id) } : null,
+    adhkar,
+    contacts,
+    sections: { ruqyah, needy },
+    payment,
+    campaigns,
+    chanda: weeks ? { weeks } : null,
   };
 }
 

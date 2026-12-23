@@ -69,6 +69,7 @@ import type { TurnstileVerifier } from '../auth/turnstile.ts';
 import { sealField } from '../crypto/seal.ts';
 import { defineRoute, redirectSchema, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
+import { sharedAnswers } from '../http/shared-answers.ts';
 
 export interface PublicRouteDeps {
   readonly db: DbHandle;
@@ -152,6 +153,9 @@ const cacheTag = (res: Response, ...tags: string[]) => {
  */
 export function publicRoutes(deps: PublicRouteDeps): RouteDefinition[] {
   const { db } = deps;
+  // The two answers every follower asks for after a push (DECISIONS #234). The key names the version read just before.
+  const bundles = sharedAnswers<Awaited<ReturnType<typeof getMasjidBundle>>>();
+  const feeds = sharedAnswers<Awaited<ReturnType<typeof listFeed>>>();
   const current = async (masjidId: ReturnType<typeof idOr404>) => {
     const version = (await getMasjidVersions(db, [masjidId])).get(idText(masjidId));
     if (!version) throw new ApiProblem(404, 'MASJID_NOT_FOUND');
@@ -394,10 +398,14 @@ export function publicRoutes(deps: PublicRouteDeps): RouteDefinition[] {
       responses: { 200: masjidBundleSchema, 302: redirectSchema },
       handler: async ({ params, query, clock, res, reply }) => {
         const id = idOr404(params.id, 'MASJID_NOT_FOUND');
-        const { v } = await current(id);
+        const version = await current(id);
+        const { v } = version;
         if (query.v !== String(v))
           return reply(302, { location: versionedUrl(`/masjids/${idText(id)}/bundle`, query, v) });
-        const bundle = await getMasjidBundle(db, id, addDays(calendarDateInZone(clock.now()), -7));
+        const fromDate = addDays(calendarDateInZone(clock.now()), -7);
+        const bundle = await bundles([idText(id), v, version.status, fromDate].join('|'), () =>
+          getMasjidBundle(db, id, fromDate, version),
+        );
         if (!bundle) throw new ApiProblem(404, 'MASJID_NOT_FOUND');
         cacheTag(res, `m-${idText(id)}`);
         return reply(200, bundle);
@@ -433,12 +441,16 @@ export function publicRoutes(deps: PublicRouteDeps): RouteDefinition[] {
         // A suspended masjid disappears from feeds (00 §4.1).
         const page =
           version.status === 'active'
-            ? await listFeed(db, id, {
-                ...(query.type ? { type: query.type } : {}),
-                audiences: audiencesFor(query.aud),
-                ...(query.cursor ? { cursor: query.cursor } : {}),
-                ...(query.limit ? { limit: Number(query.limit) } : {}),
-              })
+            ? await feeds(
+                JSON.stringify([idText(id), version.v, query.type, query.aud, query.cursor, query.limit]),
+                () =>
+                  listFeed(db, id, {
+                    ...(query.type ? { type: query.type } : {}),
+                    audiences: audiencesFor(query.aud),
+                    ...(query.cursor ? { cursor: query.cursor } : {}),
+                    ...(query.limit ? { limit: Number(query.limit) } : {}),
+                  }),
+              )
             : { items: [], next: null };
         cacheTag(res, `m-${idText(id)}`);
         return reply(200, page);

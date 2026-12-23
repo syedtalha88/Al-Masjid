@@ -4481,3 +4481,30 @@ Migration 0035 adds the two states and changes one view; existing data stays val
 - The masjid's own replaced ID can be allowed again only by approving it for the masjid. If several people's records hold the same ID, each one is allowed separately.
 - Other free texts (a post, the profile) are not searched for UPI IDs.
 - On a network slower than 3 seconds per answer there may be no donation button for a while. That is the rule above: in doubt, no button.
+
+### #234 — One build per public answer, bundle parts read side by side, more memory for Caddy — ACCEPTED (Claude Code, 23 Dec 2026, T9.2)
+
+**Problem (measured, T9.2).** After a publish all followers ask for the same new bundle and feed. Each request built its own answer: 11 database reads one after the other for a
+bundle. Two API replicas with the VPS limits (0.75 CPU each) were at that limit, and the median bundle took 1.7 s. Cloudflare takes most of such a wave in production, but not
+the first moments in each of its data centres.
+
+**Decision.**
+1. **Shared builds** (`packages/api/src/http/shared-answers.ts`): requests to one API process for the same bundle or feed page share one build, and its answer serves for 1 more
+   second. At most 200 answers per kind are kept; the oldest go first.
+2. **Bundle parts side by side** (`getMasjidBundle`): the parts don't depend on each other, so the request waits for the database once instead of eleven times.
+3. **Caddy gets 256 MB instead of 128 MB**: with 128 MB it read its program and files from the disk again and again under load. `docker-compose.vps.yml` belongs to the host
+   layer (#61), so staging gets it with O83.
+
+**Why nothing wrong can be shared.**
+- **Every request still reads the masjid's version and status from the database first.** The key names masjid, version and status (bundle: also the date; feed: also type, audience,
+  cursor and limit). A takedown, a switched-off UPI ID and a suspension move the version in the same transaction (02 §5), so the next request has another key. Read concern
+  `majority` on the primary: a request that saw the new version can't build from older data.
+- What does **not** move a version (a retired library entry, #108) was already cached for as long as the version lives; one second adds nothing.
+- Only the bundle and the feed are shared. They have no device, no login and no language in them (all languages are in the answer). Versions, items, needy people, devices and everything
+  in the admin app are never shared.
+- **Errors:** a failed build fails for the requests that waited for it and is forgotten at once. A build that hangs is joined for 5 seconds at most; then a new request starts its own.
+
+**Tests.** `packages/api/test/shared-answers.int.test.ts` (removed post, switched-off UPI ID, suspended masjid, through the real admin routes, with 20 phones at once right before and after),
+`public-routes.int.test.ts` (masjids, audiences, types and page sizes at the same time), `shared-answers.test.ts`. With the version and the audience taken out of the key, six of them fail.
+
+**Rejected.** A shared store in Redis (one more thing that can be stale, and a round trip per request); a longer hold than 1 second (Cloudflare does that job).
