@@ -21,6 +21,27 @@ const siteKey = (): string => {
 const turnstileToken = async (): Promise<string> =>
   (await import('../lib/turnstile.ts')).turnstileTokenSource(siteKey())();
 
+/** Resolves when the browser has nothing better to do (Safari has no idle callback: after a short pause). */
+const idle = () =>
+  new Promise<void>((resolve) => {
+    const done = () => {
+      resolve();
+    };
+    if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(done, { timeout: 1000 });
+    else setTimeout(done, 200);
+  });
+
+/**
+ * Loads the screens onboarding leads to, Home first and one at a time: all at once, their code ran in one long task just
+ * when the first page became usable (T9.3).
+ */
+async function preloadScreens(router: ReturnType<typeof createAppRouter>): Promise<void> {
+  for (const to of ['/', '/masjids', '/updates', '/settings', '/scan'] as const) {
+    await idle();
+    await router.preloadRoute({ to }).catch(() => undefined);
+  }
+}
+
 /** The offline banner also shows while API requests get no answer (01 §5.6). */
 function Surfaces() {
   return <AppSurfaces unreachable={useServerUnreachable()} />;
@@ -35,11 +56,7 @@ function Surfaces() {
 export function AppProviders({ data }: { readonly data?: AppData }) {
   const [appData] = useState(() => data ?? createAppData({ locale: initialDocumentLocale(), turnstileToken }));
   const [router] = useState(() => createAppRouter(appData.queryClient));
-  const [preload] = useState(() => () => {
-    for (const to of ['/', '/masjids', '/updates', '/settings', '/scan'] as const) {
-      void router.preloadRoute({ to }).catch(() => undefined);
-    }
-  });
+  const [preload] = useState(() => () => void preloadScreens(router));
   return (
     <MotionProvider>
       <I18nProvider fallback={<RoutePending />}>

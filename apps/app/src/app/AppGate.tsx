@@ -5,12 +5,14 @@
 // follow landing comes first (DECISIONS #14): following belongs in the Home Screen app, whose storage is separate.
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import { useToast } from '@mc/ui/components';
-import { lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
+import { ErrorBoundary } from '@mc/ui/navigation';
+import { lazy, type ReactNode, Suspense, useState } from 'react';
 
 import type { OnboardingNext } from '../features/onboarding/Onboarding.tsx';
 import { useAppData, useDeviceSelector } from '../lib/data.tsx';
 import { masjidName } from '../lib/masjid.ts';
 import { isStandalone, platformKind } from '../lib/platform.ts';
+import { RouteError } from './RouteError.tsx';
 import { RoutePending } from './RoutePending.tsx';
 
 const iosBrowser = () => platformKind() === 'ios' && !isStandalone();
@@ -37,7 +39,11 @@ export function arrivalPost(pathname: string = window.location.pathname): string
 
 export interface AppGateProps {
   readonly children: ReactNode;
-  /** Loads the screens onboarding leads to while it is showing (online) — the landing is instant and works offline. */
+  /**
+   * Loads the screens onboarding leads to while it is showing (online) — the landing is instant and works offline.
+   * Called once the first onboarding page is on the screen: before that it would compete with that page for the
+   * network (T9.3, F79).
+   */
   readonly preload?: () => void;
 }
 
@@ -52,9 +58,6 @@ export function AppGate({ children, preload }: AppGateProps) {
   // Developer tools (`/_dev/showcase`, dev/staging builds only — DECISIONS #58) are not part of the product flow.
   const [devTool] = useState(() => window.location.pathname.startsWith('/_dev/'));
   const [arrived, setArrived] = useState(false);
-  useEffect(() => {
-    if (!onboardedAt) preload?.();
-  }, [onboardedAt, preload]);
 
   if (onboardedAt || devTool) return <>{children}</>;
 
@@ -75,18 +78,29 @@ export function AppGate({ children, preload }: AppGateProps) {
   };
 
   return (
-    <Suspense fallback={<RoutePending />}>
-      {code && !arrived && iosBrowser() ? (
-        <IosArrival
-          code={code}
-          onContinue={(valid) => {
-            if (!valid) setCode(null);
-            setArrived(true);
+    <ErrorBoundary
+      // The code of the first screen got lost on the network: only a reload asks for it again.
+      fallback={() => (
+        <RouteError
+          reset={() => {
+            window.location.reload();
           }}
         />
-      ) : (
-        <Onboarding arrivedWithCode={code !== null || post !== null} onFinished={onFinished} />
       )}
-    </Suspense>
+    >
+      <Suspense fallback={<RoutePending />}>
+        {code && !arrived && iosBrowser() ? (
+          <IosArrival
+            code={code}
+            onContinue={(valid) => {
+              if (!valid) setCode(null);
+              setArrived(true);
+            }}
+          />
+        ) : (
+          <Onboarding arrivedWithCode={code !== null || post !== null} onFinished={onFinished} onDrawn={preload} />
+        )}
+      </Suspense>
+    </ErrorBoundary>
   );
 }

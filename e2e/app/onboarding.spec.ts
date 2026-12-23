@@ -144,3 +144,36 @@ test('offline at "Continue": onboarding goes on and the device registers once ba
   await expect.poll(async () => (await storedDevice(page))?.['credentials']).toBeTruthy();
   expect((await storedDevice(page))?.['registrationPending']).toBe(false);
 });
+
+test('the first page does not wait for the screens behind it (T9.3, F79)', async ({ page }) => {
+  // The texts of the first page arrive late, as on a slow network.
+  let release: () => void = () => undefined;
+  const late = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/assets\/onboarding-[^/]+\.js$/, async (route) => {
+    await late;
+    await route.continue();
+  });
+  const others: string[] = [];
+  page.on('request', (request) => {
+    if (/\/assets\/(masjids|updates|scan)-[^/]+\.js$/.test(request.url())) others.push(request.url());
+  });
+  await page.goto(APP_URL);
+  await page.waitForTimeout(2500);
+  expect(others, 'asked for while the first page still loads').toEqual([]);
+  release();
+  await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();
+  // Then they load by themselves, so the app opens at once after onboarding, offline too.
+  await expect.poll(() => others.length, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
+});
+
+test('a first page whose code got lost on the network can be loaded again (T9.3)', async ({ page }) => {
+  const lost = /\/assets\/Onboarding-[^/]+\.js$/;
+  await page.route(lost, (route) => route.abort());
+  await page.goto(APP_URL);
+  await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+  await page.unroute(lost);
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();
+});

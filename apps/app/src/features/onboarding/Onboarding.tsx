@@ -50,9 +50,11 @@ export interface OnboardingProps {
   /** Opened from a follow link: page 5 is skipped (the masjid is followed after onboarding). */
   readonly arrivedWithCode: boolean;
   readonly onFinished: (next: OnboardingNext) => void;
+  /** The first page is on the screen (called once). */
+  readonly onDrawn?: (() => void) | undefined;
 }
 
-export default function Onboarding({ arrivedWithCode, onFinished }: OnboardingProps) {
+export default function Onboarding({ arrivedWithCode, onFinished, onDrawn }: OnboardingProps) {
   const { t, ready } = useTranslation('onboarding');
   const { store, sync } = useAppData();
   const state = useDeviceState();
@@ -75,6 +77,17 @@ export default function Onboarding({ arrivedWithCode, onFinished }: OnboardingPr
     void import('../../lib/device/sync.ts');
     void import('../../lib/turnstile.ts');
   }, []);
+
+  useEffect(() => {
+    if (!ready || !onDrawn) return;
+    // The second frame starts after the first one, with the page in it, was painted.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(onDrawn);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [ready, onDrawn]);
 
   const platform = platformKind();
   const showInstall = !isStandalone() && (platform === 'ios' || canInstall);
