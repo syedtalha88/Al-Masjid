@@ -73,10 +73,11 @@ export function Pressable({
     },
     [],
   );
-  // Disabled by its own press (a stepper at its end) the button would drop the focus too: its neighbour takes it.
+  // Disabled by its own press (a stepper at its end) the button would drop the focus too: its neighbour takes it. Not in
+  // a sheet that is closing: it gives the focus back itself, and the neighbour ("Unfollow") must not catch a second Enter.
   useLayoutEffect(() => {
     const node = ref.current;
-    if (!rest.disabled || !node || node !== document.activeElement) return;
+    if (!rest.disabled || !node || node !== document.activeElement || node.closest('dialog[data-closing]')) return;
     const neighbour = node.parentElement?.querySelector<HTMLElement>('button:not([disabled])');
     if (neighbour) neighbour.focus({ preventScroll: true });
     else recoverFocus(node);

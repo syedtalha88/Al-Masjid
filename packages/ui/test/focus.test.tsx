@@ -170,6 +170,46 @@ describe('controls that go away under the finger', () => {
     expect(focused()?.textContent).toBe('Previous');
   });
 
+  it('a row that closes its sheet and is disabled with it does not hand over to "Unfollow"', async () => {
+    function Rows() {
+      const [open, setOpen] = useState(false);
+      return (
+        <section data-screen="a">
+          <Pressable
+            onPress={() => {
+              setOpen(true);
+            }}
+          >
+            More
+          </Pressable>
+          <Sheet open={open} title="Menu" closeButton={false} onClose={vi.fn()}>
+            <Pressable
+              disabled={!open}
+              onPress={() => {
+                setOpen(false);
+              }}
+            >
+              Move up
+            </Pressable>
+            <Pressable>Unfollow</Pressable>
+          </Sheet>
+        </section>
+      );
+    }
+    await renderUi(<Rows />, { reduced: true });
+    tap('More');
+    await screen.findByRole('dialog', { name: 'Menu' });
+    const unfollow = screen.getByRole('button', { name: 'Unfollow' });
+    const landed = vi.fn();
+    unfollow.addEventListener('focus', landed);
+    tap('Move up');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(focused()).toBe(screen.getByRole('button', { name: 'More' }));
+    });
+    expect(landed).not.toHaveBeenCalled();
+  });
+
   it('a pager moves to the heading of the new page, not on the first render', async () => {
     const pages = (index: number) => (
       <Pager pageCount={2} index={index} onIndexChange={vi.fn()}>
