@@ -197,6 +197,7 @@ export async function createInvite(
     const now = input.now ?? new Date();
     const admin = await holdAdmin(ctx, input.adminId, now);
     if (!admin) throw new StateError('ADMIN_NOT_FOUND');
+    if (admin.role !== 'masjid_admin') throw new StateError('FORBIDDEN');
     const invites = ctx.db.collection<IdDoc>('admin_invites');
     if (input.purpose === 'recovery') {
       await closeInvites(ctx, { adminId: input.adminId, reason: 'recovery', requestId: input.requestId, now });

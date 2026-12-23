@@ -135,6 +135,7 @@ export async function setMasjidPilot(
 async function holdMasjidAdmin(ctx: TxContext, adminId: UUID, now: Date): Promise<void> {
   const admin = await holdAdmin(ctx, adminId, now);
   if (!admin) throw new StateError('ADMIN_NOT_FOUND');
+  if (admin.role !== 'masjid_admin') throw new StateError('FORBIDDEN');
 }
 
 /**

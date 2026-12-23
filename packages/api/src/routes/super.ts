@@ -589,7 +589,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
       method: 'post',
       path: '/admins/:id/invites',
       summary:
-        '★ New login link for a masjid admin (closes the previous one of the same purpose; `recovery` closes every open one)',
+        '★ New login link for a masjid admin (closes the previous one of the same purpose; `recovery` closes every open one); 403 for a Super Admin',
       tags: ['super'],
       auth: 'super_step_up',
       rateLimit: writes,
@@ -948,7 +948,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
       method: 'post',
       path: '/admins/:id/revoke-sessions',
       summary:
-        '★ Sign a masjid admin out everywhere: sessions, e-mail / Google sign-in, alert phones and open login links',
+        '★ Sign a masjid admin out everywhere: sessions, e-mail / Google sign-in, alert phones and open login links; 403 for a Super Admin',
       tags: ['super'],
       auth: 'super_step_up',
       rateLimit: writes,
@@ -966,7 +966,8 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
     defineRoute({
       method: 'post',
       path: '/admins/:id/revoke-passkeys',
-      summary: '★ End every way in of a masjid admin: passkeys and all that `revoke-sessions` ends',
+      summary:
+        '★ End every way in of a masjid admin: passkeys and all that `revoke-sessions` ends; 403 for a Super Admin',
       tags: ['super'],
       auth: 'super_step_up',
       rateLimit: writes,

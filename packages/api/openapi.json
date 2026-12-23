@@ -15644,7 +15644,7 @@
     },
     "/api/super/admins/{id}/invites": {
       "post": {
-        "summary": "★ New login link for a masjid admin (closes the previous one of the same purpose; `recovery` closes every open one)",
+        "summary": "★ New login link for a masjid admin (closes the previous one of the same purpose; `recovery` closes every open one); 403 for a Super Admin",
         "tags": [
           "super"
         ],
@@ -17325,7 +17325,7 @@
     },
     "/api/super/admins/{id}/revoke-sessions": {
       "post": {
-        "summary": "★ Sign a masjid admin out everywhere: sessions, e-mail / Google sign-in, alert phones and open login links",
+        "summary": "★ Sign a masjid admin out everywhere: sessions, e-mail / Google sign-in, alert phones and open login links; 403 for a Super Admin",
         "tags": [
           "super"
         ],
@@ -17356,7 +17356,7 @@
     },
     "/api/super/admins/{id}/revoke-passkeys": {
       "post": {
-        "summary": "★ End every way in of a masjid admin: passkeys and all that `revoke-sessions` ends",
+        "summary": "★ End every way in of a masjid admin: passkeys and all that `revoke-sessions` ends; 403 for a Super Admin",
         "tags": [
           "super"
         ],

@@ -344,3 +344,22 @@ describe('a request already on its way when the lock-out commits', () => {
     ).toBe('SESSION_INVALID');
   });
 });
+
+describe('the masjid-admin actions never touch a Super Admin', () => {
+  it('no login link, no revoke of logins or sessions for another Super Admin or oneself', async () => {
+    const other = await insertSuper();
+    await register(await link(other, 'register'));
+    for (const adminId of [other, superId]) {
+      for (const purpose of ['register', 'add_device', 'recovery'] as const) {
+        expect(await code(createInvite(h(), fresh(), { adminId, purpose, tokenHash: randomBytes(32) }))).toBe(
+          'FORBIDDEN',
+        );
+      }
+      expect(await code(revokeAdminPasskeys(h(), fresh(), { adminId }))).toBe('FORBIDDEN');
+      expect(await code(revokeAdminSessions(h(), fresh(), { adminId }))).toBe('FORBIDDEN');
+      expect(await openLinks(adminId)).toBe(0);
+    }
+    expect(await live('webauthn_credentials', other)).toBe(1);
+    expect(await live('admin_sessions', other)).toBe(1);
+  });
+});
