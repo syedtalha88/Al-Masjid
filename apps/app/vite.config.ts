@@ -9,7 +9,7 @@ import { CLIENT_ENV_PREFIX, parseClientEnv } from '@mc/shared/env';
 import { fontBaseName, LOCALE_PRELOAD_FONTS } from '@mc/ui/fonts';
 import { markLargeText } from '@mc/ui/large-text';
 import { askAgainForLostModules } from '@mc/ui/lost-modules';
-import { CHUNK_GROUPS, mcLegalPages, mcLicenses, mcPwa } from '@mc/ui/vite';
+import { assetNames, CHUNK_GROUPS, mcLegalPages, mcLicenses, mcPwa } from '@mc/ui/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
@@ -103,7 +103,7 @@ export default defineConfig(({ mode }) => {
       // No inline polyfill script → strict CSP without 'unsafe-inline' (04 §7, T0.5).
       modulePreload: { polyfill: false },
       // Few, well filled files instead of hundreds of tiny ones (T9.3).
-      rolldownOptions: { output: { codeSplitting: { groups: CHUNK_GROUPS } } },
+      rolldownOptions: { output: { ...assetNames(), codeSplitting: { groups: CHUNK_GROUPS } } },
     },
   };
 });

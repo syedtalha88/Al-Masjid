@@ -295,7 +295,10 @@ Before you go on to step 8 of part A2:
     - It says `NOT FINISHED`, or any error? **Don't start the server.** Make a screenshot and call Claude Code. `its number is too high`: the stranger wrote such a high number that nothing fits above it.
     - Something is changed in the database **after** this step? Do this step again.
 
-    What it does not reach: **photos and voice notes**. A phone keeps them up to 30 days under their name. A stranger changed a picture? Delete that post, or give the masjid **another** picture, not the same file again.
+    **This step alone is not enough.** The stranger could also tell phones to keep an answer or a file of the app for a year. Only the new version of the app in step 21 ends that. Ask Claude Code for it **now**, so that it is
+    ready when the server starts.
+
+    What both do not reach: **photos and voice notes**. A phone keeps them up to 30 days under their name. A stranger changed a picture? Delete that post, or give the masjid **another** picture, not the same file again.
 
     🧪 Tried on a PC with a test database. Never tried with Atlas. The live app: the same with `production`.
 
@@ -325,8 +328,20 @@ Now steps 8 to 11 of part A2. Then at once:
     - A UPI ID → [UPI_FRAUD.md](UPI_FRAUD.md).
     - Timings, or a text about a needy person: you can't correct them yourself. **Suspend** ★ the masjid and call Claude Code.
 20. **Audit log** since the break-in: [SUPER_ADMIN_COMPROMISED.md, "Look what the stranger did"](SUPER_ADMIN_COMPROMISED.md#look-what-the-stranger-did).
-21. **Only when steps 12 to 20 are all good:** **Settings** → **Admin read-only mode** off, then **Resume notifications**.
-22. Ask Claude Code for a new version of the app, so that every phone loads all files fresh. Every person gets notifications again after opening the app once.
+21. **Must not be left out: a new version of the app with new file names.** Without it a phone can go on using the stranger's files, and with them another UPI ID, for up to a year. Tell Claude Code: "new version after a
+    break-in, `ASSET_ROUND` plus 1" (in `packages/ui/src/vite/asset-names.ts`). A normal new version is **not** enough, because most files keep their old names.
+    - It is there when the health pages show the new version, and this shows only names that end in `-r2.js` (later `-r3.js` and so on). In Git Bash:
+
+      ```bash
+      curl -s https://app-staging.almasjids.com/ | grep -o 'assets/[^"]*\.js'
+      curl -s https://admin-staging.almasjids.com/ | grep -o 'assets/[^"]*\.js'
+      ```
+
+      The live app: the same with its addresses.
+    - A phone gets it when the person opens the app, taps **Refresh** at "A new version of the app is ready", or closes the app fully and opens it again. Say this to the masjid admins on the phone and ask them to tell
+      their people: until then an open app can still be the stranger's.
+    - Every person gets notifications again after opening the app once.
+22. **Only when steps 12 to 21 are all good:** **Settings** → **Admin read-only mode** off, then **Resume notifications**.
 23. Delete the old server only when the lawyer says that the evidence is not needed any more. Make a new offline copy of the settings.
 
 ## It is over when

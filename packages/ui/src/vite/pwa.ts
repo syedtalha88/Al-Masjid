@@ -154,6 +154,7 @@ export function mcPwa({ app, release = process.env['MC_RELEASE'] ?? 'dev' }: McP
   ];
 }
 
+export { ASSET_ROUND, assetNames } from './asset-names.ts';
 export { CHUNK_GROUPS } from './chunks.ts';
 export { legalPageFile, legalPageHtml, mcLegalPages } from './legal-pages.ts';
 export { EXTRA_LICENSES, type LicenseEntry, licensesFromPnpm, mcLicenses } from './licenses.ts';
