@@ -4385,6 +4385,9 @@ own; AP6 was read from the code. All were right. It replaces the lines above whe
   e-mail login set through such a link counts as replaced or added (AM2, AN4).
 - **AP4, codes to a signed-in admin** (new address, step-up) were limited per session only, so new sessions could use up the day's mails, and with them the login codes of all admins. They
   now count per admin (30 a day) and per address too, together with that address's login codes (30 a day).
+  **Corrected the same day (AQ1):** sharing that count was wrong. Anyone may ask for login codes, so a stranger could use up the address's 30 and an admin who logs in by e-mail got
+  "too many tries" at the confirmation step; and one login could use up another admin's login codes. Now a confirmation code counts per session and per admin only, and a code to a new
+  address also per address under a count of its own (30 a day).
 - **AP5, held mails.** Each kind of news has a hold of its own: phones logged out, a login removed, a phone added, a lock-out. A replaced or removed address is always mailed at once. So "about eight
   on the first day" (AN5) is per kind.
 - **AP6, held mails when the process ends.** They also go out before a fatal error ends api-admin (at most 10 s). The containers get 30 s for every stop, not only for the one in `deploy.sh`.

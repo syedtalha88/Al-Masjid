@@ -44,7 +44,8 @@ export const RATE_LIMITS = {
   adminEmailCodeDay: { points: 10, durationSec: DAY },
   // …and per address from everywhere: ≤ 30 codes a day × 5 tries each (the code store) = ≤ 150 guesses / 10^6 a day,
   // and an inbox gets ≤ 30 mails a day. Wrong codes have no daily budget of their own: it let anyone lock an admin out.
-  // Step-up / add-address codes count here too, per address and per admin (DECISIONS #232, AP4).
+  // Codes to a signed-in admin (step-up, add address) have totals of their own: per admin, and per address to add
+  // (DECISIONS #232, AP4, AQ1), so public requests for login codes can't use them up, nor the other way round.
   adminEmailAddressDay: { points: 30, durationSec: DAY },
   // Checks of invite / step-up / add-address codes (keys an outsider does not hold).
   adminEmailCheckDay: { points: 20, durationSec: DAY },

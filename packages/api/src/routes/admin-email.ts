@@ -87,16 +87,20 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
     return 0;
   };
   /**
-   * The limits of a code for a signed-in admin: per session, per admin (new sessions bring no new budget) and per address, the
-   * same day's total as its login codes — so one login can't use up the day's mails (review of DECISIONS #232, AP4).
+   * The limits of a code for a signed-in admin: per session and per admin, so that new sessions bring no new budget and one
+   * login can't use up the day's mails (review of DECISIONS #232, AP4). A new address, which can be anybody's, also has a day's
+   * total — apart from that of its login codes, which anyone may ask for: neither can use up the other (AQ1).
    *
+   * @param newAddress - the address to add; absent for a step-up code, which goes to the admin's own address.
    * @throws ApiProblem 429 RATE_LIMITED.
    */
-  const limitCodes = async (req: Request, session: { sessionId: Id; adminId: Id }, email: string) => {
+  const limitCodes = async (req: Request, session: { sessionId: Id; adminId: Id }, newAddress?: string) => {
     const wait =
       (await limited(req, ['adminEmailCodeHour', 'adminEmailCodeDay'], session.sessionId.toHexString())) ||
       (await limited(req, ['adminEmailAddressDay'], `admin:${idText(session.adminId)}`)) ||
-      (await limited(req, ['adminEmailAddressDay'], emailHash(email, pepper).toString('base64url')));
+      (newAddress === undefined
+        ? 0
+        : await limited(req, ['adminEmailAddressDay'], `add:${emailHash(newAddress, pepper).toString('base64url')}`));
     if (wait > 0) throw new ApiProblem(429, 'RATE_LIMITED', undefined, undefined, { 'Retry-After': String(wait) });
   };
   /** Mails a code in the background; a failure is logged without the address or the code. */
@@ -296,7 +300,7 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
         if (!target) throw new ApiProblem(403, 'FORBIDDEN');
         const binding = auth.session.sessionId.toHexString();
         const to = decryptField(deps.keyRing, target.emailEnc, EMAIL_CONTEXT);
-        await limitCodes(req, auth.session, to);
+        await limitCodes(req, auth.session);
         const code = await codes.issue('step_up', binding, { adminId: idText(auth.session.adminId) });
         mail(mailer, to, 'stepUpCode', target.uiLocale, { code, name: target.displayName });
         return reply(204, {});

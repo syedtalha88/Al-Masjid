@@ -569,6 +569,43 @@ describe('sign-in address on the profile', () => {
     expect(await send('step-up/email', fourth)).toBe(429);
   });
 
+  it('login codes, which anyone may ask for, and the codes of a signed-in admin never use up each other (AQ1)', async () => {
+    // The address's day total stays the real one (30); the smaller limits in front of it are out of the way.
+    const many = { points: 10_000, durationSec: 86_400 };
+    const open = build(true, { adminEmailCodeHour: many, adminEmailCodeDay: many });
+    const post = async (path: string, body?: object, cookie = '') =>
+      (await request(open).post(`/api/admin/auth/${path}/start`).set(CSRF).set('Cookie', cookie).send(body)).status;
+    const signedIn = async (email: string) => {
+      const adminId = await adminWithEmail(email);
+      const cookie = await login(email);
+      await raw('admin_sessions').updateMany({ admin_id: adminId }, { $set: { step_up_at: clock.now() } });
+      return cookie;
+    };
+    const loginMails = async (email: string) => {
+      const before = mailer.sent.length;
+      expect(await post('email', { email })).toBe(204);
+      await settle();
+      return mailer.sent.length - before;
+    };
+
+    // A stranger uses up the login codes of an address: its owner, still logged in, can confirm, and the address can be added.
+    const victim = await signedIn('victim.one@example.com');
+    for (let i = 0; i < 30; i += 1) expect(await post('email', { email: 'victim.one@example.com' })).toBe(204);
+    await settle();
+    expect(await loginMails('victim.one@example.com')).toBe(0); // used up
+    expect(await post('step-up/email', undefined, victim)).toBe(204);
+    expect(await post('email/add', { email: 'victim.one@example.com' }, victim)).toBe(204);
+
+    // The other way round: 30 add-address codes to somebody else's address leave that person's login codes alone.
+    await adminWithEmail('victim.two@example.com');
+    const thief = await signedIn('thief.two@example.com');
+    for (let i = 0; i < 30; i += 1) {
+      expect(await post('email/add', { email: 'victim.two@example.com' }, thief)).toBe(204);
+    }
+    expect(await post('email/add', { email: 'victim.two@example.com' }, thief)).toBe(429);
+    expect(await loginMails('victim.two@example.com')).toBe(1);
+  });
+
   it('no address or code ever reaches a log line', () => {
     const text = JSON.stringify(log.lines());
     expect(text).not.toMatch(/@example\.com/i);
