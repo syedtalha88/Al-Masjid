@@ -900,7 +900,8 @@ export async function renamePasskey(
  * and UPI requests, and so does every "Add another phone" link (a `recovery` link is the Super Admin's to close). The calling
  * session stays, unless it was opened or last confirmed with the removed passkey — then the phone in hand is the one being
  * removed. The sign-in e-mail ends too while another passkey is left: a lost phone is often signed in to that mailbox. Not when
- * it is the phone in hand, see `dropSpareSignInEmail`.
+ * it is the phone in hand, see `dropSpareSignInEmail`, unless `endEmailLogin` asks for it: a synced passkey is one login on
+ * several phones, and a lost one may be among them (review of DECISIONS #232, AP2).
  *
  * Needs a fresh step-up on the calling session (checked against the session document), and never removes the last way in: another passkey,
  * or a masjid admin's e-mail login, must be left. Two removals at once run one after the other, so they can't take both.
@@ -915,6 +916,8 @@ export async function removePasskey(
   input: {
     passkeyId: UUID;
     sessionId: UUID;
+    /** End the e-mail login in any case, except as the last way in. */
+    endEmailLogin?: boolean;
     requestId?: string;
     now?: Date;
     /** Told after the commit whom to tell (their phones and address from before the change). */
@@ -953,7 +956,7 @@ export async function removePasskey(
     const emailLogin = await dropSpareSignInEmail(ctx, {
       ...end,
       emailSignIn: admin.emailSignIn,
-      phoneInHand: signedOut,
+      phoneInHand: signedOut && input.endEmailLogin !== true,
     });
     const target = { targetType: 'admin', targetId: adminId.toHexString(), ...requestId };
     await writeAudit(ctx, {

@@ -187,8 +187,8 @@ describe('DELETE /auth/passkeys/:id (F81)', () => {
     const [first] = await passkeysOf(admin.cookie);
     await register(await addPhone(admin));
     const lost = (await passkeysOf(admin.cookie)).find((id) => id !== first);
-    const setEmail = async () => {
-      const id = parseId(admin.adminId);
+    const setEmail = async (adminId = admin.adminId, address = 'imam.lost@example.com') => {
+      const id = parseId(adminId);
       if (!id) throw new Error('bad id');
       await db()
         .collection<{ _id: typeof id }>('admin_users')
@@ -196,8 +196,8 @@ describe('DELETE /auth/passkeys/:id (F81)', () => {
           { _id: id },
           {
             $set: {
-              email_enc: encryptField(harness.keyRing, 'imam.lost@example.com', EMAIL_CONTEXT),
-              email_hash: hashToken('email:imam.lost@example.com', harness.pepper),
+              email_enc: encryptField(harness.keyRing, address, EMAIL_CONTEXT),
+              email_hash: hashToken(`email:${address}`, harness.pepper),
               email_verified_at: clock.now(),
             },
           },
@@ -217,6 +217,19 @@ describe('DELETE /auth/passkeys/:id (F81)', () => {
     expect((await as(admin.cookie, 'delete', `/api/admin/auth/passkeys/${String(first)}`)).body).toEqual({
       signedOut: true,
       emailLogin: 'kept',
+    });
+
+    // AP2: the login of the phone in hand, with "Switch off the e-mail login too".
+    const synced = await masjidAdmin();
+    await register(await addPhone(synced));
+    await setEmail(synced.adminId, 'imam.synced@example.com');
+    await confirm(synced.adminId);
+    const [own] = await passkeysOf(synced.cookie);
+    const path = `/api/admin/auth/passkeys/${String(own)}`;
+    expect((await as(synced.cookie, 'delete', `${path}?email=keep`)).status).toBe(400);
+    expect((await as(synced.cookie, 'delete', `${path}?email=remove`)).body).toEqual({
+      signedOut: true,
+      emailLogin: 'removed',
     });
   });
 

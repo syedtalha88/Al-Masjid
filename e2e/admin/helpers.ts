@@ -30,7 +30,10 @@ export function label(
 export const CSRF = { Origin: new URL(ADMIN_URL).origin, 'X-MC-CSRF': '1' };
 
 /** A platform passkey on this page's browser: discoverable, user-verifying, approves every prompt. */
-export async function virtualAuthenticator(page: Page): Promise<{ cdp: CDPSession; authenticatorId: string }> {
+export async function virtualAuthenticator(
+  page: Page,
+  options: { readonly synced?: boolean } = {},
+): Promise<{ cdp: CDPSession; authenticatorId: string }> {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('WebAuthn.enable');
   const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
@@ -41,6 +44,8 @@ export async function virtualAuthenticator(page: Page): Promise<{ cdp: CDPSessio
       hasUserVerification: true,
       isUserVerified: true,
       automaticPresenceSimulation: true,
+      // Synced: one passkey on all phones of the account, as Google and Apple make them.
+      ...(options.synced ? { defaultBackupEligibility: true, defaultBackupState: true } : {}),
     },
   });
   return { cdp, authenticatorId };

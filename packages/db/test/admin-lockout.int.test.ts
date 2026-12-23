@@ -605,6 +605,19 @@ describe('the sign-in e-mail of a lost phone (review of #232, AM1)', () => {
     expect(await audits(admin.adminId, 'auth.email_remove')).toHaveLength(0);
   });
 
+  it('AP2: ends with the phone in hand when asked to (a lost phone may share that login), but never as the last way in', async () => {
+    for (const another of [true, false]) {
+      const admin = await activeAdmin();
+      if (another) await secondPhone(admin.adminId);
+      const emailHash = await withEmail(admin);
+      const passkeyId = await passkeyOf(admin);
+      expect(
+        await removePasskey(h(), admin.me, { passkeyId, sessionId: admin.sessionId, endEmailLogin: true }),
+      ).toMatchObject({ signedOut: true, emailLogin: another ? 'removed' : 'kept' });
+      expect(await emailLogin(admin.adminId, emailHash)).toBe(another ? 'SIGN_IN_INVALID' : 'ok');
+    }
+  });
+
   it('a possibly copied passkey: the address ends too, unless it is the only way in left', async () => {
     for (const another of [true, false]) {
       const admin = await activeAdmin();

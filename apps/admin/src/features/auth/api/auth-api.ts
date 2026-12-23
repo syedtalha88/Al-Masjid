@@ -83,9 +83,17 @@ export const authApi = {
     call(`${ADMIN_API}/auth/passkeys`, adminPasskeyListSchema, signal ? { signal } : {}),
   renamePasskey: (id: string, label: string): Promise<undefined> =>
     call(`${ADMIN_API}/auth/passkeys/${encodeURIComponent(id)}`, noContent, { method: 'PATCH', body: { label } }),
-  /** ★ F81: `signedOut` when this phone used the removed login; `emailLogin`: what became of the e-mail login. */
-  removePasskey: (id: string): Promise<PasskeyRemoved> =>
-    call(`${ADMIN_API}/auth/passkeys/${encodeURIComponent(id)}`, passkeyRemovedSchema, { method: 'DELETE' }),
+  /**
+   * ★ F81: `signedOut` when this phone used the removed login; `emailLogin`: what became of the e-mail login.
+   *
+   * @param emailToo - end the e-mail login also when it is this phone's own passkey (AP2).
+   */
+  removePasskey: (id: string, emailToo: boolean): Promise<PasskeyRemoved> =>
+    call(
+      `${ADMIN_API}/auth/passkeys/${encodeURIComponent(id)}${emailToo ? '?email=remove' : ''}`,
+      passkeyRemovedSchema,
+      { method: 'DELETE' },
+    ),
   addDeviceLink: (): Promise<InviteLink> =>
     call(`${ADMIN_API}/auth/passkeys/invite`, inviteLinkSchema, { method: 'POST' }),
   registerOptions: (inviteToken: string) =>

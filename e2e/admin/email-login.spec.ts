@@ -47,7 +47,7 @@ async function codeFor(request: APIRequestContext, to: string, notIn: readonly s
 async function adminOn(browser: Browser, inviteUrl: string, name: string): Promise<Page> {
   const phone = await browser.newContext({ ...devices['Pixel 7'], ignoreHTTPSErrors: true });
   const admin = await phone.newPage();
-  await virtualAuthenticator(admin);
+  await virtualAuthenticator(admin, { synced: true });
   await registerWithInvite(admin, inviteUrl, name, 'en');
   await admin.getByRole('checkbox', { name: 'I have read and I agree' }).check();
   await admin.getByRole('button', { name: 'Continue' }).click();
@@ -157,8 +157,28 @@ test.describe('E-mail login (#199)', () => {
     await admin.reload();
     await expect(removeLogin).toHaveCount(2);
     // The login of the phone in hand: logged out here, but the e-mail login stays as the way back (AN3).
+    await lost.goto(`${ADMIN_URL}/account`);
+    await lost
+      .getByRole('button', { name: /^Remove: / })
+      .last()
+      .click();
+    const text = label('en', 'admin', 'account.passkeyThisPhoneEmail').replace('{email}', ADDRESS);
+    await expect(lost.getByRole('alertdialog').getByText(text)).toBeVisible();
+    await expect(lost.getByRole('alertdialog').getByRole('switch')).toHaveCount(0);
+    // A synced login can be on a lost phone as well: the dialog says so and offers to end the e-mail login too (AP2).
     await removeLogin.first().click();
-    await expect(says('account.passkeyThisPhoneEmail')).toBeVisible();
+    await expect(says('account.passkeyShared')).toBeVisible();
+    const emailToo = dialog.getByRole('switch', { name: label('en', 'admin', 'account.passkeyEmailToo') });
+    await expect(emailToo).toHaveAttribute('aria-checked', 'false');
+    await emailToo.click();
+    const asked: string[] = [];
+    await admin.route('**/api/admin/auth/passkeys/*', (route) => {
+      asked.push(`${route.request().method()} ${new URL(route.request().url()).search}`);
+      return route.abort(); // only what is asked: what the server does with it is tested in the API
+    });
+    await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect.poll(() => asked).toEqual(['DELETE ?email=remove']);
+    await admin.unroute('**/api/admin/auth/passkeys/*');
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toHaveCount(0);
     await removeLogin.last().click(); // oldest first, so the new one is last

@@ -83,8 +83,8 @@ export const passkeyRemovedSchema = z
   .object({
     signedOut: z.boolean(),
     /**
-     * The e-mail login ends with the passkey, unless it is now the only way in or this phone was logged out (`none`: there
-     * was no address).
+     * The e-mail login ends with the passkey, unless it is now the only way in, or this phone was logged out and did not
+     * ask for it with `?email=remove` (`none`: there was no address).
      */
     emailLogin: z.enum(['none', 'removed', 'kept']),
   })

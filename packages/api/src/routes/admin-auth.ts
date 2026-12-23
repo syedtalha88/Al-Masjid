@@ -257,21 +257,25 @@ export function adminSessionRoutes(deps: AdminAuthDeps): RouteDefinition[] {
       method: 'delete',
       path: '/auth/passkeys/:id',
       summary:
-        'Remove one of your passkeys (step-up; never the last way in): every other session and “add another phone” link ends, this session too when it used that passkey, and the e-mail login while another passkey is left (not when this session used the removed one)',
+        'Remove one of your passkeys (step-up; never the last way in): every other session and “add another phone” link ends, this session too when it used that passkey, and the e-mail login while another passkey is left (when this session used the removed one: only with `email=remove`)',
       tags: ['auth'],
       auth: 'session_step_up',
       // A security step, like ending sessions: allowed before the undertaking and in read-only mode.
       undertaking: 'exempt',
       readOnly: 'exempt',
       rateLimit: [{ bucket: 'adminWrites', key: 'session' }],
-      request: { params: z.object({ id: z.string().max(64) }) },
+      request: {
+        params: z.object({ id: z.string().max(64) }),
+        query: z.object({ email: z.literal('remove').optional() }),
+      },
       responses: { 200: passkeyRemovedSchema },
-      handler: async ({ auth, params, clock, requestId, res, reply }) => {
+      handler: async ({ auth, params, query, clock, requestId, res, reply }) => {
         const id = parseId(params.id);
         const removed = id
           ? await removePasskey(deps.db, auth.scope, {
               passkeyId: id,
               sessionId: auth.session.sessionId,
+              endEmailLogin: query.email === 'remove',
               now: clock.now(),
               requestId,
               onAccessEnded: deps.accessEnded?.(clock.now()),

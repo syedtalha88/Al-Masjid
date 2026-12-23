@@ -10804,7 +10804,7 @@
         }
       },
       "delete": {
-        "summary": "Remove one of your passkeys (step-up; never the last way in): every other session and “add another phone” link ends, this session too when it used that passkey, and the e-mail login while another passkey is left (not when this session used the removed one)",
+        "summary": "Remove one of your passkeys (step-up; never the last way in): every other session and “add another phone” link ends, this session too when it used that passkey, and the e-mail login while another passkey is left (when this session used the removed one: only with `email=remove`)",
         "tags": [
           "auth"
         ],
@@ -10817,6 +10817,17 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "remove"
+              ]
+            },
+            "required": false,
+            "name": "email",
+            "in": "query"
           }
         ],
         "responses": {

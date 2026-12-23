@@ -51,10 +51,17 @@ const PASSKEY_REMOVED = {
 
 /**
  * What the removal will do to the other ways in, said before it happens. The login of this phone logs it out: then its
- * owner has to get in with what is left, and only they know whether that still works (AN3).
+ * owner has to get in with what is left, and only they know whether that still works (AN3). A synced login can be on a lost
+ * phone as well: then the e-mail login stays only if they leave it on (AP2).
  */
-function noteFor(login: { readonly current: boolean; readonly email: boolean; readonly last: boolean }) {
+function noteFor(login: {
+  readonly current: boolean;
+  readonly email: boolean;
+  readonly last: boolean;
+  readonly synced: boolean;
+}) {
   if (login.email && login.last) return 'account.passkeyEmailStays';
+  if (login.current && login.email && login.synced) return 'account.passkeyShared';
   if (login.current) return login.email ? 'account.passkeyThisPhoneEmail' : 'account.passkeyThisPhone';
   return login.email ? 'account.passkeyEmailEnds' : null;
 }
@@ -83,7 +90,13 @@ function AccountContent() {
   const sessions = useQuery({ queryKey: SESSIONS_KEY, queryFn: ({ signal }) => authApi.sessions(signal) });
   const passkeys = useQuery({ queryKey: PASSKEYS_KEY, queryFn: ({ signal }) => authApi.passkeys(signal) });
   const [renaming, setRenaming] = useState<{ id: string; label: string } | null>(null);
-  const [removing, setRemoving] = useState<{ id: string; label: string; current: boolean } | null>(null);
+  const [removing, setRemoving] = useState<{
+    id: string;
+    label: string;
+    current: boolean;
+    synced: boolean;
+    emailToo: boolean;
+  } | null>(null);
   const [link, setLink] = useState<InviteLink | null>(null);
   const [confirmAll, setConfirmAll] = useState(false);
   const [notes, setNotes] = useState(false);
@@ -118,9 +131,11 @@ function AccountContent() {
     current: removing?.current === true,
     email: Boolean(methods.data?.email),
     last: lastPasskey,
+    synced: removing?.synced === true,
   });
   const remove = useMutation({
-    mutationFn: (id: string) => runWithStepUp(() => authApi.removePasskey(id)),
+    mutationFn: (login: { id: string; emailToo: boolean }) =>
+      runWithStepUp(() => authApi.removePasskey(login.id, login.emailToo)),
     onSuccess: async ({ signedOut: here, emailLogin }) => {
       setRemoving(null);
       toast.show({ message: t(PASSKEY_REMOVED[emailLogin]), tone: 'success' });
@@ -198,7 +213,14 @@ function AccountContent() {
                           icon={<TrashIcon className="text-danger-700" />}
                           onPress={() => {
                             if (onlyWayIn) toast.show({ message: t('account.passkeyOnly') });
-                            else setRemoving({ id: p.id, label: p.label, current: p.current === true });
+                            else
+                              setRemoving({
+                                id: p.id,
+                                label: p.label,
+                                current: p.current === true,
+                                synced: p.backedUp || p.deviceType === 'multiDevice',
+                                emailToo: false,
+                              });
                           }}
                         />
                       </>
@@ -417,18 +439,28 @@ function AccountContent() {
         }}
         title={t('account.passkeyRemoveTitle', { label: removing?.label ?? '' })}
         body={
-          <span className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2">
             <span>{t('account.passkeyRemoveBody')}</span>
             {removalNote ? (
               <span className="break-words">{t(removalNote, { email: methods.data?.email ?? '' })}</span>
             ) : null}
-          </span>
+            {removing && removalNote === 'account.passkeyShared' ? (
+              <Switch
+                checked={removing.emailToo}
+                label={t('account.passkeyEmailToo')}
+                description={t('account.passkeyEmailTooHint')}
+                onChange={(emailToo) => {
+                  setRemoving({ ...removing, emailToo });
+                }}
+              />
+            ) : null}
+          </div>
         }
         confirmLabel={t('account.passkeyRemove')}
         destructive
         loading={remove.isPending}
         onConfirm={() => {
-          if (removing) remove.mutate(removing.id);
+          if (removing) remove.mutate(removing);
         }}
       />
 
