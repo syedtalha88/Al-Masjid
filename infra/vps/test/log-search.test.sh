@@ -62,8 +62,8 @@ check "days: oldest, newest, and the missing day fails the check" \
   '[ "$got" -eq 1 ] && grep -q "oldest day: *$d1" "$root/out" && grep -q "newest day: *$d4" "$root/out" && grep -q "missing days: $(date -u -d "2 days ago" +%Y-%m-%d)" "$root/out" && grep -q "days held: *3" "$root/out" && grep -q "180 days: not yet" "$root/out"'
 
 search pack "$d2" "$d2" "$root/one.tar"; got=$?
-check "pack: the day before, the day, and the first folder after it (late archives)" \
-  '[ "$got" -eq 0 ] && [ "$(tar -tf "$root/one.tar" | grep -c "/$")" -eq 3 ] && [ "$(stat -c %a "$root/one.tar")" = 600 ]'
+check "pack: the day before, the day, and the next archive after it (late archives)" \
+  '[ "$got" -eq 0 ] && [ "$(tar -tf "$root/one.tar" | cut -d/ -f1 | uniq | tr "\n" " ")" = "$d1 $d2 $d4 " ] && [ "$(stat -c %a "$root/one.tar")" = 600 ]'
 check "pack: what it holds is still encrypted" \
   'tar -xOf "$root/one.tar" --wildcards "*api-public*" | grep -qa "age-encryption.org" && ! grep -qa "Login FAILED" "$root/one.tar"'
 
@@ -76,6 +76,15 @@ check "find: words in any case, one container" \
 search find "$root/one.tar" --key "$root/other-key" --from "$d2" --to "$d2"; got=$?
 check "find: the wrong key opens nothing and says so" '[ "$got" -eq 1 ] && grep -q "right key file" "$root/out" && ! grep -q "msg" "$root/out"'
 
+# `… | head -n 5` (owner step O87) closes the pipe: more lines than a pipe holds, in two archives.
+archive_day "$d4" web-1 < <(for i in $(seq 1 20000); do echo "${d4}T06:00:00.000000000Z {\"n\":$i}"; done)
+archive_day "$d4" web-2 < <(for i in $(seq 1 20000); do echo "${d4}T06:00:00.000000000Z {\"n\":$i}"; done)
+search pack "$d4" "$d4" "$root/big.tar"
+MC_LOG_ARCHIVE="$arch" bash /vps/log-search.sh find "$root/big.tar" --key "$root/key" --from "$d4" --to "$d4" --container web 2>"$root/out" | head -n 5 >"$root/five"
+got=${PIPESTATUS[0]}
+check "find | head: five lines, and no word about a wrong key" \
+  '[ "$got" -eq 0 ] && [ "$(wc -l <"$root/five")" -eq 5 ] && ! grep -q "right key file" "$root/out" && grep -q "stopped early" "$root/out"'
+
 search pack "$d2" "$d2" "$root/one.tar"; got=$?
 check "pack never overwrites a file" '[ "$got" -eq 1 ] && grep -q "exists already" "$root/out"'
 search pack "$d2" "$d1" "$root/two.tar"; got=$?
@@ -84,7 +93,39 @@ search pack 23-12-2026 "$d1" "$root/two.tar"; got=$?
 check "a date in another form is refused" '[ "$got" -eq 1 ] && grep -q "YYYY-MM-DD" "$root/out"'
 search pack 2020-01-01 2020-01-02 "$root/two.tar"; got=$?
 check "days before the archive began: nothing older is invented" \
-  '[ "$got" -eq 0 ] && [ "$(tar -tf "$root/two.tar" | grep -c "/$")" -eq 1 ]'
+  '[ "$got" -eq 0 ] && [ "$(tar -tf "$root/two.tar" | cut -d/ -f1 | sort -u)" = "$(printf "%s\n" "$d1" "$d2" "$d4")" ] && grep -q "begins only after these days" "$root/out"'
+
+# An archive outage in which only the host journal was still written (security review M3). Empty files: `pack` reads names.
+arch="$root/outage"
+file() { mkdir -p "$arch/$1" && : >"$arch/$1/$2.log.gz.age"; } # <day> <container>-<HHMMSS>
+hourly() { local h; for h in $(seq -w "$3" "$4"); do file "$1" "$2-${h}0500"; done; } # <day> <container> <first hour> <last hour>
+for day in 2026-03-09 2026-03-10 2026-03-11 2026-03-12 2026-03-13; do hourly "$day" _host-journal 00 23; done
+for svc in mc-staging-api-public-3 mc-staging-worker-1; do hourly 2026-03-09 "$svc" 00 23; done
+hourly 2026-03-10 mc-staging-api-public-3 00 09
+hourly 2026-03-10 mc-staging-worker-1 00 23
+hourly 2026-03-11 mc-staging-worker-1 00 23
+hourly 2026-03-12 mc-staging-worker-1 00 23
+hourly 2026-03-13 mc-staging-worker-1 00 23
+hourly 2026-03-12 mc-staging-api-public-3 14 15 # then a deploy: new number
+hourly 2026-03-12 mc-staging-api-public-4 16 23
+hourly 2026-03-13 mc-staging-api-public-4 00 23
+search pack 2026-03-10 2026-03-10 "$root/outage.tar"; got=$?
+tar -tf "$root/outage.tar" >"$root/list"
+check "pack: goes on to the day in which each container was archived again" \
+  '[ "$got" -eq 0 ] && grep -qx "2026-03-12/mc-staging-api-public-3-140500.log.gz.age" "$root/list" && grep -q "^2026-03-11/mc-staging-worker-1-" "$root/list" && ! grep -q "^2026-03-12/mc-staging-worker\|^2026-03-13/mc-staging-worker" "$root/list"'
+check "pack: names the gap, and only that" \
+  'grep -q "mc-staging-api-public: nothing was archived from 2026-03-10 09:05 to 2026-03-12 14:05 UTC" "$root/out" && [ "$(grep -c "nothing was archived" "$root/out")" -eq 1 ]'
+search pack 2026-03-13 2026-03-13 "$root/fine.tar"; got=$?
+check "pack: no gap, no warning (a deploy in between is none)" '[ "$got" -eq 0 ] && ! grep -q WARNING "$root/out"'
+search pack 2026-03-12 2026-03-14 "$root/end.tar"; got=$?
+check "pack: nothing archived up to the end of the range" \
+  '[ "$got" -eq 0 ] && grep -q "mc-staging-worker: nothing was archived after 2026-03-13 23:05 UTC" "$root/out"'
+today=$(date -u +%Y-%m-%d)
+file "$today" "mc-staging-worker-1-$(date -u +%H%M%S)"
+search pack "$today" "$today" "$root/today.tar"; got=$?
+check "pack: today, archived a moment ago: that service is not called missing at the end" \
+  '[ "$got" -eq 0 ] && ! grep -q "mc-staging-worker: nothing was archived after" "$root/out"'
+
 search; got=$?
 check "no command prints the help" '[ "$got" -eq 2 ] && grep -q "log-search.sh find" "$root/out"'
 
