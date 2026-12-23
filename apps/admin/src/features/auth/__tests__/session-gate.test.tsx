@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // T9.3: the login screen appears once, with all its buttons (they used to arrive later and push the page up), and a flow
 // whose code did not arrive says so instead of leaving a blank page. Review of T9.3 (DECISIONS #236): coming back from the
-// mail app keeps the code step.
+// mail app keeps the code step, and the token of an invite link leaves the address bar before any code is loaded.
 import type { AdminMe } from '@mc/shared/contracts';
 import { NetworkError, ProblemError } from '@mc/shared/http';
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -18,6 +18,15 @@ vi.mock('../api/auth-api.ts', () => ({
 vi.mock('../components/RegisterFlow.tsx', () => {
   throw new Error('the file did not arrive');
 });
+/** Whether the code of the invite flow arrives, and the address bar at the moment it was asked for. */
+const invite = vi.hoisted(() => ({ arrives: true, addressWhenAsked: [] as string[] }));
+vi.mock('../components/InviteFlow.tsx', () => ({
+  get InviteFlow() {
+    invite.addressWhenAsked.push(window.location.href);
+    if (!invite.arrives) throw new Error('the file did not arrive');
+    return ({ token }: { token: string | null }) => <p>invite {token ?? 'without a token'}</p>;
+  },
+}));
 vi.mock('@mc/ui/observability', () => ({ reportError: vi.fn() }));
 vi.mock('@mc/i18n/react', () => ({
   useTranslation: () => ({ t: (key: string) => `msg:${key}` }),
@@ -78,6 +87,8 @@ afterEach(() => {
   cleanup();
   vi.resetAllMocks();
   takeSessionEnded();
+  invite.arrives = true;
+  invite.addressWhenAsked = [];
 });
 
 describe('SessionGate', () => {
@@ -218,5 +229,35 @@ describe('SessionGate', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  describe('an invite link', () => {
+    const TOKEN = 'a'.repeat(43);
+
+    it('leaves the address bar before the code of the flow is asked for', async () => {
+      open(`/invite#${TOKEN}`);
+      await screen.findByText(`invite ${TOKEN}`);
+      expect(invite.addressWhenAsked[0]).not.toContain(TOKEN);
+      expect(window.location.href).not.toContain(TOKEN);
+      expect(window.location.pathname).toBe('/invite');
+    });
+
+    it('survives lost code: out of the address bar, and "Try again" loads the flow with it', async () => {
+      const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      invite.arrives = false;
+      open(`/invite#${TOKEN}`);
+      await screen.findByText('msg:appError.title');
+      expect(window.location.href).not.toContain(TOKEN);
+      invite.arrives = true;
+      fireEvent.click(screen.getByText('msg:appError.retry'));
+      await screen.findByText(`invite ${TOKEN}`);
+      quiet.mockRestore();
+    });
+
+    it('that is no valid token opens the flow without one', async () => {
+      open('/invite#nonsense');
+      await screen.findByText('invite without a token');
+      expect(window.location.hash).toBe('');
+    });
   });
 });

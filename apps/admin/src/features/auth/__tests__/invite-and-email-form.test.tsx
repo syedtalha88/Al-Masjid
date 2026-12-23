@@ -4,7 +4,7 @@
 import { ProblemError } from '@mc/shared/http';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { authApi } from '../api/auth-api.ts';
 import { EmailLogin } from '../components/EmailLogin.tsx';
@@ -75,14 +75,10 @@ describe('InviteFlow, a link that does not open', () => {
     vi.mocked(authApi.methods).mockResolvedValue({ email: false, google: false });
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <InviteFlow onDone={vi.fn()} />
+        <InviteFlow token={'a'.repeat(43)} onDone={vi.fn()} />
       </QueryClientProvider>,
     );
   };
-  beforeEach(() => {
-    window.history.replaceState(null, '', `/invite#${'a'.repeat(43)}`);
-  });
-
   it('says used or expired for an invalid link, without "Try again"', async () => {
     open(404, 'INVITE_INVALID');
     expect(await screen.findByText('msg:invite.invalidTitle')).toBeTruthy();

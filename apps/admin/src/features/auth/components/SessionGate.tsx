@@ -1,33 +1,44 @@
 import { useTranslation } from '@mc/i18n/react';
 import { Button, EmptyState, SkeletonText } from '@mc/ui/components';
 import { ErrorBoundary } from '@mc/ui/navigation';
-import { lazy, type ReactNode, Suspense, useState } from 'react';
+import { type ComponentType, lazy, type ReactNode, Suspense, useState } from 'react';
 
 import { useAuthMethods } from '../hooks/use-auth-methods.ts';
 import { isSignedOut, MeContext, useErrorText, useMe } from '../hooks/use-session.ts';
+import { takeInviteToken } from '../lib/invite-token.ts';
 import { FlowLayout } from './FlowLayout.tsx';
 import { LoginScreen } from './LoginScreen.tsx';
 
 // Seen once per admin, or once a year: not part of every start (T9.3, DECISIONS #206).
-const InviteFlow = lazy(() => import('./InviteFlow.tsx').then((module) => ({ default: module.InviteFlow })));
-const RegisterFlow = lazy(() => import('./RegisterFlow.tsx').then((module) => ({ default: module.RegisterFlow })));
-const UndertakingScreen = lazy(() =>
-  import('./UndertakingScreen.tsx').then((module) => ({ default: module.UndertakingScreen })),
-);
+const loadInvite = () => import('./InviteFlow.tsx').then((module) => ({ default: module.InviteFlow }));
+const loadRegister = () => import('./RegisterFlow.tsx').then((module) => ({ default: module.RegisterFlow }));
+const loadUndertaking = () =>
+  import('./UndertakingScreen.tsx').then((module) => ({ default: module.UndertakingScreen }));
 
-/** A flow whose code loads when it is needed. If that fails (no network), a reload is the way to try again. */
-function LazyFlow({ children }: { readonly children: ReactNode }) {
+interface LazyFlowProps<P> {
+  readonly load: () => Promise<{ readonly default: ComponentType<P> }>;
+  readonly children: (Flow: ComponentType<P>) => ReactNode;
+}
+
+/**
+ * A flow whose code loads when it is needed. If that fails (no network), "Try again" asks for the code again, without a
+ * reload: the token of an invite link is only in memory.
+ */
+function LazyFlow<P>({ load, children }: LazyFlowProps<P>) {
+  // `lazy` remembers a failure for good, so each try gets its own. A new component type also starts the flow afresh.
+  const [Flow, setFlow] = useState<ComponentType<P>>(() => lazy(load));
   return (
     <ErrorBoundary
-      fallback={() => (
+      fallback={({ reset }) => (
         <FlowFailed
           onRetry={() => {
-            window.location.reload();
+            setFlow(() => lazy(load));
+            reset();
           }}
         />
       )}
     >
-      <Suspense fallback={<FlowPending />}>{children}</Suspense>
+      <Suspense fallback={<FlowPending />}>{children(Flow)}</Suspense>
     </ErrorBoundary>
   );
 }
@@ -64,15 +75,17 @@ function FlowPending() {
  */
 export function SessionGate({ children }: { readonly children: ReactNode }) {
   const [onInvite] = useState(() => window.location.pathname === '/invite');
+  // Here and not in the flow: the token leaves the address bar before the flow's code is asked for.
+  const [inviteToken] = useState(() => (onInvite ? takeInviteToken() : null));
   // "Register your masjid" (D5e): no session involved — a proved address and a short form.
   const [onRegister] = useState(() => window.location.pathname === '/register');
-  if (onRegister || onInvite) {
+  if (onRegister) return <LazyFlow load={loadRegister}>{(RegisterFlow) => <RegisterFlow />}</LazyFlow>;
+  if (onInvite) {
     return (
-      <LazyFlow>
-        {onRegister ? (
-          <RegisterFlow />
-        ) : (
+      <LazyFlow load={loadInvite}>
+        {(InviteFlow) => (
           <InviteFlow
+            token={inviteToken}
             onDone={() => {
               // A fresh start of the app with the new session cookie (the router never saw a signed-in admin yet).
               window.location.replace('/');
@@ -108,11 +121,7 @@ function SignedIn({ children }: { readonly children: ReactNode }) {
   }
   // Signed in, also when the last check got no answer (bad network): the screen and what was typed on it stay.
   if (me.data.undertakingRequired) {
-    return (
-      <LazyFlow>
-        <UndertakingScreen />
-      </LazyFlow>
-    );
+    return <LazyFlow load={loadUndertaking}>{(UndertakingScreen) => <UndertakingScreen />}</LazyFlow>;
   }
   return <MeContext value={me.data}>{children}</MeContext>;
 }

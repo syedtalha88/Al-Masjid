@@ -17,19 +17,9 @@ import { EmailLogin } from './EmailLogin.tsx';
 import { FlowLayout } from './FlowLayout.tsx';
 import { LanguagePicker } from './LanguagePicker.tsx';
 
-/** Reads the invite token from the URL fragment once and removes it from the address bar and history (04 R3). */
-function useInviteToken(): string | null {
-  const [token] = useState(() => {
-    const value = window.location.hash.slice(1);
-    return /^[A-Za-z0-9_-]{43}$/.test(value) ? value : null;
-  });
-  useEffect(() => {
-    if (window.location.hash) window.history.replaceState(null, '', window.location.pathname);
-  }, []);
-  return token;
-}
-
 export interface InviteFlowProps {
+  /** From the link (`takeInviteToken`); `null` when it had none. */
+  readonly token: string | null;
   /** Called after the passkey is registered and the session cookie set. */
   readonly onDone: () => void;
 }
@@ -40,13 +30,12 @@ export interface InviteFlowProps {
  * (DECISIONS #199 D5b) while the server can send mail. Every invalid link (unknown, used, expired, closed) shows the same
  * friendly message (04 R3); too many tries has its own, with "Try again".
  */
-export function InviteFlow({ onDone }: InviteFlowProps) {
+export function InviteFlow({ token, onDone }: InviteFlowProps) {
   const { t } = useTranslation('admin');
   const { t: tc } = useTranslation('common');
   const { locale, setLocale } = useLocale();
   const errorText = useErrorText();
   const queryClient = useQueryClient();
-  const token = useInviteToken();
   const invite = useQuery({
     queryKey: ['auth', 'invite', token],
     queryFn: ({ signal }) => authApi.invite(token ?? '', signal),
