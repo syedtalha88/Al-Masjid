@@ -1,8 +1,9 @@
 import { EventEmitter } from 'node:events';
 
+import { createLogger } from '@mc/api';
 import { describe, expect, it, vi } from 'vitest';
 
-import { bootEnv, onShutdownSignal, type ProcessLike } from '../src/lifecycle.ts';
+import { bootEnv, exitOnUncaughtError, onShutdownSignal, type ProcessLike } from '../src/lifecycle.ts';
 
 class ExitCalled extends Error {
   readonly code: number;
@@ -19,7 +20,7 @@ function fakeProcess(env: Record<string, string> = {}) {
   const exits: number[] = [];
   const proc: ProcessLike = {
     env,
-    on: (event, listener) => emitter.on(event, listener),
+    on: (event: string, listener: (error: unknown) => void) => emitter.on(event, listener),
     exit: (code: number): never => {
       exits.push(code);
       throw new ExitCalled(code);
@@ -102,5 +103,59 @@ describe('onShutdownSignal', () => {
     emitter.emit('SIGTERM');
     await flush();
     expect(stderr.join('')).toContain('shutdown failed: x');
+  });
+});
+
+describe('exitOnUncaughtError (review of DECISIONS #232, AN1)', () => {
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  const refused = () => Object.assign(new Error('OOM'), { command: { name: 'evalsha', args: ['AUTH-SECRET'] } });
+
+  it('logs through the logger, sends what is queued, then exits 1 once', async () => {
+    const { proc, emitter, exits, stderr } = fakeProcess();
+    const chunks: string[] = [];
+    const logger = createLogger({
+      process: 'worker',
+      level: 'info',
+      release: 'test',
+      destination: { write: (chunk: string) => chunks.push(chunk) },
+    });
+    const flush = vi.fn(() => Promise.resolve());
+    exitOnUncaughtError(logger, { ...proc, exit: (code: number): never => exits.push(code) as never }, flush);
+    emitter.emit('uncaughtException', refused());
+    emitter.emit('uncaughtException', refused());
+    await settle();
+    expect(chunks).toHaveLength(2);
+    expect(chunks.join('')).toContain('"message":"OOM"');
+    expect(chunks.join('') + stderr.join('')).not.toContain('SECRET');
+    expect(flush).toHaveBeenCalledTimes(1);
+    expect(exits).toEqual([1]);
+  });
+
+  it('ends without error tracking too, and when sending fails', async () => {
+    for (const flush of [undefined, () => Promise.reject(new Error('offline'))]) {
+      const { proc, emitter, exits } = fakeProcess();
+      exitOnUncaughtError(
+        { fatal: vi.fn() },
+        { ...proc, exit: (code: number): never => exits.push(code) as never },
+        flush,
+      );
+      emitter.emit('uncaughtException', refused());
+      await settle();
+      expect(exits).toEqual([1]);
+    }
+  });
+
+  it('does not wait longer than 3 s for the sending', () => {
+    vi.useFakeTimers();
+    const { proc, emitter, exits } = fakeProcess();
+    exitOnUncaughtError(
+      { fatal: vi.fn() },
+      { ...proc, exit: (code: number): never => exits.push(code) as never },
+      () => new Promise(() => undefined),
+    );
+    emitter.emit('uncaughtException', refused());
+    vi.advanceTimersByTime(3000);
+    expect(exits).toEqual([1]);
+    vi.useRealTimers();
   });
 });

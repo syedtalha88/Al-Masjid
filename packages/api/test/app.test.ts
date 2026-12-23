@@ -223,7 +223,7 @@ describe('error mapper', () => {
       requestId: 'req-boom-0001',
     });
     const logged = lines().find((line) => line['msg'] === 'unhandled error');
-    expect(logged).toMatchObject({ requestId: 'req-boom-0001', level: 50 });
+    expect(logged).toMatchObject({ requestId: 'req-boom-0001', level: 'error' });
   });
 
   it('a database validation error is logged without its details (the rejected values) — DECISIONS #135', async () => {
@@ -245,7 +245,12 @@ describe('error mapper', () => {
     });
     expectProblem(await request(publicApp([failing], logger)).get('/api/v1/invalid-document'), 500, 'INTERNAL_ERROR');
     const logged = lines().find((line) => line['msg'] === 'unhandled error');
-    expect(logged?.['err']).toEqual({ name: 'MongoServerError', code: 121, codeName: 'DocumentValidationFailure' });
+    expect(logged?.['err']).toMatchObject({
+      name: 'MongoServerError',
+      message: 'Document failed validation',
+      code: 121,
+      codeName: 'DocumentValidationFailure',
+    });
     expect(JSON.stringify(lines())).not.toContain('+910000000009');
   });
 
@@ -621,7 +626,7 @@ describe('access log', () => {
     expect(entry).toMatchObject({
       req: { requestId: 'req-log-0001', method: 'GET', path: '/api/v1/health' },
       res: { status: 400 },
-      level: 40,
+      level: 'warn',
     });
     expect(entry).toHaveProperty('durationMs');
   });

@@ -5,7 +5,7 @@ import { createLogger } from '@mc/api';
 import { migrateDatabase } from '@mc/db/migrate';
 import { MIGRATIONS } from '@mc/db/migrations';
 
-import { bootEnv } from './lifecycle.ts';
+import { bootEnv, exitOnUncaughtError } from './lifecycle.ts';
 import { startServerSentry } from './sentry.ts';
 
 const env = bootEnv('migrate', process);
@@ -16,14 +16,13 @@ const sentry = startServerSentry({
   environment: env.APP_ENV,
   process: 'migrate',
 });
+exitOnUncaughtError(logger, process, sentry?.flush);
 
 try {
   const { applied, skipped } = await migrateDatabase(env.MONGODB_URI_MIGRATOR, env.MONGODB_DB_NAME, MIGRATIONS);
   logger.info({ appEnv: env.APP_ENV, applied, alreadyApplied: skipped.length }, 'migrations done');
 } catch (error) {
-  // The driver's messages name hosts, never credentials; still log only the class and message.
-  const message = error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error';
-  logger.error({ appEnv: env.APP_ENV, error: message }, 'migrations failed');
+  logger.error({ appEnv: env.APP_ENV, err: error }, 'migrations failed'); // the logger keeps name, scrubbed text, stack
   sentry?.report(error);
   process.exitCode = 1;
 } finally {

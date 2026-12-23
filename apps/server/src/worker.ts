@@ -17,7 +17,7 @@ import { createDbHandle } from '@mc/db';
 import { Redis } from 'ioredis';
 
 import { startHeartbeat } from './heartbeat.ts';
-import { bootEnv, onShutdownSignal } from './lifecycle.ts';
+import { bootEnv, exitOnUncaughtError, onShutdownSignal } from './lifecycle.ts';
 import { startServerSentry } from './sentry.ts';
 import { loadWorkerPushTransport, loadWorkerTestClock } from './test-hooks-loader.ts';
 
@@ -29,6 +29,7 @@ const sentry = startServerSentry({
   environment: env.APP_ENV,
   process: 'worker',
 });
+exitOnUncaughtError(logger, process, sentry?.flush);
 
 // BullMQ workers need maxRetriesPerRequest: null (blocking commands). Never use ioredis keyPrefix with BullMQ.
 const redis = new Redis(env.REDIS_URL_WORKER, { maxRetriesPerRequest: null, connectionName: 'mc-worker' });

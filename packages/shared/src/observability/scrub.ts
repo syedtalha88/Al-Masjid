@@ -25,6 +25,10 @@ const STRUCTURAL_KEY =
 
 /** Ordered: specific token formats before the generic ones. */
 const STRING_RULES: readonly (readonly [RegExp, string])[] = [
+  // Data quoted by a library in its error text: MongoDB's duplicate key, Redis' unknown command, JSON.parse's snippet.
+  [/(\bdup key:)[^]*/g, `$1 ${SCRUBBED.redacted}`],
+  [/(\bwith args beginning with:)[^]*/g, `$1 ${SCRUBBED.redacted}`],
+  [/(?:\.{3})?"[^]*"(?:\.{3})? is not valid JSON/g, `${SCRUBBED.redacted} is not valid JSON`],
   // Credentials and tokens
   [/\b(Bearer|Device|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/g, `$1 ${SCRUBBED.token}`],
   [/\beyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]{5,}/g, SCRUBBED.token], // JWT
@@ -40,6 +44,7 @@ const STRING_RULES: readonly (readonly [RegExp, string])[] = [
   [/\b(?:[0-9a-f]{1,4}:){3,7}[0-9a-f]{1,4}\b/gi, SCRUBBED.ip],
   // Phone-like: an optional +, then ≥ 10 digits possibly separated by spaces/dashes.
   [/(?<![\w.])\+?\d(?:[\s-]?\d){9,14}(?![\w.])/g, SCRUBBED.phone],
+  [/\b[A-Za-z0-9_-]{16,}:[A-Za-z0-9_-]{32,}/g, SCRUBBED.token], // FCM push address (id:token)
   // Long opaque secrets (base64url/hex ≥ 32 chars) — device secrets, invite tokens, VAPID keys.
   [/\b[A-Za-z0-9_-]{32,}\b/g, SCRUBBED.token],
 ];

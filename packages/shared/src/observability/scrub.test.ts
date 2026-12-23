@@ -23,6 +23,23 @@ describe('scrubString', () => {
     ['jwt eyJhbGciOi.eyJzdWIiOiIx.SflKxwRJSMeK', `jwt ${SCRUBBED.token}`],
     ['invite Zm9vYmFyYmF6cXV4cXV1eGNvcmdlZ3JhdWx0X2dhcnBseQ', `invite ${SCRUBBED.token}`],
     ['redis://worker:s3cret@redis:6379', `redis://${SCRUBBED.token}@redis:6379`],
+    // Data quoted by a library (review of DECISIONS #232, AN1).
+    [
+      'E11000 duplicate key error collection: mc.x index: e_1 dup key: { e: "secret" }',
+      `E11000 duplicate key error collection: mc.x index: e_1 dup key: ${SCRUBBED.redacted}`,
+    ],
+    [
+      "ERR unknown command 'X', with args beginning with: 'secret'",
+      `ERR unknown command 'X', with args beginning with: ${SCRUBBED.redacted}`,
+    ],
+    [
+      `Unexpected token 'x', "{"a":"secret"" is not valid JSON`,
+      `Unexpected token 'x', ${SCRUBBED.redacted} is not valid JSON`,
+    ],
+    [
+      `push https://fcm.googleapis.com/fcm/send/cAbCdEfGhIjKlMnOpQrStU:APA91b${'x'.repeat(40)} refused`,
+      `push https://fcm.googleapis.com/fcm/send/${SCRUBBED.token} refused`,
+    ],
   ])('%s', (input, expected) => {
     expect(scrubString(input)).toBe(expected);
   });

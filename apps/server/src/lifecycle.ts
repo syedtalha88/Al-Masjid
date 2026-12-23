@@ -1,9 +1,12 @@
+import type { createLogger } from '@mc/api';
 import { EnvError, type EnvSource, loadServerEnv, type ServerEnv, type ServerProcess } from '@mc/shared/env';
+import { scrubString } from '@mc/shared/observability';
 
 /** Minimal process surface used by the lifecycle helpers (injectable for tests). */
 export interface ProcessLike {
   readonly env: EnvSource;
   on(event: 'SIGTERM' | 'SIGINT', listener: () => void): unknown;
+  on(event: 'uncaughtException', listener: (error: unknown) => void): unknown;
   exit(code: number): never;
   readonly stderr: { write(chunk: string): unknown };
 }
@@ -25,6 +28,29 @@ export function bootEnv<P extends ServerProcess>(name: P, proc: ProcessLike): Re
 }
 
 /**
+ * Logs an error nobody caught (a rejected promise too) through the logger and ends the process with 1, as Node would.
+ * Node itself prints the error with everything on it, for example the arguments of a refused Redis command
+ * (review of DECISIONS #232, AN1).
+ *
+ * @param flush - sends what error tracking has queued; waited for, but not for longer than 3 s.
+ */
+export function exitOnUncaughtError(
+  logger: Pick<ReturnType<typeof createLogger>, 'fatal'>,
+  proc: ProcessLike,
+  flush?: () => Promise<void>,
+): void {
+  let ending = false;
+  proc.on('uncaughtException', (error) => {
+    logger.fatal({ err: error }, 'uncaught error: the process ends');
+    if (ending) return;
+    ending = true;
+    const end = () => proc.exit(1);
+    setTimeout(end, 3000).unref();
+    (flush?.() ?? Promise.resolve()).then(end, end);
+  });
+}
+
+/**
  * Runs `shutdown` once on the first SIGTERM/SIGINT, then exits 0 (or 1 if shutdown throws).
  * A second signal while shutting down exits immediately with 1.
  */
@@ -36,7 +62,7 @@ export function onShutdownSignal(shutdown: (signal: string) => Promise<void>, pr
     shutdown(signal).then(
       () => proc.exit(0),
       (error: unknown) => {
-        proc.stderr.write(`shutdown failed: ${error instanceof Error ? error.message : String(error)}\n`);
+        proc.stderr.write(`shutdown failed: ${scrubString(error instanceof Error ? error.message : String(error))}\n`);
         proc.exit(1);
       },
     );

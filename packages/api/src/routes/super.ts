@@ -792,10 +792,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
         }
         if (replaced) {
           await deps.privateFiles.delete(replaced).catch((error: unknown) => {
-            deps.logger?.warn(
-              { err: error instanceof Error ? error.message : 'unknown' },
-              'legal document: the replaced copy was not deleted',
-            );
+            deps.logger?.warn({ err: error }, 'legal document: the replaced copy was not deleted');
           });
         }
         return reply(201, { hasDocument: true });

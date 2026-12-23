@@ -47,6 +47,9 @@ export function createJobQueues(
         prefix,
         defaultJobOptions: { ...JOB_DEFAULTS[name], ...overrides[name] },
       });
+      // Without a listener BullMQ prints the raw error to the console, and ioredis hangs the refused command with its
+      // arguments on it (AN1). Nothing is lost: the connection's owner logs its errors, a refused write rejects.
+      existing.on('error', () => undefined);
       queues.set(name, existing);
     }
     return existing;

@@ -14,7 +14,7 @@ import {
 import { systemClock } from '@mc/shared/clock';
 
 import { openApiConnections } from './connections.ts';
-import { bootEnv, onShutdownSignal } from './lifecycle.ts';
+import { bootEnv, exitOnUncaughtError, onShutdownSignal } from './lifecycle.ts';
 import { startServerSentry } from './sentry.ts';
 import { loadTestHooks } from './test-hooks-loader.ts';
 
@@ -26,6 +26,7 @@ const sentry = startServerSentry({
   environment: env.APP_ENV,
   process: 'api-public',
 });
+exitOnUncaughtError(logger, process, sentry?.flush);
 const connections = openApiConnections(
   {
     process: 'api-public',

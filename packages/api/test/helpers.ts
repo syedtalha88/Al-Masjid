@@ -4,6 +4,7 @@ import type { Clock } from '@mc/shared/clock';
 import { type Logger, pino } from 'pino';
 
 import { memoryChallengeStore } from '../src/auth/challenges.ts';
+import { createLogger } from '../src/logger.ts';
 import type { AdminPasskeyDeps } from '../src/routes/admin-passkeys.ts';
 
 /** A logger that captures JSON lines in memory for assertions. */
@@ -15,7 +16,8 @@ export function captureLogger(): { logger: Logger; lines: () => Record<string, u
       callback();
     },
   });
-  const logger = pino({ level: 'debug' }, destination);
+  // The logger the processes use, so a test also sees what it leaves out (04 §10).
+  const logger = createLogger({ process: 'test', level: 'debug', release: 'test', destination });
   return {
     logger,
     lines: () =>
