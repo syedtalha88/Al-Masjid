@@ -3,7 +3,7 @@
 // database and the dump are deleted. Never touches the source, and refuses anything but this machine: the address is
 // built here (localhost), the Docker engine must be the local one, and only a `mc_restore_drill_*` database is dropped.
 //   node scripts/restore-drill.ts [--dump-dir <folder outside the repo>] [--report <file.md>]
-// Exit 1 when any check fails. The Atlas point-in-time drill (production) is a separate, owner-run exercise.
+// Exit 1 when any check fails, 130 when interrupted (Ctrl+C cleans up first; a second one stops at once). The Atlas point-in-time drill (production) is a separate, owner-run exercise.
 import { spawn, spawnSync } from 'node:child_process';
 import {
   createReadStream,
@@ -18,6 +18,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
@@ -66,8 +67,23 @@ const archive = join(dumpDir, 'dump.archive.gz');
 const say = (line: string) => {
   process.stdout.write(`${line}\n`);
 };
+// The dump holds the whole database: it goes whatever ends this process — an error, Ctrl+C, a clean-up that fails.
+const deleteDump = () => {
+  rmSync(dumpDir, { recursive: true, force: true });
+};
+process.on('exit', deleteDump);
+const interrupted = new AbortController();
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'] as const) {
+  process.on(signal, () => {
+    if (interrupted.signal.aborted) process.exit(130);
+    say('interrupted — cleaning up (once more: stop at once, and the scratch database stays)');
+    interrupted.abort(new Error('interrupted'));
+  });
+}
+
 const timings: { step: string; seconds: number }[] = [];
 async function timed<T>(step: string, fn: () => Promise<T>): Promise<T> {
+  interrupted.signal.throwIfAborted();
   const started = performance.now();
   const result = await fn();
   const seconds = (performance.now() - started) / 1000;
@@ -85,6 +101,8 @@ async function tool(command: string, stream: { from?: string; to?: string }): Pr
 printf 'password: "%s"\\n' "$MONGO_INITDB_ROOT_PASSWORD" >"$c"
 ${command} --quiet --config "$c" -u root --authenticationDatabase admin`;
   const child = spawn('docker', ['exec', '-i', CONTAINER, 'bash', '-c', script], { stdio: ['pipe', 'pipe', 'pipe'] });
+  // Its end closes the tool's input or output in the container, which ends the tool there too.
+  interrupted.signal.addEventListener('abort', () => child.kill(), { once: true });
   let errors = '';
   child.stderr.on('data', (chunk: Buffer) => (errors += chunk.toString()));
   const exit = new Promise<number | null>((done, fail) => {
@@ -145,11 +163,18 @@ try {
   // The copy must be exactly as good as the source; differences the source already has are shown, not blamed on it.
   if (counters.copy.total !== counters.source.total) problems.push('counters: the copy differs from the source');
 } finally {
-  await timed('clean-up', async () => {
+  const cleaning = performance.now();
+  deleteDump();
+  if (interrupted.signal.aborted) await sleep(1000); // a restore that was cut off lets go of the scratch database first
+  try {
     await dropDrillDatabase(rootUri, scratch);
-    rmSync(archive, { force: true });
-    rmSync(dumpDir, { recursive: true, force: true });
-  });
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    problems.push(`clean-up: ${scratch} is still there, drop it by hand (${reason})`);
+    say(`  the scratch database ${scratch} could not be deleted: ${reason}`);
+  }
+  timings.push({ step: 'clean-up', seconds: (performance.now() - cleaning) / 1000 });
+  if (interrupted.signal.aborted) process.exit(130);
 }
 
 const collections = Object.entries(restored.collections).sort(([a], [b]) => a.localeCompare(b));
@@ -162,7 +187,7 @@ const report = [
   ...timings.map(({ step, seconds }) => `| ${step} | ${seconds.toFixed(1)} |`),
   `| **all** | **${total.toFixed(1)}** |`,
   ``,
-  `- Started: ${started.toISOString()}. Source \`${source}\`, scratch copy \`${scratch}\` (deleted), dump ${(dumpBytes / 1024).toFixed(0)} KiB (deleted).`,
+  `- Started: ${started.toISOString()}. Source \`${source}\`, scratch copy \`${scratch}\` (${problems.some((p) => p.startsWith('clean-up:')) ? 'NOT deleted' : 'deleted'}), dump ${(dumpBytes / 1024).toFixed(0)} KiB (deleted).`,
   `- Collections: ${String(collections.length)}, documents: ${String(documents)}, views: ${String(Object.keys(restored.views).length)}.`,
   `- Same content (MongoDB \`dbHash\`): ${String(comparison.equal.length)} collections. Written to by the running app during the dump, so not comparable: ${comparison.changedMeanwhile.join(', ') || 'none'}. Missing or different: ${comparison.different.join(', ') || 'none'}.`,
   `- Migrations: ${String(migrated.applied.length)} applied, ${String(migrated.skipped.length)} already in the copy. Schema check: ${problems.some((p) => p.startsWith('schema:')) ? 'DRIFT' : 'no drift'}.`,

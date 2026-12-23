@@ -39,6 +39,9 @@ const REFERENCES: readonly { from: CollectionName; field: string; to: Collection
   { from: 'ameens', field: 'dua_item_id', to: 'items' },
 ];
 
+/** The whole check may take this long; what is left of it goes to MongoDB with each query, which stops there itself. */
+export const COUNTER_CHECK_MAX_MS = 240_000;
+
 /** Stages that put the number of `from` documents pointing at this one into `actual`. */
 const countOf = (from: CollectionName, foreignField: string): Document[] => [
   { $lookup: { from, localField: '_id', foreignField, pipeline: [{ $count: 'n' }], as: 'counted' } },
@@ -49,15 +52,19 @@ const countOf = (from: CollectionName, foreignField: string): Document[] => [
  * Compares every stored counter with what it counts, and looks for dangling references.
  *
  * @returns counts only; `total` 0 when nothing is wrong.
- * @throws StateError FORBIDDEN unless the system.
+ * @throws StateError FORBIDDEN unless the system; MongoDB's MaxTimeMSExpired after {@link COUNTER_CHECK_MAX_MS} in all.
  */
 export async function checkCounters(handle: DbHandle, scope: Scope): Promise<CounterCheck> {
   if (scope.kind !== 'system') throw new StateError('FORBIDDEN');
   const db = await handle.db();
+  const endsAt = performance.now() + COUNTER_CHECK_MAX_MS;
   const count = async (collection: CollectionName, pipeline: Document[]): Promise<number> => {
     const [row] = await db
       .collection(collection)
-      .aggregate([...pipeline, { $count: 'n' }], { readConcern: { level: 'snapshot' } })
+      .aggregate([...pipeline, { $count: 'n' }], {
+        readConcern: { level: 'snapshot' },
+        maxTimeMS: Math.max(1, Math.floor(endsAt - performance.now())), // 0 would mean "no limit"
+      })
       .toArray();
     return Number(row?.['n'] ?? 0);
   };

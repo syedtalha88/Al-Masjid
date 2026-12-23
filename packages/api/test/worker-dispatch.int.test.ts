@@ -5,6 +5,7 @@ import { idText, isId } from '@mc/db';
 import { runMigrations } from '@mc/db/migrate';
 import { MIGRATIONS } from '@mc/db/migrations';
 import { seedPublicId } from '@mc/db/seed';
+import { COUNTER_CHECK_MAX_MS } from '@mc/db/state';
 import { createTestDatabase, processUserHandle, type TestDatabase } from '@mc/db/testing';
 import type { Queue } from 'bullmq';
 import { Redis } from 'ioredis';
@@ -16,7 +17,7 @@ import { type RunningJobWorkers, startJobWorkers } from '../src/jobs/worker.ts';
 import type { CdnPurger } from '../src/media/cdn-purge.ts';
 import { redisSendLedger } from '../src/push/ledger.ts';
 import type { PushSender } from '../src/push/sender.ts';
-import { SCHEDULES } from '../src/queue/jobs.ts';
+import { JOB_TIMEOUT_MS, SCHEDULES } from '../src/queue/jobs.ts';
 import { testRedisUrl } from '../src/testing/redis.ts';
 import { useTestRedis } from '../src/testing/vitest.ts';
 import { silentLogger } from './helpers.ts';
@@ -147,6 +148,8 @@ describe('the worker runs every job of Phases 05 and 08', () => {
     expect(reported).toMatchObject([{ name: 'CounterDriftError', total: 1 }]);
     expect((await stats.findOne({}))?.['followers']).toBe(row?.['followers']);
     await stats.updateOne({}, { $inc: { followers: -3 } });
+    // MongoDB gives up before the job does, so a slow check never runs on behind its retry (security review L6).
+    expect(COUNTER_CHECK_MAX_MS).toBeLessThan(JOB_TIMEOUT_MS['counters-reconcile']);
   });
 
   it('a forged payload (written around the producer’s schema check) fails and runs nothing', async () => {

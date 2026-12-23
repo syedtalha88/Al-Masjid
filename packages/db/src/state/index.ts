@@ -219,7 +219,7 @@ export {
   type StuckCandidate,
   touchJobProgress,
 } from './push.ts';
-export { checkCounters, type CounterCheck, type CounterDrift } from './reconcile.ts';
+export { checkCounters, COUNTER_CHECK_MAX_MS, type CounterCheck, type CounterDrift } from './reconcile.ts';
 export * from './registrations.ts';
 export {
   autoHideItem,
