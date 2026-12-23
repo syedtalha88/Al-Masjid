@@ -86,6 +86,9 @@ const currentStop = (page: Page): Promise<(Stop & { readonly seen: 'no' | 'befor
     };
   });
 
+/** Only a guard against an endless loop: the list of Super Admins alone has a stop for each login earlier runs left. */
+const MAX_STOPS = 1000;
+
 /** Presses Tab until the focus leaves the page or comes back to a stop it has been to. */
 async function tabStops(page: Page): Promise<Stop[]> {
   await page.evaluate(() => {
@@ -93,7 +96,7 @@ async function tabStops(page: Page): Promise<Stop[]> {
   });
   const stops: Stop[] = [];
   let stayed = 0;
-  for (let presses = 0; presses < 150; presses += 1) {
+  for (let presses = 0; presses < MAX_STOPS; presses += 1) {
     await page.keyboard.press('Tab');
     const stop = await currentStop(page);
     if (!stop || stop.seen === 'before') return stops;
@@ -102,7 +105,7 @@ async function tabStops(page: Page): Promise<Stop[]> {
     if (stayed > 3) return stops;
     if (stop.seen === 'no') stops.push(stop);
   }
-  throw new Error('Tab found no end after 150 stops');
+  throw new Error(`Tab found no end after ${String(MAX_STOPS)} stops`);
 }
 
 /** Controls a person can see and use on the open screen (or in the open dialog) that Tab never reached. */

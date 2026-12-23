@@ -1,6 +1,7 @@
 import { expect, test } from '@mc/config/playwright';
 
 import { ADMIN_URL, APP_URL } from '../../playwright.config.ts';
+import { recordShifts, totalShift } from '../support/layout-shift.ts';
 
 // T0.6 acceptance (09 §6): only the active locale's fonts download, and swapping to them shifts nothing.
 // Home renders Latin (brand name) + the greeting in the locale's script.
@@ -68,29 +69,27 @@ for (const [locale, expected] of Object.entries(EXPECTED)) {
   }
 }
 
-test.describe('font swap layout shift', () => {
+test.describe('layout shift with late fonts', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'Layout Instability API is Chromium-only');
 
   for (const locale of Object.keys(EXPECTED)) {
-    test(`${locale}: CLS ≤ 0.01`, async ({ page }) => {
-      await page.addInitScript((value) => {
-        localStorage.setItem('mc.locale', value);
-        // Collect every layout shift from the very start of the page.
-        const shifts: number[] = [];
-        (window as unknown as { __shifts: number[] }).__shifts = shifts;
-        new PerformanceObserver((list) => {
-          for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
-            if (!entry.hadRecentInput) shifts.push(entry.value);
-          }
-        }).observe({ type: 'layout-shift', buffered: true });
-      }, locale);
-      await page.goto(APP_URL);
-      await page.evaluate(() => document.fonts.ready.then(() => undefined));
-      await page.waitForLoadState('networkidle');
-      const cls = await page.evaluate(() =>
-        (window as unknown as { __shifts: number[] }).__shifts.reduce((sum, value) => sum + value, 0),
-      );
-      expect(cls).toBeLessThanOrEqual(0.01);
-    });
+    for (const url of [APP_URL, ADMIN_URL]) {
+      test(`${locale} on ${new URL(url).host}: CLS ≤ 0.01`, async ({ page }) => {
+        // Fonts a second after everything else, as on a patchy network: every text is first drawn in its fallback.
+        await page.route(/\.woff2$/, async (route) => {
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+          await route.continue();
+        });
+        await page.addInitScript((value) => {
+          localStorage.setItem('mc.locale', value);
+        }, locale);
+        await recordShifts(page);
+        await page.goto(url);
+        await expect(page.locator('h1').first()).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        expect(await totalShift(page)).toBeLessThanOrEqual(0.01);
+      });
+    }
   }
 });
