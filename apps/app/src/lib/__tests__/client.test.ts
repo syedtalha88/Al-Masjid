@@ -186,7 +186,7 @@ describe('createApiClient', () => {
     expect(reports).toEqual([]);
   });
 
-  it('versions: tells what the server answered and since when it holds, never a cached answer (#233, U2)', async () => {
+  it('versions: tells what the server answered and since when it holds, never a cached answer (DECISIONS #233, U2)', async () => {
     const told: [readonly string[], unknown, number][] = [];
     const api = createApiClient({
       base: BASE,

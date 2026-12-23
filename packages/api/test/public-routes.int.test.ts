@@ -348,7 +348,7 @@ describe('follows', () => {
 });
 
 describe('versions, bundle, feed (01 §5.2 caching)', () => {
-  it('versions: ≤ 20 ids; unknown ids absent; at most 15 s old, purged with each masjid (#233, U3)', async () => {
+  it('versions: ≤ 20 ids; unknown ids absent; at most 15 s old, purged with each masjid (DECISIONS #233, U3)', async () => {
     const response = await request(app()).get(
       `/api/v1/masjids/versions?ids=${ALPHA},${BETA},${idText(seedId('none'))}`,
     );

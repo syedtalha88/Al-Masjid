@@ -199,7 +199,7 @@ test('offline: the campaign stays readable, but no UPI ID, QR or Donate button (
   await expect(buttons).toHaveCount(2);
 });
 
-test('the worker answers from its cache while the phone says "online": no UPI ID, QR or button (#233, U2)', async ({
+test('the worker answers from its cache while the phone says "online": no UPI ID, QR or button (DECISIONS #233, U2)', async ({
   page,
   context,
   browserName,
