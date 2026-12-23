@@ -265,18 +265,18 @@ Per-process env sets (Zod-validated at boot; missing/invalid → refuse to start
 ## 9. Performance budgets (CI-enforced)
 | Metric (musalli app, Moto G-class profile, "Slow 4G" throttling in Lighthouse) | Budget |
 |---|---|
-| Initial JS (gzip) for `/` route | ≤ 170 KB |
+| Initial JS (gzip) for `/` route | ≤ 170 KB (limit in CI 190 kB, measured 188.1 kB: DECISIONS #92 to #236) |
 | Any lazy route chunk (gzip) | ≤ 60 KB |
 | Initial CSS (gzip) | ≤ 25 KB |
 | Fonts on first load | Only active-locale subset(s), `font-display: swap`, ≤ 120 KB for `en`/`ur`, ≤ 180 KB for `hi`/`te` (their script variable fonts alone are ~121–124 KB — DECISIONS #41); Urdu Nastaliq lazy ≤ 350 KB, loaded only for `ur` |
 | LCP (cold) | ≤ 2.5 s |
 | LCP (warm, SW) | ≤ 1.0 s |
-| INP | ≤ 200 ms |
+| INP | ≤ 200 ms (measured with real taps at 4× CPU: `e2e/**/inp.perf.spec.ts`; CI reports above 200, fails above 300 — DECISIONS #236) |
 | CLS | ≤ 0.05 |
 | Lighthouse Performance / Accessibility / Best Practices | ≥ 90 / ≥ 95 / ≥ 95 |
 | Animation | 60 fps under 4× CPU throttle; no long tasks > 50 ms during transitions |
 | API p95 (server time, cache miss) | ≤ 150 ms |
-Admin app budgets: initial JS ≤ 220 KB, others same. Compression: Caddy serves pre-compressed `br`/`gzip` static assets (built at CI) and compresses API JSON.
+Admin app budgets: initial JS ≤ 220 KB (limit in CI 204 kB), others same. Both apps are cut into files by `packages/ui/src/vite/chunks.ts`. Compression: Caddy serves pre-compressed `br`/`gzip` static assets (built at CI) and compresses API JSON.
 
 ## 10. Observability
 - Sentry: release tagging, source maps uploaded (not served publicly), PII scrubber (strip query strings, auth headers, IPs), sample rates: errors 100%, traces 5%. One Sentry project per process type (app, admin, api, worker) or tags.

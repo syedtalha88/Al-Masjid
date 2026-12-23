@@ -125,6 +125,7 @@ Tap → button `scale 0.92 → 1.06 → 1` (`spring.bouncy`), hands icon lifts `
 ### 5.10 Feedback surfaces
 - Toast: from top `y: -120% → 0` (`spring.snappy`), auto-dismiss 3 s, swipe up to dismiss.
 - Offline banner: height reserved via transform (slides from under the status bar); content below translates with it (not reflow).
+- Incident / maintenance banner arriving after Home is drawn: it fades in, and Home glides down to make room (`makeRoom`, DECISIONS #236).
 - Update-available toast: same as toast, persistent until action.
 - Errors in forms: field shake (`x: 0 → -6 → 6 → -3 → 0`, 300 ms) + error text fades in; screen readers notified via `aria-live`.
 
@@ -154,6 +155,8 @@ Tap → button `scale 0.92 → 1.06 → 1` (`spring.bouncy`), hands icon lifts `
 **Lite motion** (auto when `navigator.hardwareConcurrency <= 4` **and** (`navigator.deviceMemory <= 3` or unknown) **or** after detecting ≥ 3 dropped-frame bursts in a session; user can't see this switch):
 - Disable shared-element morphs, modal background scale, hero parallax scale, list stagger.
 - Keep push/pop, sheets, tabs, press feedback (cheap transforms).
+- Frames are measured while a screen, a modal or a sheet moves. In the app today it changes the background of a modal and the hero of Masjid
+  Detail; the morphs (F44, F71) and the list stagger (F97) are not built. Tested by `e2e/app/lite-motion.spec.ts` with pretended devices.
 
 ## 7. Haptics (`packages/ui/motion/haptics.ts`)
 `selection` 8 ms · `impactLight` 12 ms · `success` [15, 40, 15] · `warning` [30, 60, 30]. Android via `navigator.vibrate` (feature-detected). Haptics are independent of reduced motion and are controlled by a Settings toggle "Vibration" (default on). iOS: no-op (the web has no haptics API there).

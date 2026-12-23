@@ -21,9 +21,11 @@
 
 ## ▶ CHECKPOINT 23 Dec 2026, ~19:20 IST — START HERE (newest; the blocks below are older history)
 
-Night mode is on again. T9.2 is measured and reported; one sub-point of its acceptance is open (#235).
+Night mode is on again. T9.2 and T9.3 are measured and reported; each has something open (#235; F98 and O96).
 
-- **State:** branch `feat/phase-09`. Clean tree except the owner's `.claude/settings.json`. Commits since `90c220ab` are not pushed yet.
+- **State:** branch `feat/phase-09`. Clean tree except the owner's `.claude/settings.json`. The commits of T9.3 (after `a650054c`) are not pushed yet.
+- **T9.3** ([report](reports/PERF_T9.3.md), #236): both apps start with three files instead of 14 and 23 (188.1 and 201.4 kB); F79, the late incident banner and the late login buttons are fixed; lite motion is tested in the browser.
+  **Open:** opening a masjid is at the 50 ms limit, on a busy PC over it, as before (F98); the trace of a cheap Android phone (O96). The visual baselines (`pnpm test:visual`) and the full e2e run were not done: CI shows them.
 - **T9.2** ([report](reports/LOAD_T9.2.md), #234): at the agreed sizes reads p95 39 ms (read mix), 7 ms (version storm), 9 ms (origin misses), 0 failed requests, no lost notification in 5
   disturbances. Earlier p95 of 2.3 s came from the app: every request built its own bundle, and 0.75 CPU per API copy was too little. Fixed. **Open:** the API's 20 database connections are all used at
   peaks of 300 requests/s, and the acceptance says "below the pool limit" (#235, O95; recommended: keep). Not shown here: the real server, Cloudflare (O94).
@@ -32,10 +34,10 @@ Night mode is on again. T9.2 is measured and reported; one sub-point of its acce
 - **Security review of T9.2:** no HIGH or MEDIUM; its four LOW findings are done (d2a30dec, note in #234). One stays open as **F94**: busy staging can slow the live app; decide before any load on staging (O94).
 - **Round C, emergency guides:** all five findings confirmed and fixed (note in #231). The HIGH one was real: a changed database view shows donors another UPI ID, and a rebuild does not repair it. New: F95, F96.
 - **NEXT, in this order:**
-  1. **CI run** of `feat/phase-09` on `ci/phase-09` (coordinator pushes; nothing since `90c220ab` is pushed).
+  1. **CI run** of `feat/phase-09` on `ci/phase-09` (coordinator pushes; T9.3 is not pushed).
   2. **Merge to `main`** (coordinator) once CI is fully green (the owner agreed on 23 Dec). Staging then needs **O83** first, see below.
-  3. T9.3 → T9.7 → T9.6 + T9.9 (#184).
-- **Needs you:** O83 at the next merge; O94 (load test on staging: yes or no) and O95 (#235, one word); **O79 / #222** (urgent complaints) before the pilot; the rest is in `owner/MY_PENDING_TASKS.md`.
+  3. **T9.7** → T9.6 + T9.9 (#184).
+- **Needs you:** O83 at the next merge; O96 (speed trace on a cheap phone, later pass); O94 (load test on staging: yes or no) and O95 (#235, one word); **O79 / #222** (urgent complaints) before the pilot; the rest is in `owner/MY_PENDING_TASKS.md`.
 
 ## ▶ 23 Dec 2026 — NIGHT MODE NOTES (state before the checkpoint above; notes for helpers still apply)
 
@@ -47,8 +49,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 - **NEXT:** see the checkpoint above.
 - **Before the next merge to `main`:** `infra/compose/redis.conf` (AN6) and `docker-compose.vps.yml` (AP6, 30 s to stop; #234, CPU and memory limits) changed, and they belong to the host layer (#61). So the deploy to staging refuses the new build until the
   owner has run O83 (`provision.sh host <commit>`); staging keeps the old version until then.
-- **In progress:** nothing running.
-- **Done tonight:** T9.2 security review, LOW findings d2a30dec (#234) · Round C, emergency guides: the commit after it (#231) · T9.2 7c888937 + the commits after it (measured, one sub-point open: #235) · T9.8a 43db82e (quick-start guide, #217) · T9.8b 05c9af3 ("What's new" sheet, #218) ·
+- **Done tonight:** T9.3 581134a0 to 4f9fe799 + the docs commit after them (#236, phone trace open: O96) · T9.2 security review, LOW findings d2a30dec (#234) · Round C, emergency guides: the commit after it (#231) · T9.2 7c888937 + the commits after it (measured, one sub-point open: #235) · T9.8a 43db82e (quick-start guide, #217) · T9.8b 05c9af3 ("What's new" sheet, #218) ·
   T9.8c 4f8353f (feedback category: already there, now tested, #219) · T9.8d 89afcec (pilot masjids, #220). T9.8 is done.
   Security review of T9.8 c/d, LOW findings (#221): L1 fdf00b3 (open grievances always in C6) · L3 5f3f021 (inserts refuse
   `pilot`) · L4 9a5a420 (no filter or sort on hidden fields) · L2 98d02e5 (OPEN #222, for the owner).
@@ -112,7 +113,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     `--exclude` in one part, alone in the other), then `node ../../scripts/vitest-int.mjs --coverage --mergeReports=<dir>` in the package folder.
   - The promotion step of `deploy-prod.yml` was tried only on this PC (its script with a stand-in for `docker buildx` and `docker pull`, the real check on real
     images); the first real run is the production release (T9.6).
-  - The local stack runs the build of 4cd3887b (test build, rebuilt 23 Dec), with migration 0036 applied and the new `redis.conf` (AN6).
+  - The local stack runs the test build of T9.3 (rebuilt 23 Dec, 22:19), with migration 0036 applied and the new `redis.conf` (AN6).
   - A screen that shows a UPI ID, its QR or a pay button must ask `useUpiCheck` (`apps/app/src/lib/upi-check.ts`, #233): never show them from the phone's own copy alone.
     Only an answer from the server itself counts (`confirmed-versions.ts`, filled by `client.versions()`; never by an answer with `X-MC-SW`): a test must serve the versions
     request over the network, not from the worker's cache.
@@ -136,8 +137,11 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     that differ by a badge number or an animation frame: keep only the screens you changed on purpose.
   - `scoped()` refuses a filter or sort on a field the scope's cell hides (#221), in tests too: look the ids up with the
     raw collection, or use `idsWhere` in a repository.
-  - Bundle room is small: admin initial JS 233.58 of 234 kB, musalli app 195.61 of 196 kB (23 Dec, after the F82 review). A small module that imports zod
-    from a lazy chunk split the admin's zod out of the `contracts` chunk (+3.5 kB): keep such imports out of lazy chunks.
+  - Bundle room (T9.3, #236): musalli app 188.1 of 190 kB, admin 201.4 of 204 kB. How the start is cut into files is in `packages/ui/src/vite/chunks.ts`. `@mc/shared`, `@mc/domain` and `@mc/i18n` are
+    marked `"sideEffects": false`: a module there that must run just by being imported has to be listed in its `package.json`, or the build drops it.
+  - Speed tests (T9.3): taps for INP with `tapLikeAPerson` (`e2e/support/inp.ts`), never `tap()`: it lifts the finger at once and shows 336 to 400 ms that no person sees. Layout shifts: `recordShifts`
+    (`e2e/support/layout-shift.ts`). `test:perf` and `lhci` are only worth something on a quiet PC: with other programs at 16 to 60 % CPU the old code fails the same traces. Compare builds by swapping
+    `apps/app/dist` in turns, and never build while an e2e or Lighthouse run is going (Caddy serves that folder).
   - Focus and motion (#227): use `Pressable`, `Sheet`, `Dialog`; they give the focus back. New screens and buttons of the walked lists
     (`e2e/support/walk.ts`) are checked by `e2e/a11y/focus.spec.ts`. Changed labels on the 10 flows: change
     `e2e/a11y/screen-reader-flows.spec.ts` and `owner/SCREEN_READER_TEST.md` together. While a sheet closes there are two open dialogs:
@@ -174,7 +178,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   - `iphone-14` locally: musalli specs hit the 15 s limits (`legal-reaccept` "musalli: terms…", onboarding, settings).
     Measured 23 Dec: Windows WebKit loads one file at a time, ~218 ms each whatever its size; Chromium has the same page
     in 0.9 s from the same stack. So the limit is the test environment, multiplied by our many small chunks (first
-    heading after 64–97 files, 15–22 s). One part is our code: F79. It also draws no bold and broken Nastaliq; judge Urdu
+    heading after 64–97 files, 15–22 s; fewer files and F79 since T9.3, not measured again there). It also draws no bold and broken Nastaliq; judge Urdu
     from the pixel-7 screenshots.
   - Passkey sign-in for an `iphone-14` spec: sign in with a launched Chromium and copy its cookies (`e2e/admin/guide.spec.ts`).
   - Job monitor (#229): a new scheduled job goes into `SCHEDULES` (`packages/api/src/queue/jobs.ts`) with its `lateAfterMs`. The local stack
@@ -187,7 +191,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   O81 (screen reader test on two phones, later pass), O82 (optional: new passwords for the local test Redis),
   T9.5 setup: **O83 (server scripts, Redis settings and container file; needed right after the next merge to `main`, staging waits for it)**, O84 (uptime monitor account), O85 (production backups + Atlas
   alerts), O86 (Atlas restore drill), O87 (log key test), O88 (rebuild drill on a rented server), **O89 (offline copy of the server's settings: do this early)**,
-  O90 (contact card, banner text in four languages), O91 (practise changing keys); full list in `owner/MY_PENDING_TASKS.md`.
+  O90 (contact card, banner text in four languages), O91 (practise changing keys), O96 (speed trace on a cheap Android phone, later pass); full list in `owner/MY_PENDING_TASKS.md`.
 
 ## ▶ 20 Dec 2026 — POST-DEMO FIXES
 
@@ -209,7 +213,7 @@ collMod — local MongoDB does not), #209 `web` joins `egress` (media site → r
 served on staging). Owner did O60, O68, O69, O62/O61/O48 Part 2, new worker Cloudinary key + upload rights for both keys.
 **Verified on staging:** health both APIs, `--verify-roles` all PASS, login methods e-mail + Google, demo masjid with
 photo, 6 photo sizes 200, photo decodes in the app origin (mobile Chromium + WebKit), smoke specs (headers, CSP, TT,
-stack) green. Font-swap CLS 0.04–0.06 on staging vs the 0.01 smoke target (Lighthouse budget 0.05) → Phase 9.
+stack) green. Font-swap CLS 0.04–0.06 on staging vs the 0.01 smoke target (Lighthouse budget 0.05) → Phase 9 (T9.3: most likely the incident banner, fixed, #236).
 **Musalli walkthrough on staging (20:50, mobile Chromium + WebKit):** Home, masjid page (photo, times, blood camp),
 Bayans (2 listed, sisters-only hidden on a brothers device), drive + UPI sheet/QR, Urdu RTL — all correct.
 **Open:** O72 clear the incident banner ("Assalamualaikum", red, on every Home) · O71 voice note on staging · O33 grievance officer NOT SET · owner's phone dry
@@ -612,7 +616,9 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
   O42; F72 (owner device check); F76. Tests at close: db int 449, api int 549, api unit 264, server 30, shared 211.
 - [ ] T9.2 — Load & resilience tests — **measured 23 Dec 2026** ([report](reports/LOAD_T9.2.md); #228, #234): p95, error rate, resilience and query plans met at the agreed
   sizes. Not ticked: "connections below the pool limit" is not met to the letter at 300 requests/s (OPEN #235, O95). Staging run = O94
-- [ ] T9.3 — Performance & motion pass
+- [ ] T9.3 — Performance & motion pass — **Claude Code's side done 23 Dec 2026** ([report](reports/PERF_T9.3.md); #236). Budgets measured, F79, late banner and login buttons fixed, lite-motion triggers proven in the browser.
+  Close to the limit: cold LCP of the musalli app (2.41 to 2.63 s) and opening a masjid (F98).
+  Not ticked: "motion traces pass" holds only on a quiet PC (F98); profiling on a real cheap Android phone, and whether it chooses lite motion by itself, wait for the owner's trace (**O96**).
 - [x] T9.4 — Accessibility pass (23 Dec 2026; report `docs/reports/A11Y_T9.4.md`; #224, #225, #227). Contrast, text at 200 %, focus
   order, reduced motion, 10 screen-reader flows checked in the accessibility tree. No screen reader was run: owner's phone run = O81
   (`owner/SCREEN_READER_TEST.md`), large letters = O80 / OPEN #226.
@@ -701,7 +707,7 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | F76 | T8.2 (#171) | Automated staging check that a removed post's cached detail URL answers "gone" within a minute (needs a staging-only Super Admin check account) — owner check meanwhile | Phase 9 hardening — **re-targeted 14 Dec 2026:** with the staging ZAP full scan after O60 (needs a staging-only Super Admin check account) |
 | ~~F77~~ | #180 L4 | Warn (confirm step) before restoring a post that was removed for a legal order — new copy ×4 | ✅ **Done 14 Dec 2026 (#191)** |
 | F78 | T9.8a (#217) | The support WhatsApp number (Super Admin → Settings, hint "Shown to admins who need help") is saved but no admin screen or endpoint shows it; 07 B1 wants it on Login. Then the guide can print it instead of a blank line | Phase 9 |
-| F79 | T9.8b (WebKit start-up probe) | On a first launch `AppGate` preloads the five tab screens (~45 files) before the `onboarding` strings are requested, so on a client that loads files one by one the first screen waits for all of them (~10 of 21.8 s on Windows WebKit; real phones multiplex, so the effect there is smaller and not measured). Start the preload after the first onboarding page has drawn | T9.3 performance pass |
+| F79 | ~~T9.8b (WebKit start-up probe)~~ — **closed 23 Dec 2026 (T9.3, b86b50b8)** | On a first launch `AppGate` preloads the five tab screens (~45 files) before the `onboarding` strings are requested, so on a client that loads files one by one the first screen waits for all of them (~10 of 21.8 s on Windows WebKit; real phones multiplex, so the effect there is smaller and not measured). Start the preload after the first onboarding page has drawn | T9.3 performance pass |
 | ~~F80~~ | T9.8 review fixes (e2e, 23 Dec 2026) | Clear the public rate-limit counters in the test stack, so `grievances.spec.ts` can be re-run | ✅ **Done 23 Dec 2026 (#223)** — `DELETE /api/v1/test/rate-limits` deletes the caller's own IP counters by key name; no Redis right added |
 | ~~F81~~ | T9.5 runbooks (#231) | **Closed 23 Dec 2026 (#232):** own passkeys are removed on My account; Settings → "Super Admins" → "Lock out" for another Super Admin | – |
 | ~~F82~~ | T9.5 runbooks | ✅ **Done 23 Dec 2026 (#233):** Super Admin → the masjid → "UPI IDs shown to donors" → "Stop showing this UPI ID" ★, for the masjid or a needy person; approved changes wait while read-only is on | – |
@@ -719,6 +725,8 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | F94 | #234 (security review of T9.2, L3) | Busy staging can slow production down: the CPU limits of one environment add up to 5.25 on 4 CPUs, of both to 10.5, and a deploy doubles a service's copies for a short time (#42 promises that a load test on staging can't). Recommendation: a CPU weight (`cpu_shares`) that puts production first, set per environment by `deploy.sh`, tested on Linux with both environments busy | Before any load on staging (O94) and before the launch (T9.6) |
 | F95 | Round C (runbooks) | A changed view or validator in the live database is found only by the long test in `SERVER_LOST.md`, part B, step 12: a deploy runs only new migrations and never compares. Recommendation: put `checkSchema` into the server image as a read-only mode of `deploy.sh` (`--check-schema`), try it on staging, then let the first start on a new server refuse on a difference | Before the launch (T9.6), needs the owner's `provision.sh host` |
 | F96 | Round C (runbooks) | After a break-in the live data must be compared with a point-in-time copy (`SERVER_LOST.md`, part B, step 13); there is no command for it. Recommendation: a read-only script that lists the differences of two clusters per collection, tried in the restore drill O86 | With O86 |
+| F97 | T9.3 | 08 §3.6 / §5.4 describe lists whose rows appear one after the other (stagger). It is not built: the `stagger` token is used nowhere. Like the morphs F44 and F71. Recommendation: build it together with them, on the first drawing of a list only, off in lite and reduced motion, and measure it with `test:perf` | With F44 / F71 |
+| F98 | T9.3 | Opening a masjid is at the limit of the motion budget: its longest task takes 47 to 48 ms at 4× CPU on a quiet PC (budget 50) and 65 to 120 ms on a busy one, before and after T9.3 alike ([report](reports/PERF_T9.3.md)). The traces show it as one piece of script and layout right after the tap, most likely the drawing of the whole new screen. Recommendation: read the owner's trace first (O96); if a cheap phone stutters, draw the header first and the rest after the slide | After O96 |
 | F75 | Phase 06 verifier (#167) | Admin B10 visual baselines (visual suite is musalli-only; admin screens use per-locale attachments + axe); LOW polish: oEmbed read through Zod, `Intl.ListFormat` for the missing-fields list (Urdu "،"), focus after Play, play-glyph size from tokens, pin the 31st lookup in the 30/hour test | Phase 9 polish |
 | F72 | #165 L12 — `sandbox` on the bayan iframe | Add `allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox` once real-device checks show playback, fullscreen and "Watch on YouTube" still work | Phase 9 hardening — **re-targeted 14 Dec 2026:** enable after the owner's real-device playback check (owner verification pass, #183) |
 | F73 | ~~#165 L13 — removed posts' media deliverable during preservation~~ — **closed 13 Nov 2026 (#171)** | Make removed items' media undeliverable at removal (Cloudinary access control or private type) and purge the CDN then, keeping the copy for 180 days | Phase 8 T8.2 |

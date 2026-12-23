@@ -4541,3 +4541,27 @@ T9.2 asks that MongoDB connections "stay below pool/tier limits". The tier part 
 
 - **A (recommended): keep 20** and read the criterion as "below the tier limit, and p95 within target". A full pool makes requests wait a few milliseconds; it protects the database from too many at once.
 - **B: 40 connections** for `api-public`. The criterion is then met to the letter, without a gain in speed.
+
+### #236 — Smaller start, fewer files, no jumps: the performance pass — ACCEPTED (Claude Code, 23 Dec 2026, T9.3)
+
+Measured first ([report](reports/PERF_T9.3.md)): the musalli app's cold start missed its LCP and blocking-time budgets on this PC, the admin app its warm LCP. The follow-ups of #206 and #207 and F79 are done.
+
+**Decisions.**
+1. **How the apps are cut into files** (`packages/ui/src/vite/chunks.ts`): the start of each app is three files (`vendor`, `base`, the entry) instead of 14 and 23, and the shared icons are one file. The same code
+   packs better: 199.9 → 188.1 kB in the last comparison. `vendor` rarely changes, so an update loads less. Tried and rejected: one file for common buttons and cards (the first screen loads 6 kB it does not need),
+   and merging small files by size (Onboarding 18 → 42 kB).
+2. **`"sideEffects": false`** for `@mc/shared`, `@mc/domain` and `@mc/i18n`: the start of the admin app no longer carries contracts it never uses (−9 kB). A module in these packages must not do anything by just
+   being imported; one that does has to be listed there.
+3. **Admin login:** invite, registration, undertaking and the e-mail steps load when they are needed. The start asks for the session and for the sign-in ways together. The login screen waits for both answers. Before,
+   its extra buttons came later and pushed the screen up (layout shift 0.023). Price: one small request more at each start of a signed-in admin.
+4. **First launch:** the screens behind onboarding load after its first page is drawn, one after the other, each when the browser is idle (F79).
+5. **Lost code is said:** if the code of a first screen or login flow does not arrive, there is a message with "Try again" instead of an empty page (`ErrorBoundary`).
+6. **The "font" shift on staging was the incident banner.** The banner that was on that day comes after Home and pushed it down: 0.044 in English and 0.059 in Urdu here, on staging 0.04 to 0.06. Late fonts alone give
+   0.007 at most. Home now glides down for a late banner (transform only).
+7. **Lite motion** now also counts dropped frames while a sheet moves, and stops the growing of the masjid photo when the page is pulled down. Both were in 08 §6 but missing in the code.
+
+**Limits.** `ADMIN_INITIAL_JS` 234 → **204 kB** (inside the 220 kB of 01 §9 again; ends the raise of #206), `APP_INITIAL_JS` 196 → **190 kB** (01 §9 says 170; the reasons of #92 to #227 stay). The 100 ms tolerance for LCP
+(#136, #207) stays: it only matters on slow CI runners. New: INP has a check. Over 200 ms is printed, over **300 ms** fails, because a shared CI runner is slower than the PC it was measured on (80 to 184 ms in the
+last 15 runs).
+
+**Not changed:** no animation was removed or shortened, no picture or font reduced. Opening a masjid is as close to its 50 ms limit as before (F98).

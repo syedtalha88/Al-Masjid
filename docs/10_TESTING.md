@@ -25,6 +25,7 @@
 | Reduced motion | Playwright, a recorder in the page | nothing moves; a control run with full motion must be seen moving (#227) | `e2e/a11y/reduced-motion.spec.ts` |
 | Screen reader | Playwright accessibility tree | names, roles, states, live regions and focus on the 10 flows of `owner/SCREEN_READER_TEST.md`; the sound itself is the owner's check | `e2e/a11y/screen-reader-flows.spec.ts` |
 | Performance | Lighthouse CI (mobile, simulated slow 4G, 4× CPU) + `size-limit` | budgets in 01 §9 | CI |
+| INP, layout shift | Playwright: real taps at 4× CPU; fonts and banners that arrive late | INP ≤ 200 ms (CI fails above 300, #236); shift ≤ 0.01 | `e2e/**/inp.perf.spec.ts`; `e2e/smoke/fonts.spec.ts`, `e2e/app/home.spec.ts` |
 | Motion perf | Playwright + Chrome trace (Performance API long tasks) during transitions | no long task > 50 ms on the 5 main transitions, 4× CPU throttle | `e2e/**/*.perf.spec.ts` (`perf` project) |
 | Security | Semgrep, CodeQL, gitleaks, osv-scanner, Trivy (images + config), hadolint, ZAP baseline (nightly), CSP violation listener in e2e | | CI |
 | Infra | `infra/vps/check.sh` (hardening checklist), header/cache-rule checks against staging, container healthchecks | ports, firewall, origin-pull enforcement, Cloudflare cache behaviour | CI (staging job) + phase reports |
