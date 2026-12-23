@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
 # The server's own watch (04 §12.2 "Monitoring", PHASE_09 T9.5) — every 5 minutes by mc-watch.timer, as root.
 # It looks at three things and changes none of them:
-#   disk     a file system holding the system, Docker or the log archive is 85 % full (space or inodes)
+#   disk     a file system holding the system, Docker or the log archive is 85 % full, or 95 % (space or inodes)
 #   memory   less than 10 % of the memory is available
 #   service  a container is missing, stopped, unhealthy or keeps restarting; Docker does not answer; a deploy or
 #            log-archive run failed; no log archive for 3 hours (CERT-In)
 # A problem seen in two runs in a row is alerted through the app's own routes: `ops.mjs alert` inside a running api-admin
 # container (Super Admin push + Sentry e-mail) — so this script needs no credential and no new service — and again every
 # 24 hours while it lasts. Each problem (a disk, one service of one environment, a server task) counts on its own, so a
-# stopped staging never hides a production problem; one that comes back within an hour is the same one. The details go to
-# the journal (archived) and to <state>/watch, where check.sh shows them.
+# stopped staging never hides a production problem; one that comes back within an hour is the same one. One that gets worse
+# (the last healthy copy of a service is gone, a disk is almost full) is a new one, one that gets better is not. The
+# details go to the journal (archived) and to <state>/watch, where check.sh shows them.
 # An alert that cannot be handed over fails the run (mc-failure marker). A server that is gone altogether cannot report
 # itself: that is the outside uptime monitor's job.
 set -uo pipefail
@@ -22,11 +23,12 @@ ARCHIVE=${MC_LOG_ARCHIVE:-/var/log/masjid-connect/archive}
 DEPLOY_LOCK=${MC_LOCK_FILE:-/run/lock/masjid-connect-deploy.lock}
 MEMINFO=${MC_MEMINFO:-/proc/meminfo}
 DISK_MAX=85           # percent used
+DISK_CRITICAL=95      # percent used: a problem of its own, next to the first one
 MEMORY_MIN=10         # percent available
 RESTARTS_PER_HOUR=3   # of one container
 REALERT_S=86400
 QUIET_S=3600          # after a problem has gone, or when only Sentry could be told
-SENTRY_ONLY=75        # exit code of `ops.mjs alert` (apps/server/src/ops-command.ts)
+SENTRY_ONLY=75        # exit code of `ops.mjs alert`: Redis or the worker is away (apps/server/src/ops-command.ts)
 
 umask 077
 mkdir -p "$WATCH"
@@ -35,10 +37,15 @@ declare -A details=([disk]='' [memory]='' [service]='') # lines "<key> TAB <what
 found() { details[$1]+="$2"$'\t'"$3"$'\n'; } # <disk|memory|service> <key: which problem> <what>
 
 # --- Disk ---------------------------------------------------------------------------------------------------------
+full() { # <percent> <key> <what> <what, when almost full>
+  [[ "$1" =~ ^[0-9]+$ ]] || return 0
+  if [ "$1" -ge "$DISK_MAX" ]; then found disk "$2" "$3"; fi
+  if [ "$1" -ge "$DISK_CRITICAL" ]; then found disk "$2 critical" "$4"; fi
+}
 while read -r used inodes mount; do
   used=${used%\%} inodes=${inodes%\%}
-  [[ "$used" =~ ^[0-9]+$ ]] && [ "$used" -ge "$DISK_MAX" ] && found disk "$mount space" "$mount is $used% full"
-  [[ "$inodes" =~ ^[0-9]+$ ]] && [ "$inodes" -ge "$DISK_MAX" ] && found disk "$mount inodes" "$mount has used $inodes% of its inodes"
+  full "$used" "$mount space" "$mount is $used% full" "$mount is almost full ($used%)"
+  full "$inodes" "$mount inodes" "$mount has used $inodes% of its inodes" "$mount has almost no inodes left ($inodes% used)"
 done < <(df --output=pcent,ipcent,target / /var/lib/docker "$ARCHIVE" 2>/dev/null | tail -n +2 | sort -u)
 
 # --- Memory -------------------------------------------------------------------------------------------------------
@@ -49,19 +56,15 @@ if [ -n "$available" ] && [ "$available" -lt "$MEMORY_MIN" ]; then found memory 
 deploying() { [ -e "$DEPLOY_LOCK" ] && ! flock -n "$DEPLOY_LOCK" true; }
 label() { printf 'label=com.docker.compose.%s' "$1"; }
 
-containers() { # every key starts with "container ": <environment, or edge> <service>
-  local env svc id name status health restarts first project history="$WATCH/restarts" kept deployed=0
+containers() { # keys: "container <environment, or edge> <service>" when no healthy copy is left, "… degraded" for one copy
+  local env svc id name status health restarts first bad project history="$WATCH/restarts" kept expected=()
+  local -A healthy=() running=()
   for env in staging production; do
     [ -s "$STATE_ROOT/$env/releases.log" ] || continue # not deployed on this server
-    deployed=1
-    for svc in web api-public api-admin worker redis; do
-      [ -n "$(docker ps -q --filter "$(label "project=mc-$env")" --filter "$(label "service=$svc")")" ] ||
-        found service "container $env $svc" "$env: $svc is not running"
-    done
+    for svc in web api-public api-admin worker redis; do expected+=("$env $svc"); done
   done
-  [ "$deployed" -eq 1 ] || return 0
-  [ -n "$(docker ps -q --filter "$(label project=mc-edge)")" ] ||
-    found service "container edge router" "the edge router is not running"
+  [ "${#expected[@]}" -gt 0 ] || return 0
+  expected+=("edge router")
 
   # Restart counts of the last hour, one line per run and container: "<epoch> <container id> <count>".
   kept=$(awk -v since=$((now - 3600)) '$1 >= since' "$history" 2>/dev/null)
@@ -70,17 +73,38 @@ containers() { # every key starts with "container ": <environment, or edge> <ser
       read -r name status health restarts svc < <(docker inspect \
         -f '{{.Name}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}} {{.RestartCount}} {{index .Config.Labels "com.docker.compose.service"}}' "$id" 2>/dev/null)
       [[ "${restarts:-}" =~ ^[0-9]+$ ]] || continue # removed meanwhile
-      name=${name#/} svc="container ${project#mc-} $svc"
-      if [ "$status" != running ]; then found service "$svc" "$name is $status"; fi
-      if [ "$health" = unhealthy ]; then found service "$svc" "$name is unhealthy"; fi
+      name=${name#/} svc="${project#mc-} $svc" bad=0
+      if [ "$status" = running ]; then
+        running[$svc]=1
+      else
+        bad=1
+        found service "container $svc degraded" "$name is $status"
+      fi
+      if [ "$health" = unhealthy ]; then
+        bad=1
+        found service "container $svc degraded" "$name is unhealthy"
+      fi
       first=$(awk -v id="$id" '$2 == id {print $3; exit}' <<<"$kept")
       if [ $((restarts - ${first:-$restarts})) -ge "$RESTARTS_PER_HOUR" ]; then
-        found service "$svc" "$name restarted $((restarts - first)) times within an hour"
+        bad=1
+        found service "container $svc degraded" "$name restarted $((restarts - first)) times within an hour"
       fi
+      [ "$bad" -eq 1 ] || healthy[$svc]=1
       kept+=$'\n'"$now $id $restarts"
     done
   done
   printf '%s\n' "$kept" | sed '/^$/d' >"$history"
+
+  for svc in "${expected[@]}"; do
+    if [ -n "${healthy[$svc]:-}" ]; then continue; fi
+    if [ -n "${running[$svc]:-}" ]; then
+      found service "container $svc" "${svc% *}: no healthy ${svc#* } is running"
+    elif [ "$svc" = "edge router" ]; then
+      found service "container $svc" "the edge router is not running"
+    else
+      found service "container $svc" "${svc% *}: ${svc#* } is not running"
+    fi
+  done
 }
 # Not looked at is not "fine": what was known about the containers stays as it is, without an alert.
 unknown=''
@@ -112,7 +136,7 @@ hand_over() { # <type> — production's api-admin first; the first push that goe
       timeout 40 docker exec "$id" /nodejs/bin/node dist/ops.mjs alert "server_$1" >/dev/null 2>&1
       case $? in
         0) return 0 ;;
-        "$SENTRY_ONLY") sentry_only=1 && break ;; # this environment's Redis is away: its other containers say the same
+        "$SENTRY_ONLY") sentry_only=1 && break ;; # Redis or the worker of this environment is away: its other containers say the same
       esac
     done
   done

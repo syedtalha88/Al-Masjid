@@ -143,6 +143,32 @@ run; run
 check "then quiet" '[ "$(alerts)" -eq 2 ]'
 rm -r "$state/production"
 
+# A problem that gets worse is a new one (security re-review, B15).
+fine; echo "mc-staging api-public running healthy 0" >"$root/c/s-api-public2"
+echo "mc-staging api-public running unhealthy 0" >"$root/c/s-api-public"; run; run
+check "one of two copies unhealthy: alerted" '[ "$(alerts)" -eq 1 ] && ! grep -q "no healthy api-public" "$root/out"'
+echo "mc-staging api-public running unhealthy 0" >"$root/c/s-api-public2"; run
+check "both unhealthy: noted" '[ "$(alerts)" -eq 1 ] && grep -q "staging: no healthy api-public is running" "$state/watch/service.problem"'
+run
+check "and alerted, although the first copy was alerted minutes ago" '[ "$(alerts)" -eq 2 ]'
+echo "mc-staging api-public running healthy 0" >"$root/c/s-api-public2"; run; run; run
+check "one copy back: better, so no alert" '[ "$(alerts)" -eq 2 ] && grep -q "is unhealthy" "$state/watch/service.problem"'
+rm -f "$root/c/s-api-public2"
+fine; echo "mc-staging api-public running healthy 0" >"$root/c/s-api-public2"
+echo "mc-staging api-public exited - 0" >"$root/c/s-api-public"; run; run
+echo "mc-staging api-public exited - 0" >"$root/c/s-api-public2"; run; run
+check "one copy stopped, then the other: two alerts" '[ "$(alerts)" -eq 2 ] && grep -q "staging: api-public is not running" "$state/watch/service.problem"'
+fine; echo "mc-staging worker running healthy 0" >"$root/c/s-worker"; run
+echo "mc-staging worker running starting 4" >"$root/c/s-worker"; run
+check "the only copy restarts again and again: not healthy, whatever it says at the moment" 'grep -q "no healthy worker" "$state/watch/service.problem"'
+
+fine; printf 'Use%% IUse%% Mounted on\n 86%%   12%% /\n' >"$root/df"; run; run
+check "disk 86 % full: alerted" '[ "$(alerts)" -eq 1 ]'
+printf 'Use%% IUse%% Mounted on\n 96%%   12%% /\n' >"$root/df"; run; run
+check "then 96 %: alerted again, nearly full is another problem" '[ "$(alerts)" -eq 2 ] && grep -q "/ is almost full (96%)" "$state/watch/disk.problem"'
+run; printf 'Use%% IUse%% Mounted on\n 90%%   12%% /\n' >"$root/df"; run; run
+check "back to 90 %: better, so no alert" '[ "$(alerts)" -eq 2 ] && ! grep -q "almost full" "$state/watch/disk.problem"'
+
 # A deploy, or a Docker that does not answer, says nothing about the containers (security review L1).
 fine; rm "$root/c/s-worker"; run; run
 ( flock 9; sleep 3 ) 9>"$root/deploy.lock" &
