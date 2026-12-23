@@ -7,6 +7,7 @@ import { followByCode, registerDevice, storedDevice } from '../support/device.ts
 import {
   CSRF,
   HOOKS,
+  label,
   registerWithInvite,
   resetRateLimits,
   seedSuperAdminInvite,
@@ -259,6 +260,51 @@ test.describe('needy people (T5.8)', () => {
       await received.getByRole('button', { name: 'Save', exact: true }).click();
       await expect(admin.locator('p', { hasText: /^Amount saved$/ })).toBeVisible();
       await expect(cards.first()).toContainText('₹1,200 of ₹3,000');
+      await musalli.clock.fastForward('01:05');
+      await expect(person).toContainText('₹1,200 of ₹3,000');
+
+      // F82 (DECISIONS #233): the Super Admin stops showing this person's UPI ID. The follower's open sheet loses the
+      // UPI ID with the next poll and the person leaves the list; the masjid reads why; shown again, they are back.
+      await person.click();
+      await expect(sheet.locator('[data-vpa]')).toHaveText(VPA);
+      const upi = page.locator('[data-masjid-upi]');
+      const stepUp = page
+        .getByRole('dialog', { name: label('en', 'super', 'stepUp.title') })
+        .getByRole('button', { name: label('en', 'super', 'stepUp.confirm') });
+      const confirmed = async (text: string) => {
+        const done = page.locator('p', { hasText: text });
+        await expect(stepUp.or(done).first()).toBeVisible();
+        if (await stepUp.isVisible()) await stepUp.click();
+        await expect(done.first()).toBeVisible();
+      };
+      await page.goto(`${ADMIN_URL}/super/masjids/${masjidId}`);
+      await upi.locator('[data-upi="person"]').getByRole('button', { name: 'Stop showing this UPI ID' }).click();
+      const stopSheet = page.getByRole('dialog', { name: 'Stop showing this UPI ID' });
+      await stopSheet.getByRole('textbox', { name: /^Reason/ }).fill('Test: reported by a donor');
+      await stopSheet.getByRole('button', { name: 'Stop showing this UPI ID' }).click();
+      await confirmed('Donors no longer see this UPI ID.');
+      await musalli.clock.fastForward('01:05');
+      await expect(sheet.locator('[data-upi-unconfirmed="gone"]')).toBeVisible();
+      await expect(sheet.locator('[data-vpa]')).toHaveCount(0);
+      await expect(sheet.getByRole('button', { name: 'Pay with UPI' })).toHaveCount(0);
+      await musalli.keyboard.press('Escape');
+      await expect(person).toHaveCount(0);
+
+      await admin.reload();
+      await expect(cards.first()).toHaveAttribute('data-person-status', 'upi_stopped');
+      await expect(cards.first().locator('[data-upi-stopped]')).toContainText('Test: reported by a donor');
+      expect(await axeViolations(admin)).toEqual([]);
+      await capture('b19-needy-upi-stopped', { target: b19 });
+
+      await upi.getByRole('button', { name: 'Show this UPI ID again' }).click();
+      await page
+        .getByRole('alertdialog', { name: 'Show this UPI ID again' })
+        .or(page.getByRole('dialog', { name: 'Show this UPI ID again' }))
+        .getByRole('button', { name: 'Show this UPI ID again' })
+        .click();
+      await confirmed('Donors see this UPI ID again.');
+      await admin.reload();
+      await expect(cards.first()).toHaveAttribute('data-person-status', 'active');
       await musalli.clock.fastForward('01:05');
       await expect(person).toContainText('₹1,200 of ₹3,000');
 

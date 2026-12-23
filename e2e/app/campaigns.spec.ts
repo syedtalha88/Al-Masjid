@@ -182,6 +182,23 @@ test('Show UPI QR Code → Save QR downloads the picture', async ({ page, browse
   await expect(page.locator('p', { hasText: 'QR code saved' })).toBeVisible(); // the toast
 });
 
+test('offline: the campaign stays readable, but no UPI ID, QR or Donate button (F82)', async ({ page, context }) => {
+  await page.goto(`${APP_URL}/items/${RENOVATION}`);
+  const detail = screen(page);
+  const buttons = detail.getByRole('button', { name: /^(Donate Now|Show UPI QR Code)$/ });
+  await expect(buttons).toHaveCount(2);
+  await detail.getByRole('button', { name: 'Show UPI QR Code' }).click();
+  await expect(page.locator('[data-vpa]')).toHaveText('testmasjid@okexample');
+  await context.setOffline(true);
+  // Also an open QR sheet: a UPI ID the server no longer confirms is not one to pay to.
+  await expect(page.locator('[data-vpa]')).toHaveCount(0);
+  await expect(detail.locator('[data-upi-unconfirmed]')).toContainText('Connect to the internet');
+  await expect(buttons).toHaveCount(0);
+  await expect(detail.getByText('₹1,00,000')).toBeVisible();
+  await context.setOffline(false);
+  await expect(buttons).toHaveCount(2);
+});
+
 test('a closed campaign: the thank-you banner instead of the buttons', async ({ page }) => {
   await page.goto(`${APP_URL}/items/${BLANKETS}`);
   const detail = screen(page);

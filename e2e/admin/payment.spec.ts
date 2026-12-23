@@ -1,4 +1,4 @@
-import { expect, test } from '@mc/config/playwright';
+import { axeViolations, expect, test } from '@mc/config/playwright';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { devices } from '@playwright/test';
 
@@ -104,6 +104,7 @@ test.describe('journey 9 part 2 — UPI change-lock (T5.2)', () => {
     page,
     browser,
     browserName,
+    capture,
   }) => {
     test.skip(browserName !== 'chromium', 'the virtual authenticator is a Chromium DevTools feature');
     test.setTimeout(300_000);
@@ -185,7 +186,7 @@ test.describe('journey 9 part 2 — UPI change-lock (T5.2)', () => {
         await musalli
           .locator('section[data-screen]:not([inert])')
           .getByRole('button', { name: 'Show UPI QR Code' })
-          .click();
+          .click({ timeout: 5000 }); // the retries below open the page again instead of waiting for the next poll
         return musalli.getByRole('dialog', { name: 'Pay with UPI' });
       };
       let sheet = await openQr();
@@ -219,6 +220,66 @@ test.describe('journey 9 part 2 — UPI change-lock (T5.2)', () => {
       await expect(sheet.getByText(/^Payment details changed on /)).toBeVisible();
       await musalli.goto(`${APP_URL}/masjid/${masjidId}/announcements`);
       await expect(musalli.locator('section[data-screen]:not([inert])')).toContainText('Payment details updated');
+
+      // 3. F82 (DECISIONS #233): the Super Admin stops showing the UPI ID (★, with a reason) — followers lose the
+      // donate buttons, the masjid reads why and can ask for a new one; then the Super Admin shows it again.
+      const upi = page.locator('[data-masjid-upi]');
+      const stepUp = page
+        .getByRole('dialog', { name: label('en', 'super', 'stepUp.title') })
+        .getByRole('button', { name: label('en', 'super', 'stepUp.confirm') });
+      const confirmed = async (text: string) => {
+        const done = page.locator('p', { hasText: text });
+        await expect(stepUp.or(done).first()).toBeVisible();
+        if (await stepUp.isVisible()) await stepUp.click();
+        await expect(done.first()).toBeVisible();
+      };
+      await page.goto(`${ADMIN_URL}/super/masjids/${masjidId}`);
+      await expect(upi.locator('[data-upi="masjid"]')).toContainText(SECOND.vpa);
+      expect(await axeViolations(page)).toEqual([]);
+      await upi.getByRole('button', { name: 'Stop showing this UPI ID' }).click();
+      const stopSheet = page.getByRole('dialog', { name: 'Stop showing this UPI ID' });
+      await expect(stopSheet).toContainText(SECOND.vpa);
+      const stop = stopSheet.getByRole('button', { name: 'Stop showing this UPI ID' });
+      await expect(stop).toBeDisabled(); // not without a reason
+      await stopSheet.getByRole('textbox', { name: /^Reason/ }).fill('Test: wrong account');
+      await stop.click();
+      await confirmed('Donors no longer see this UPI ID.');
+      await expect(upi.locator('[data-upi="masjid"]')).toHaveAttribute('data-upi-off', 'true');
+      expect(await axeViolations(page)).toEqual([]);
+      await capture('c2-upi-stopped', { target: upi });
+
+      const detail = musalli.locator('section[data-screen]:not([inert])');
+      await expect(async () => {
+        await musalli.goto(`${APP_URL}/items/${publicId}`);
+        await expect(detail.getByText('The masjid’s UPI details are not available right now.')).toBeVisible({
+          timeout: 2000,
+        });
+      }).toPass({ timeout: 30_000 });
+      await expect(detail.getByRole('button', { name: /^(Donate Now|Show UPI QR Code)$/ })).toHaveCount(0);
+      const share = await musalli.request.get(`${APP_URL}/items/${publicId}`, {
+        headers: { 'user-agent': 'WhatsApp/2.23' },
+      });
+      expect(await share.text()).not.toContain(SECOND.vpa);
+      expect((await adminPayment(admin, masjidId)).active).toBeNull();
+      await admin.goto(`${ADMIN_URL}/profile`);
+      const stopped = admin.locator('[data-payment-stopped]');
+      await expect(stopped).toContainText(SECOND.vpa);
+      await expect(stopped).toContainText('Reason: Test: wrong account');
+      await expect(admin.locator('[data-payment-admin]').getByRole('button', { name: 'Set up UPI' })).toBeVisible();
+
+      await capture('b8-upi-stopped', { target: admin.locator('[data-payment-admin]') });
+
+      await upi.getByRole('button', { name: 'Show this UPI ID again' }).click();
+      await page
+        .getByRole('alertdialog', { name: 'Show this UPI ID again' })
+        .or(page.getByRole('dialog', { name: 'Show this UPI ID again' }))
+        .getByRole('button', { name: 'Show this UPI ID again' })
+        .click();
+      await confirmed('Donors see this UPI ID again.');
+      await expect(async () => {
+        sheet = await openQr();
+        await expect(sheet.locator('[data-vpa]')).toHaveText(SECOND.vpa, { timeout: 2000 });
+      }).toPass({ timeout: 30_000 });
     } finally {
       await setAdminClock(page.request, { reset: true });
       await phone.close();
