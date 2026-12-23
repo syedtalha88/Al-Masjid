@@ -225,7 +225,18 @@ Signs: a login on the server that was not yours, programs nobody knows, a change
 Before you go on to step 8 of part A2:
 
 10. **Change every key**: [KEY_ROTATION.md, "On a new server"](KEY_ROTATION.md#on-a-new-server-before-the-first-start). All of them, also VAPID: the stranger had the key and the phones' addresses.
-11. **Look at the data in Atlas.** The stranger could write into the database **without a line in the audit log**. Atlas → the project → **Clusters** → **Data Explorer** → database **`masjid_connect`**.
+11. **Who else has a way into the data?** Step 10 gave new passwords to our own four users only. What a stranger added stays. In Atlas look at three lists, in **both** projects. First a screenshot, then
+    delete what does not belong there:
+
+    | Where | What belongs there |
+    |---|---|
+    | **Security** → **Database & Network Access** → **Database Users** (older name: **Database Access**) | only `mc_public`, `mc_admin`, `mc_system`, `mc_migrator` |
+    | the same page → **IP Access List** (older name: **Network Access**) | only the address of the new server. Never `0.0.0.0/0` |
+    | **Project Identity & Access** (older name: **Access Manager**) → **Applications** → **Service Accounts**, and **API Keys** beside it | nothing. Also **Users** there: only you |
+
+    Something strange in it? Then the stranger was in your **Atlas login** too: new password, log out all other sessions, two-step login on, and look at the same lists of the **organization**.
+
+    Then **look at the data.** The stranger could write into the database **without a line in the audit log**. Atlas → the project → **Clusters** → **Data Explorer** → database **`masjid_connect`**.
     Open the collection, type the filter, tap **Find**. **Make a screenshot of everything strange before you change it.**
 
     | Collection | Filter | What to do |

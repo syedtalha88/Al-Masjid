@@ -299,7 +299,8 @@ Do it on the new server, before the first start. The website must be off: betwee
 
    You must see `they match`, and three files that begin with `-rw-r-----`.
 7. The live app on the same server: steps 5 and 6 again with `E=/etc/masjid-connect/production` and a certificate of its own.
-8. Now switch the **old** one off: **Origin Certificates** → the old certificate (look at the date) → **Revoke**. It can't be undone, so check the date twice.
+8. Now switch **every old one** off: **Origin Certificates** → each certificate that you did not make today → **Revoke**. Staging and the live app have one of their own each, so there can be two old
+   ones or more. It can't be undone, so check each date twice. In the end only the new ones are in the list.
 9. After the start, open the website. Cloudflare shows an error 520, 525 or 526? Then Cloudflare still shows the old pass, or a file is wrong: look at steps 3 and 6 again, or call Claude Code.
    `check.sh` tests these files too.
 
