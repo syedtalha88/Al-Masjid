@@ -196,7 +196,8 @@ describe("a masjid's UPI ID", () => {
     expect(await call(fresh(), 'x'.repeat(301))).toBe('PAYMENT_INVALID');
     expect(await call(fresh(), 'Use other.person@okbank instead')).toBe('PAYMENT_DETAILS_IN_TEXT');
     expect(await code(stop(newId()))).toBe('PAYMENT_NOT_FOUND');
-    expect(await code(restore(live))).toBe('ok'); // already shown: nothing to do
+    // Already shown, never switched off: nothing to do and nothing to tell.
+    expect(await restore(live)).toMatchObject({ changed: false, switchId: null });
     expect(await audits('payment.restore', live)).toHaveLength(0);
     expect(await shown(ALPHA)).toBe('alpha.first@okbank');
 
@@ -209,7 +210,12 @@ describe("a masjid's UPI ID", () => {
     const live = (await raw('payment_profiles').findOne({ masjid_id: ALPHA, status: 'active' }))?._id ?? newId();
     const before = await version(ALPHA);
     const result = await stop(live);
-    expect(result).toEqual({ masjidId: ALPHA, ownerIds: [ownerOf(ALPHA).adminId], changed: true });
+    expect(result).toEqual({
+      masjidId: ALPHA,
+      ownerIds: [ownerOf(ALPHA).adminId],
+      changed: true,
+      switchId: expect.stringMatching(/^[0-9a-f]{24}$/) as string,
+    });
     expect(await shown(ALPHA)).toBeNull(); // no worker run in between
     expect(await version(ALPHA)).toBe(before + 1);
     const db = await as('public').db();
@@ -234,7 +240,7 @@ describe("a masjid's UPI ID", () => {
       stopped: { reason: 'The committee reported a wrong account' },
     });
     // Again: nothing is written twice.
-    expect(await stop(live, NOW, 'Another reason')).toMatchObject({ changed: false });
+    expect(await stop(live, NOW, 'Another reason')).toMatchObject({ changed: false, switchId: result.switchId });
     expect(await version(ALPHA)).toBe(before + 1);
     expect(await audits('payment.stop', live)).toHaveLength(1);
 
@@ -371,6 +377,7 @@ describe("a needy person's UPI ID", () => {
       ownerIds: [ownerOf(GAMMA).adminId],
       status: 'upi_stopped',
       changed: true,
+      switchId: expect.any(String) as string,
     });
     expect(await publicVpas(GAMMA)).toEqual([]);
     expect(await countPublicBeneficiaries(as('public'), GAMMA)).toBe(0);

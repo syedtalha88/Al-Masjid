@@ -578,9 +578,12 @@ export const beneficiaryUpiStopSchema = reasonSchema.extend({ vpa: shownVpa }).m
 /** Body of `POST /beneficiaries/:id/upi-restore` and `/upi-allow` (★): the UPI ID the Super Admin was shown. */
 export const beneficiaryUpiRestoreSchema = z.strictObject({ vpa: shownVpa }).meta({ id: 'BeneficiaryUpiRestore' });
 
-/** What a switch-off or "Show it again" answers. `cdnPurgeQueued: false`: press again to clear the public cache. */
+/**
+ * What a switch-off or "Show it again" answers. `cdnPurgeQueued: false`: press again to clear the public cache.
+ * `alertsQueued: false`: the owners and Super Admins were not (all) told; the same call again tells them, once.
+ */
 export const upiSwitchResultSchema = z
-  .object({ changed: z.boolean(), cdnPurgeQueued: z.boolean() })
+  .object({ changed: z.boolean(), cdnPurgeQueued: z.boolean(), alertsQueued: z.boolean() })
   .meta({ id: 'UpiSwitchResult' });
 export type UpiSwitchResult = z.infer<typeof upiSwitchResultSchema>;
 

@@ -27,7 +27,7 @@ import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText, newId, newPublicId, toInt64 } from '../values.ts';
 import { requireSuper } from './guards.ts';
-import { withdrawApproval } from './payment.ts';
+import { switchIdOf, withdrawApproval } from './payment.ts';
 
 export type BeneficiaryCategory = (typeof BENEFICIARY_CATEGORY)[number];
 export type BeneficiaryStatus = (typeof BENEFICIARY_STATUS)[number];
@@ -458,6 +458,8 @@ export interface BeneficiaryUpiResult {
   readonly status: BeneficiaryStatus;
   /** False when it already was so: nothing was written (the caller still purges the CDN). */
   readonly changed: boolean;
+  /** Names the switch that led to this state ({@link switchIdOf}); `null` when there never was one. */
+  readonly switchId: string | null;
 }
 
 /** The earlier switched-off UPI IDs on a person's record. */
@@ -505,7 +507,9 @@ export async function stopBeneficiaryUpi(
   if (mentionsPaymentAddress(reason)) throw new StateError('PAYMENT_DETAILS_IN_TEXT');
   return withTransaction(handle, scope, async (ctx) => {
     const { person, masjidId, ownerIds } = await anyPerson(ctx, input.id);
-    if (person['status'] === 'upi_stopped') return { masjidId, ownerIds, status: 'upi_stopped', changed: false };
+    const switchId = () => switchIdOf(ctx, masjidId, input.id, 'beneficiary.upi_stop');
+    if (person['status'] === 'upi_stopped')
+      return { masjidId, ownerIds, status: 'upi_stopped', changed: false, switchId: await switchId() };
     if (person['status'] !== 'active') throw new StateError('BENEFICIARY_NOT_LISTED');
     const vpa = text(person, 'vpa') ?? '';
     const changedMeanwhile = vpaKey(vpa) !== vpaKey(shownVpa);
@@ -536,7 +540,7 @@ export async function stopBeneficiaryUpi(
       ...(withdrawn ? { meta: { request_back_to_pending: true } } : {}),
       ...audit(input.requestId),
     });
-    return { masjidId, ownerIds, status: 'upi_stopped', changed: true };
+    return { masjidId, ownerIds, status: 'upi_stopped', changed: true, switchId: await switchId() };
   });
 }
 
@@ -567,7 +571,9 @@ export async function restoreBeneficiaryUpi(
   return withTransaction(handle, scope, async (ctx) => {
     const { person, masjidId, ownerIds } = await anyPerson(ctx, input.id);
     if (person['vpa'] !== normalizeVpa(input.expectedVpa)) throw new StateError('BENEFICIARY_UPI_CHANGED');
-    if (person['status'] === 'active') return { masjidId, ownerIds, status: 'active', changed: false };
+    const switchId = () => switchIdOf(ctx, masjidId, input.id, 'beneficiary.upi_restore');
+    if (person['status'] === 'active')
+      return { masjidId, ownerIds, status: 'active', changed: false, switchId: await switchId() };
     const fulfilled = (numberOf(person, 'received_paise') ?? 0) >= (numberOf(person, 'cap_paise') ?? 0);
     const status = fulfilled ? 'fulfilled' : 'active';
     const allowed = vpaKey(input.expectedVpa);
@@ -598,7 +604,7 @@ export async function restoreBeneficiaryUpi(
       meta: { fulfilled },
       ...audit(input.requestId),
     });
-    return { masjidId, ownerIds, status, changed: true };
+    return { masjidId, ownerIds, status, changed: true, switchId: await switchId() };
   });
 }
 

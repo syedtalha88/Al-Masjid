@@ -21,6 +21,8 @@ const HOLD = 15; // minutes — the staging value (owner guide 5.3)
 const raised: Parameters<AlertService['raise']>[0][] = [];
 const purged: { tags: readonly string[]; key: string }[] = [];
 let purgeWorks = true;
+/** `false`: as with Redis down, nothing can be queued (the real service then answers `false`). */
+let alertsWork = true;
 const extra = {
   cdn: {
     purgeTags: (tags: readonly string[], key: string) => {
@@ -32,7 +34,9 @@ const extra = {
   },
   alerts: {
     raise: (input: Parameters<AlertService['raise']>[0]) => {
-      raised.push(input);
+      if (!alertsWork) return Promise.resolve(false);
+      // As BullMQ: the same type and key is one job.
+      if (!raised.some((alert) => alert.type === input.type && alert.key === input.key)) raised.push(input);
       return Promise.resolve(true);
     },
   },
@@ -299,7 +303,7 @@ describe('F82: stop showing a UPI ID (DECISIONS #233)', () => {
 
     const before = raised.length;
     const stopped = await asSuper('post', `${path}/stop`).send({ reason: 'Wrong account' });
-    expect([stopped.status, stopped.body]).toEqual([200, { changed: true, cdnPurgeQueued: true }]);
+    expect([stopped.status, stopped.body]).toEqual([200, { changed: true, cdnPurgeQueued: true, alertsQueued: true }]);
     expect(purged.at(-1)?.tags).toEqual([`m-${masjidId}`]);
     expect(raised.slice(before)).toEqual([
       { type: 'payment_stopped', to: { kind: 'admins', adminIds: owners() }, key: expect.any(String) as string },
@@ -319,12 +323,24 @@ describe('F82: stop showing a UPI ID (DECISIONS #233)', () => {
     purgeWorks = false;
     const again = await asSuper('post', `${path}/stop`).send({ reason: 'Wrong account' });
     purgeWorks = true;
-    expect(again.body).toEqual({ changed: false, cdnPurgeQueued: false });
+    expect(again.body).toEqual({ changed: false, cdnPurgeQueued: false, alertsQueued: true });
     expect(raised).toHaveLength(before + 2);
 
+    // The alerts can't be queued: said, and the same call again tells everybody, once (review U4).
+    alertsWork = false;
+    const untold = await asSuper('post', `${path}/restore`).send({});
+    alertsWork = true;
+    expect(untold.body).toEqual({ changed: true, cdnPurgeQueued: true, alertsQueued: false });
+    expect(raised).toHaveLength(before + 2);
     const restored = await asSuper('post', `${path}/restore`).send({});
-    expect(restored.body).toEqual({ changed: true, cdnPurgeQueued: true });
-    expect(raised.slice(-2).map((alert) => alert.type)).toEqual(['payment_restored', 'super_upi_restored']);
+    expect(restored.body).toEqual({ changed: false, cdnPurgeQueued: true, alertsQueued: true });
+    expect(raised.slice(before + 2).map((alert) => alert.type)).toEqual(['payment_restored', 'super_upi_restored']);
+    await asSuper('post', `${path}/restore`).send({});
+    expect(raised).toHaveLength(before + 4);
+    // A second switch-off of the same ID is news again; details that were never switched off are none.
+    await asSuper('post', `${path}/stop`).send({ reason: 'Wrong account after all' });
+    await asSuper('post', `${path}/restore`).send({});
+    expect(raised).toHaveLength(before + 8);
     expect((await upi()).payment).toMatchObject({ vpa: 'test.masjid@okbank', stopped: null });
     const pending = await asSuper('post', `/payments/${nextId}/stop`).send({ reason: 'Wrong account' });
     expect([pending.status, errorCode(pending)]).toEqual([409, 'PAYMENT_NOT_LIVE']);
@@ -370,7 +386,7 @@ describe('F82: stop showing a UPI ID (DECISIONS #233)', () => {
       reason: 'Reported by a donor',
       vpa: person.vpa,
     });
-    expect([stopped.status, stopped.body]).toEqual([200, { changed: true, cdnPurgeQueued: true }]);
+    expect([stopped.status, stopped.body]).toEqual([200, { changed: true, cdnPurgeQueued: true, alertsQueued: true }]);
     expect(purged.at(-1)?.tags).toEqual([`m-${masjidId}`]);
     expect(raised.slice(-2)).toMatchObject([
       { type: 'needy_upi_stopped', to: { kind: 'admins', adminIds: owners() } },
@@ -390,7 +406,10 @@ describe('F82: stop showing a UPI ID (DECISIONS #233)', () => {
     const wrong = await asSuper('post', `/beneficiaries/${id}/upi-restore`).send({ vpa: 'person.two@okexample' });
     expect([wrong.status, errorCode(wrong)]).toEqual([409, 'BENEFICIARY_UPI_CHANGED']);
     const restored = await asSuper('post', `/beneficiaries/${id}/upi-restore`).send({ vpa: person.vpa });
-    expect([restored.status, restored.body]).toEqual([200, { changed: true, cdnPurgeQueued: true }]);
+    expect([restored.status, restored.body]).toEqual([
+      200,
+      { changed: true, cdnPurgeQueued: true, alertsQueued: true },
+    ]);
     expect(raised.slice(-2).map((alert) => alert.type)).toEqual(['needy_upi_restored', 'super_upi_restored']);
     expect((await upi()).people).toMatchObject([{ id, stopped: null }]);
   });

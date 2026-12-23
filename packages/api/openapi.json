@@ -6595,11 +6595,15 @@
           },
           "cdnPurgeQueued": {
             "type": "boolean"
+          },
+          "alertsQueued": {
+            "type": "boolean"
           }
         },
         "required": [
           "changed",
-          "cdnPurgeQueued"
+          "cdnPurgeQueued",
+          "alertsQueued"
         ]
       },
       "BeneficiaryUpiStop": {

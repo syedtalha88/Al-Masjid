@@ -2611,6 +2611,8 @@ super,upi.blockedNote,No person on the list has these UPI IDs. The masjid can't 
 super,upi.allow,Allow this UPI ID again,इस UPI ID की फिर से अनुमति दें,no
 super,upi.allowBody,The masjid can enter {vpa} for a needy person again. Donors don't see it until the masjid does. Check it with the masjid by phone first.,"मस्जिद फिर से किसी ज़रूरतमंद के लिए {vpa} डाल सकेगी। जब तक मस्जिद ऐसा न करे, दान देने वालों को यह नहीं दिखेगी। पहले मस्जिद से फ़ोन पर जाँच करें।",no
 super,upi.allowed,The masjid can use this UPI ID again.,मस्जिद यह UPI ID फिर से इस्तेमाल कर सकती है।,no
+super,upi.alertsFailed,"The change is saved, but the alerts could not be sent. Phone the masjid, or try again.","बदलाव सहेजा गया, पर सूचनाएँ भेजी नहीं जा सकीं। मस्जिद को फ़ोन करें, या फिर से कोशिश करें।",no
+super,upi.tryAgain,Try again,फिर से कोशिश करें,no
 templates,no_water_time_range.title,No water supply,पानी की आपूर्ति बंद,no
 templates,no_water_time_range.body,Water will not be available from {hours_start} to {hours_end}.,{hours_start} से {hours_end} तक पानी उपलब्ध नहीं रहेगा।,no
 templates,electricity_cut_time_range.title,Power cut,बिजली कटौती,no

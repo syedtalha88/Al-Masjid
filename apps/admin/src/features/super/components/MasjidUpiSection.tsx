@@ -1,7 +1,7 @@
 // "Stop showing this UPI ID" on the C2 masjid page (F82, DECISIONS #233): every UPI ID the masjid shows donors now — its
 // own and each needy person's — and those switched off, with the reason. Stopping (a reason the masjid reads) and showing
-// again both need a step-up. When the change is saved but the public cache could not be cleared, the row says so and
-// offers to clear it again (the same call: nothing changes twice, the cache is purged again). An entry names the other
+// again both need a step-up. When the change is saved but the public cache could not be cleared, or nobody could be told,
+// the section says so and offers to do it again (the same call: nothing changes twice, and nobody is told twice). An entry names the other
 // places that show the same ID; IDs that stay off for a person who is gone or has another one can be allowed again (★).
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import { ltrIsolate } from '@mc/i18n/template-args';
@@ -43,6 +43,9 @@ interface UpiChange {
   readonly stop: string | null;
 }
 
+/** What a saved change still lacks. */
+type Missing = 'purgeFailed' | 'alertsFailed';
+
 const entriesOf = (upi: MasjidUpi): UpiEntry[] => [
   ...(upi.payment ? [{ ...upi.payment, kind: 'masjid' as const, name: null }] : []),
   ...upi.people.map((person) => ({ ...person, kind: 'person' as const, name: person.displayName })),
@@ -63,8 +66,8 @@ export function MasjidUpiSection({ masjidId }: { readonly masjidId: string }) {
   const [restoring, setRestoring] = useState<UpiEntry | null>(null);
   const [reason, setReason] = useState('');
   const [allowing, setAllowing] = useState<MasjidUpi['blocked'][number] | null>(null);
-  /** The last change, while its cache purge is still missing. */
-  const [unpurged, setUnpurged] = useState<UpiChange | null>(null);
+  /** The last change, while its cache purge or its alerts are still missing. */
+  const [unfinished, setUnfinished] = useState<(UpiChange & { readonly missing: readonly Missing[] }) | null>(null);
   const upi = useQuery({
     queryKey: ['super', 'masjid', masjidId, 'upi'],
     queryFn: ({ signal }) => superApi.masjidUpi(masjidId, signal),
@@ -76,11 +79,16 @@ export function MasjidUpiSection({ masjidId }: { readonly masjidId: string }) {
       setStopping(null);
       setRestoring(null);
       setReason('');
-      setUnpurged(result.cdnPurgeQueued ? null : input);
+      const missing: Missing[] = [
+        ...(result.cdnPurgeQueued ? [] : (['purgeFailed'] as const)),
+        ...(result.alertsQueued ? [] : (['alertsFailed'] as const)),
+      ];
+      const [first] = missing;
+      setUnfinished(first ? { ...input, missing } : null);
       toast.show(
-        result.cdnPurgeQueued
-          ? { message: t(input.stop === null ? 'upi.restored' : 'upi.stopped'), tone: 'success' }
-          : { message: t('upi.purgeFailed'), tone: 'error' },
+        first
+          ? { message: t(`upi.${first}`), tone: 'error' }
+          : { message: t(input.stop === null ? 'upi.restored' : 'upi.stopped'), tone: 'success' },
       );
       await queryClient.invalidateQueries({ queryKey: ['super'] });
     },
@@ -111,17 +119,19 @@ export function MasjidUpiSection({ masjidId }: { readonly masjidId: string }) {
   return (
     <section className="flex flex-col gap-3" data-masjid-upi>
       <SectionHeader title={t('upi.title')} />
-      {unpurged ? (
+      {unfinished ? (
         <div className="flex flex-col gap-3">
-          <InfoNote>{t('upi.purgeFailed')}</InfoNote>
+          {unfinished.missing.map((what) => (
+            <InfoNote key={what}>{t(`upi.${what}`)}</InfoNote>
+          ))}
           <Button
             variant="outline"
             loading={change.isPending}
             onPress={() => {
-              change.mutate(unpurged);
+              change.mutate({ entry: unfinished.entry, stop: unfinished.stop });
             }}
           >
-            {t('upi.purgeAgain')}
+            {t(unfinished.missing.includes('purgeFailed') ? 'upi.purgeAgain' : 'upi.tryAgain')}
           </Button>
         </div>
       ) : null}

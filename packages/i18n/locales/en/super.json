@@ -731,6 +731,8 @@
     "blockedNote": "No person on the list has these UPI IDs. The masjid can't enter them for a needy person until you allow it.",
     "allow": "Allow this UPI ID again",
     "allowBody": "The masjid can enter {vpa} for a needy person again. Donors don't see it until the masjid does. Check it with the masjid by phone first.",
-    "allowed": "The masjid can use this UPI ID again."
+    "allowed": "The masjid can use this UPI ID again.",
+    "alertsFailed": "The change is saved, but the alerts could not be sent. Phone the masjid, or try again.",
+    "tryAgain": "Try again"
   }
 }

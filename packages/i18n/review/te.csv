@@ -2611,6 +2611,8 @@ super,upi.blockedNote,No person on the list has these UPI IDs. The masjid can't 
 super,upi.allow,Allow this UPI ID again,ఈ UPI IDని మళ్ళీ అనుమతించండి,no
 super,upi.allowBody,The masjid can enter {vpa} for a needy person again. Donors don't see it until the masjid does. Check it with the masjid by phone first.,మసీదు మళ్ళీ అవసరంలో ఉన్న వ్యక్తికి {vpa} ఇవ్వగలదు. మసీదు అలా చేసే వరకు దాతలకు ఇది కనిపించదు. ముందుగా మసీదుతో ఫోన్‌లో నిర్ధారించుకోండి.,no
 super,upi.allowed,The masjid can use this UPI ID again.,మసీదు ఈ UPI IDని మళ్ళీ వాడగలదు.,no
+super,upi.alertsFailed,"The change is saved, but the alerts could not be sent. Phone the masjid, or try again.","మార్పు సేవ్ అయింది, కానీ హెచ్చరికలు పంపలేకపోయాము. మసీదుకు ఫోన్ చేయండి, లేదా మళ్ళీ ప్రయత్నించండి.",no
+super,upi.tryAgain,Try again,మళ్ళీ ప్రయత్నించండి,no
 templates,no_water_time_range.title,No water supply,నీటి సరఫరా నిలిపివేత,no
 templates,no_water_time_range.body,Water will not be available from {hours_start} to {hours_end}.,{hours_start} నుండి {hours_end} వరకు నీరు అందుబాటులో ఉండదు.,no
 templates,electricity_cut_time_range.title,Power cut,విద్యుత్ నిలిపివేత,no

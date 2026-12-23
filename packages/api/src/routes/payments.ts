@@ -4,7 +4,7 @@
 // alerted either way). Nothing here makes details live: only the worker's `payment-activate` job does, after the hold.
 // F82 (DECISIONS #233): the Super Admin switches one UPI ID off — the masjid's own, or a needy person's — ★ with a
 // reason, and can show the same one again ★. Both purge the masjid's CDN tag like a takedown and tell its owners and
-// every Super Admin; pressing again when it is already so only purges again.
+// every Super Admin; pressing again when it is already so purges again and tells whoever could not be told before.
 import { type DbHandle, idText, parseId } from '@mc/db';
 import { getAdminPayment, getMasjidUpi, listOpenPayments } from '@mc/db/repos';
 import {
@@ -129,10 +129,19 @@ function personIdOf(text: string) {
   return id;
 }
 
-/** After a switch: the masjid's cached responses go (with takedown priority), then everyone who must know is told. */
+/**
+ * After a switch: the masjid's cached responses go (with takedown priority), then everyone who must know is told. Also
+ * when the call is made again: what could not be queued the first time (Redis down) is then queued. The alerts name the
+ * switch itself, so nobody hears about it twice.
+ */
 async function afterUpiSwitch(
   deps: PaymentRouteDeps,
-  result: { readonly masjidId: Id; readonly ownerIds: readonly Id[]; readonly changed: boolean },
+  result: {
+    readonly masjidId: Id;
+    readonly ownerIds: readonly Id[];
+    readonly changed: boolean;
+    readonly switchId: string | null;
+  },
   alert: {
     readonly owners: 'payment_stopped' | 'payment_restored' | 'needy_upi_stopped' | 'needy_upi_restored';
     readonly supers: 'super_upi_stopped' | 'super_upi_restored';
@@ -140,14 +149,19 @@ async function afterUpiSwitch(
     readonly now: Date;
   },
 ) {
-  const key = `${alert.targetId}.${String(alert.now.getTime())}`;
-  const cdnPurgeQueued = (await deps.cdn?.purgeTags([`m-${idText(result.masjidId)}`], `upi.${key}`)) ?? false;
-  if (result.changed) {
+  const purge = `upi.${alert.targetId}.${String(alert.now.getTime())}`;
+  const cdnPurgeQueued = (await deps.cdn?.purgeTags([`m-${idText(result.masjidId)}`], purge)) ?? false;
+  const told: boolean[] = [];
+  if (result.switchId !== null) {
+    const key = result.switchId;
     const adminIds = [...new Set(result.ownerIds.map((id) => idText(id)))].sort();
-    if (adminIds.length > 0) await deps.alerts?.raise({ type: alert.owners, to: { kind: 'admins', adminIds }, key });
-    await deps.alerts?.raise({ type: alert.supers, to: { kind: 'super' }, key });
+    const raise = async (input: Parameters<AlertService['raise']>[0]) => {
+      told.push((await deps.alerts?.raise(input)) ?? false);
+    };
+    if (adminIds.length > 0) await raise({ type: alert.owners, to: { kind: 'admins', adminIds }, key });
+    await raise({ type: alert.supers, to: { kind: 'super' }, key });
   }
-  return { changed: result.changed, cdnPurgeQueued };
+  return { changed: result.changed, cdnPurgeQueued, alertsQueued: !told.includes(false) };
 }
 
 /** C4: the Super Admin's routes (mounted under `/api/super/v1`). */

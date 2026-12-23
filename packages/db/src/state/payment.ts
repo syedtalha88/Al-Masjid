@@ -298,6 +298,27 @@ export interface PaymentStopResult {
   readonly ownerIds: UUID[];
   /** False when the details already were in that state: nothing was written (the caller still purges the CDN). */
   readonly changed: boolean;
+  /** Names the switch that led to this state ({@link switchIdOf}); `null` when there never was one. */
+  readonly switchId: string | null;
+}
+
+/**
+ * Which switch-off or "show again" led to the present state: the id of its audit entry. The alerts carry it, so a call
+ * that is made again because the alerts could not be queued tells people once, about that same switch.
+ *
+ * @returns `null` when the target was never switched that way.
+ */
+export async function switchIdOf(
+  ctx: TxContext,
+  masjidId: UUID,
+  target: UUID,
+  action: 'payment.stop' | 'payment.restore' | 'beneficiary.upi_stop' | 'beneficiary.upi_restore',
+): Promise<string | null> {
+  const [entry] = await scoped(ctx, 'audit_log').find(
+    { masjid_id: masjidId, action, target_id: idText(target) },
+    { sort: { at: -1 }, limit: 1 },
+  );
+  return entry ? String(entry['_id']) : null;
 }
 
 /** The reason of a switch-off: 1–300 characters, without a UPI ID in it (the masjid reads it). */
@@ -338,7 +359,8 @@ export async function stopPaymentProfile(
     if (!profile) throw new StateError('PAYMENT_NOT_FOUND');
     const masjidId = profile['masjid_id'] as UUID; // a UUID by schema
     const ownerIds = await ownersOf(ctx, masjidId);
-    if (profile['status'] === 'stopped') return { masjidId, ownerIds, changed: false };
+    const switchId = () => switchIdOf(ctx, masjidId, input.profileId, 'payment.stop');
+    if (profile['status'] === 'stopped') return { masjidId, ownerIds, changed: false, switchId: await switchId() };
     const stopped = await profiles(ctx).updateOne(
       { _id: input.profileId, status: 'active' },
       { $set: { status: 'stopped', stopped_at: now, stopped_by: actor.adminId, stop_reason: reason, updated_at: now } },
@@ -355,7 +377,7 @@ export async function stopPaymentProfile(
       meta: { reason, ...(withdrawn ? { request_back_to_pending: true } : {}) },
       ...audit(input.requestId),
     });
-    return { masjidId, ownerIds, changed: true };
+    return { masjidId, ownerIds, changed: true, switchId: await switchId() };
   });
 }
 
@@ -382,7 +404,8 @@ export async function restorePaymentProfile(
     if (!profile) throw new StateError('PAYMENT_NOT_FOUND');
     const masjidId = profile['masjid_id'] as UUID; // a UUID by schema
     const ownerIds = await ownersOf(ctx, masjidId);
-    if (profile['status'] === 'active') return { masjidId, ownerIds, changed: false };
+    const switchId = () => switchIdOf(ctx, masjidId, input.profileId, 'payment.restore');
+    if (profile['status'] === 'active') return { masjidId, ownerIds, changed: false, switchId: await switchId() };
     const restored = await profiles(ctx).updateOne(
       { _id: input.profileId, status: 'stopped' },
       { $set: { status: 'active', updated_at: now }, $unset: { stopped_at: '', stopped_by: '', stop_reason: '' } },
@@ -397,7 +420,7 @@ export async function restorePaymentProfile(
       targetId: idText(input.profileId),
       ...audit(input.requestId),
     });
-    return { masjidId, ownerIds, changed: true };
+    return { masjidId, ownerIds, changed: true, switchId: await switchId() };
   });
 }
 
