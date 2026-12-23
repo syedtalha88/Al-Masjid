@@ -141,8 +141,10 @@ export async function deleteAlertPhones(ctx: TxContext, adminId: UUID, exceptSes
 
 /**
  * Drops the admin's sign-in e-mail — e-mail codes and Google (both find the admin by `email_hash`) stop working until a
- * new address is proved, also a code already mailed. Used by every lock-out: a compromised phone usually means a
- * compromised mailbox too, and an e-mail login must not undo the lock-out (security review D7 H1). Audited
+ * new address is proved, also a code already mailed. A compromised phone usually means a compromised mailbox too, and an
+ * e-mail login must not undo the lock-out (security review D7 H1). Used by everything that takes a phone's login away:
+ * the Super Admin's lock-outs, recovery, a removed or possibly copied passkey ({@link dropSpareSignInEmail}). Not by "Log out all
+ * devices" (every login stays) and not by removal from the last masjid (e-mail logins refuse a removed admin). Audited
  * `auth.email_remove` with `reason` when there was one.
  *
  * @returns whether there was an address.
@@ -161,6 +163,23 @@ export async function dropSignInEmail(
   if (modifiedCount === 0) return false;
   await writeAudit(ctx, { action: 'auth.email_remove', ...audit(input), meta: { reason: input.reason } }, input.actor);
   return true;
+}
+
+/**
+ * After one passkey was revoked: {@link dropSignInEmail}, because the phone that held it is often signed in to that mailbox
+ * too — unless no other passkey is left. Then the address is the admin's only way in and stays; they are told so.
+ *
+ * @returns what became of the e-mail login (`none`: there was no address).
+ */
+export async function dropSpareSignInEmail(
+  ctx: TxContext,
+  input: EndInput & { readonly reason: EndReason; readonly emailSignIn: boolean },
+): Promise<'none' | 'removed' | 'kept'> {
+  const passkeys = await ctx.db
+    .collection<{ admin_id: UUID; revoked_at?: Date }>('webauthn_credentials')
+    .countDocuments({ admin_id: input.adminId, revoked_at: { $exists: false } }, { session: ctx.session, limit: 1 });
+  if (passkeys === 0 && input.emailSignIn) return 'kept';
+  return (await dropSignInEmail(ctx, input)) ? 'removed' : 'none';
 }
 
 /**

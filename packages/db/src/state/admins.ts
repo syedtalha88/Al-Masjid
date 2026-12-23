@@ -77,6 +77,8 @@ export async function addAdminToMasjid(
   try {
     await withTransaction(handle, scope, async (ctx) => {
       const session = { session: ctx.session };
+      // With a removal from their last masjid at the same moment, one of the two runs second and sees the other's result.
+      await holdAdmin(ctx, input.adminId, new Date());
       const masjids = ctx.db.collection<{ _id: UUID; admin_count: number; deleted_at?: Date }>('masjids');
       const counted = await masjids.updateOne(
         { _id: input.masjidId, admin_count: { $lt: MAX_ADMINS_PER_MASJID }, deleted_at: { $exists: false } },
@@ -137,6 +139,8 @@ export async function removeAdminFromMasjid(
     const now = input.now ?? new Date();
     const requestId = input.requestId ? { requestId: input.requestId } : {};
     const target = { targetType: 'admin', targetId: input.adminId.toHexString(), ...requestId };
+    // Two removals at once: the second one counts after the first, so the last masjid is never missed.
+    await holdAdmin(ctx, input.adminId, now);
     const removed = await ctx.db
       .collection<{ masjid_id: UUID; admin_id: UUID }>('masjid_admins')
       .deleteOne({ masjid_id: input.masjidId, admin_id: input.adminId }, session);

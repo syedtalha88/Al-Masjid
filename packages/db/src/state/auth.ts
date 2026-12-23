@@ -10,7 +10,14 @@ import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { StateError, writeAudit } from '../effects.ts';
 import type { Scope } from '../scope.ts';
 import { newId } from '../values.ts';
-import { closeInvites, deleteAlertPhones, endAllAccess, holdAdmin, revokeAllSessions } from './access.ts';
+import {
+  closeInvites,
+  deleteAlertPhones,
+  dropSpareSignInEmail,
+  endAllAccess,
+  holdAdmin,
+  revokeAllSessions,
+} from './access.ts';
 import { INVITE_TTL_MS, type InvitePurpose } from './admins.ts';
 import { STEP_UP_WINDOW_MS } from './guards.ts';
 import { closeRequestsOfRemovedAdmin } from './payment.ts';
@@ -385,7 +392,8 @@ export const counterAdvances = (stored: number, received: number): boolean => st
 /**
  * Records a verified assertion: checks the sign counter, updates it, and either creates a new session (login) or
  * rotates the given session and sets `step_up_at` (step-up). A counter regression revokes the credential and every
- * session of its admin, audits it, and refuses (possible cloned authenticator — 04 §3).
+ * session of its admin, ends the sign-in e-mail when another passkey is left, audits it, and refuses (possible cloned
+ * authenticator — 04 §3).
  *
  * @throws StateError COUNTER_REGRESSION, CREDENTIAL_REVOKED (revoked meanwhile), SESSION_INVALID (step-up on a dead
  *   session or someone else's credential).
@@ -423,6 +431,7 @@ export async function completeAssertion(
     const actor = { type: 'admin' as const, id: admin._id };
 
     if (!counterAdvances(Long.fromValue(credential.sign_count).toNumber(), input.newCounter)) {
+      const held = await holdAdmin(ctx, admin._id, now); // a link made in the same moment is closed below, or refused
       await credentials.updateOne({ _id: credential._id }, { $set: { revoked_at: now } }, session);
       const count = await revokeAllSessions(ctx, admin._id, 'credential_revoked', now);
       // A cloned passkey's phone may hold this admin's alert subscription. A Super Admin keeps theirs: the
@@ -433,6 +442,14 @@ export async function completeAssertion(
         adminId: admin._id,
         reason: 'credential_revoked',
         purposes: ['add_device'],
+        actor: { type: 'system' },
+        now,
+        ...requestId,
+      });
+      await dropSpareSignInEmail(ctx, {
+        adminId: admin._id,
+        emailSignIn: held?.emailSignIn ?? false,
+        reason: 'credential_revoked',
         actor: { type: 'system' },
         now,
         ...requestId,
@@ -681,10 +698,17 @@ export async function revokeSessions(
     if (result.modifiedCount > 0 && input.reason !== 'logout') {
       await closeRequestsOfRemovedAdmin(ctx, { adminId, sessionId: input.sessionId, requestId: input.requestId, now });
     }
-    // "Log out all devices" means everyone else is out: a login link still open would let them back in (DECISIONS #232).
+    // "Log out all devices" means everyone else is out: a login link they made would let them back in (DECISIONS #232).
+    // A `recovery` link stays: it comes from the Super Admin, and a thief must not be able to cut off that way back.
     if (!input.sessionId) {
       await holdAdmin(ctx, adminId, now);
-      await closeInvites(ctx, { adminId, reason: 'revoked_by_admin', requestId: input.requestId, now });
+      await closeInvites(ctx, {
+        adminId,
+        reason: 'revoked_by_admin',
+        purposes: ['add_device'],
+        requestId: input.requestId,
+        now,
+      });
     }
     const requestId = input.requestId ? { requestId: input.requestId } : {};
     if (result.modifiedCount > 0) {
@@ -826,21 +850,26 @@ export async function renamePasskey(
 /**
  * Removes one of the scope admin's own passkeys (B13, F81): a lost or unknown phone can't log in or confirm anything any
  * more. Every other session of the admin ends with it (04 §4: "revoke all on passkey revocation"), with their alert phones
- * and UPI requests, and so does every open login link. The calling session stays, unless it was opened or last confirmed
- * with the removed passkey — then the phone in hand is the one being removed.
+ * and UPI requests, and so does every "Add another phone" link (a `recovery` link is the Super Admin's to close). The calling
+ * session stays, unless it was opened or last confirmed with the removed passkey — then the phone in hand is the one being
+ * removed. The sign-in e-mail ends too while another passkey is left: a lost phone is often signed in to that mailbox.
  *
  * Needs a fresh step-up on the calling session (checked against the session document), and never removes the last way in: another passkey,
  * or a masjid admin's e-mail login, must be left. Two removals at once run one after the other, so they can't take both.
  *
- * @returns whether the calling session ended too and the admin's role, or `null` when the passkey is not theirs (or already
- *   removed) — callers answer 404, never revealing other admins' ids.
+ * @returns whether the calling session ended too, what became of the e-mail login and the admin's role, or `null` when the
+ *   passkey is not theirs (or already removed) — callers answer 404, never revealing other admins' ids.
  * @throws StateError FORBIDDEN (not an admin/super scope), STEP_UP_REQUIRED, LAST_SIGN_IN_METHOD.
  */
 export async function removePasskey(
   handle: DbHandle,
   scope: Scope,
   input: { passkeyId: UUID; sessionId: UUID; requestId?: string; now?: Date },
-): Promise<{ readonly signedOut: boolean; readonly role: AdminRole } | null> {
+): Promise<{
+  readonly signedOut: boolean;
+  readonly emailLogin: 'none' | 'removed' | 'kept';
+  readonly role: AdminRole;
+} | null> {
   const adminId = requireSignedIn(scope);
   return withTransaction(handle, scope, async (ctx) => {
     const session = { session: ctx.session };
@@ -862,7 +891,9 @@ export async function removePasskey(
     await deleteAlertPhones(ctx, adminId, keep);
     const requestId = input.requestId ? { requestId: input.requestId } : {};
     await closeRequestsOfRemovedAdmin(ctx, { adminId, exceptSessionId: keep, now, ...requestId });
-    await closeInvites(ctx, { adminId, reason: 'credential_revoked', now, ...requestId });
+    const end = { adminId, reason: 'credential_revoked', now, ...requestId } as const;
+    await closeInvites(ctx, { ...end, purposes: ['add_device'] });
+    const emailLogin = await dropSpareSignInEmail(ctx, { ...end, emailSignIn: admin.emailSignIn });
     const target = { targetType: 'admin', targetId: adminId.toHexString(), ...requestId };
     await writeAudit(ctx, {
       action: 'credential.revoke',
@@ -872,7 +903,7 @@ export async function removePasskey(
     if (count > 0) {
       await writeAudit(ctx, { action: 'session.revoke', ...target, meta: { reason: 'credential_revoked', count } });
     }
-    return { signedOut, role: admin.role };
+    return { signedOut, emailLogin, role: admin.role };
   });
 }
 

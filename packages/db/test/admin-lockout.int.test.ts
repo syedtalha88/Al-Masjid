@@ -2,7 +2,7 @@
 // requests and — the gap found while writing the runbooks — every open login link. Against a migrated MongoDB.
 import { randomBytes } from 'node:crypto';
 
-import { Binary, type UUID } from 'mongodb';
+import { Binary, Long, type UUID } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { MIGRATIONS } from '../migrations/index.ts';
@@ -15,6 +15,7 @@ import {
   acceptInviteWithEmail,
   addAdminToMasjid,
   completeAssertion,
+  completeEmailLogin,
   createAddDeviceInvite,
   createAdmin,
   createInvite,
@@ -409,7 +410,7 @@ describe('removePasskey (F81)', () => {
       sessionId: admin.sessionId,
       requestId: 'r-remove',
     });
-    expect(result).toEqual({ signedOut: false, role: 'masjid_admin' });
+    expect(result).toEqual({ signedOut: false, emailLogin: 'none', role: 'masjid_admin' });
     expect(await findLoginCredential(h(), publicScope(), lost.cred.id)).toBeNull();
     expect(await findLoginCredential(h(), publicScope(), admin.cred.id)).not.toBeNull();
     expect(await raw('admin_sessions').findOne({ _id: lost.sessionId })).toMatchObject({
@@ -523,6 +524,122 @@ describe('removePasskey (F81)', () => {
       const user = await raw('admin_users').findOne({ _id: mailed.adminId });
       const ways = (await live('webauthn_credentials', mailed.adminId)) + (user?.['email_hash'] ? 1 : 0);
       expect(ways, `round ${String(round)}`).toBe(1);
+    }
+  });
+});
+
+/** Proves a sign-in address for the admin on this session; returns what a login with it needs. */
+async function withEmail(admin: { adminId: UUID; me: ReturnType<typeof adminScope>; sessionId: UUID }) {
+  const emailHash = randomBytes(32);
+  await setSignInEmail(h(), admin.me, { sessionId: admin.sessionId, emailHash, emailEnc: CIPHER, now: new Date() });
+  return emailHash;
+}
+const emailLogin = (adminId: UUID, emailHash: Buffer) =>
+  code(
+    completeEmailLogin(h(), publicScope(), {
+      adminId,
+      emailHash,
+      sessionTokenHash: randomBytes(32),
+      now: new Date(),
+    }),
+  );
+/** A login with a sign counter that went backwards (04 §3). */
+const regress = (credentialDocId: UUID) =>
+  code(completeAssertion(h(), publicScope(), { credentialDocId, newCounter: 9, sessionTokenHash: randomBytes(32) }));
+
+describe('the sign-in e-mail of a lost phone (review of #232, AM1)', () => {
+  it('ends with the removed passkey while another passkey is left — also a code already mailed', async () => {
+    const admin = await activeAdmin();
+    const lost = await secondPhone(admin.adminId);
+    const emailHash = await withEmail(admin);
+    expect(await removePasskey(h(), admin.me, { passkeyId: lost.passkeyId, sessionId: admin.sessionId })).toMatchObject(
+      { signedOut: false, emailLogin: 'removed' },
+    );
+    expect(await emailLogin(admin.adminId, emailHash)).toBe('SIGN_IN_INVALID');
+    const user = await raw('admin_users').findOne({ _id: admin.adminId });
+    for (const field of ['email_enc', 'email_hash', 'email_verified_at']) expect(user).not.toHaveProperty(field);
+    expect(await audits(admin.adminId, 'auth.email_remove')).toMatchObject([
+      { actor_type: 'admin', meta: { reason: 'credential_revoked' } },
+    ]);
+    expect(await findLoginCredential(h(), publicScope(), admin.cred.id)).not.toBeNull();
+  });
+
+  it('stays when it is the only way in left', async () => {
+    const admin = await activeAdmin();
+    const emailHash = await withEmail(admin);
+    expect(
+      await removePasskey(h(), admin.me, { passkeyId: await passkeyOf(admin), sessionId: admin.sessionId }),
+    ).toMatchObject({ signedOut: true, emailLogin: 'kept' });
+    expect(await emailLogin(admin.adminId, emailHash)).toBe('ok');
+  });
+
+  it('a possibly copied passkey: the address ends too, unless it is the only way in left', async () => {
+    for (const another of [true, false]) {
+      const admin = await activeAdmin();
+      const emailHash = await withEmail(admin);
+      const passkeyId = await passkeyOf(admin);
+      if (another) await secondPhone(admin.adminId);
+      await raw('webauthn_credentials').updateOne({ _id: passkeyId }, { $set: { sign_count: Long.fromNumber(9) } });
+      expect(await regress(passkeyId)).toBe('COUNTER_REGRESSION');
+      expect(await emailLogin(admin.adminId, emailHash)).toBe(another ? 'SIGN_IN_INVALID' : 'ok');
+    }
+  });
+});
+
+describe('a recovery link is the Super Admin’s to close (review of #232, AL1)', () => {
+  it('“Log out all devices” and removing a passkey leave it open: a thief can’t cut off the way back', async () => {
+    const admin = await activeAdmin();
+    const phone = await secondPhone(admin.adminId);
+    const recovery = await link(admin.adminId, 'recovery');
+    const added = await link(admin.adminId, 'add_device');
+    await removePasskey(h(), admin.me, { passkeyId: phone.passkeyId, sessionId: admin.sessionId });
+    expect(await readInvite(h(), publicScope(), { tokenHash: added })).toBeNull();
+    expect(await readInvite(h(), publicScope(), { tokenHash: recovery })).not.toBeNull();
+    await revokeSessions(h(), admin.me, { reason: 'revoked_by_admin' });
+    expect(await readInvite(h(), publicScope(), { tokenHash: recovery })).not.toBeNull();
+  });
+});
+
+describe('at the same moment (review of #232, AL2, AL3)', () => {
+  it('removed from the last two masjids at once: out altogether', async () => {
+    for (let round = 0; round < 6; round += 1) {
+      const admin = await activeAdmin();
+      const second = await masjid();
+      await addAdminToMasjid(h(), fresh(), { masjidId: second, adminId: admin.adminId, role: 'editor' });
+      const { adminId } = admin;
+      await Promise.all(
+        [admin.masjidId, second].map((masjidId) => removeAdminFromMasjid(h(), fresh(), { masjidId, adminId })),
+      );
+      expect(await live('admin_sessions', adminId), `round ${String(round)}`).toBe(0);
+      expect(await raw('admin_users').findOne({ _id: adminId })).toHaveProperty('removed_at');
+    }
+  });
+
+  it('added to one masjid while removed from the only other one: never “removed” with a masjid', async () => {
+    for (let round = 0; round < 6; round += 1) {
+      const { adminId, masjidId } = await activeAdmin();
+      const next = await masjid();
+      await Promise.all([
+        removeAdminFromMasjid(h(), fresh(), { masjidId, adminId }),
+        addAdminToMasjid(h(), fresh(), { masjidId: next, adminId, role: 'editor' }),
+      ]);
+      expect(await raw('admin_users').findOne({ _id: adminId }), `round ${String(round)}`).not.toHaveProperty(
+        'removed_at',
+      );
+    }
+  });
+
+  it('a link made while a copied passkey is found out does not survive', async () => {
+    for (let round = 0; round < 12; round += 1) {
+      const admin = await activeAdmin();
+      const passkeyId = await passkeyOf(admin);
+      await raw('webauthn_credentials').updateOne({ _id: passkeyId }, { $set: { sign_count: Long.fromNumber(9) } });
+      const [found] = await Promise.all([
+        regress(passkeyId),
+        code(createAddDeviceInvite(h(), admin.me, { tokenHash: randomBytes(32), sessionId: admin.sessionId })),
+      ]);
+      expect(found).toBe('COUNTER_REGRESSION');
+      expect(await openLinks(admin.adminId), `round ${String(round)}`).toBe(0);
     }
   });
 });
