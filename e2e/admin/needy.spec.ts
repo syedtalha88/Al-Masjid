@@ -334,6 +334,58 @@ test.describe('needy people (T5.8)', () => {
       await confirm.getByRole('button', { name: 'Remove', exact: true }).click();
       await expect(admin.locator('p', { hasText: /^Removed$/ })).toBeVisible();
       await expect(cards).toHaveCount(0);
+
+      // The masjid can't bring a switched-off UPI ID back by removing the person and adding someone else with it
+      // (DECISIONS #233, U1): only the Super Admin can allow it again.
+      const add = () =>
+        admin.request.post(`${ADMIN_URL}/api/admin/masjids/${masjidId}/beneficiaries`, {
+          headers: CSRF,
+          data: {
+            displayName: 'Test M.',
+            category: 'widow',
+            reason: 'Test reason for help',
+            reasonLocale: 'en',
+            vpa: VPA.toUpperCase(),
+            payeeName: 'Test Person Nine',
+            capPaise: 300_000,
+            zakatEligible: false,
+            consentConfirmed: true,
+          },
+        });
+      const added = await add();
+      expect(added.status()).toBe(201);
+      const { id: personId } = (await added.json()) as { id: string };
+      await page.reload();
+      await upi.locator('[data-upi="person"]').getByRole('button', { name: 'Stop showing this UPI ID' }).click();
+      await stopSheet.getByRole('textbox', { name: /^Reason/ }).fill('Test: reported again');
+      await stopSheet.getByRole('button', { name: 'Stop showing this UPI ID' }).click();
+      await confirmed('Donors no longer see this UPI ID.');
+      expect(
+        (
+          await admin.request.delete(`${ADMIN_URL}/api/admin/masjids/${masjidId}/beneficiaries/${personId}`, {
+            headers: CSRF,
+          })
+        ).status(),
+      ).toBe(204);
+      const refused = await add();
+      expect(refused.status()).toBe(409);
+      expect(await refused.json()).toMatchObject({ code: 'BENEFICIARY_UPI_STOPPED' });
+
+      await page.reload();
+      const blocked = upi.locator('[data-upi-blocked]');
+      await expect(blocked).toContainText(VPA, { ignoreCase: true });
+      expect(await axeViolations(page)).toEqual([]);
+      await capture('c2-upi-blocked', { target: upi });
+      const allow = label('en', 'super', 'upi.allow');
+      await blocked.getByRole('button', { name: allow }).click();
+      await page
+        .getByRole('alertdialog', { name: allow })
+        .or(page.getByRole('dialog', { name: allow }))
+        .getByRole('button', { name: allow })
+        .click();
+      await confirmed(label('en', 'super', 'upi.allowed'));
+      await expect(blocked).toHaveCount(0);
+      expect((await add()).status()).toBe(201);
     } finally {
       await phone.close();
     }
