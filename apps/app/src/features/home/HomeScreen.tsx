@@ -89,97 +89,98 @@ export function HomeScreen() {
       }
     >
       <PullToRefresh onRefresh={data.refresh}>
-        <SystemBanners config={config.data} />
-        {data.empty ? (
-          <EmptyState
-            className="pt-8"
-            illustration={<QrPosterIllustration width={180} />}
-            title={t('home.emptyTitle')}
-            body={t('home.emptyBody')}
-            action={
-              <div className="flex w-full max-w-xs flex-col gap-2">
-                <Button
-                  size="lg"
-                  fullWidth
-                  onPress={() => {
-                    navigator.presentModal('/scan');
-                  }}
-                >
-                  {t('home.emptyScan')}
-                </Button>
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  fullWidth
-                  leadingIcon={<KeyboardIcon />}
-                  onPress={() => {
-                    navigator.presentModal('/scan?enter=code');
-                  }}
-                >
-                  {t('home.emptyCode')}
-                </Button>
-              </div>
-            }
-          />
-        ) : (
-          <div className="flex flex-col gap-4 pb-6">
-            <section aria-labelledby="home-masjids" className="flex flex-col gap-1">
-              <SectionHeader
-                id="home-masjids"
-                title={t('tabs.myMasjids')}
-                onSeeAll={() => {
-                  navigator.selectTab('masjids');
-                }}
-              />
-              {data.failed ? (
-                <Card className="flex flex-col items-start gap-3">
-                  <p className="type-body text-text-secondary">{t('appError.body')}</p>
-                  <Button variant="outline" onPress={() => void data.refresh()}>
-                    {t('appError.retry')}
+        <SystemBanners config={config.data}>
+          {data.empty ? (
+            <EmptyState
+              className="pt-8"
+              illustration={<QrPosterIllustration width={180} />}
+              title={t('home.emptyTitle')}
+              body={t('home.emptyBody')}
+              action={
+                <div className="flex w-full max-w-xs flex-col gap-2">
+                  <Button
+                    size="lg"
+                    fullWidth
+                    onPress={() => {
+                      navigator.presentModal('/scan');
+                    }}
+                  >
+                    {t('home.emptyScan')}
                   </Button>
-                </Card>
-              ) : (
-                <Carousel label={t('tabs.myMasjids')}>
-                  {data.masjids.map((masjid) => (
-                    <HomeMasjidCard key={masjid.id} masjid={masjid} now={now} onRetry={data.refresh} />
-                  ))}
-                </Carousel>
-              )}
-            </section>
-            {ramadan ? <RamadanCard view={ramadan} masjid={names.get(ramadan.masjidId)} /> : null}
-            {eid ? <EidCard view={eid} masjid={names.get(eid.masjidId)} /> : null}
-            {adhkar ? (
-              <AdhkarCard
-                prayer={adhkar.prayer}
-                masjid={adhkarMasjid ? masjidName(adhkarMasjid, locale) : undefined}
-                arabic={adhkar.first.arabic}
-                onSeeAll={() => {
-                  navigator.push(`/masjid/${adhkar.masjidId}/adhkar`);
-                }}
-                onDismiss={() => {
-                  void store.update((current) => ({ ...current, adhkarDismissed: adhkar.key }));
-                }}
-              />
-            ) : null}
-            <CampCards camps={camps} masjids={names} />
-            <section aria-labelledby="home-recent" className="flex flex-col gap-1">
-              <SectionHeader
-                id="home-recent"
-                title={t('home.recent')}
-                onSeeAll={() => {
-                  navigator.selectTab('updates');
-                }}
-              />
-              <ItemList
-                items={data.recent}
-                loading={data.recentLoading}
-                masjids={names}
-                now={now}
-                emptyText={t('home.noUpdates')}
-              />
-            </section>
-          </div>
-        )}
+                  <Button
+                    size="lg"
+                    variant="secondary"
+                    fullWidth
+                    leadingIcon={<KeyboardIcon />}
+                    onPress={() => {
+                      navigator.presentModal('/scan?enter=code');
+                    }}
+                  >
+                    {t('home.emptyCode')}
+                  </Button>
+                </div>
+              }
+            />
+          ) : (
+            <div className="flex flex-col gap-4 pb-6">
+              <section aria-labelledby="home-masjids" className="flex flex-col gap-1">
+                <SectionHeader
+                  id="home-masjids"
+                  title={t('tabs.myMasjids')}
+                  onSeeAll={() => {
+                    navigator.selectTab('masjids');
+                  }}
+                />
+                {data.failed ? (
+                  <Card className="flex flex-col items-start gap-3">
+                    <p className="type-body text-text-secondary">{t('appError.body')}</p>
+                    <Button variant="outline" onPress={() => void data.refresh()}>
+                      {t('appError.retry')}
+                    </Button>
+                  </Card>
+                ) : (
+                  <Carousel label={t('tabs.myMasjids')}>
+                    {data.masjids.map((masjid) => (
+                      <HomeMasjidCard key={masjid.id} masjid={masjid} now={now} onRetry={data.refresh} />
+                    ))}
+                  </Carousel>
+                )}
+              </section>
+              {ramadan ? <RamadanCard view={ramadan} masjid={names.get(ramadan.masjidId)} /> : null}
+              {eid ? <EidCard view={eid} masjid={names.get(eid.masjidId)} /> : null}
+              {adhkar ? (
+                <AdhkarCard
+                  prayer={adhkar.prayer}
+                  masjid={adhkarMasjid ? masjidName(adhkarMasjid, locale) : undefined}
+                  arabic={adhkar.first.arabic}
+                  onSeeAll={() => {
+                    navigator.push(`/masjid/${adhkar.masjidId}/adhkar`);
+                  }}
+                  onDismiss={() => {
+                    void store.update((current) => ({ ...current, adhkarDismissed: adhkar.key }));
+                  }}
+                />
+              ) : null}
+              <CampCards camps={camps} masjids={names} />
+              <section aria-labelledby="home-recent" className="flex flex-col gap-1">
+                <SectionHeader
+                  id="home-recent"
+                  title={t('home.recent')}
+                  onSeeAll={() => {
+                    navigator.selectTab('updates');
+                  }}
+                />
+                <ItemList
+                  items={data.recent}
+                  loading={data.recentLoading}
+                  masjids={names}
+                  now={now}
+                  emptyText={t('home.noUpdates')}
+                />
+              </section>
+            </div>
+          )}
+        </SystemBanners>
       </PullToRefresh>
     </Screen>
   );

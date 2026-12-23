@@ -1,8 +1,9 @@
-import { expect, test } from '@mc/config/playwright';
+import { expect, settle, test } from '@mc/config/playwright';
 import type { Page } from '@playwright/test';
 
 import { APP_URL } from '../../playwright.config.ts';
 import { followByCode, followedIds } from '../support/device.ts';
+import { recordShifts, totalShift } from '../support/layout-shift.ts';
 
 // PHASE_02 T2.6 — A2 Home (07 A2): empty state; followed masjids as a carousel with next jamaat + countdown + strip;
 // countdown across a prayer boundary with a pinned clock (minute-aligned re-render, no reload); Ramadan card; recent
@@ -30,6 +31,15 @@ async function pinClock(page: Page, isoIst: string) {
     delete headers['date'];
     await route.fulfill({ response, headers });
   });
+}
+
+/** A promise and the function that fulfils it. */
+function deferred(): { readonly promise: Promise<void>; readonly resolve: () => void } {
+  let resolve: () => void = () => undefined;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
 }
 
 /** Carousel cards (direct children — each card holds its own strip list). */
@@ -110,3 +120,37 @@ test('a masjid card opens the masjid; See All opens My Masjids', async ({ page }
   await page.getByRole('button', { name: 'See All' }).first().click();
   await expect(page).toHaveURL(`${APP_URL}/masjids`);
 });
+
+for (const locale of ['en', 'ur'] as const) {
+  test.describe(`a late incident banner (${locale})`, () => {
+    test.use({ appLocale: locale });
+
+    test('Home glides down for it instead of jumping (T9.3)', async ({ page, browserName }) => {
+      const NOTICE = 'Test notice — development only.';
+      const { promise: seen, resolve: homeIsThere } = deferred();
+      await page.context().route('**/api/v1/config', async (route) => {
+        const response = await route.fetch();
+        const config = (await response.json()) as Record<string, unknown>;
+        await seen;
+        const incidentBanner = { en: NOTICE, hi: NOTICE, ur: NOTICE, te: NOTICE };
+        await route.fulfill({ response, json: { ...config, incidentBanner } });
+      });
+      await recordShifts(page);
+      await page.goto(APP_URL);
+      const scan = page.locator('section[data-screen]:not([inert])').getByRole('button').last();
+      await expect(scan).toBeVisible();
+      await settle(page);
+      const before = (await scan.boundingBox())?.y ?? 0;
+      homeIsThere();
+      const banner = page.locator('[data-notice-banner="danger"]');
+      await expect(banner).toBeVisible();
+      await expect(banner).toBeInViewport();
+      // At rest the button stands lower by the banner's height, and nothing is left of the movement.
+      await expect.poll(async () => ((await scan.boundingBox())?.y ?? 0) - before).toBeGreaterThan(50);
+      await expect
+        .poll(() => banner.evaluate((node) => (node.parentElement?.nextElementSibling as HTMLElement).style.transform))
+        .toBe('');
+      if (browserName === 'chromium') expect(await totalShift(page)).toBeLessThanOrEqual(0.01);
+    });
+  });
+}
