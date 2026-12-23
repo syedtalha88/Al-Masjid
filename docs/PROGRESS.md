@@ -17,7 +17,7 @@
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
-| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, T9.4 done (phone run = O81), T9.5 part 1 done, next T9.5 part 2 | – | – |
+| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, T9.4 done (phone run = O81), T9.5 done on Claude Code's side (owner: O83 – O91), next T9.2 | – | – |
 
 ## ▶ START HERE (23 Dec 2026)
 
@@ -26,8 +26,10 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 
 - **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
   the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
-- **NEXT:** T9.5 part 2: the runbooks in `docs/runbooks/` (list and facts: "T9.5 part 2" at the end of this block), in steps the owner can
-  follow. Then, by #184: T9.2 (medium, #228) → T9.3 → T9.7 → T9.6 + T9.9.
+- **NEXT:** T9.2, load and resilience tests, at **medium** size (DECISIONS #228; text in `docs/phases/PHASE_09_HARDENING_LAUNCH.md` T9.2). Start by
+  reading `scripts/load/push-fanout.ts` + `push-worker.ts` (the push part, d, exists since Phase 4). The k6 scripts go into a new `load/` folder, sizes as
+  parameters. Only against the local stack; nothing against staging. Then, by #184: T9.3 → T9.7 → T9.6 + T9.9.
+- **In progress:** nothing.
 - **Done tonight:** T9.8a 43db82e (quick-start guide, #217) · T9.8b 05c9af3 ("What's new" sheet, #218) ·
   T9.8c 4f8353f (feedback category: already there, now tested, #219) · T9.8d 89afcec (pilot masjids, #220). T9.8 is done.
   Security review of T9.8 c/d, LOW findings (#221): L1 fdf00b3 (open grievances always in C6) · L3 5f3f021 (inserts refuse
@@ -41,6 +43,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   switches 1f2811e, visual baseline 1948787. Not yet seen green on CI.
   T9.5 part 1 (#229, #230): deploy checks the pushed image by digest 1319eda, counter check + local restore drill 003d20c, job monitor and
   weekly `counters-reconcile` b900d4d, server watch and log search b91315a. Evidence: `docs/reports/DRILL_2026-12-23_LOCAL_RESTORE.md`.
+  T9.5 part 2 (#231): runbooks 91c214b, owner tasks and follow-ups in the commit after it.
 - **Notes for the next helper:**
   - The stack runs the test build (`stack:up:test`) with F80 in it. For UI changes `pnpm --filter @mc/app --filter @mc/admin build` is
     enough: Caddy serves `apps/*/dist` from the disk. The DB was reset with today's seed on 23 Dec, then used by the e2e runs.
@@ -90,28 +93,14 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   - Job monitor (#229): a new scheduled job goes into `SCHEDULES` (`packages/api/src/queue/jobs.ts`) with its `lateAfterMs`. The local stack
     runs the T9.5 server image; checked there on 23 Dec: worker stopped → 503 and `worker_down` within 30 s, started again → 200.
   - About 120 leftover `test_*` databases of crashed test workers are in the local MongoDB. Not deleted; they may slow it down.
-- **T9.5 part 2 — what the runbooks must cover:**
-  - All 15 topics of the phase file. `DEPLOY.md` has release, rollback, secrets and maintenance already: link to it, don't repeat it.
-  - First look, for every runbook: the uptime monitor (O84), then `check.sh`, then `docker exec <api-admin> /nodejs/bin/node dist/ops.mjs jobs`.
-    It prints `ok` or: `worker_down`, `outbox_overdue`, `late:<job>`, `backlog:<queue>`.
-  - Redis data loss: the schedules are gone until the worker is **restarted** (`deploy.sh <env> --restart`); the monitor shows `late:*` until then.
-    Pending pushes are in MongoDB (outbox) and the sweeper sends them again.
-  - Worker dead: no Super Admin push is possible then; only Sentry (O6, O52) and the uptime monitor speak.
-  - Atlas: point-in-time restore needs M10; it **deletes everything on the target cluster**; the window is no longer than the hourly snapshots
-    are kept. Staging (free tier) has no such backup. Atlas's page doesn't say if database users come along: check in O86.
-  - Server lost: staging and production share one server (#42), so both are down. Needs the owner's offline copy of `/etc/masjid-connect`,
-    `provision.sh`, the DNS change in Cloudflare and the Atlas IP list. If it was broken into: change every credential.
-  - Disk full: `watch.sh` alerts at 85 %. Never delete the log archive to make room (180 days, CERT-In).
-  - Logs for a range of dates: `log-search.sh days | pack` on the server, `find` on the PC (steps in O87).
-  - Kill switches: 04 §12. Still missing from 04 §13: SSH login, CPU, 5xx-rate, push-success and job-failure-rate alerts. The
-    secrets-rotation dry run (T9.1 carry-over) belongs to the key-rotation runbook.
 - **Needs you (night mode):** O73 (adhkar source, OPEN #215), O74 (10-minute look on staging), O76 (review and
   print the quick-start guide, later pass), O77 ("What's new" on a phone, later pass), O78 (mark the
   pilot masjids when the pilot starts), **O79 (decide: 2-hour clock for urgent complaints in the contact form, OPEN #222,
   before the pilot)**, O80 (large letters on a phone, then decide #226, later pass),
   O81 (screen reader test on two phones, later pass), O82 (optional: new passwords for the local test Redis),
   T9.5 setup: O83 (server scripts update, after the build is on staging), O84 (uptime monitor account), O85 (production backups + Atlas
-  alerts), O86 (Atlas restore drill), O87 (log key test), O88 (rebuild drill on a rented server); full list in `owner/MY_PENDING_TASKS.md`.
+  alerts), O86 (Atlas restore drill), O87 (log key test), O88 (rebuild drill on a rented server), **O89 (offline copy of the server's settings: do this early)**,
+  O90 (contact card, banner text in four languages), O91 (practise changing keys); full list in `owner/MY_PENDING_TASKS.md`.
 
 ## ▶ 20 Dec 2026 — POST-DEMO FIXES
 
@@ -539,11 +528,11 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 - [x] T9.4 — Accessibility pass (23 Dec 2026; report `docs/reports/A11Y_T9.4.md`; #224, #225, #227). Contrast, text at 200 %, focus
   order, reduced motion, 10 screen-reader flows checked in the accessibility tree. No screen reader was run: owner's phone run = O81
   (`owner/SCREEN_READER_TEST.md`), large letters = O80 / OPEN #226.
-- [ ] T9.5 — Backups, runbooks, monitoring
+- [ ] T9.5 — Backups, runbooks, monitoring — **Claude Code's side done; owner items O83–O91 left**
   - [x] Part 1 (23 Dec 2026, #229, #230): job monitor + `/api/admin/health/jobs`, server watch, log search by date, image check by digest,
     restore drill on the **local** database. The Atlas drill (O86), the rebuild drill (O88), the log key test (O87) and the uptime monitor
     (O84) are the owner's
-  - [ ] Part 2: runbooks
+  - [x] Part 2 (23 Dec 2026, #231): 16 runbooks + index in `docs/runbooks/`. Never used on the real server; the drills are O86, O88, O91. Gaps found: F81–F89
 - [ ] T9.6 — Production setup
 - [ ] T9.7 — Google Play (TWA)
 - [x] T9.8 — Pilot readiness (23 Dec 2026; the owner's guide review is O76)
@@ -626,6 +615,15 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | F78 | T9.8a (#217) | The support WhatsApp number (Super Admin → Settings, hint "Shown to admins who need help") is saved but no admin screen or endpoint shows it; 07 B1 wants it on Login. Then the guide can print it instead of a blank line | Phase 9 |
 | F79 | T9.8b (WebKit start-up probe) | On a first launch `AppGate` preloads the five tab screens (~45 files) before the `onboarding` strings are requested, so on a client that loads files one by one the first screen waits for all of them (~10 of 21.8 s on Windows WebKit; real phones multiplex, so the effect there is smaller and not measured). Start the preload after the first onboarding page has drawn | T9.3 performance pass |
 | ~~F80~~ | T9.8 review fixes (e2e, 23 Dec 2026) | Clear the public rate-limit counters in the test stack, so `grievances.spec.ts` can be re-run | ✅ **Done 23 Dec 2026 (#223)** — `DELETE /api/v1/test/rate-limits` deletes the caller's own IP counters by key name; no Redis right added |
+| F81 | T9.5 runbooks (#231) | A Super Admin can't remove one of their own passkeys, nor lock out another Super Admin, although the alert says "remove it in Account now". Today: edit `admin_users.status` in Atlas | Before the pilot (recommended) |
+| F82 | T9.5 runbooks | No way to switch off only a live UPI ID (masjid or needy person): the Super Admin can only suspend the masjid. A suspended masjid can't request a new UPI ID, and unsuspending shows the wrong one again until the 24 h hold is over | Before the pilot (recommended) |
+| F83 | T9.5 runbooks | The Super Admin can remove a post only from Reports (no search or link field, also not in Legal orders) and can't remove content that is not a post (needy person, contact, Ruqyah entry, masjid name): report it first, or suspend | Phase 9 / after the pilot |
+| F84 | T9.5 runbooks | docs/05 §4 promises admins a "My data" screen and "Request account deletion": not built. A removed admin is anonymised only after 1 year; no earlier way | Before the launch (05 §4) |
+| F85 | T9.5 runbooks (tested) | `make-env.sh --force` says it keeps every value, but drops lines that are not in its template (`SENTRY_DSN`, `STAGING_SEED`), and stops without a message when `REDIS_HEALTH_PASSWORD` is empty | T9.6 (before production uses it) |
+| F86 | T9.5 runbooks | Key rotation: nothing re-encrypts old values after a new `FIELD_ENCRYPTION_KEY`, and a new `SESSION_PEPPER` breaks e-mail / Google sign-in (the address hash uses it) | Phase 9 / after the pilot |
+| F87 | T9.5 runbooks | `deploy.sh` never removes old Docker images, so the disk fills up slowly. Remove images older than the last few releases after a good deploy | Phase 9 |
+| F88 | T9.5 runbooks | Database down: the phase file wants a read-only banner for admins; there is none, and banners / switches can't be set because they are stored in the database | Phase 9 (admin app: show a fixed text when `/health` reports the database down) |
+| F89 | T9.5 (04 §13) | Alerts still missing: SSH login, CPU, 5xx rate, push success rate, job failure rate | T9.6 |
 | F75 | Phase 06 verifier (#167) | Admin B10 visual baselines (visual suite is musalli-only; admin screens use per-locale attachments + axe); LOW polish: oEmbed read through Zod, `Intl.ListFormat` for the missing-fields list (Urdu "،"), focus after Play, play-glyph size from tokens, pin the 31st lookup in the 30/hour test | Phase 9 polish |
 | F72 | #165 L12 — `sandbox` on the bayan iframe | Add `allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox` once real-device checks show playback, fullscreen and "Watch on YouTube" still work | Phase 9 hardening — **re-targeted 14 Dec 2026:** enable after the owner's real-device playback check (owner verification pass, #183) |
 | F73 | ~~#165 L13 — removed posts' media deliverable during preservation~~ — **closed 13 Nov 2026 (#171)** | Make removed items' media undeliverable at removal (Cloudinary access control or private type) and purge the CDN then, keeping the copy for 180 days | Phase 8 T8.2 |

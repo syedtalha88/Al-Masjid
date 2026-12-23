@@ -4267,3 +4267,14 @@ a recount would lower real totals.
 **Decision.** The job compares and reports (log + Sentry), and changes nothing. Counters are written in one transaction with their
 documents, so a difference is a bug to look at, not to paint over. An Ameen counter is wrong only when it is **lower** than the Ameens that exist.
 **Later, if drift is ever seen:** a repair step in a transaction per document.
+
+### #231 — How the runbooks are written, and the emergency way out of a stolen Super Admin login — ACCEPTED (Claude Code, 23 Dec 2026, T9.5)
+**Runbooks.** One page per problem in `docs/runbooks/`, with an index for the phone. Commands are written out with `staging`, so that they can be copied;
+the index says to write `production` for the live app. A step that was never done on the real server is marked 🧪. Buttons at other companies were read in
+their help pages, not clicked.
+**Break-glass.** The apps have no way to lock out a Super Admin (own passkeys can only be renamed; F81). Every login, session, step-up and invite requires
+`admin_users.status = 'active'` on each request, so the runbook sets the account to `disabled` in Atlas's Data Explorer, which works from a phone, and then makes
+a new account with `deploy.sh --bootstrap-super-admin --force-additional`. It needs only the owner's own Atlas login: no new right, tool or back door. It leaves no line in our
+audit log, so the owner writes it down.
+**Known limits, said openly in the runbooks** instead of being worked around: F81 to F89. **Before the pilot:** F81 and F82 are recommended, because in both cases the only way today is
+a heavy one (editing the database, or hiding a whole masjid).

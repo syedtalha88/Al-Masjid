@@ -98,7 +98,10 @@ client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 | O85 | **Production database backups + Atlas alerts**: with the production setup (T9.6), because it needs the paid production cluster (M10). Steps in "O85" below | 15 min |
 | O86 | **Restore drill on Atlas**: practise getting the database back to a chosen minute. After O85. Costs a little, because a second cluster runs for an hour or two. Steps in "O86" below | 1–2 h |
 | O87 | **Test the log key**: prove that `masjid-logs.key` on your PC still opens the server's logs. After O83. Steps in "O87" below | 15 min |
-| O88 | **Rebuild drill on an empty server**: practise losing the server. Needs a **second server rented for one day**, because staging and production share your only one (DECISIONS #42). After the rebuild runbook is written (T9.5 part 2). Steps in "O88" below | about 2 h |
+| O88 | **Rebuild drill on an empty server**: practise losing the server. Needs a **second server rented for one day**, because staging and production share your only one (DECISIONS #42). After O89. Steps in "O88" below | about 2 h |
+| O89 | **Offline copy of the server's settings** (all passwords and keys, locked with your log key). Without it, a lost server means making every key again, and some private data can never be read again. 4 steps in [the runbook, "Preparation, today"](../docs/runbooks/SERVER_LOST.md#preparation-today-15-minutes). Repeat it after every key change. Before O88 | 15 min |
+| O90 | **Be ready for a bad day:** (1) save [the runbook index](../docs/runbooks/README.md) as a bookmark on your phone and read it once; (2) write the contact card (its section 6) on paper; (3) ask a translator for the incident banner text in Hindi, Urdu and Telugu, because the app refuses a banner without all four languages (English text: [INCIDENT.md, step 8](../docs/runbooks/INCIDENT.md#steps)) | 30 min |
+| O91 | **Practise changing keys on staging** (Redis, then the database), with Claude Code beside you: [KEY_ROTATION.md, "Practice run"](../docs/runbooks/KEY_ROTATION.md#practice-run-on-staging). After O83 and O89, before the launch | 40 min |
 | O40 | **GitHub repository is public**: decide whether to make it private, or keep it public and let Claude Code move the `owner/` notes (host names, SSH user name) out. Check first what going private changes on your GitHub plan (deploy approvals) | 10 min |
 | O79 | **Decide: urgent complaints sent through the contact form** (DECISIONS #222). A complaint about an intimate picture or impersonation must be handled in 2 hours, but the contact form gives every message 24 h / 72 h, and you get the first alert only after 12 hours. Recommended: a separate choice in the form that starts the 2-hour clock and alerts you at once, plus a "treat as content report" button in Super Admin → Grievances. Tell Claude Code "O79: 1, 2, 3 or 3 + 1", and ask your lawyer whether the 2 hours run from filing. **Until then:** open Grievances several times a day and handle such complaints first; to remove the post, report it yourself in the musalli app, then remove it in Super Admin → Reports. Needed before the pilot | 10 min |
 | O41 | **Second Super Admin passkey** on another phone (Account → Add device), and **a backup person for grievances** | 15 min |
@@ -242,9 +245,10 @@ Staging uses the free cluster. It has **no** such backup. That is accepted for t
 
 ## O88 — step by step (rebuild drill on an empty server, about 2 h)
 
-1. Wait for the runbook "Server lost: rebuild" (T9.5 part 2). It has the commands.
-2. Have ready: your **offline copy of the server's settings files** (`/etc/masjid-connect`). If you have no such copy, tell
-   Claude Code first: without it a lost server means making every password and key again.
+1. Open the runbook [Server lost, part A2](../docs/runbooks/SERVER_LOST.md#part-a2--build-a-new-server-with-claude-code). It has the commands. Skip its
+   steps 7, 8 and 11 as written: **add** the rented server's address in Atlas (don't delete the old one), and don't change Cloudflare.
+2. Have ready: your **offline copy of the server's settings files** (`/etc/masjid-connect`). If you have no such copy, do
+   O89 first: without it a lost server means making every password and key again.
 3. Rent a second small server for one day (paid; same provider, Ubuntu version and size as now). Don't touch the current server.
 4. Follow the runbook with a clock. Goal: less than one hour. The live addresses stay on the current server during the drill.
 5. Delete the rented server at the end. The settings files were on it, so choose "delete" and not only "stop".
