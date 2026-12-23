@@ -17,7 +17,7 @@
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
-| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, T9.4 done (phone run = O81), next T9.5 | – | – |
+| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, T9.4 done (phone run = O81), T9.5 part 1 done, next T9.5 part 2 | – | – |
 
 ## ▶ START HERE (23 Dec 2026)
 
@@ -26,11 +26,8 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 
 - **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
   the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
-- **In progress:** nothing.
-- **NEXT:** T9.5 (backups, runbooks, monitoring; phase file §T9.5). Start with what needs no server: the missing runbooks in
-  `docs/runbooks/` (today only `DEPLOY.md` and a Phase 0 session plan), in steps the owner can follow, built from what
-  `infra/vps/*.sh` really does. Then the worker heartbeat alert and a restore drill on the local database. Atlas PITR, the VPS rebuild
-  drill and the uptime monitor need the owner: park them. Then, by #184: T9.2 → T9.3 → T9.7 → T9.6 + T9.9.
+- **NEXT:** T9.5 part 2: the runbooks in `docs/runbooks/` (list and facts: "T9.5 part 2" at the end of this block), in steps the owner can
+  follow. Then, by #184: T9.2 (medium, #228) → T9.3 → T9.7 → T9.6 + T9.9.
 - **Done tonight:** T9.8a 43db82e (quick-start guide, #217) · T9.8b 05c9af3 ("What's new" sheet, #218) ·
   T9.8c 4f8353f (feedback category: already there, now tested, #219) · T9.8d 89afcec (pilot masjids, #220). T9.8 is done.
   Security review of T9.8 c/d, LOW findings (#221): L1 fdf00b3 (open grievances always in C6) · L3 5f3f021 (inserts refuse
@@ -42,6 +39,8 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   CI failures of T9.4 on `iphone-14`: sideways shift during a push 0d52d4e, timings table 289fe09, switches 27db75e, text walk at
   360 px 7172eab, rolling digits 9581981, admin screens' wait 7a8153f, rate-limit check 09d62ae, second goto b0a41a4, small
   switches 1f2811e, visual baseline 1948787. Not yet seen green on CI.
+  T9.5 part 1 (#229, #230): deploy checks the pushed image by digest 1319eda, counter check + local restore drill 003d20c, job monitor and
+  weekly `counters-reconcile` b900d4d, server watch and log search b91315a. Evidence: `docs/reports/DRILL_2026-12-23_LOCAL_RESTORE.md`.
 - **Notes for the next helper:**
   - The stack runs the test build (`stack:up:test`) with F80 in it. For UI changes `pnpm --filter @mc/app --filter @mc/admin build` is
     enough: Caddy serves `apps/*/dist` from the disk. The DB was reset with today's seed on 23 Dec, then used by the e2e runs.
@@ -88,11 +87,31 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     heading after 64–97 files, 15–22 s). One part is our code: F79. It also draws no bold and broken Nastaliq; judge Urdu
     from the pixel-7 screenshots.
   - Passkey sign-in for an `iphone-14` spec: sign in with a launched Chromium and copy its cookies (`e2e/admin/guide.spec.ts`).
+  - Job monitor (#229): a new scheduled job goes into `SCHEDULES` (`packages/api/src/queue/jobs.ts`) with its `lateAfterMs`. The local stack
+    runs the T9.5 server image; checked there on 23 Dec: worker stopped → 503 and `worker_down` within 30 s, started again → 200.
+  - About 120 leftover `test_*` databases of crashed test workers are in the local MongoDB. Not deleted; they may slow it down.
+- **T9.5 part 2 — what the runbooks must cover:**
+  - All 15 topics of the phase file. `DEPLOY.md` has release, rollback, secrets and maintenance already: link to it, don't repeat it.
+  - First look, for every runbook: the uptime monitor (O84), then `check.sh`, then `docker exec <api-admin> /nodejs/bin/node dist/ops.mjs jobs`.
+    It prints `ok` or: `worker_down`, `outbox_overdue`, `late:<job>`, `backlog:<queue>`.
+  - Redis data loss: the schedules are gone until the worker is **restarted** (`deploy.sh <env> --restart`); the monitor shows `late:*` until then.
+    Pending pushes are in MongoDB (outbox) and the sweeper sends them again.
+  - Worker dead: no Super Admin push is possible then; only Sentry (O6, O52) and the uptime monitor speak.
+  - Atlas: point-in-time restore needs M10; it **deletes everything on the target cluster**; the window is no longer than the hourly snapshots
+    are kept. Staging (free tier) has no such backup. Atlas's page doesn't say if database users come along: check in O86.
+  - Server lost: staging and production share one server (#42), so both are down. Needs the owner's offline copy of `/etc/masjid-connect`,
+    `provision.sh`, the DNS change in Cloudflare and the Atlas IP list. If it was broken into: change every credential.
+  - Disk full: `watch.sh` alerts at 85 %. Never delete the log archive to make room (180 days, CERT-In).
+  - Logs for a range of dates: `log-search.sh days | pack` on the server, `find` on the PC (steps in O87).
+  - Kill switches: 04 §12. Still missing from 04 §13: SSH login, CPU, 5xx-rate, push-success and job-failure-rate alerts. The
+    secrets-rotation dry run (T9.1 carry-over) belongs to the key-rotation runbook.
 - **Needs you (night mode):** O73 (adhkar source, OPEN #215), O74 (10-minute look on staging), O76 (review and
   print the quick-start guide, later pass), O77 ("What's new" on a phone, later pass), O78 (mark the
   pilot masjids when the pilot starts), **O79 (decide: 2-hour clock for urgent complaints in the contact form, OPEN #222,
   before the pilot)**, O80 (large letters on a phone, then decide #226, later pass),
-  O81 (screen reader test on two phones, later pass), O82 (optional: new passwords for the local test Redis); full list in `owner/MY_PENDING_TASKS.md`.
+  O81 (screen reader test on two phones, later pass), O82 (optional: new passwords for the local test Redis),
+  T9.5 setup: O83 (server scripts update, after the build is on staging), O84 (uptime monitor account), O85 (production backups + Atlas
+  alerts), O86 (Atlas restore drill), O87 (log key test), O88 (rebuild drill on a rented server); full list in `owner/MY_PENDING_TASKS.md`.
 
 ## ▶ 20 Dec 2026 — POST-DEMO FIXES
 
@@ -521,6 +540,10 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
   order, reduced motion, 10 screen-reader flows checked in the accessibility tree. No screen reader was run: owner's phone run = O81
   (`owner/SCREEN_READER_TEST.md`), large letters = O80 / OPEN #226.
 - [ ] T9.5 — Backups, runbooks, monitoring
+  - [x] Part 1 (23 Dec 2026, #229, #230): job monitor + `/api/admin/health/jobs`, server watch, log search by date, image check by digest,
+    restore drill on the **local** database. The Atlas drill (O86), the rebuild drill (O88), the log key test (O87) and the uptime monitor
+    (O84) are the owner's
+  - [ ] Part 2: runbooks
 - [ ] T9.6 — Production setup
 - [ ] T9.7 — Google Play (TWA)
 - [x] T9.8 — Pilot readiness (23 Dec 2026; the owner's guide review is O76)

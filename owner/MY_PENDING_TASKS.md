@@ -93,6 +93,12 @@ client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 | ~~O23~~ | ✅ **Done 15 Dec 2026** — the app rule's path had a hidden leading space (`" /api/v1/"`); fixed. Admin rule changed to **Bypass cache**. Test: app `GET /api/v1/config` MISS → HIT, `/health` BYPASS, admin DYNAMIC, POST DYNAMIC. Production: same two rules with the production hostnames | – |
 | O6 | **Sentry error reporting (0.18)** — steps in the "O6" section below. Required before the pilot. Also note Sentry's data **region** (part of O55) | 15 min |
 | O52 | **Sentry e-mail alert**: Sentry → Settings → your project → Alerts. Keep (or add) the rule that e-mails you about **new issues**. A report past its deadline is sent there as "SLA deadline passed" (DECISIONS #172) | 5 min |
+| O83 | **Server scripts update** (T9.5: watches disk, memory and containers; log search). **Wait until Claude Code says the T9.5 build is on staging and gives you the commit.** Steps in "O83" below. Do it before O84 and O87 | 10 min |
+| O84 | **Uptime monitor**: an outside service that tells you when the app is down. Needs a free account, your choice. Steps in "O84" below. O6 and O52 matter here too: without Sentry, a dead background worker can only reach you through this monitor | 20 min |
+| O85 | **Production database backups + Atlas alerts**: with the production setup (T9.6), because it needs the paid production cluster (M10). Steps in "O85" below | 15 min |
+| O86 | **Restore drill on Atlas**: practise getting the database back to a chosen minute. After O85. Costs a little, because a second cluster runs for an hour or two. Steps in "O86" below | 1–2 h |
+| O87 | **Test the log key**: prove that `masjid-logs.key` on your PC still opens the server's logs. After O83. Steps in "O87" below | 15 min |
+| O88 | **Rebuild drill on an empty server**: practise losing the server. Needs a **second server rented for one day**, because staging and production share your only one (DECISIONS #42). After the rebuild runbook is written (T9.5 part 2). Steps in "O88" below | about 2 h |
 | O40 | **GitHub repository is public**: decide whether to make it private, or keep it public and let Claude Code move the `owner/` notes (host names, SSH user name) out. Check first what going private changes on your GitHub plan (deploy approvals) | 10 min |
 | O79 | **Decide: urgent complaints sent through the contact form** (DECISIONS #222). A complaint about an intimate picture or impersonation must be handled in 2 hours, but the contact form gives every message 24 h / 72 h, and you get the first alert only after 12 hours. Recommended: a separate choice in the form that starts the 2-hour clock and alerts you at once, plus a "treat as content report" button in Super Admin → Grievances. Tell Claude Code "O79: 1, 2, 3 or 3 + 1", and ask your lawyer whether the 2 hours run from filing. **Until then:** open Grievances several times a day and handle such complaints first; to remove the post, report it yourself in the musalli app, then remove it in Super Admin → Reports. Needed before the pilot | 10 min |
 | O41 | **Second Super Admin passkey** on another phone (Account → Add device), and **a backup person for grievances** | 15 min |
@@ -139,6 +145,109 @@ client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 | O35 | Hadith/Ayah topic chips: show the tags as written, or translate them (F51) — optional |
 | O7 | Design notes (minor improvements) — optional |
 | O16 | Low-end phone measured check — optional (you said it looks good, 27 Oct 2026) |
+
+## O83 — step by step (server scripts update for T9.5, about 10 min)
+
+Claude Code gives you two values when the build is on staging: the **commit** (40 characters) and the **fingerprint** of
+`provision.sh` (64 characters). Then, through the WireGuard tunnel, on the server:
+
+```bash
+cd /tmp
+curl -fsSLO https://raw.githubusercontent.com/syedtalha88/Al-Masjid/<commit>/infra/vps/provision.sh
+sha256sum provision.sh        # must print exactly the fingerprint; if not: stop and tell Claude Code
+sudo bash provision.sh host <commit>
+```
+
+Wait 10 minutes, then run `sudo /usr/local/lib/masjid-connect/check.sh` and send Claude Code the summary line and any
+FAIL / WARN lines. From now on the server looks at itself every 5 minutes. A full disk, low memory or a stopped container
+sends an alert to the phones linked for Super Admin alerts (O45).
+
+If you stop staging on purpose, you get one such alert a day. That is normal.
+
+## O84 — step by step (uptime monitor, about 20 min)
+
+**1. Choose the service** (what I found on 22 and 23 Dec 2026; check it on their pages):
+
+| | Free plan | Note |
+|---|---|---|
+| **UptimeRobot** (recommended) | 50 addresses, a check every 5 minutes, e-mail | Their terms say "any use, including commercial" |
+| Better Stack | 10 addresses, e-mail and Slack | Free plan is described as for personal use |
+
+**2.** Create the account with your own e-mail and turn on two-step login.
+
+**3.** Add three monitors of type **HTTP(s)**, every 5 minutes:
+
+| Name | Address | Down means |
+|---|---|---|
+| App (staging) | `https://app-staging.almasjids.com/api/v1/health` | The public app's server does not answer |
+| Admin (staging) | `https://admin-staging.almasjids.com/api/admin/health` | The admin app's server does not answer |
+| Background jobs (staging) | `https://admin-staging.almasjids.com/api/admin/health/jobs` | Notifications, reminders or clean-up are not running |
+
+The third address works only after the T9.5 build is on staging. Open it in your browser first: it must show `{"ok":true}`.
+
+**4.** Alert contacts: your e-mail, and the service's phone app if your plan offers it. If there is a setting "alert after … minutes", choose
+**5 minutes or more**: during a release the background jobs may be away for a few minutes.
+
+**5.** Test it: use the service's "send test notification" button and check that it reaches your phone.
+
+**6.** At the production launch (T9.6) add the same three with `app.almasjids.com` and `admin.almasjids.com`.
+
+Tell Claude Code "O84 done" and which service you chose. Never send the password.
+
+## O85 — step by step (production backups + Atlas alerts, about 15 min)
+
+1. Atlas → the **production** project → create or scale the cluster to **M10** (paid; T9.6 decides the size).
+2. In the cluster's create / edit page turn on **Cloud Backup** and **Continuous Cloud Backup**.
+3. **Backup** (left menu, under Database) → your cluster → the backup policy: note how many days you can go back to any minute.
+   Recommended: 7 days. It can't be longer than the hourly snapshots are kept.
+4. Project → **Alerts**: switch on alerts for connections, disk space, oplog window and slow queries (query targeting), sent to
+   your e-mail. Menu names may differ a little; if you can't find one, send Claude Code a screenshot.
+
+Staging uses the free cluster. It has **no** such backup. That is accepted for test data.
+
+## O86 — step by step (restore drill on Atlas, 1–2 h)
+
+⚠ **A restore deletes everything on the cluster you restore INTO.** Never choose the production cluster as the target in this drill.
+
+1. In the production project create a second cluster: name **`restore-drill`**, **M10**, same region, same MongoDB version, backup off.
+   It costs money while it exists.
+2. **Backup** → the **production** cluster → **Point in Time Restore** → **Date & Time**: choose a minute about one hour ago. Write it down.
+3. **Next: Select Cluster** → choose **`restore-drill`**. Read the name twice → **Restore**. Write down the start time.
+4. When Atlas says it is finished, write down the end time. Tell Claude Code: it prepares the check of the copy (migrations,
+   number of documents, counters) and writes the evidence.
+5. **Delete the cluster `restore-drill`** (check the name twice) so that it stops costing money.
+
+## O87 — step by step (test of the log key, about 15 min)
+
+1. On the server (tunnel), look at what is there, then pack two days that are listed as held:
+
+   ```bash
+   sudo /usr/local/lib/masjid-connect/log-search.sh days
+   sudo /usr/local/lib/masjid-connect/log-search.sh pack 2026-12-21 2026-12-22 /home/talha/logs.tar
+   sudo chown talha /home/talha/logs.tar
+   ```
+
+2. On your PC, open **Git Bash** in the project folder:
+
+   ```bash
+   scp talha@10.66.0.1:logs.tar ~/Downloads/
+   bash infra/vps/log-search.sh find ~/Downloads/logs.tar --key ~/Documents/masjid-logs.key --from 2026-12-21 --to 2026-12-22 | head -n 5
+   ```
+
+3. **Five log lines appear: the key works.** Don't send the lines to anyone. An error: send Claude Code only the error text, never the key.
+4. Do the same once with the **backup copy** of the key (USB drive or password manager).
+5. Delete `logs.tar` on the PC and on the server (`rm /home/talha/logs.tar`).
+
+"At least 180 days: not yet" is normal until the server has run that long.
+
+## O88 — step by step (rebuild drill on an empty server, about 2 h)
+
+1. Wait for the runbook "Server lost: rebuild" (T9.5 part 2). It has the commands.
+2. Have ready: your **offline copy of the server's settings files** (`/etc/masjid-connect`). If you have no such copy, tell
+   Claude Code first: without it a lost server means making every password and key again.
+3. Rent a second small server for one day (paid; same provider, Ubuntu version and size as now). Don't touch the current server.
+4. Follow the runbook with a clock. Goal: less than one hour. The live addresses stay on the current server during the drill.
+5. Delete the rented server at the end. The settings files were on it, so choose "delete" and not only "stop".
 
 ## O62 — step by step (e-mail sending with Brevo's free plan, staging, about 20 min)
 

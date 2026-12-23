@@ -300,7 +300,7 @@ Implemented once in `packages/db/src/effects.ts`, invoked inside the same transa
   - item purged by retention → its `ameens`, `ameen_counters`, `campaign_amount_history`, linked `chanda_weeks.item_id` (unset — or the whole week deleted when moderation removed the post: its figures and note were the removed content, security re-review N-M2) and media (Cloudinary images, incl. copied video thumbnails) removed; `notification_jobs`/`reports`/`audit_log` keep the dangling id until their own retention;
   - admin removed from a masjid → `masjid_admins` document deleted + `admin_count` decremented; admin anonymized → credentials, sessions, invites, push subscriptions deleted;
   - any other dangling reference is a bug: the weekly `counters-reconcile` job also reports orphaned references.
-- **Reconciliation**: weekly worker job `counters-reconcile` recomputes `masjid_stats.followers`, `devices.follow_count`, `ameen_counters`, `masjids.admin_count` and logs/alerts any drift (should be zero).
+- **Reconciliation**: weekly worker job `counters-reconcile` compares `masjid_stats.followers`, `devices.follow_count` and `masjids.admin_count` with the documents they count, and logs / reports any drift (should be zero). It changes nothing (DECISIONS #230). `ameen_counters` may be higher than the existing `ameens` (kept when a device is deleted), so only a lower value counts as drift. The restore drill (`pnpm drill:restore`) runs the same check.
 
 ## 6. Retention (daily worker job `retention`, 03:00 IST, runs with `systemScope()`)
 | Data | Keep | Action |

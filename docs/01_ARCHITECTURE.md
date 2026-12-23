@@ -225,7 +225,7 @@ Delivery (DECISIONS #40): `media.<domain>/i/<480|960|1440>/<avif|webp>/<key>` �
 | `alert-send` | admin/super-admin alert pushes | (alertId) |
 | `media-delete` | retention, moderation | (Cloudinary key) — destroy + invalidate, then Cloudflare purge |
 | `stats-snapshot` | scheduler hourly at :05 IST (writes `stats_snapshots` + `masjid_stats.ameens_7d`; reads Cloudinary usage and the queues' backlog — the former `cloudinary-usage` job, DECISIONS #179) | (hour); Cloudinary 70% / 90% alerts when crossed since the previous snapshot, job id per (month, threshold) |
-| `counters-reconcile` | scheduler weekly (Sun 04:00 IST) | recompute, idempotent |
+| `counters-reconcile` | scheduler weekly (Sun 04:00 IST) | reads only: wrong counters and dangling references are logged and reported, never changed (DECISIONS #230) |
 Schedulers use explicit time zone `Asia/Kolkata`. Each processor has a timeout, max attempts, exponential backoff, and writes failures to Sentry + structured logs. Queue health (waiting/active/failed counts, oldest job age) is exposed to Super Admin Stats.
 
 ### 5.9 VPS layout & deployment (DECISIONS #21)
@@ -280,8 +280,10 @@ Admin app budgets: initial JS ≤ 220 KB, others same. Compression: Caddy serves
 ## 10. Observability
 - Sentry: release tagging, source maps uploaded (not served publicly), PII scrubber (strip query strings, auth headers, IPs), sample rates: errors 100%, traces 5%. One Sentry project per process type (app, admin, api, worker) or tags.
 - Structured logs (pino JSON) with request id; Docker log rotation; daily encrypted archive on the VPS kept 200 days (≥ 180 required by CERT-In), included in VPS backups (DECISIONS #40).
-- Health: `GET /api/v1/health` and `GET /api/admin/health` (MongoDB ping, Redis ping, build version); worker heartbeat. External uptime monitor on both (Phase 9).
-- VPS: disk/CPU/memory alerts (provider monitoring or a lightweight agent), Docker container restart alerts, Atlas alerts (connections, oplog window, disk, slow queries).
+- Health: `GET /api/v1/health` and `GET /api/admin/health` (MongoDB ping, Redis ping, build version). External uptime monitor on both, and on `GET /api/admin/health/jobs`.
+- Background jobs (DECISIONS #229): the worker leaves traces in Redis (heartbeat every 10 s; the time each scheduled job last succeeded; whether push jobs are overdue). api-admin reads them (`packages/api/src/queue/monitor.ts`): worker down, a scheduled job late, a job waiting > 15 min, a push job pending > 15 min. After 5 bad minutes in a row: log, Sentry and, if the worker is alive, a Super Admin push. `/api/admin/health/jobs` answers only `{ok}` (200 / 503).
+- VPS: `infra/vps/watch.sh` every 5 minutes: disk and inodes ≥ 85 %, < 10 % memory available, containers missing / unhealthy / restarting, failed deploy or log-archive runs. Alerts through `ops.mjs alert` in an api-admin container. Atlas alerts (connections, oplog window, disk, slow queries) are set in Atlas.
+- Log search for a range of dates: `infra/vps/log-search.sh` (`days` and `pack` on the server, `find` on the owner's PC with the offline key).
 - Dashboards (Super Admin "Stats"): push success rate, job queue lag & failed jobs, error rate, storage usage.
 
 ## 11. Cost guardrails (verify current vendor pricing before launch)

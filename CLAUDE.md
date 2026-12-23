@@ -171,6 +171,7 @@ pnpm db:reset          # drop local DB, run migrations, apply roles/views, dev s
 pnpm db:migrate        # run pending migrations (idempotent)
 pnpm db:test           # policy-matrix + DB-privilege + explain tests against local MongoDB
 pnpm db:schema:check   # generated validators/indexes/views vs live DB; CI fails on drift
+pnpm drill:restore     # restore drill on the local DB: dump → scratch copy → schema, content + counter checks → cleaned up
 pnpm db:verify-roles   # privilege checks against a remote env (staging) — read-only
 pnpm test              # unit + component tests (Vitest)
 pnpm test:coverage     # unit tests + coverage gates (domain 100%) — CI runs this, verify:quick does not

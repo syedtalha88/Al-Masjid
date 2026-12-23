@@ -4242,3 +4242,28 @@ for 10 min; (b) cache-miss storm and (d) push fan-out with 5,000 followers, was 
 **What this does not prove:** that the app holds 2,000 rps or a masjid with 50,000 followers. The scripts take the sizes as
 parameters, so the full-size run needs no new code. It is recommended before a launch beyond the pilot.
 **Staging:** no load against staging without the owner's go (it also needs a temporary Cloudflare / firewall allowance).
+
+### #229 — Who notices a dead worker, late jobs and a full server — ACCEPTED (Claude Code, 23 Dec 2026, T9.5)
+**Problem.** The worker's heartbeat was read only by its own container healthcheck, and Docker does not restart or report an
+unhealthy container. `/health` stayed green with a dead worker: no pushes, no SLA alerts, no UPI activation, no retention, and
+nobody told. A scheduled job that failed every time was visible only in Sentry. The server's failure markers were visible
+only to someone who ran `check.sh`.
+**Decision, jobs.** The worker leaves traces in Redis; api-admin, the only other process that may read `bull:*`, judges them
+(`packages/api/src/queue/monitor.ts`). Each scheduled job has its own limit since its last **success**, so "failing", "stuck" and "never
+scheduled" (Redis data lost) look the same and are all found. Alerts start after 5 bad minutes, because a deploy replaces the worker.
+Two api-admin containers share one "already alerted" key; a lasting problem is alerted again after 6 hours.
+**Decision, public route.** `GET /api/admin/health/jobs` answers `{ok}` and nothing else, from a 15-second cache. It is separate from
+`/health`, which the container healthcheck and the deploy use: a dead worker must not make the API unhealthy as well.
+**Decision, server.** `watch.sh` (systemd timer, 5 minutes) uses the app's own alert routes through `ops.mjs alert <type>` in an api-admin
+container: no credential on the host, no new service, only three fixed alert types. A problem must be seen twice in a row.
+**Limits.** While the worker is dead no push can be sent: then only Sentry (needs O6 / O52) and the outside uptime monitor (O84) tell the
+owner. If the whole server is gone, only the uptime monitor does. Stopping staging on purpose raises a `server_service` alert.
+**No new Atlas role, collection or Redis right.** New server scripts reach the server only with `provision.sh host <sha>` (O83).
+
+### #230 — `counters-reconcile` reports, it does not repair — ACCEPTED (Claude Code, 23 Dec 2026, T9.5)
+**Problem.** 01 §5.8 and 02 §5 listed a weekly job that recomputes the counters. It had never been built, and the restore drill
+needs it. As written it was also wrong for Ameens: 02 §5 keeps `ameen_counters` when a device and its Ameens are deleted, so
+a recount would lower real totals.
+**Decision.** The job compares and reports (log + Sentry), and changes nothing. Counters are written in one transaction with their
+documents, so a difference is a bug to look at, not to paint over. An Ameen counter is wrong only when it is **lower** than the Ameens that exist.
+**Later, if drift is ever seen:** a repair step in a transaction per document.
