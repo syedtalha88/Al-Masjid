@@ -1292,6 +1292,7 @@ content,campaign.qr.saved,QR code saved,QR కోడ్ సేవ్ అయి�
 content,campaign.qr.saveFailed,Couldn’t save the QR code. Take a screenshot instead.,QR కోడ్ సేవ్ కాలేదు. బదులుగా స్క్రీన్‌షాట్ తీసుకోండి.,no
 content,campaign.qr.changed,Payment details changed on {date},చెల్లింపు వివరాలు {date}న మారాయి,no
 content,campaign.qr.checkName,Your UPI app shows the name before you pay — make sure it says {payee}.,చెల్లించే ముందు మీ UPI యాప్ పేరు చూపిస్తుంది — అందులో {payee} అని ఉందో లేదో చూసుకోండి.,no
+content,campaign.upiOffline,Connect to the internet to see the UPI details. They are shown only after a fresh check.,UPI వివరాలు చూడటానికి ఇంటర్నెట్‌కు కనెక్ట్ అవ్వండి. తాజా తనిఖీ తర్వాతే అవి కనిపిస్తాయి.,no
 content,chanda.title,Weekly Chanda,వారపు చందా,no
 content,chanda.thisWeek,This week,ఈ వారం,no
 content,chanda.lastWeek,Latest week,తాజా వారం,no
@@ -1332,6 +1333,7 @@ content,needy.category.homeless,Homeless,నిరాశ్రయులు,no
 content,needy.category.debt,Debt,అప్పు,no
 content,needy.category.student,Student,విద్యార్థి,no
 content,needy.category.other,Other,ఇతర,no
+content,needy.gone,"This person is no longer on the list, so the UPI details are not shown.","ఈ వ్యక్తి ఇప్పుడు జాబితాలో లేరు, కాబట్టి UPI వివరాలు చూపబడవు.",no
 content,bayans,Bayans,బయాన్‌లు,no
 content,emptyBayans,No bayans yet,ఇంకా బయాన్‌లు లేవు,no
 content,emptyBayansBody,"When the masjid shares a bayan, it shows here.","మసీదు బయాన్‌ను పంచుకున్నప్పుడు, అది ఇక్కడ కనిపిస్తుంది.",no

@@ -3,7 +3,8 @@
 // masjid's "Zakat-eligible" tag and a filter for it. Tap → a sheet with the details, "Pay with UPI" (a `upi://pay` link
 // straight to the person, no amount; the QR sheet when no UPI app took it), "Show UPI QR", the payee name and UPI ID
 // with Copy, and "Amount received is reported by the masjid." The app never handles money (CLAUDE.md §2.2). The list is
-// versioned like the feed: a person who reaches their cap is gone with the next version. Kept offline once opened.
+// versioned like the feed: a person who reaches their cap is gone with the next version. Kept offline once opened, but
+// without UPI IDs and pay buttons until the server confirms the list (F82, DECISIONS #233).
 import { wallClockInZone } from '@mc/domain/time';
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import { ltrIsolate } from '@mc/i18n/template-args';
@@ -45,6 +46,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { needyQuery } from '../../lib/api/queries.ts';
 import { useAppData } from '../../lib/data.tsx';
 import { masjidName } from '../../lib/masjid.ts';
+import { type UpiCheck, useUpiCheck } from '../../lib/upi-check.ts';
 import { onReturnFromUpi, openUpiLink, UPI_FALLBACK_MS } from '../campaigns/lib/upi-actions.ts';
 import { ContentGate } from '../content/components/ContentGate.tsx';
 import { useMasjidDetail } from '../masjid/hooks/useMasjidDetail.ts';
@@ -115,6 +117,11 @@ function NeedyList({ masjidId }: { readonly masjidId: string }) {
   const all = useMemo(() => list.data?.people ?? [], [list.data]);
   const people = useMemo(() => peopleToShow(all, filter === 'zakat'), [all, filter]);
   const name = bundle ? masjidName(bundle.masjid, locale) : '';
+  // F82 (#233): pay buttons and UPI IDs only for a list the server has just confirmed, and only for someone on it now —
+  // with the UPI ID of now, not the one from when the card was tapped.
+  const check = useUpiCheck(masjidId, list.isPlaceholderData ? undefined : bundle?.v);
+  const listed = selected ? all.find((person) => person.publicId === selected.publicId) : undefined;
+  const payable = check === 'ready' ? listed : undefined;
 
   // The QR sheet's chunk loads while the musalli reads, so the no-UPI-app fallback opens without a wait (and offline).
   useEffect(() => {
@@ -258,7 +265,8 @@ function NeedyList({ masjidId }: { readonly masjidId: string }) {
         {body}
       </div>
       <PaySheet
-        person={selected}
+        person={listed ?? selected}
+        upi={check === 'ready' && !listed ? 'gone' : check}
         masjid={name}
         open={sheet === 'pay'}
         onClose={() => {
@@ -282,14 +290,14 @@ function NeedyList({ masjidId }: { readonly masjidId: string }) {
           />
         </Suspense>
       ) : null}
-      {qrMounted && selected ? (
+      {qrMounted && payable ? (
         <Suspense fallback={null}>
           <UpiQrSheet
             open={sheet === 'qr'}
             onClose={() => {
               setSheet(null);
             }}
-            payment={{ vpa: selected.vpa, payeeName: selected.payeeName }}
+            payment={{ vpa: payable.vpa, payeeName: payable.payeeName }}
             note={name}
           />
         </Suspense>
@@ -301,6 +309,8 @@ function NeedyList({ masjidId }: { readonly masjidId: string }) {
 interface PaySheetProps {
   /** The person tapped last (kept while the sheet closes). */
   readonly person: Beneficiary | null;
+  /** Whether their UPI ID may be shown (F82); `gone`: no longer on the list. */
+  readonly upi: UpiCheck | 'gone';
   /** The masjid's name: the payment note. */
   readonly masjid: string;
   readonly open: boolean;
@@ -311,7 +321,7 @@ interface PaySheetProps {
   readonly onLogZakat: () => void;
 }
 
-function PaySheet({ person, masjid, open, onClose, onShowQr, onLogZakat }: PaySheetProps) {
+function PaySheet({ person, upi, masjid, open, onClose, onShowQr, onLogZakat }: PaySheetProps) {
   const { t } = useTranslation('content');
   const { format } = useLocale();
   const toast = useToast();
@@ -321,7 +331,7 @@ function PaySheet({ person, masjid, open, onClose, onShowQr, onLogZakat }: PaySh
   const [returnedFor, setReturnedFor] = useState<string | null>(null);
   const cancelOpen = useRef<(() => void) | null>(null);
   const cancelReturn = useRef<(() => void) | null>(null);
-  const link = useMemo(() => (person ? needyLink(person, masjid) : null), [person, masjid]);
+  const link = useMemo(() => (person && upi === 'ready' ? needyLink(person, masjid) : null), [person, upi, masjid]);
 
   useEffect(() => {
     if (!opening) return;
@@ -455,19 +465,29 @@ function PaySheet({ person, masjid, open, onClose, onShowQr, onLogZakat }: PaySh
             })}
           </p>
         ) : null}
-        <div className="flex flex-col gap-1 rounded-md bg-surface-muted p-3">
-          <p dir="auto" className="type-headline text-text">
-            {person.payeeName}
-          </p>
-          <p className="flex items-center gap-1 type-callout text-text-secondary">
-            <bdi data-vpa>{person.vpa}</bdi>
-            <IconButton
-              label={t('campaign.qr.copy')}
-              icon={copied ? <CheckIcon className="text-primary-700" /> : <CopyIcon />}
-              onPress={copy}
-            />
-          </p>
-        </div>
+        {upi === 'ready' ? (
+          <div className="flex flex-col gap-1 rounded-md bg-surface-muted p-3">
+            <p dir="auto" className="type-headline text-text">
+              {person.payeeName}
+            </p>
+            <p className="flex items-center gap-1 type-callout text-text-secondary">
+              <bdi data-vpa>{person.vpa}</bdi>
+              <IconButton
+                label={t('campaign.qr.copy')}
+                icon={copied ? <CheckIcon className="text-primary-700" /> : <CopyIcon />}
+                onPress={copy}
+              />
+            </p>
+          </div>
+        ) : upi === 'checking' ? (
+          <Button size="lg" fullWidth loading leadingIcon={<HeartIcon filled />}>
+            {t('needy.pay')}
+          </Button>
+        ) : (
+          <InfoNote>
+            <span data-upi-unconfirmed={upi}>{t(upi === 'gone' ? 'needy.gone' : 'campaign.upiOffline')}</span>
+          </InfoNote>
+        )}
         {link ? (
           <div className="flex flex-col gap-3">
             <Button size="lg" fullWidth loading={opening} leadingIcon={<HeartIcon filled />} onPress={pay} data-pay>
@@ -479,7 +499,7 @@ function PaySheet({ person, masjid, open, onClose, onShowQr, onLogZakat }: PaySh
           </div>
         ) : null}
         <p className="type-footnote text-text-secondary">{t('needy.reported')}</p>
-        <InfoNote>{t('campaign.qr.checkName', { payee: person.payeeName })}</InfoNote>
+        {upi === 'ready' ? <InfoNote>{t('campaign.qr.checkName', { payee: person.payeeName })}</InfoNote> : null}
       </div>
     </Sheet>
   );

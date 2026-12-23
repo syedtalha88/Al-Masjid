@@ -139,7 +139,8 @@
       "saveFailed": "Couldn’t save the QR code. Take a screenshot instead.",
       "changed": "Payment details changed on {date}",
       "checkName": "Your UPI app shows the name before you pay — make sure it says {payee}."
-    }
+    },
+    "upiOffline": "Connect to the internet to see the UPI details. They are shown only after a fresh check."
   },
   "chanda": {
     "title": "Weekly Chanda",
@@ -185,7 +186,8 @@
       "debt": "Debt",
       "student": "Student",
       "other": "Other"
-    }
+    },
+    "gone": "This person is no longer on the list, so the UPI details are not shown."
   },
   "bayans": "Bayans",
   "emptyBayans": "No bayans yet",

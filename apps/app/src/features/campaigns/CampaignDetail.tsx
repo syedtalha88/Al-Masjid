@@ -2,7 +2,7 @@
 // with the title and short description, received (count-up, "reported by masjid") vs goal, the progress bar (fills when
 // it first comes into view) with the percentage, "Last updated … by masjid admin", Started · Ends · Purpose, About this
 // campaign, Donate Now (the `upi://pay` link to the masjid's live, change-locked UPI details — 04 R1; the QR sheet when
-// no UPI app took it) and Show UPI QR Code, the "no money through us" note in every language (05 §8). Closed: no buttons,
+// no UPI app took it) and Show UPI QR Code — only while the server confirms the details (F82, DECISIONS #233) — the "no money through us" note in every language (05 §8). Closed: no buttons,
 // the thank-you banner. The QR sheet is a lazy chunk.
 import { calendarDateInZone, wallClockInZone } from '@mc/domain/time';
 import { buildUpiUri } from '@mc/domain/upi';
@@ -19,6 +19,7 @@ import { lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef
 
 import { useNow } from '../../lib/clock.ts';
 import { mediaUrl } from '../../lib/media.ts';
+import { useUpiCheck } from '../../lib/upi-check.ts';
 import { useMasjidBundle } from '../masjid/hooks/useMasjidBundle.ts';
 import { openUpiLink, UPI_FALLBACK_MS } from './lib/upi-actions.ts';
 
@@ -53,7 +54,10 @@ export function CampaignDetail({ item, masjidName, share, more, footer }: Campai
   const money = useCallback((paise: number) => format.money(paise), [format]);
 
   const campaign = item.campaign;
-  const payment = masjid.state === 'active' ? masjid.bundle.payment : null;
+  const bundle = masjid.state === 'active' ? masjid.bundle : null;
+  // F82 (#233): never a UPI ID from the phone's own copy that the server has not just confirmed.
+  const check = useUpiCheck(item.masjidId, bundle?.v);
+  const payment = check === 'ready' ? (bundle?.payment ?? null) : null;
   const title = item.title ?? t('campaign.detailTitle');
   const link = useMemo(() => {
     if (!payment) return null;
@@ -213,6 +217,14 @@ export function CampaignDetail({ item, masjidName, share, more, footer }: Campai
                 {t('campaign.showQr')}
               </Button>
             </div>
+          ) : bundle?.payment && check === 'checking' ? (
+            <Button size="lg" fullWidth loading leadingIcon={<HeartIcon filled />}>
+              {t('campaign.donateNow')}
+            </Button>
+          ) : bundle?.payment && check === 'unconfirmed' ? (
+            <InfoNote>
+              <span data-upi-unconfirmed>{t('campaign.upiOffline')}</span>
+            </InfoNote>
           ) : masjid.state !== 'loading' ? (
             <InfoNote>{t('campaign.noUpi')}</InfoNote>
           ) : null}

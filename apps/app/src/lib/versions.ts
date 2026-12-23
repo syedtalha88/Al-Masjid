@@ -18,6 +18,8 @@ export function useMasjidVersions(only?: readonly string[]): {
   readonly versions: MasjidVersions | undefined;
   /** `error` only when no versions are known at all (first open offline); cached versions keep working. */
   readonly failed: boolean;
+  /** When the server last answered with them (ms; 0 = not yet, also while older ones stand in). */
+  readonly checkedAt: number;
   /** Checks the versions now (pull-to-refresh); resolves when the answer is in. */
   readonly refresh: () => Promise<void>;
 } {
@@ -31,6 +33,7 @@ export function useMasjidVersions(only?: readonly string[]): {
   return {
     versions: query.data,
     failed: query.isError && query.data === undefined,
+    checkedAt: query.isPlaceholderData ? 0 : query.dataUpdatedAt,
     refresh: async () => {
       await query.refetch();
     },

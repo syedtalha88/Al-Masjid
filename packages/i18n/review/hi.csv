@@ -1292,6 +1292,7 @@ content,campaign.qr.saved,QR code saved,QR कोड सेव हो गया,
 content,campaign.qr.saveFailed,Couldn’t save the QR code. Take a screenshot instead.,QR कोड सेव नहीं हो सका। इसके बजाय स्क्रीनशॉट ले लें।,no
 content,campaign.qr.changed,Payment details changed on {date},भुगतान की जानकारी {date} को बदली गई,no
 content,campaign.qr.checkName,Your UPI app shows the name before you pay — make sure it says {payee}.,भुगतान से पहले आपका UPI ऐप नाम दिखाता है — देख लें कि उसमें {payee} लिखा हो।,no
+content,campaign.upiOffline,Connect to the internet to see the UPI details. They are shown only after a fresh check.,UPI विवरण देखने के लिए इंटरनेट से जुड़ें। ये ताज़ा जाँच के बाद ही दिखाए जाते हैं।,no
 content,chanda.title,Weekly Chanda,हफ़्ते का चंदा,no
 content,chanda.thisWeek,This week,यह हफ़्ता,no
 content,chanda.lastWeek,Latest week,ताज़ा हफ़्ता,no
@@ -1332,6 +1333,7 @@ content,needy.category.homeless,Homeless,बेघर,no
 content,needy.category.debt,Debt,क़र्ज़,no
 content,needy.category.student,Student,विद्यार्थी,no
 content,needy.category.other,Other,अन्य,no
+content,needy.gone,"This person is no longer on the list, so the UPI details are not shown.","यह व्यक्ति अब सूची में नहीं है, इसलिए UPI विवरण नहीं दिखाए जाते।",no
 content,bayans,Bayans,बयान,no
 content,emptyBayans,No bayans yet,अभी कोई बयान नहीं,no
 content,emptyBayansBody,"When the masjid shares a bayan, it shows here.","जब मस्जिद कोई बयान साझा करेगी, वह यहाँ दिखेगा।",no
