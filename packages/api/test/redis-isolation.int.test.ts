@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createTestRedis, testRedisUrl } from '../src/testing/redis.ts';
 import { useTestRedis } from '../src/testing/vitest.ts';
+import { scanAll } from './helpers.ts';
 
 // T0.12: every integration test file works under its own Redis key prefix on the Docker Redis (ACL user
 // `test`, `test:*` keys only) and leaves nothing behind.
@@ -23,7 +24,7 @@ describe('per-file Redis prefixes', () => {
     expect(await other.redis.get('counter')).toBe('9');
     const otherPrefix = other.prefix;
     await other.dispose();
-    const [, leftover] = await redis().redis.scan('0', 'MATCH', `${otherPrefix}*`, 'COUNT', 1000);
+    const leftover = await scanAll(redis().redis, `${otherPrefix}*`);
     expect(leftover).toEqual([]);
     expect(await redis().redis.get('counter')).toBe('2');
   });

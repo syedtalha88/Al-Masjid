@@ -1,6 +1,7 @@
 import { Writable } from 'node:stream';
 
 import type { Clock } from '@mc/shared/clock';
+import type { Redis } from 'ioredis';
 import { type Logger, pino } from 'pino';
 
 import { memoryChallengeStore } from '../src/auth/challenges.ts';
@@ -27,6 +28,18 @@ export function captureLogger(): { logger: Logger; lines: () => Record<string, u
         .filter(Boolean)
         .map((line) => JSON.parse(line) as Record<string, unknown>), // pino writes JSON lines
   };
+}
+
+/** Every key that matches: one SCAN call only looks at a part of the keys, and this PC's Redis can hold thousands. */
+export async function scanAll(redis: Redis, match: string): Promise<string[]> {
+  const found = new Set<string>();
+  let cursor = '0';
+  do {
+    const [next, keys] = await redis.scan(cursor, 'MATCH', match, 'COUNT', 1000);
+    for (const key of keys) found.add(key);
+    cursor = next;
+  } while (cursor !== '0');
+  return [...found];
 }
 
 export const silentLogger = (): Logger => pino({ level: 'silent' });

@@ -8,6 +8,7 @@ import { redisChallengeStore } from '../src/auth/challenges.ts';
 import { clearClientRateLimits, clearRedisRateLimits, redisRateLimiter } from '../src/http/rate-limit.ts';
 import { createJobQueues } from '../src/queue/queues.ts';
 import { useTestRedis } from '../src/testing/vitest.ts';
+import { scanAll } from './helpers.ts';
 
 // PHASE_01 T1.6 against the Docker Redis: the Redis limiter (atomic Lua under the ACL users' rights), its in-memory
 // insurance when Redis is gone, and the per-process ACL users (04 §12.2) confined to their own key prefixes.
@@ -45,7 +46,7 @@ describe('Redis rate limiter', () => {
     expect(refused.allowed ? 0 : refused.retryAfterSec).toBeGreaterThan(3500);
     expect(await limiter.consume('follow', 'device-2')).toEqual({ allowed: true });
 
-    const [, keys] = await client.scan('0', 'MATCH', `${prefix}rl:pub:follow*`, 'COUNT', 1000);
+    const keys = await scanAll(client, `${prefix}rl:pub:follow*`);
     expect(keys).toHaveLength(2);
     for (const key of keys) {
       expect(key).not.toContain('device-'); // stored hashed, never the raw id/IP
@@ -138,7 +139,7 @@ describe('Redis challenge store (04 §3)', () => {
     expect(await store.take('register', 'invite-x')).toBe(challenge);
     expect(await store.take('register', 'invite-x')).toBeUndefined();
     await store.issue('login', 'cookie-y');
-    const [, keys] = await redis().redis.scan('0', 'MATCH', `${redis().prefix}chal:login:*`, 'COUNT', 1000);
+    const keys = await scanAll(redis().redis, `${redis().prefix}chal:login:*`);
     expect(keys).toHaveLength(1);
     const ttl = await redis().redis.ttl((keys[0] ?? '').slice(redis().prefix.length));
     expect(ttl).toBeGreaterThan(290);
