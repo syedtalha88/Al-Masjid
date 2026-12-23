@@ -95,7 +95,11 @@ export interface PrayerTableProps {
   readonly caption: string;
 }
 
-/** Header row on surface-muted; rows: icon + name, Adhan, Jamaat (bold); the next row tinted mint (06 §6). */
+/**
+ * Header row on surface-muted; rows: icon + name, Adhan, Jamaat (bold); the next row tinted mint (06 §6). Large text: the
+ * three columns do not fit a 360 px phone, so the name takes a line of its own above the two times. It stays a
+ * table for screen readers (Chrome 80+, Safari 17+), so the empty corner cell is only hidden from view.
+ */
 export function PrayerTable({ rows, adhanLabel, jamaatLabel, calculatedLabel, caption }: PrayerTableProps) {
   const { format } = useLocale();
   // Large text: "12:54" and "PM" may take a line each (`large-text.css` lifts the nowrap of the cells).
@@ -111,12 +115,15 @@ export function PrayerTable({ rows, adhanLabel, jamaatLabel, calculatedLabel, ca
     );
   };
   return (
-    <table className="w-full border-separate border-spacing-0">
+    <table className="w-full border-separate border-spacing-0 large:block">
       <caption className="sr-only">{caption}</caption>
-      <thead>
-        <tr className="type-caption text-text-secondary">
-          <td className="rounded-s-md bg-surface-muted py-2" />
-          <th scope="col" className="bg-surface-muted py-2 text-end font-medium">
+      <thead className="large:block">
+        <tr className="type-caption text-text-secondary large:relative large:grid large:grid-cols-2">
+          <td className="rounded-s-md bg-surface-muted py-2 large:sr-only" />
+          <th
+            scope="col"
+            className="bg-surface-muted py-2 text-end font-medium large:rounded-s-md large:ps-3 large:text-start"
+          >
             {adhanLabel}
           </th>
           <th scope="col" className="rounded-e-md bg-surface-muted py-2 pe-3 text-end font-medium">
@@ -124,16 +131,21 @@ export function PrayerTable({ rows, adhanLabel, jamaatLabel, calculatedLabel, ca
           </th>
         </tr>
       </thead>
-      <tbody>
+      <tbody className="large:block">
         {rows.map((row) => {
           const tint = row.highlighted ? 'bg-mint-50' : '';
           return (
             <tr
               key={row.key}
               aria-current={row.highlighted ? 'time' : undefined}
-              className={row.muted ? 'text-text-secondary' : 'text-text'}
+              className={`large:grid large:grid-cols-2 large:rounded-md ${row.highlighted ? 'large:bg-mint-50' : ''} ${
+                row.muted ? 'text-text-secondary' : 'text-text'
+              }`}
             >
-              <th scope="row" className={`rounded-s-md py-3 ps-3 text-start font-normal ${tint}`}>
+              <th
+                scope="row"
+                className={`rounded-s-md py-3 ps-3 text-start font-normal large:col-span-2 large:pb-0 ${tint}`}
+              >
                 <span className={`inline-flex items-center gap-3 ${row.muted ? 'type-callout' : 'type-body'}`}>
                   <span aria-hidden className={`large:hidden ${row.muted ? 'text-text-tertiary' : 'text-primary-700'}`}>
                     {row.icon}
@@ -142,7 +154,7 @@ export function PrayerTable({ rows, adhanLabel, jamaatLabel, calculatedLabel, ca
                 </span>
               </th>
               <td
-                className={`py-3 text-end whitespace-nowrap tabular-nums ${row.muted ? 'type-callout' : 'type-body'} ${tint}`}
+                className={`py-3 text-end whitespace-nowrap tabular-nums large:ps-3 large:pt-1 large:text-start ${row.muted ? 'type-callout' : 'type-body'} ${tint}`}
               >
                 <span className="inline-flex items-center gap-1.5">
                   {time(row.adhan)}
@@ -157,7 +169,7 @@ export function PrayerTable({ rows, adhanLabel, jamaatLabel, calculatedLabel, ca
                 </span>
               </td>
               <td
-                className={`rounded-e-md py-3 pe-3 large:ps-2 text-end type-headline whitespace-nowrap tabular-nums ${tint}`}
+                className={`rounded-e-md py-3 pe-3 large:ps-2 large:pt-1 text-end type-headline whitespace-nowrap tabular-nums ${tint}`}
               >
                 {row.muted ? null : row.jamaat ? time(row.jamaat) : '–'}
               </td>
