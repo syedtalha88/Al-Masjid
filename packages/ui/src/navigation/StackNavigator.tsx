@@ -588,10 +588,12 @@ export function StackNavigator({
 
   return (
     <NavigatorContext value={stableApi}>
-      <div className="fixed inset-0 overflow-hidden bg-text">
+      {/* `overflow-clip`: a `hidden` box can still be scrolled, and while a screen slides in there is room to scroll to. A
+          screen reader or the keyboard bringing a control of that screen into view then shifted the whole app sideways. */}
+      <div className="fixed inset-0 overflow-clip bg-text">
         <div
           ref={appLayer}
-          className={`absolute inset-0 overflow-hidden bg-bg ${
+          className={`absolute inset-0 overflow-clip bg-bg ${
             TabBarComponent ? '[--mc-tabbar-h:calc(var(--mc-tabbar)+env(safe-area-inset-bottom))]' : ''
           }`}
           inert={modalOpen}
