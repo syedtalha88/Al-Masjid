@@ -286,14 +286,19 @@ export async function dropSignInEmail(
 
 /**
  * After one passkey was revoked: {@link dropSignInEmail}, because the phone that held it is often signed in to that mailbox
- * too — unless no other passkey is left. Then the address is the admin's only way in and stays; they are told so.
+ * too. It stays, and they are told so,
+ * - when no other passkey is left: then the address is the admin's only way in;
+ * - when it was the passkey of the phone in hand (`phoneInHand`): nobody's lost phone, and this phone is logged out with it. The
+ *   passkeys that are left may be on phones long gone, which the server can't know, so ending the address too could lock
+ *   the admin out (review of #232, AN3).
  *
  * @returns what became of the e-mail login (`none`: there was no address).
  */
 export async function dropSpareSignInEmail(
   ctx: TxContext,
-  input: EndInput & { readonly reason: EndReason; readonly emailSignIn: boolean },
+  input: EndInput & { readonly reason: EndReason; readonly emailSignIn: boolean; readonly phoneInHand?: boolean },
 ): Promise<'none' | 'removed' | 'kept'> {
+  if (input.phoneInHand === true && input.emailSignIn) return 'kept';
   const passkeys = await ctx.db
     .collection<{ admin_id: UUID; revoked_at?: Date }>('webauthn_credentials')
     .countDocuments({ admin_id: input.adminId, revoked_at: { $exists: false } }, { session: ctx.session, limit: 1 });

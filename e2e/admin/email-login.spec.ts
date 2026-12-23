@@ -156,6 +156,11 @@ test.describe('E-mail login (#199)', () => {
     await expect(lost.getByText(label('en', 'admin', 'invite.done')).first()).toBeVisible();
     await admin.reload();
     await expect(removeLogin).toHaveCount(2);
+    // The login of the phone in hand: logged out here, but the e-mail login stays as the way back (AN3).
+    await removeLogin.first().click();
+    await expect(says('account.passkeyThisPhoneEmail')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
     await removeLogin.last().click(); // oldest first, so the new one is last
     await expect(says('account.passkeyEmailEnds')).toBeVisible();
     await dialog.getByRole('button', { name: 'Remove', exact: true }).click();

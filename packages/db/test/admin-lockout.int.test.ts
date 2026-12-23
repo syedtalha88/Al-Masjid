@@ -23,6 +23,7 @@ import {
   createMasjid,
   findLoginCredential,
   type InvitePurpose,
+  listPasskeys,
   lockSuperAdmin,
   type NewCredential,
   readInvite,
@@ -453,6 +454,16 @@ describe('removePasskey (F81)', () => {
     ).toMatchObject({ signedOut: true });
   });
 
+  it('AN3: the list says which passkey this session uses: removing that one logs this phone out', async () => {
+    const admin = await activeAdmin();
+    const phone = await secondPhone(admin.adminId);
+    const current = async (sessionId: UUID) =>
+      (await listPasskeys(h(), admin.me, sessionId)).filter((p) => p.current).map((p) => p.id.toHexString());
+    expect(await current(admin.sessionId)).toEqual([(await passkeyOf(admin)).toHexString()]);
+    expect(await current(phone.sessionId)).toEqual([phone.passkeyId.toHexString()]);
+    expect(await current((await activeAdmin()).sessionId)).toEqual([]); // somebody else's session
+  });
+
   it('never the last way in; a masjid admin’s e-mail login counts, unless it was removed', async () => {
     const admin = await activeAdmin();
     const only = { passkeyId: await passkeyOf(admin), sessionId: admin.sessionId };
@@ -581,6 +592,17 @@ describe('the sign-in e-mail of a lost phone (review of #232, AM1)', () => {
       await removePasskey(h(), admin.me, { passkeyId: await passkeyOf(admin), sessionId: admin.sessionId }),
     ).toMatchObject({ signedOut: true, emailLogin: 'kept' });
     expect(await emailLogin(admin.adminId, emailHash)).toBe('ok');
+  });
+
+  it('AN3: stays when the login of the phone in hand goes: the passkey that is left may be a phone long gone', async () => {
+    const admin = await activeAdmin();
+    await secondPhone(admin.adminId); // the old phone, not usable any more; the server can't know
+    const emailHash = await withEmail(admin);
+    expect(
+      await removePasskey(h(), admin.me, { passkeyId: await passkeyOf(admin), sessionId: admin.sessionId }),
+    ).toMatchObject({ signedOut: true, emailLogin: 'kept' });
+    expect(await emailLogin(admin.adminId, emailHash)).toBe('ok');
+    expect(await audits(admin.adminId, 'auth.email_remove')).toHaveLength(0);
   });
 
   it('a possibly copied passkey: the address ends too, unless it is the only way in left', async () => {

@@ -50,6 +50,16 @@ const PASSKEY_REMOVED = {
 } as const;
 
 /**
+ * What the removal will do to the other ways in, said before it happens. The login of this phone logs it out: then its
+ * owner has to get in with what is left, and only they know whether that still works (AN3).
+ */
+function noteFor(login: { readonly current: boolean; readonly email: boolean; readonly last: boolean }) {
+  if (login.email && login.last) return 'account.passkeyEmailStays';
+  if (login.current) return login.email ? 'account.passkeyThisPhoneEmail' : 'account.passkeyThisPhone';
+  return login.email ? 'account.passkeyEmailEnds' : null;
+}
+
+/**
  * B13 "My account": language, logins (passkeys: rename, remove — F81 —, add another phone; e-mail login — DECISIONS #199), logged-in devices (log out one), log out,
  * log out everywhere, and the accepted undertaking version.
  */
@@ -73,7 +83,7 @@ function AccountContent() {
   const sessions = useQuery({ queryKey: SESSIONS_KEY, queryFn: ({ signal }) => authApi.sessions(signal) });
   const passkeys = useQuery({ queryKey: PASSKEYS_KEY, queryFn: ({ signal }) => authApi.passkeys(signal) });
   const [renaming, setRenaming] = useState<{ id: string; label: string } | null>(null);
-  const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null);
+  const [removing, setRemoving] = useState<{ id: string; label: string; current: boolean } | null>(null);
   const [link, setLink] = useState<InviteLink | null>(null);
   const [confirmAll, setConfirmAll] = useState(false);
   const [notes, setNotes] = useState(false);
@@ -104,6 +114,11 @@ function AccountContent() {
   });
   const lastPasskey = passkeys.data?.passkeys.length === 1;
   const onlyWayIn = lastPasskey && !methods.data?.email;
+  const removalNote = noteFor({
+    current: removing?.current === true,
+    email: Boolean(methods.data?.email),
+    last: lastPasskey,
+  });
   const remove = useMutation({
     mutationFn: (id: string) => runWithStepUp(() => authApi.removePasskey(id)),
     onSuccess: async ({ signedOut: here, emailLogin }) => {
@@ -183,7 +198,7 @@ function AccountContent() {
                           icon={<TrashIcon className="text-danger-700" />}
                           onPress={() => {
                             if (onlyWayIn) toast.show({ message: t('account.passkeyOnly') });
-                            else setRemoving({ id: p.id, label: p.label });
+                            else setRemoving({ id: p.id, label: p.label, current: p.current === true });
                           }}
                         />
                       </>
@@ -404,12 +419,8 @@ function AccountContent() {
         body={
           <span className="flex flex-col gap-2">
             <span>{t('account.passkeyRemoveBody')}</span>
-            {methods.data?.email ? (
-              <span className="break-words">
-                {t(lastPasskey ? 'account.passkeyEmailStays' : 'account.passkeyEmailEnds', {
-                  email: methods.data.email,
-                })}
-              </span>
+            {removalNote ? (
+              <span className="break-words">{t(removalNote, { email: methods.data?.email ?? '' })}</span>
             ) : null}
           </span>
         }

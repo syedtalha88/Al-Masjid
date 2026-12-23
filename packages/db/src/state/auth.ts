@@ -804,6 +804,8 @@ export interface PasskeyView {
   readonly backedUp: boolean;
   readonly createdAt: Date;
   readonly lastUsedAt: Date | undefined;
+  /** The asking session was opened or last confirmed with it: removing it logs this phone out. */
+  readonly current: boolean;
 }
 
 function requireSignedIn(scope: Scope): UUID {
@@ -834,11 +836,17 @@ async function requireSteppedUpSession(ctx: TxContext, adminId: UUID, sessionId:
 /**
  * The scope admin's own unrevoked passkeys (B13) — never key material or credential ids.
  *
+ * @param sessionId - the asking session, to mark the passkey it uses (none for a session opened by e-mail or Google).
  * @throws StateError FORBIDDEN (not an admin/super scope).
  */
-export async function listPasskeys(handle: DbHandle, scope: Scope): Promise<readonly PasskeyView[]> {
+export async function listPasskeys(handle: DbHandle, scope: Scope, sessionId?: UUID): Promise<readonly PasskeyView[]> {
   const adminId = requireSignedIn(scope);
   const db = await handle.db();
+  const session = sessionId
+    ? await db
+        .collection<SessionDoc>('admin_sessions')
+        .findOne({ _id: sessionId, admin_id: adminId }, { projection: { credential_id: 1 } })
+    : null;
   const docs = await db
     .collection<
       CredentialDoc & { label: string; device_type: string; backed_up: boolean; created_at: Date; last_used_at?: Date }
@@ -855,6 +863,7 @@ export async function listPasskeys(handle: DbHandle, scope: Scope): Promise<read
     backedUp: d.backed_up,
     createdAt: d.created_at,
     lastUsedAt: d.last_used_at,
+    current: session?.credential_id?.equals(d._id) ?? false,
   }));
 }
 
@@ -885,7 +894,8 @@ export async function renamePasskey(
  * more. Every other session of the admin ends with it (04 §4: "revoke all on passkey revocation"), with their alert phones
  * and UPI requests, and so does every "Add another phone" link (a `recovery` link is the Super Admin's to close). The calling
  * session stays, unless it was opened or last confirmed with the removed passkey — then the phone in hand is the one being
- * removed. The sign-in e-mail ends too while another passkey is left: a lost phone is often signed in to that mailbox.
+ * removed. The sign-in e-mail ends too while another passkey is left: a lost phone is often signed in to that mailbox. Not when
+ * it is the phone in hand, see `dropSpareSignInEmail`.
  *
  * Needs a fresh step-up on the calling session (checked against the session document), and never removes the last way in: another passkey,
  * or a masjid admin's e-mail login, must be left. Two removals at once run one after the other, so they can't take both.
@@ -934,7 +944,11 @@ export async function removePasskey(
     await closeRequestsOfRemovedAdmin(ctx, { adminId, exceptSessionId: keep, now, ...requestId });
     const end = { adminId, reason: 'credential_revoked', now, ...requestId } as const;
     await closeInvites(ctx, { ...end, purposes: ['add_device'] });
-    const emailLogin = await dropSpareSignInEmail(ctx, { ...end, emailSignIn: admin.emailSignIn });
+    const emailLogin = await dropSpareSignInEmail(ctx, {
+      ...end,
+      emailSignIn: admin.emailSignIn,
+      phoneInHand: signedOut,
+    });
     const target = { targetType: 'admin', targetId: adminId.toHexString(), ...requestId };
     await writeAudit(ctx, {
       action: 'credential.revoke',

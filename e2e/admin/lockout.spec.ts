@@ -100,7 +100,13 @@ test.describe('lock-outs (F81)', () => {
       passkeys: { id: string; createdAt: string }[];
     };
     const own = list.passkeys.reduce((a, b) => (a.createdAt > b.createdAt ? a : b));
-    await removeLogin(third, list.passkeys.indexOf(own));
+    await removeButtons(third).nth(list.passkeys.indexOf(own)).click();
+    // The dialog says it first, because nobody else can know whether the login that is left still works (#232, AN3).
+    await expect(third.getByRole('alertdialog').getByText(text('account.passkeyThisPhone'))).toBeVisible();
+    await third
+      .getByRole('alertdialog')
+      .getByRole('button', { name: text('account.passkeyRemove') })
+      .click();
     await confirmIt(third);
     await expect(third.getByRole('button', { name: text('login.button'), exact: true })).toBeVisible();
     expect((await me(third)).status()).toBe(401);

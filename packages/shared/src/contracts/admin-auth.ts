@@ -70,6 +70,8 @@ export const adminPasskeyListSchema = z
         backedUp: z.boolean(),
         createdAt: z.iso.datetime(),
         lastUsedAt: z.iso.datetime().optional(),
+        /** This session was opened or last confirmed with it: removing it logs this phone out (#232, AN3). */
+        current: z.boolean().optional(),
       }),
     ),
   })
@@ -80,7 +82,10 @@ export type AdminPasskeyList = z.infer<typeof adminPasskeyListSchema>;
 export const passkeyRemovedSchema = z
   .object({
     signedOut: z.boolean(),
-    /** The e-mail login ends with the passkey, unless it is now the only way in (`none`: there was no address). */
+    /**
+     * The e-mail login ends with the passkey, unless it is now the only way in or this phone was logged out (`none`: there
+     * was no address).
+     */
     emailLogin: z.enum(['none', 'removed', 'kept']),
   })
   .meta({ id: 'PasskeyRemoved' });

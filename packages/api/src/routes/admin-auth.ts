@@ -218,7 +218,7 @@ export function adminSessionRoutes(deps: AdminAuthDeps): RouteDefinition[] {
       auth: 'session',
       responses: { 200: adminPasskeyListSchema },
       handler: async ({ auth, reply }) => {
-        const passkeys = await listPasskeys(deps.db, auth.scope);
+        const passkeys = await listPasskeys(deps.db, auth.scope, auth.session.sessionId);
         return reply(200, {
           passkeys: passkeys.map((p) => ({
             id: idText(p.id),
@@ -227,6 +227,7 @@ export function adminSessionRoutes(deps: AdminAuthDeps): RouteDefinition[] {
             backedUp: p.backedUp,
             createdAt: p.createdAt.toISOString(),
             ...(p.lastUsedAt ? { lastUsedAt: p.lastUsedAt.toISOString() } : {}),
+            ...(p.current ? { current: true } : {}),
           })),
         });
       },
@@ -256,7 +257,7 @@ export function adminSessionRoutes(deps: AdminAuthDeps): RouteDefinition[] {
       method: 'delete',
       path: '/auth/passkeys/:id',
       summary:
-        'Remove one of your passkeys (step-up; never the last way in): every other session and “add another phone” link ends, this session too when it used that passkey, and the e-mail login while another passkey is left',
+        'Remove one of your passkeys (step-up; never the last way in): every other session and “add another phone” link ends, this session too when it used that passkey, and the e-mail login while another passkey is left (not when this session used the removed one)',
       tags: ['auth'],
       auth: 'session_step_up',
       // A security step, like ending sessions: allowed before the undertaking and in read-only mode.
