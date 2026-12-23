@@ -26,7 +26,9 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 
 - **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
   the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
-- **NEXT:** T9.2, load and resilience tests, at **medium** size (DECISIONS #228; text in `docs/phases/PHASE_09_HARDENING_LAUNCH.md` T9.2). Start by
+- **NEXT:** F82, a way to switch off only a live UPI ID, with the gap around an already approved UPI change (both described in `docs/runbooks/` and the F82 row
+  below); after it the corrections in the two runbooks (see "Runbooks to correct" in the notes); then T9.2.
+- **Then:** T9.2, load and resilience tests, at **medium** size (DECISIONS #228; text in `docs/phases/PHASE_09_HARDENING_LAUNCH.md` T9.2). Start by
   reading `scripts/load/push-fanout.ts` + `push-worker.ts` (the push part, d, exists since Phase 4). The k6 scripts go into a new `load/` folder, sizes as
   parameters. Only against the local stack; nothing against staging. Then, by #184: T9.3 → T9.7 → T9.6 + T9.9.
 - **In progress:** nothing.
@@ -47,6 +49,8 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   T9.5 security review fixes (notes in #229, #230; all findings confirmed first): one alert per background problem 4a6db3c (M1, L2, L3) · server
   watch per disk, service and task e8ff13c (M1, L1, L3) · log packing and `find | head` ca1421b (M3, L5) · production checks the image digest
   1b907d9 (M2) · restore drill and counter check limits 473d2ad (L4, L6) · `make-env.sh --force` 357e5cc (F85).
+  Login gaps found by the runbooks (#232): open links end with every lock-out 986d006 · no login link for a Super Admin bdddfa4 · own passkeys
+  removed and Super Admins locked out (F81) 716abb1 · double Enter and "too many tries" c366277.
 - **Notes for the next helper:**
   - The stack runs the test build (`stack:up:test`) with F80 in it. For UI changes `pnpm --filter @mc/app --filter @mc/admin build` is
     enough: Caddy serves `apps/*/dist` from the disk. The DB was reset with today's seed on 23 Dec, then used by the e2e runs.
@@ -81,8 +85,11 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     `/contacts/<id>`, right after `/profile`): no heading for 15 s and no `/auth/me` in the api-admin log, as if the app never started.
     CI's hi failure on `/contacts/new` may be the same. 7a8153f only covers a retried `/auth/me`. Not seen again in about 750 page loads
     and 18 full runs. If it comes back, open the trace (`trace: 'retain-on-failure'`) and look for a script that did not load.
-  - Found, not fixed: the admin invite screen says "already used or expired" for every refusal, also for a 429 (too many tries).
-    `InviteFlow.tsx`, `const invalid = invite.error instanceof ProblemError`.
+  - **Runbooks to correct** (`ADMIN_COMPROMISED.md`, `SUPER_ADMIN_COMPROMISED.md`; not touched yet) after #232: "Remove all logins", "Log out
+    everywhere" and "Lost phone: new login" now close every open login link at once, so the 72 h warning and any workaround go. Using the recovery link also ends the old
+    passkeys. Removing an admin from their last masjid logs them out. Super Admin: step one is now Settings → "Super Admins" → "Lock out" (from another Super Admin's phone), or
+    My account → bin next to the lost phone's login (from the own second phone); Atlas `status: disabled` is only for when no Super Admin can log in.
+    ★ revoke in a masjid's admin list no longer works on a Super Admin (403).
   - Boxes around moving layers: `overflow-clip`, not `overflow-hidden` (a hidden box can still be scrolled by focus or a screen reader).
     `stacked:` is the variant for one switch whose labels do not fit; it covers large text too.
   - `e2e/components/showcase.spec.ts` needs `pnpm --filter @mc/app dev --port 5173 --strictPort` running, else 9 tests fail with
@@ -622,7 +629,7 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | F78 | T9.8a (#217) | The support WhatsApp number (Super Admin → Settings, hint "Shown to admins who need help") is saved but no admin screen or endpoint shows it; 07 B1 wants it on Login. Then the guide can print it instead of a blank line | Phase 9 |
 | F79 | T9.8b (WebKit start-up probe) | On a first launch `AppGate` preloads the five tab screens (~45 files) before the `onboarding` strings are requested, so on a client that loads files one by one the first screen waits for all of them (~10 of 21.8 s on Windows WebKit; real phones multiplex, so the effect there is smaller and not measured). Start the preload after the first onboarding page has drawn | T9.3 performance pass |
 | ~~F80~~ | T9.8 review fixes (e2e, 23 Dec 2026) | Clear the public rate-limit counters in the test stack, so `grievances.spec.ts` can be re-run | ✅ **Done 23 Dec 2026 (#223)** — `DELETE /api/v1/test/rate-limits` deletes the caller's own IP counters by key name; no Redis right added |
-| F81 | T9.5 runbooks (#231) | A Super Admin can't remove one of their own passkeys, nor lock out another Super Admin, although the alert says "remove it in Account now". Today: edit `admin_users.status` in Atlas | Before the pilot (recommended) |
+| ~~F81~~ | T9.5 runbooks (#231) | **Closed 23 Dec 2026 (#232):** own passkeys are removed on My account; Settings → "Super Admins" → "Lock out" for another Super Admin | – |
 | F82 | T9.5 runbooks | No way to switch off only a live UPI ID (masjid or needy person): the Super Admin can only suspend the masjid. A suspended masjid can't request a new UPI ID, and unsuspending shows the wrong one again until the 24 h hold is over | Before the pilot (recommended) |
 | F83 | T9.5 runbooks | The Super Admin can remove a post only from Reports (no search or link field, also not in Legal orders) and can't remove content that is not a post (needy person, contact, Ruqyah entry, masjid name): report it first, or suspend | Phase 9 / after the pilot |
 | F84 | T9.5 runbooks | docs/05 §4 promises admins a "My data" screen and "Request account deletion": not built. A removed admin is anonymised only after 1 year; no earlier way | Before the launch (05 §4) |
