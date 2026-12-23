@@ -119,8 +119,9 @@ async function open(page: Page, url: string): Promise<void> {
   try {
     await page.goto(url);
   } catch (error: unknown) {
-    // The app's own start-up navigation can abort the first one (as in e2e/demo/sweep.spec.ts).
-    if (!(error instanceof Error) || !error.message.includes('ERR_ABORTED')) throw error;
+    // The app's own start-up navigation can abort the first one (as in e2e/demo/sweep.spec.ts); WebKit words it otherwise.
+    if (!(error instanceof Error) || !/ERR_ABORTED|is interrupted by another navigation/.test(error.message))
+      throw error;
     await page.waitForLoadState('load');
     await page.goto(url);
   }

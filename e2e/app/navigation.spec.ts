@@ -1,14 +1,14 @@
 import { expect, test } from '@mc/config/playwright';
 
 import { APP_URL } from '../../playwright.config.ts';
-import { followByCode } from '../support/device.ts';
+import { followByCode, gotoAfterStart } from '../support/device.ts';
 
 // The stack navigator (08 §3) while a screen is still sliding in. Needs the dev seed (TESTA001 = Test Masjid Alpha).
 
 test('something scrolled into view on an incoming screen never shifts the app sideways', async ({ page }) => {
   await page.goto(APP_URL);
   const [masjidId = ''] = await followByCode(page, APP_URL, ['TESTA001']);
-  await page.goto(`${APP_URL}/masjid/${masjidId}/hadith`);
+  await gotoAfterStart(page, `${APP_URL}/masjid/${masjidId}/hadith`);
   const readFull = page.locator('section[data-screen]:not([inert])').getByRole('button', { name: 'Read Full' }).first();
   await expect(readFull).toBeVisible();
 

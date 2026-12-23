@@ -2,7 +2,7 @@ import { APP_LOCALES, expect, test } from '@mc/config/playwright';
 import type { Page } from '@playwright/test';
 
 import { APP_URL } from '../../playwright.config.ts';
-import { followByCode, registerDevice, storedDevice } from '../support/device.ts';
+import { followByCode, gotoAfterStart, registerDevice, storedDevice } from '../support/device.ts';
 
 // PHASE_02 T2.11 — A7 Announcements, A8 Hadith & Quran (+ Read Full), A9 Dua Requests (07 A7–A9) and 10 §6 journey 8
 // (Ameen counts once per device, also when said offline). Arabic is the 10 §5 placeholder from the dev seed — never
@@ -25,10 +25,10 @@ async function openSection(
   if (register) await registerDevice(page);
   const [masjidId = ''] = await followByCode(page, APP_URL, [code]);
   if ('section' in target) {
-    await page.goto(`${APP_URL}/masjid/${masjidId}/${target.section}`);
+    await gotoAfterStart(page, `${APP_URL}/masjid/${masjidId}/${target.section}`);
     return masjidId;
   }
-  await page.goto(`${APP_URL}/masjid/${masjidId}`);
+  await gotoAfterStart(page, `${APP_URL}/masjid/${masjidId}`);
   await screen(page).getByRole('button', { name: target.row }).last().click();
   return masjidId;
 }
