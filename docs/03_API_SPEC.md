@@ -72,7 +72,7 @@ Non-API routes on the app origin: `/m/:code` (SPA route — landing/follow), `/p
 
 `GET /health` → `{ok, db, redis, version}` (no-store; container healthcheck + uptime monitor; no auth, reveals nothing else).
 
-`GET /health/jobs` → `{ok}` (no-store; no auth): 200 while the background jobs run, 503 when the worker is down, a scheduled job is late, a queue piles up, or that cannot be read. For the uptime monitor; the reasons are only in the logs and `check.sh` (DECISIONS #229).
+`GET /health/jobs` → `{ok}` (no-store; no auth): 200 while the background jobs run, 503 when the worker is down, a scheduled job is late, a queue piles up, or that cannot be read. The weekly `counters-reconcile` does not count here (it only reads; its alerts stay). For the uptime monitor; the reasons are only in the logs and `check.sh` (DECISIONS #229).
 
 ### Auth
 | Method & path | Purpose |

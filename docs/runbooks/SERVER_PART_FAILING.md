@@ -7,7 +7,8 @@
 - The alerts "A server part keeps failing" or "Server memory almost full".
 - The uptime monitor says "down", or the app shows a Cloudflare error (521, 522, 525).
 
-**Planned?** If you stopped staging yourself, this alert comes once a day. That is normal.
+**Planned?** If you stopped staging yourself, this alert comes once a day. That is normal. **Look anyway when another one comes** (step 6): a new problem,
+for example in the live app, sends its own alert, and the text on the phone is the same.
 
 ## First 10 minutes
 

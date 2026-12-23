@@ -91,8 +91,9 @@ bash /usr/local/lib/masjid-connect/make-env.sh staging --force
 diff <(cat /root/before-rotation/*.env | grep -o '^[A-Z0-9_]*=' | sort) <(cat $E/*.env | grep -o '^[A-Z0-9_]*=' | sort)
 ```
 
+- `Kept as they were (not in the template)` with names like `SENTRY_DSN` is fine: these are lines that were added by hand.
 - The last line compares only the **names**, not the keys. It should show nothing.
-- It shows lines with `<`, for example `< SENTRY_DSN=` or `< STAGING_SEED=`? These lines got lost (follow-up F85). Put each one back: find it with
+- It shows lines with `<`, for example `< SENTRY_DSN=`? Then the server still has the scripts from before O83, which lose such lines. Put each one back: find it with
   `grep -l '^SENTRY_DSN=' /root/before-rotation/*.env` (shows the file) and copy it with
   `grep '^SENTRY_DSN=' /root/before-rotation/worker.env >> $E/worker.env` (use the file and the name that you saw).
 

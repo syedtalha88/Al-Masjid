@@ -32,7 +32,11 @@ CERT-In or the police ask for logs, after a break-in, or Claude Code asks for li
    sudo chown talha /home/talha/logs.tar
    ```
 
-   You should see `packed … (…, still encrypted)`. If it says the file "exists already", use another name, for example `logs2.tar`.
+   You should see `packed … archive(s) of … (…, still encrypted)`. Later days in this line are normal: lines that were stored late are in there.
+   If it says the file "exists already", use another name, for example `logs2.tar`.
+
+   **`WARNING — lines of these days may be missing`?** The lines below it name the part of the system and the time without an archive. The file is still
+   made. Copy the warning for Claude Code, and mention the gap if you give the logs to an authority.
 
 **On the PC**, in Git Bash. First `cd "/c/AL Masjid"`:
 
@@ -52,6 +56,7 @@ CERT-In or the police ask for logs, after a break-in, or Claude Code asks for li
    - Only one part of the system: add `--container api-admin` (or `api-public`, `worker`, `web`, `redis`).
    - Logins on the server itself: `--container _host-journal`.
    - To keep the result in a file, add `> ~/Documents/result.txt` at the end. This file is **not locked** any more.
+   - Only a first look: add `| head -n 5` at the end. It then says "stopped early", which is fine.
 5. The last line says `read … archive(s)`. "Could not be opened — is this the right key file?" means it is the wrong key.
 
 ## Good to know

@@ -55,7 +55,7 @@ You should see `0 FAIL` in the last line. The words after `background jobs:` mea
 |---|---|
 | `worker_down` | The part that sends notifications is not running |
 | `outbox_overdue` | Notifications have waited longer than 15 minutes |
-| `late:<name>` | A planned job did not run in time (all jobs late: see [REDIS_LOSS.md](REDIS_LOSS.md)) |
+| `late:<name>` | A planned job did not run in time (all jobs late: see [REDIS_LOSS.md](REDIS_LOSS.md)). `late:counters-reconcile` alone is not urgent: a weekly check, nobody misses anything. Tell Claude Code |
 | `backlog:<name>` | Work is piling up |
 | `redis_unreachable` | Redis does not answer |
 

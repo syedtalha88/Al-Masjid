@@ -44,6 +44,9 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   T9.5 part 1 (#229, #230): deploy checks the pushed image by digest 1319eda, counter check + local restore drill 003d20c, job monitor and
   weekly `counters-reconcile` b900d4d, server watch and log search b91315a. Evidence: `docs/reports/DRILL_2026-12-23_LOCAL_RESTORE.md`.
   T9.5 part 2 (#231): runbooks 91c214b, owner tasks and follow-ups in the commit after it.
+  T9.5 security review fixes (notes in #229, #230; all findings confirmed first): one alert per background problem 4a6db3c (M1, L2, L3) · server
+  watch per disk, service and task e8ff13c (M1, L1, L3) · log packing and `find | head` ca1421b (M3, L5) · production checks the image digest
+  1b907d9 (M2) · restore drill and counter check limits 473d2ad (L4, L6) · `make-env.sh --force` 357e5cc (F85).
 - **Notes for the next helper:**
   - The stack runs the test build (`stack:up:test`) with F80 in it. For UI changes `pnpm --filter @mc/app --filter @mc/admin build` is
     enough: Caddy serves `apps/*/dist` from the disk. The DB was reset with today's seed on 23 Dec, then used by the e2e runs.
@@ -53,6 +56,9 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     again alone. Coverage: `npx turbo run test:coverage --concurrency=1` was green when the parallel run crashed twice.
   - The database suites crash the same way (db 1 of 3 full runs, API 2 of 2; other files each time). With two workers all files ran:
     `pnpm --filter @mc/api test:int --maxWorkers=2`, `pnpm --filter @mc/db test:int --maxWorkers=2`.
+  - The promotion step of `deploy-prod.yml` was tried only on this PC (its script with a stand-in for `docker buildx` and `docker pull`, the real check on real
+    images); the first real run is the production release (T9.6).
+  - The local stack still runs the api-admin image from before 4a6db3c: rebuild it (`pnpm stack:up:test`) before testing alerts by hand.
   - `resetRateLimits` clears the public counters of this PC too (F80), so `grievances.spec.ts` can run any number of times.
   - A new colour pair must be added to `packages/ui/src/tokens/contrast.ts`, or a unit test fails (#225). No fixed heights around
     text; `large:` is the variant for large letters (#224). `pnpm test:visual:update` rewrites all baselines, also those
@@ -619,7 +625,7 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | F82 | T9.5 runbooks | No way to switch off only a live UPI ID (masjid or needy person): the Super Admin can only suspend the masjid. A suspended masjid can't request a new UPI ID, and unsuspending shows the wrong one again until the 24 h hold is over | Before the pilot (recommended) |
 | F83 | T9.5 runbooks | The Super Admin can remove a post only from Reports (no search or link field, also not in Legal orders) and can't remove content that is not a post (needy person, contact, Ruqyah entry, masjid name): report it first, or suspend | Phase 9 / after the pilot |
 | F84 | T9.5 runbooks | docs/05 §4 promises admins a "My data" screen and "Request account deletion": not built. A removed admin is anonymised only after 1 year; no earlier way | Before the launch (05 §4) |
-| F85 | T9.5 runbooks (tested) | `make-env.sh --force` says it keeps every value, but drops lines that are not in its template (`SENTRY_DSN`, `STAGING_SEED`), and stops without a message when `REDIS_HEALTH_PASSWORD` is empty | T9.6 (before production uses it) |
+| ~~F85~~ | T9.5 runbooks (tested) | `make-env.sh --force` dropped lines that are not in its template (`SENTRY_DSN`, `STAGING_SEED`) and stopped without a message on an empty `REDIS_HEALTH_PASSWORD` | ✅ **Done 23 Dec 2026** (357e5cc) — on the server with O83 |
 | F86 | T9.5 runbooks | Key rotation: nothing re-encrypts old values after a new `FIELD_ENCRYPTION_KEY`, and a new `SESSION_PEPPER` breaks e-mail / Google sign-in (the address hash uses it) | Phase 9 / after the pilot |
 | F87 | T9.5 runbooks | `deploy.sh` never removes old Docker images, so the disk fills up slowly. Remove images older than the last few releases after a good deploy | Phase 9 |
 | F88 | T9.5 runbooks | Database down: the phase file wants a read-only banner for admins; there is none, and banners / switches can't be set because they are stored in the database | Phase 9 (admin app: show a fixed text when `/health` reports the database down) |

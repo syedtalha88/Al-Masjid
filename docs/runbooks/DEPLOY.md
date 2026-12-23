@@ -101,7 +101,8 @@ Never put a secret on a `sudo` command line: the host journal (with sudo's comma
 
 Containers read their env file only when they are created, so `--restart` re-deploys the current release with a
 rolling replacement (no downtime). The same applies after replacing a certificate in `certs/`. Never regenerate
-existing keys with `make-env.sh` — `--force` keeps every value; rotating a key is a deliberate step (Claude Code
+existing keys with `make-env.sh` — `--force` keeps every value, also lines you added by hand (it prints their names; server
+scripts from before O83 dropped `SENTRY_DSN` and `STAGING_SEED`); rotating a key is a deliberate step (Claude Code
 prepares it with you): the steps are in [KEY_ROTATION.md](KEY_ROTATION.md). After every change of a secret, make a new
 [offline copy of the settings](SERVER_LOST.md#preparation-today-15-minutes).
 

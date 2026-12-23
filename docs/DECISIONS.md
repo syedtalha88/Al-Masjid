@@ -4259,6 +4259,23 @@ container: no credential on the host, no new service, only three fixed alert typ
 **Limits.** While the worker is dead no push can be sent: then only Sentry (needs O6 / O52) and the outside uptime monitor (O84) tell the
 owner. If the whole server is gone, only the uptime monitor does. Stopping staging on purpose raises a `server_service` alert.
 **No new Atlas role, collection or Redis right.** New server scripts reach the server only with `provision.sh host <sha>` (O83).
+**Changed after the security review (23 Dec 2026).** Where this differs from the text above, this counts.
+- **One marker per problem**, not one for all: a late weekly job kept a dead worker silent for up to 6 hours, and a stopped staging hid
+  production's problems for 24 hours. A lasting problem is still alerted again after 6 hours (jobs) or 24 hours (server). One that goes away and
+  returns within an hour is the same one, so a problem that comes and goes sends at most one alert an hour. In `watch.sh` a problem is one
+  disk, one service of one environment, or one server task.
+- **The public yes/no leaves out `counters-reconcile`.** It only reads, so nobody misses anything while it is late, and a monitor that is red
+  for days would hide a dead worker. It is still alerted (push, Sentry) and shown by `check.sh`.
+- Jobs with a priority (routine CDN purges) count as waiting jobs too.
+- **Not looked at is not "fine".** During a deploy, or while Docker does not answer, `watch.sh` keeps what it knew about the containers.
+- **Redis away:** `ops.mjs alert` ends with 75 when only Sentry could be told. The watch then tries again after an hour. Before, every
+  api-admin container sent a Sentry event every 5 minutes. The push key of `ops.mjs` is per minute, not per hour: a second problem within the
+  hour was dropped as a duplicate.
+- **Sentry groups by problem** (a fingerprint of fixed codes). By default it groups by stack trace, so all job problems were one issue.
+- **Production checks the image itself.** Staging pushes the tag `sha-<release>` before its check, so the tag proves nothing.
+  `deploy-prod.yml` runs `check-server-image.mjs` on the digest before it tags or signs anything. The staging workflow is unchanged: the
+  production check covers the only reader of that tag, and pushing by digest first can't be tried outside GitHub.
+- **`log-search.sh pack`** takes, for each container, its next archive after the range, and warns about services and times without an archive.
 
 ### #230 — `counters-reconcile` reports, it does not repair — ACCEPTED (Claude Code, 23 Dec 2026, T9.5)
 **Problem.** 01 §5.8 and 02 §5 listed a weekly job that recomputes the counters. It had never been built, and the restore drill
@@ -4267,6 +4284,8 @@ a recount would lower real totals.
 **Decision.** The job compares and reports (log + Sentry), and changes nothing. Counters are written in one transaction with their
 documents, so a difference is a bug to look at, not to paint over. An Ameen counter is wrong only when it is **lower** than the Ameens that exist.
 **Later, if drift is ever seen:** a repair step in a transaction per document.
+**Note (23 Dec 2026, security review):** the whole check has 240 s in MongoDB (`maxTimeMS`), below the job's own 300 s, so that a slow query stops
+there and does not run on behind the retry. The restore drill deletes its dump whatever ends it, Ctrl+C included.
 
 ### #231 — How the runbooks are written, and the emergency way out of a stolen Super Admin login — ACCEPTED (Claude Code, 23 Dec 2026, T9.5)
 **Runbooks.** One page per problem in `docs/runbooks/`, with an index for the phone. Commands are written out with `staging`, so that they can be copied;

@@ -6,7 +6,7 @@
 ## How you notice it
 
 - Masjids say: "we published, but nobody got a notification".
-- The alerts "Notification delivery stuck" or "Background work is late".
+- The alerts "Notification delivery stuck" or "Background work is late". Each new problem sends its own alert; the same one comes again after 6 hours.
 - <https://admin-staging.almasjids.com/api/admin/health/jobs> shows `{"ok":false}`.
 - ⚠ If the background worker is **dead, it can't send you an alert** either. Then only the uptime monitor (O84) and Sentry (O6, O52) tell you.
 
@@ -29,6 +29,7 @@
    ```
 
    `ok` = nothing is late. The other words are explained in the [README](README.md#2-first-look-2-minutes-works-on-a-phone).
+   Only `late:counters-reconcile`? Then notifications are fine, and the page above still shows `{"ok":true}`. Tell Claude Code, no hurry.
 7. `worker_down`, `outbox_overdue` or many `late:…`? Restart:
 
    ```bash

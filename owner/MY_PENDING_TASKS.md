@@ -165,7 +165,8 @@ Wait 10 minutes, then run `sudo /usr/local/lib/masjid-connect/check.sh` and send
 FAIL / WARN lines. From now on the server looks at itself every 5 minutes. A full disk, low memory or a stopped container
 sends an alert to the phones linked for Super Admin alerts (O45).
 
-If you stop staging on purpose, you get one such alert a day. That is normal.
+If you stop staging on purpose, you get one such alert a day. That is normal. Another problem, for example in the live app, still sends its own
+alert, with the same text: look with `check.sh` when one comes that you don't expect.
 
 ## O84 — step by step (uptime monitor, about 20 min)
 
@@ -230,6 +231,8 @@ Staging uses the free cluster. It has **no** such backup. That is accepted for t
    sudo chown talha /home/talha/logs.tar
    ```
 
+   `WARNING — lines of these days may be missing`: go on with the test, and send Claude Code the lines below the warning.
+
 2. On your PC, open **Git Bash** in the project folder:
 
    ```bash
@@ -237,7 +240,7 @@ Staging uses the free cluster. It has **no** such backup. That is accepted for t
    bash infra/vps/log-search.sh find ~/Downloads/logs.tar --key ~/Documents/masjid-logs.key --from 2026-12-21 --to 2026-12-22 | head -n 5
    ```
 
-3. **Five log lines appear: the key works.** Don't send the lines to anyone. An error: send Claude Code only the error text, never the key.
+3. **Five log lines appear: the key works.** "Stopped early, the output was closed" below them is normal. Don't send the lines to anyone. An error: send Claude Code only the error text, never the key.
 4. Do the same once with the **backup copy** of the key (USB drive or password manager).
 5. Delete `logs.tar` on the PC and on the server (`rm /home/talha/logs.tar`).
 
