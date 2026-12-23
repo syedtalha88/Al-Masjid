@@ -1,8 +1,10 @@
 // Loaded into the API and worker containers of a load test (NODE_OPTIONS=--import): writes one line a second to the
 // container's log with the event loop's delay and use and the process's memory. Never part of an image.
+import { writeFileSync } from 'node:fs';
+import { Session } from 'node:inspector/promises';
 import { monitorEventLoopDelay, performance } from 'node:perf_hooks';
 import process from 'node:process';
-import { setInterval } from 'node:timers';
+import { setInterval, setTimeout } from 'node:timers';
 
 const RESOLUTION_MS = 10;
 
@@ -32,4 +34,20 @@ if (/(public|admin|worker)\.mjs$/.test(process.argv[1] ?? '')) {
     delay.reset();
     process.stdout.write(`${JSON.stringify(line)}\n`);
   }, 1000).unref();
+
+  // Where the CPU goes: `docker kill -s USR2 <container>` records 10 s into /tmp/load.cpuprofile (see load/README.md).
+  process.on('SIGUSR2', () => {
+    const session = new Session();
+    session.connect();
+    void (async () => {
+      await session.post('Profiler.enable');
+      await session.post('Profiler.start');
+      setTimeout(() => {
+        void session.post('Profiler.stop').then(({ profile }) => {
+          writeFileSync('/tmp/load.cpuprofile', JSON.stringify(profile));
+          session.disconnect();
+        });
+      }, 10_000);
+    })();
+  });
 }

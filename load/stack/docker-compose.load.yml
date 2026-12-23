@@ -22,6 +22,10 @@ services:
   api-public:
     <<: *api-load
     environment: *load-env
+    deploy:
+      replicas: 2
+      resources:
+        limits: { cpus: '1.00', memory: 384m }
 
   api-admin:
     <<: *api-load

@@ -167,6 +167,7 @@ masjid-connect/
 
 - Cloudflare: Cache Rules make `app.<domain>/api/v1/*` GETs "eligible for cache" and **respect origin cache headers** (`s-maxage`), cache key **includes the full query string**; `admin.<domain>/api/*` and all non-GET requests bypass cache. Configuration lives in `infra/cloudflare/` and is verified by an automated header test against staging.
 - Every cacheable public response carries `Cache-Tag: m-<masjidId>[, i-<publicId>]`.
+- Requests to one `api-public` process for the same bundle or feed page share one build for at most a second after it is done (#234). Each request reads the masjid's version and status from the database first, and both are part of the key.
 - The version bump happens in the **same MongoDB transaction** as any publish/edit/delete/removal (done by the data layer — 02 §5), so caches can never serve removed content past the version check. Takedown additionally purges the CDN for the removed item (by cache tag; if the account's plan cannot purge by tag, purge by URL for each version URL from the item's first published version to the current one — the server can enumerate them) via a `cdn-purge` worker job.
 
 ### 5.3 Push pipeline (DECISIONS #9)

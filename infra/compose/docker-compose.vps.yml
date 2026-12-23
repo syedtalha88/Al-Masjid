@@ -84,7 +84,8 @@ services:
     deploy:
       replicas: 2
       resources:
-        limits: { cpus: '0.75', memory: 384m }
+        # A full CPU: with 0.75 both copies were slow for about 10 s after a restart under load (T9.2, DECISIONS #234).
+        limits: { cpus: '1.00', memory: 384m }
 
   api-admin:
     <<: *server

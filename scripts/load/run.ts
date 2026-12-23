@@ -2,6 +2,7 @@
 // what to do for a full-size run: load/README.md.
 //   pnpm load up [--followers 5000] [--masjids 1000] [--big 10] [--admins 200]
 //   pnpm load <test …|all> [--set RATE=300 …] [--quick]
+//   pnpm load report   (tables on the screen, charts into docs/reports/evidence)
 //   pnpm load down
 // Never sends anything beyond this machine: the containers, the database and the push service are local ones.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -15,6 +16,7 @@ import type { TestDatabase } from '@mc/db/testing';
 import { explainHottest, startProfiler } from './explain.ts';
 import { measure } from './measure.ts';
 import { type Fanout, finishedFanout, publishTo, reachablePhones, resetPushes, untilAccepted } from './push.ts';
+import { report } from './report.ts';
 import { assertLocalEngine, docker, down, openScratch, readState, root, say, up } from './stack.ts';
 
 const { values: args, positionals } = parseArgs({
@@ -40,7 +42,9 @@ const settings = Object.fromEntries(
     return [match[1], match[2]];
   }),
 );
-const quick: Record<string, string> = args.quick ? { DURATION: '20', WINDOW: '20' } : {};
+const quick: Record<string, string> = args.quick
+  ? { DURATION: '20', WINDOW: '20', FOLLOWERS: '1700', WRITES: '270' }
+  : {};
 /** A test's own settings, then `--quick`, then `--set`. */
 const withSettings = (own: Record<string, string> = {}) => ({ ...own, ...quick, ...settings });
 
@@ -171,10 +175,12 @@ if (command === 'up') {
   });
 } else if (command === 'down') {
   await down(dir);
+} else if (command === 'report') {
+  report(dir, join(root, 'docs', 'reports', 'evidence', 'PHASE_09_T9.2_load'));
 } else {
   const names = command === 'all' ? Object.keys(TESTS) : positionals;
   if (names.length === 0 || names.some((name) => !(name in TESTS)) || (command === 'all' && more.length > 0)) {
-    throw new Error(`usage: pnpm load up | down | all | ${Object.keys(TESTS).join(' | ')}`);
+    throw new Error(`usage: pnpm load up | down | report | all | ${Object.keys(TESTS).join(' | ')}`);
   }
   assertLocalEngine();
   const db = await openScratch(readState(dir));

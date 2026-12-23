@@ -40,7 +40,17 @@ export interface LoadState {
   readonly pepper: string;
   /** Which stack ran before, to put back. */
   readonly before: 'stack' | 'stack-test' | 'none';
+  /** MongoDB's cache before the test (MB), to put back. */
+  readonly cacheMb: number;
 }
+
+/**
+ * MongoDB's cache during a load test. By itself it takes half the memory of Docker's machine, which this PC needs for the
+ * load generator; the test data fits many times.
+ */
+const CACHE_MB = 1024;
+const setCache = (client: TestDatabase['client'], mb: number) =>
+  client.db('admin').command({ setParameter: 1, wiredTigerEngineRuntimeConfig: `cache_size=${String(mb)}M` });
 
 /** Runs `docker` and returns its output. @throws with Docker's own message when it fails. */
 export function docker(args: readonly string[], env: Readonly<Record<string, string>> = {}): string {
@@ -116,10 +126,15 @@ export async function up(dir: string, sizes: LoadSizes): Promise<void> {
 
   const scratch = await createTestDatabase('load', rootUri());
   const pepper = randomBytes(32);
-  const state: LoadState = { database: scratch.name, pepper: pepper.toString('base64'), before };
+  const status = (await scratch.client.db('admin').command({ serverStatus: 1 })) as {
+    wiredTiger: { cache: Record<string, number> };
+  }; // the command's fixed reply
+  const cacheMb = Math.round((status.wiredTiger.cache['maximum bytes configured'] ?? 0) / 1048576);
+  const state: LoadState = { database: scratch.name, pepper: pepper.toString('base64'), before, cacheMb };
   // Written first: whatever fails from here on, `down` knows what to remove.
   writeFileSync(stateFile(dir), JSON.stringify(state), { mode: 0o600 });
   try {
+    await setCache(scratch.client, CACHE_MB);
     say(`database ${scratch.name}: migrations and seed …`);
     await runMigrations(scratch.db, MIGRATIONS);
     const admin = scratch.client.db('admin');
@@ -188,6 +203,7 @@ export async function down(dir: string): Promise<void> {
 
   const scratch = await openScratch(state);
   try {
+    if (state.cacheMb > 0) await setCache(scratch.client, state.cacheMb);
     await scratch.db.dropDatabase();
     const admin = scratch.client.db('admin');
     // Dropping a role also takes it from its users.
