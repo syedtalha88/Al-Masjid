@@ -29,7 +29,7 @@
       "passThroughEnv": ["MONGODB_URI_TEST", "REDIS_URL_TEST", "MC_TEST_KIND"]
     },
     "//#lint:root": {
-      "inputs": ["scripts/**", "e2e/**", "eslint.config.js", "playwright.config.ts"],
+      "inputs": ["scripts/**", "load/**", "e2e/**", "eslint.config.js", "playwright.config.ts"],
       "outputs": []
     },
     "dev": {
@@ -49,7 +49,7 @@
       "persistent": true
     },
     "//#typecheck:root": {
-      "inputs": ["e2e/**", "playwright.config.ts", "tsconfig.json"],
+      "inputs": ["scripts/**", "e2e/**", "playwright.config.ts", "tsconfig.json"],
       "outputs": []
     }
   }

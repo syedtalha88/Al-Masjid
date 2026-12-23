@@ -1,0 +1,84 @@
+# The stack of the load and resilience tests (`pnpm load`, PHASE_09 T9.2), layered on docker-compose.stack.yml: the
+# shipped `runtime` image with the replicas, limits and stop time of docker-compose.vps.yml, on a database of its own.
+# Local only. Differences from the VPS: MongoDB is a container on the same machine, there is no CDN in front, and the
+# push services are a stand-in. Paths are relative to infra/compose (the project directory).
+
+x-load-limits: &api-load
+  volumes:
+    - ../../load/stack:/load:ro
+  stop_grace_period: 30s # docker-compose.vps.yml
+  deploy:
+    replicas: 2
+    resources:
+      limits: { cpus: '0.75', memory: 384m }
+
+x-load-env: &load-env
+  MONGODB_DB_NAME: ${LOAD_DB_NAME:?started by scripts/load, not by hand}
+  # As behind Cloudflare: each phone has its own address, so the rate limits work as in production.
+  TRUSTED_PROXY_MODE: cloudflare
+  NODE_OPTIONS: --import=/load/event-loop.mjs
+
+services:
+  api-public:
+    <<: *api-load
+    environment: *load-env
+
+  api-admin:
+    <<: *api-load
+    environment:
+      <<: *load-env
+      MEDIA_STORE: files
+      MEDIA_DIR: /media
+      SESSION_PEPPER: ${LOAD_SESSION_PEPPER:?started by scripts/load, not by hand} # sessions of the test admins
+    # A service's `volumes` are added to those of the files below, so the media volume stays.
+
+  worker:
+    volumes:
+      - ../../load/stack:/load:ro
+      - ${LOAD_DATA_DIR:?started by scripts/load, not by hand}:/data:ro
+    environment:
+      <<: *load-env
+      NODE_EXTRA_CA_CERTS: /data/push-service.crt
+    stop_grace_period: 30s
+    deploy:
+      replicas: 1
+      resources:
+        limits: { cpus: '0.75', memory: 512m }
+    # Every push service the app accepts (contracts/push.ts) is the stand-in. An /etc/hosts entry comes before DNS, so
+    # not even a stopped stand-in lets a request out to the real one.
+    extra_hosts:
+      - 'fcm.googleapis.com:172.31.219.10'
+      - 'updates.push.services.mozilla.com:172.31.219.10'
+      - 'web.push.apple.com:172.31.219.10'
+    networks:
+      default: {}
+      load: {}
+
+  push-service:
+    image: mc-server:local
+    entrypoint: ['/nodejs/bin/node', '/load/push-service.mjs']
+    command: []
+    healthcheck: { disable: true } # the image's own check asks for api-public
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ../../load/stack:/load:ro
+      - ${LOAD_DATA_DIR:?started by scripts/load, not by hand}:/data:ro
+    ports:
+      - '127.0.0.1:9475:9090'
+    networks:
+      default: {}
+      load:
+        ipv4_address: 172.31.219.10
+    deploy:
+      resources:
+        limits: { cpus: '1.00', memory: 192m }
+
+networks:
+  load:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.219.0/24
