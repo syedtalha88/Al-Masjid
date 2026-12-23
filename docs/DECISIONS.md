@@ -4351,6 +4351,29 @@ differ:
 - **#144 L-R2 changes:** a counter regression deletes a Super Admin's alert phones too. Keeping them had no effect since #159, because their sessions are over; they are told as
   above.
 
+**Note (23 Dec 2026, second security review, AN1 to AN6; each finding first shown by a failing test or on the local stack, all were right).** It replaces
+the lines above where they differ:
+- **AN1, nothing secret in a log.** When Redis refuses a command, ioredis hangs the command with all its arguments on the error, and the log printed it: the push keys of
+  the locked-out phone, and also the worker's Redis password after a refused login (found while testing this). The shared logger now keeps only name, scrubbed message, code,
+  status and code locations of an error, wherever it is passed (`packages/api/src/log-error.ts`). Two ways past the logger are closed: BullMQ printed errors of a queue
+  without a listener, and Node printed uncaught errors with everything on them. Texts that quote data (a MongoDB duplicate key, an unknown Redis command, a piece of broken JSON) are
+  cut, for Sentry too. The cost: messages of the MongoDB driver end at the first `{`, and an error's extra fields are gone; code and stack stay.
+- **AN2, alert phones.** One session holds one phone (before: five made-up addresses from one stolen session pushed out all real phones). Still at most five phones per admin: those whose
+  session is over go first, then the oldest. A phone that still had alerts and loses its place gets a push (`alerts_moved`), also when it was the session's own. Rows stored before
+  stay valid. A person with six phones in use would get this message whenever a sixth one opens the app; accepted, because nobody should lose alerts silently.
+- **`holdAdmin` had a gap:** MongoDB does not count writing the same time again as a write, so changes in the same millisecond did not wait for each other. It now always writes a new value.
+- **AN3, the login of the phone in hand.** Removing it keeps the e-mail login: the passkey that is left may be on a phone long gone, which the server can't know, and the admin was locked
+  out. A lost phone is removed from another phone, and there the address still ends. The dialog says that this phone is logged out and what is left; without an e-mail login it
+  asks to check another phone first (a Super Admin too). `GET /auth/passkeys` marks the session's own passkey (`current`).
+- **AN4.** A first e-mail login is a new way in: the admin's other phones are told (`email_login_added`). With no other phone nobody can be told.
+- **AN5.** Notice mails to one address are merged (`mail/mail-hold.ts`): the first at once, the rest as one mail after 15 minutes, then 30 minutes, up to 6 hours, about eight on the first day.
+  This covers "new login" mails too, because the same loop sends them, and they now always go to the address of the moment of the login. Pushes are never held back. It is
+  kept in memory, so each copy of api-admin counts for itself; what is held is sent when the process ends in the normal way.
+- **AN6, how long push keys stay in Redis.** "Redis drops the job as soon as it is done" was true for the job, not for the file: the append-only file keeps removed
+  jobs until it is rewritten, by default from 64 MB on (the local file held 14 hours of them). Now from 4 MB on, whenever it has doubled: a few hours. An alert that carries its phone
+  and waited more than 3 days for the worker is dropped unsent; while the worker is down it stays in Redis (the job monitor reports that within minutes).
+  **`redis.conf` belongs to the host layer (#61): staging refuses the next release until the owner has run `provision.sh host <commit>` (O83).**
+
 ### #233 — One UPI ID can be switched off at once; approved changes wait for the emergency switch — ACCEPTED (Claude Code, 23 Dec 2026, F82)
 
 **Problem.** The Super Admin could take a wrong UPI ID away only by suspending the whole masjid. And an approved UPI change went live at the end of its hold even

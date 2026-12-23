@@ -112,6 +112,25 @@ describe('an alert to a phone that is no longer in the database (#232 AM2)', () 
       waiting: 0,
       delayed: 0,
     });
+    // The worker was dead for more than three days (AN6): the job and its keys go, and nobody gets old news.
+    const endpoint = 'https://fcm.googleapis.com/fcm/send/three-days';
+    const stale = { endpoint, keys: { p256dh: 'A'.repeat(87), auth: 'B'.repeat(22) } };
+    await queue.add(
+      'alert-send',
+      {
+        alertId: 'login_ended.three-days',
+        to: { kind: 'phone', locale: 'en', subscription: stale },
+        alert: { type: 'login_ended', params: {} },
+      },
+      {
+        jobId: 'alert.login_ended.three-days',
+        timestamp: Date.now() - 73 * 60 * 60_000,
+        removeOnComplete: true,
+        removeOnFail: true,
+      },
+    );
+    await expect.poll(() => queue.getJob('alert.login_ended.three-days'), { timeout: 10_000 }).toBeUndefined();
+    expect(sentTo).not.toContain(endpoint);
     // An endpoint outside the allow-list never becomes a job.
     const subscription = { endpoint: 'https://example.com/x', keys: { p256dh: 'A'.repeat(87), auth: 'B'.repeat(22) } };
     expect(

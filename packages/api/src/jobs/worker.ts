@@ -171,7 +171,12 @@ export async function startJobWorkers(deps: JobWorkerDeps): Promise<RunningJobWo
   const common = { db: deps.db, clock, logger: deps.logger };
 
   /** Validates `data` for `name` (invalid → InvalidJobPayloadError) and runs its processor. */
-  const run = (name: JobName, data: unknown, final: boolean, signal: AbortSignal): Promise<unknown> => {
+  const run = (
+    name: JobName,
+    data: unknown,
+    { final, waitedMs }: { readonly final: boolean; readonly waitedMs: number },
+    signal: AbortSignal,
+  ): Promise<unknown> => {
     switch (name) {
       case 'push-fanout':
         return processFanout({ ...common, queues, signal }, parseJobPayload(name, data));
@@ -181,7 +186,10 @@ export async function startJobWorkers(deps: JobWorkerDeps): Promise<RunningJobWo
           signal,
         });
       case 'alert-send':
-        return processAlertSend({ ...common, sender: deps.sender, signal }, parseJobPayload(name, data), { final });
+        return processAlertSend({ ...common, sender: deps.sender, signal }, parseJobPayload(name, data), {
+          final,
+          waitedMs,
+        });
       case 'outbox-sweeper':
         parseJobPayload(name, data);
         return processOutboxSweep({ ...common, queues });
@@ -236,7 +244,9 @@ export async function startJobWorkers(deps: JobWorkerDeps): Promise<RunningJobWo
     async (job: Job, token?: string): Promise<unknown> => {
       const final = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
       try {
-        return await withTimeout(name, (signal) => run(name, job.data, final, signal));
+        return await withTimeout(name, (signal) =>
+          run(name, job.data, { final, waitedMs: Date.now() - job.timestamp }, signal),
+        );
       } catch (error) {
         if (error instanceof InvalidJobPayloadError) throw new UnrecoverableError(error.message);
         if (error instanceof PushPausedError) {

@@ -15,6 +15,7 @@ import { generateVAPIDKeys } from 'web-push';
 import { processAlertSend } from '../src/jobs/alerts/send.ts';
 import { PushRetryError } from '../src/jobs/push/send-batch.ts';
 import { createPushSender } from '../src/push/sender.ts';
+import type { JobPayload } from '../src/queue/jobs.ts';
 import { createMockPushService } from '../src/testing/mock-push.ts';
 import { silentLogger } from './helpers.ts';
 
@@ -102,8 +103,8 @@ const messageTo = (endpoint: string) => {
 };
 const alert = (
   alertId: string,
-  type: 'push_job_stuck' | 'test' | 'super_passkey_added',
-  to: { kind: 'super' } | { kind: 'admins'; adminIds: string[] },
+  type: JobPayload<'alert-send'>['alert']['type'],
+  to: JobPayload<'alert-send'>['to'],
 ) => ({ alertId, to, alert: { type, params: {} } });
 
 beforeAll(async () => {
@@ -186,6 +187,31 @@ describe('alert-send', () => {
 
     await raw('admin_push_subscriptions').deleteMany({});
     expect(await processAlertSend(deps(), payload, { final: false })).toEqual({ delivered: 0, pruned: 0 });
+  });
+
+  it('AN6: an alert that carries its phone is dropped unsent once it waited more than three days', async () => {
+    const endpoint = 'https://fcm.googleapis.com/fcm/send/waited';
+    const payload = alert('login_ended.6', 'login_ended', {
+      kind: 'phone',
+      locale: 'en',
+      subscription: { endpoint, keys: KEYS },
+    });
+    const [limit, sent] = [72 * HOUR, () => service.requests.filter((entry) => entry.endpoint === endpoint).length];
+    expect(await processAlertSend(deps(), payload, { final: false, waitedMs: limit + 1 })).toEqual({
+      delivered: 0,
+      pruned: 0,
+    });
+    expect(sent()).toBe(0);
+    expect(await processAlertSend(deps(), payload, { final: false, waitedMs: limit })).toMatchObject({ delivered: 1 });
+    expect(sent()).toBe(1);
+    // The others read their phones at that moment, so nothing old is in the job.
+    const owner = await admin('super_admin', 'en');
+    await phone(owner);
+    const late = await processAlertSend(deps(), alert('test.7', 'test', { kind: 'super' }), {
+      final: false,
+      waitedMs: limit + 1,
+    });
+    expect(late.delivered).toBeGreaterThan(0);
   });
 
   it('F65: signed out, revoked or expired — that phone gets nothing; the Super Admin is reached after the short session', async () => {

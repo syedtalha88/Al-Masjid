@@ -93,7 +93,7 @@ client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 | ~~O23~~ | ✅ **Done 15 Dec 2026** — the app rule's path had a hidden leading space (`" /api/v1/"`); fixed. Admin rule changed to **Bypass cache**. Test: app `GET /api/v1/config` MISS → HIT, `/health` BYPASS, admin DYNAMIC, POST DYNAMIC. Production: same two rules with the production hostnames | – |
 | O6 | **Sentry error reporting (0.18)** — steps in the "O6" section below. Required before the pilot. Also note Sentry's data **region** (part of O55) | 15 min |
 | O52 | **Sentry e-mail alert**: Sentry → Settings → your project → Alerts. Keep (or add) the rule that e-mails you about **new issues**. A report past its deadline is sent there as "SLA deadline passed" (DECISIONS #172) | 5 min |
-| O83 | **Server scripts update** (T9.5: watches disk, memory and containers; log search). **Wait until Claude Code says the T9.5 build is on staging and gives you the commit.** Steps in "O83" below. Do it before O84 and O87 | 10 min |
+| O83 | **Server scripts update** (T9.5: watches disk, memory and containers; log search). **Wait until Claude Code says the build is on `main` and gives you the commit. Then do it soon: staging keeps running the old version until this is done** (the Redis settings changed too, #232). Steps in "O83" below. Do it before O84 and O87 | 10 min |
 | O84 | **Uptime monitor**: an outside service that tells you when the app is down. Needs a free account, your choice. Steps in "O84" below. O6 and O52 matter here too: without Sentry, a dead background worker can only reach you through this monitor | 20 min |
 | O85 | **Production database backups + Atlas alerts**: with the production setup (T9.6), because it needs the paid production cluster (M10). Steps in "O85" below | 15 min |
 | O86 | **Restore drill on Atlas**: practise getting the database back to a chosen minute. After O85. Costs a little, because a second cluster runs for an hour or two. Steps in "O86" below | 1–2 h |
@@ -153,7 +153,7 @@ client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 
 ## O83 — step by step (server scripts update for T9.5, about 10 min)
 
-Claude Code gives you two values when the build is on staging: the **commit** (40 characters) and the **fingerprint** of
+Claude Code gives you two values when the build is on `main` (the deploy to staging stops until you have done this, on purpose; afterwards Claude Code starts it again): the **commit** (40 characters) and the **fingerprint** of
 `provision.sh` (64 characters). Then, through the WireGuard tunnel, on the server:
 
 ```bash

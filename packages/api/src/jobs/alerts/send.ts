@@ -56,7 +56,10 @@ const ALERT_PATH: Readonly<Record<AdminAlertPayload['type'], string>> = {
 
 /** Alerts live four hours at the push service and always arrive at once. */
 const ALERT_TTL_S = 4 * 60 * 60;
-/** "Your login was ended" is sent once and is still news on a phone that was off for the weekend. */
+/**
+ * An alert that carries its phone ("your login was ended") is sent once and is still news on a phone that was off for the
+ * weekend. A job that waited longer than this for the worker is dropped unsent.
+ */
 const LOGIN_ENDED_TTL_S = 3 * 24 * 60 * 60;
 
 export interface AlertDeps {
@@ -98,9 +101,15 @@ async function targetsOf(
 export async function processAlertSend(
   deps: AlertDeps,
   payload: JobPayload<'alert-send'>,
-  attempt: { readonly final: boolean },
+  /** `waitedMs`: since the alert was raised (jobs wait for as long as the worker is dead). */
+  attempt: { readonly final: boolean; readonly waitedMs?: number },
 ): Promise<{ readonly delivered: number; readonly pruned: number }> {
   const scope = systemScope();
+  if (payload.to.kind === 'phone' && (attempt.waitedMs ?? 0) > LOGIN_ENDED_TTL_S * 1000) {
+    // Old news by now, and the push address it carries was deleted from the database long ago (AN6).
+    deps.logger.warn({ alertId: payload.alertId, type: payload.alert.type }, 'alert dropped: older than three days');
+    return { delivered: 0, pruned: 0 };
+  }
   const targets = await targetsOf(deps, payload.to);
   const delivered: AlertTarget['id'][] = [];
   const gone: AlertTarget['id'][] = [];
