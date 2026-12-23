@@ -3310,12 +3310,39 @@
           "active": {
             "$ref": "#/components/schemas/LivePayment"
           },
+          "stopped": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "vpa": {
+                "type": "string"
+              },
+              "payeeName": {
+                "type": "string"
+              },
+              "stoppedAt": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "vpa",
+              "payeeName",
+              "stoppedAt",
+              "reason"
+            ]
+          },
           "request": {
             "$ref": "#/components/schemas/PaymentRequestRow"
           }
         },
         "required": [
           "active",
+          "stopped",
           "request"
         ]
       },
@@ -3909,9 +3936,13 @@
                   "type": "string",
                   "enum": [
                     "active",
+                    "upi_stopped",
                     "fulfilled",
                     "closed"
                   ]
+                },
+                "upiStopReason": {
+                  "type": "string"
                 },
                 "hasPrivate": {
                   "type": "boolean"
@@ -3958,6 +3989,7 @@
             "type": "string",
             "enum": [
               "active",
+              "upi_stopped",
               "fulfilled"
             ]
           }
@@ -4069,6 +4101,7 @@
             "type": "string",
             "enum": [
               "active",
+              "upi_stopped",
               "fulfilled"
             ]
           },
@@ -6329,7 +6362,8 @@
                   "type": "string",
                   "enum": [
                     "superseded",
-                    "rejected"
+                    "rejected",
+                    "stopped"
                   ]
                 },
                 "at": {
@@ -6367,6 +6401,138 @@
         "required": [
           "effectiveAt"
         ]
+      },
+      "MasjidUpi": {
+        "type": "object",
+        "properties": {
+          "payment": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "vpa": {
+                "type": "string"
+              },
+              "payeeName": {
+                "type": "string"
+              },
+              "effectiveAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "stopped": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "at": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "at",
+                  "reason"
+                ]
+              }
+            },
+            "required": [
+              "vpa",
+              "payeeName",
+              "effectiveAt",
+              "id",
+              "stopped"
+            ]
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "displayName": {
+                  "type": "string"
+                },
+                "vpa": {
+                  "type": "string"
+                },
+                "payeeName": {
+                  "type": "string"
+                },
+                "stopped": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "at": {
+                      "type": "string"
+                    },
+                    "reason": {
+                      "type": "string"
+                    },
+                    "vpa": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "reason",
+                    "vpa"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "displayName",
+                "vpa",
+                "payeeName",
+                "stopped"
+              ]
+            }
+          }
+        },
+        "required": [
+          "payment",
+          "people"
+        ]
+      },
+      "UpiSwitchResult": {
+        "type": "object",
+        "properties": {
+          "changed": {
+            "type": "boolean"
+          },
+          "cdnPurgeQueued": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "changed",
+          "cdnPurgeQueued"
+        ]
+      },
+      "BeneficiaryUpiRestore": {
+        "type": "object",
+        "properties": {
+          "vpa": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "vpa"
+        ],
+        "additionalProperties": false
       }
     },
     "parameters": {}
@@ -19525,6 +19691,222 @@
         "responses": {
           "204": {
             "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/super/masjids/{id}/upi": {
+      "get": {
+        "summary": "Every UPI ID a masjid shows donors — its own and needy people’s — and those switched off (F82)",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MasjidUpi"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/payments/{id}/stop": {
+      "post": {
+        "summary": "★ Stop showing a masjid’s live UPI details at once; an approved change on hold needs a new approval (F82)",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpiSwitchResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/payments/{id}/restore": {
+      "post": {
+        "summary": "★ Show switched-off UPI details again — the same ones only; others take the change-lock (F82)",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpiSwitchResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/beneficiaries/{id}/upi-stop": {
+      "post": {
+        "summary": "★ Stop showing a needy person’s UPI ID: the person leaves the public list at once (F82)",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 300
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpiSwitchResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/beneficiaries/{id}/upi-restore": {
+      "post": {
+        "summary": "★ List the person again with the UPI ID shown to the Super Admin (409 when it changed since) (F82)",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeneficiaryUpiRestore"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpiSwitchResult"
+                }
+              }
+            }
           }
         }
       }

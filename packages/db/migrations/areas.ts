@@ -103,4 +103,9 @@ export const SCHEMA_AREAS: Readonly<
   '0033_masjid_pilot': { collections: ['masjids'] },
   // DECISIONS #232: which passkey a session belongs to, so that removing that passkey ends it (F81).
   '0034_session_credential': { collections: ['admin_sessions'] },
+  // F82 (DECISIONS #233): the Super Admin can switch off one UPI ID — of a masjid or of a needy person.
+  '0035_upi_stop': {
+    collections: ['payment_profiles', 'beneficiaries'],
+    views: ['v_pub_payment_profiles'],
+  },
 };

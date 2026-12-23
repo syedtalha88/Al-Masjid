@@ -12,7 +12,7 @@ import { publicScope, type Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
 import { requireOwnMasjid } from './admin.ts';
-import { compact, idOf, iso, need, numberOf, oneOf } from './read.ts';
+import { compact, idOf, iso, need, numberOf, oneOf, text } from './read.ts';
 
 /** The fields both apps show. */
 const personOf = (doc: Document) =>
@@ -59,13 +59,15 @@ export async function countPublicBeneficiaries(handle: DbHandle, masjidId: UUID)
 
 const STATUS_ORDER: Readonly<Record<(typeof BENEFICIARY_STATUS)[number], number>> = {
   active: 0,
-  fulfilled: 1,
-  closed: 2,
-  deleted: 3,
+  upi_stopped: 1,
+  fulfilled: 2,
+  closed: 3,
+  deleted: 4,
 };
 
 /**
- * B19: the masjid's people — active (least-funded first), then fulfilled, then closed; deleted ones are not listed.
+ * B19: the masjid's people — active (least-funded first), those whose UPI ID the Super Admin switched off (with the
+ * reason — F82), then fulfilled, then closed; deleted ones are not listed.
  * `hasPrivate` says whether a private phone / note is stored (the text itself only through
  * `readBeneficiaryPrivate`, audited).
  *
@@ -75,7 +77,7 @@ export async function listBeneficiariesForAdmin(handle: DbHandle, scope: Scope, 
   requireOwnMasjid(scope, masjidId);
   const db = await handle.db();
   const docs = await scoped({ scope, db }, 'beneficiaries').find(
-    { masjid_id: masjidId, status: { $in: ['active', 'fulfilled', 'closed'] } },
+    { masjid_id: masjidId, status: { $in: ['active', 'upi_stopped', 'fulfilled', 'closed'] } },
     { sort: { funded_permille: 1, created_at: 1 }, limit: 500 },
   );
   // `private_enc` is hidden from the read above (02 §4.1) — presence is checked separately, never the value.
@@ -84,6 +86,9 @@ export async function listBeneficiariesForAdmin(handle: DbHandle, scope: Scope, 
   const people = docs.map((doc) => ({
     id: idOf(doc),
     ...personOf(doc),
+    ...compact({
+      upiStopReason: doc['status'] === 'upi_stopped' ? text(doc, 'upi_stop_reason') : undefined,
+    }),
     status: oneOf(doc, 'status', BENEFICIARY_STATUS),
     hasPrivate: hasPrivate.has(idOf(doc)),
     createdAt: iso(doc, 'created_at') ?? new Date(0).toISOString(),

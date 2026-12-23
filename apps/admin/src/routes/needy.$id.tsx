@@ -33,6 +33,7 @@ import {
   draftFromScan,
   draftOf,
   emptyDraft,
+  isEditable,
   NEEDY_PAYEE_MAX,
   needyBody,
   type NeedyCategory,
@@ -54,7 +55,7 @@ const NEW = 'new';
  * cards, reason, the person's own UPI ID (typed, or scanned from their UPI QR) and payee name, the amount needed on the
  * NumberPad, the zakat-eligible switch, the private phone / note ("only admins of this masjid see this" — stored
  * encrypted; for a listed person shown only on request, and each view is recorded) and the consent tick, required on
- * every save. Only active people are edited.
+ * every save. Only listed people are edited (also while the UPI ID is switched off — F82).
  */
 function NeedyPersonScreen() {
   const { t } = useTranslation('admin');
@@ -83,7 +84,7 @@ function NeedyPersonScreen() {
       </Screen>
     );
   }
-  const person = list.data.people.find((candidate) => candidate.id === personId && candidate.status === 'active');
+  const person = list.data.people.find((candidate) => candidate.id === personId && isEditable(candidate));
   if (!person) {
     return (
       <Screen title={t('needy.editTitle')}>

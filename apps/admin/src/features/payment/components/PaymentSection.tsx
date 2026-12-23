@@ -79,6 +79,21 @@ export function PaymentSection({
 
 function LiveDetails({ payment }: { readonly payment: AdminPayment }) {
   const { t } = useTranslation('admin');
+  if (payment.stopped) {
+    // F82 (DECISIONS #233): the Super Admin switched the UPI ID off — which one, why, and what an owner can do.
+    return (
+      <div className="flex flex-col gap-2 rounded-md bg-surface px-4 py-3 shadow-e1" data-payment-stopped>
+        <p className="type-subhead-strong text-danger">{t('payment.stoppedTitle')}</p>
+        <p className="type-headline text-text" dir="ltr">
+          {payment.stopped.vpa}
+        </p>
+        <p className="type-body text-text" dir="auto">
+          {t('payment.stoppedReason', { reason: payment.stopped.reason })}
+        </p>
+        <p className="type-callout text-text-secondary">{t('payment.stoppedNote')}</p>
+      </div>
+    );
+  }
   if (!payment.active) {
     return (
       <p className="rounded-md bg-surface px-4 py-3 type-body text-text-secondary shadow-e1">{t('payment.notSet')}</p>

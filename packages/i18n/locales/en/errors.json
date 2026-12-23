@@ -107,5 +107,11 @@
   "GRIEVANCE_CONTACT_UNAVAILABLE": "A contact cannot be taken right now. Send it without one, or try again later.",
   "LEGAL_ORDER_NOT_FOUND": "This legal order was not found or is closed.",
   "LEGAL_TARGET_NOT_FOUND": "No post or masjid matches that. Check the link or follow code.",
-  "LEGAL_ORDER_LOG_FULL": "This order's log is full."
+  "LEGAL_ORDER_LOG_FULL": "This order's log is full.",
+  "PAYMENT_NOT_LIVE": "This UPI ID is not the one shown now. Reload the page and look again.",
+  "PAYMENT_NOT_STOPPED": "This UPI ID is not switched off, or a newer one has replaced it.",
+  "BENEFICIARY_UPI_STOPPED": "The app team switched this UPI ID off for your masjid. Use another one, or ask the app team.",
+  "BENEFICIARY_NOT_LISTED": "This person is not shown to donors any more.",
+  "BENEFICIARY_UPI_NOT_STOPPED": "This person's UPI ID is not switched off.",
+  "BENEFICIARY_UPI_CHANGED": "The masjid changed this UPI ID just now. Check the new one first."
 }

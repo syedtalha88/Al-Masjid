@@ -53,12 +53,15 @@ export {
   type BeneficiaryCategory,
   type BeneficiaryInput,
   type BeneficiaryStatus,
+  type BeneficiaryUpiResult,
   createBeneficiary,
   endBeneficiary,
   fundedPermille,
   purgeBeneficiaries,
   readBeneficiaryPrivate,
+  restoreBeneficiaryUpi,
   setBeneficiaryReceived,
+  stopBeneficiaryUpi,
   updateBeneficiary,
 } from './beneficiary.ts';
 export { bootstrapSuperAdmin } from './bootstrap.ts';
@@ -188,8 +191,11 @@ export {
   PAYMENT_NOTICE_TEMPLATE,
   type PaymentActivation,
   type PaymentActivationRun,
+  type PaymentStopResult,
   rejectPaymentChange,
   requestPaymentChange,
+  restorePaymentProfile,
+  stopPaymentProfile,
 } from './payment.ts';
 export { type MasjidProfilePatch, requestMasjidChange, setMasjidPhotoBySuper, updateMasjidProfile } from './profile.ts';
 export {

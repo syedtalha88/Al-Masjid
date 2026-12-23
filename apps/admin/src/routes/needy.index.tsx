@@ -22,20 +22,21 @@ import { useState } from 'react';
 import { useErrorText, useSignedInAdmin } from '../features/auth/hooks/use-session.ts';
 import { useSelectedMasjid } from '../features/home/hooks/use-selected-masjid.ts';
 import { useNeedy, useNeedyWrites } from '../features/needy/hooks/use-needy.ts';
-import { needyActions, needyPercent, type NeedyStatus, peopleWithStatus } from '../features/needy/lib/needy.ts';
+import { needyActions, type NeedyChip, needyPercent, peopleWithStatus } from '../features/needy/lib/needy.ts';
 
 export const Route = createFileRoute('/needy/')({
   component: NeedyScreen,
 });
 
 const STATUSES = ['active', 'fulfilled', 'closed'] as const;
-const STATUS_TONE = { active: 'primary', fulfilled: 'info', closed: 'neutral' } as const;
+const STATUS_TONE = { active: 'primary', upi_stopped: 'danger', fulfilled: 'info', closed: 'neutral' } as const;
 
 /**
  * B19 Needy people (07 B19, 00 §4.14, PHASE_05 T5.8): the people the masjid has verified, by status chip (Active ·
  * Fulfilled · Closed), each with progress and a big "Update received" (NumberPad sheet with the live percentage —
  * reaching the amount needed says "Fulfilled — hidden from the app"), "Edit details", and Close / Remove with a
- * confirmation. "Add person" until 100 are active.
+ * confirmation. "Add person" until 100 are active. A person whose UPI ID the Super Admin switched off (F82) stays under
+ * Active with the reason and what to do next.
  */
 function NeedyScreen() {
   const { t } = useTranslation('admin');
@@ -49,7 +50,7 @@ function NeedyScreen() {
   const { masjid } = useSelectedMasjid(me.masjids);
   const list = useNeedy(masjid?.id);
   const { received, end } = useNeedyWrites(masjid?.id);
-  const [status, setStatus] = useState<NeedyStatus>('active');
+  const [status, setStatus] = useState<NeedyChip>('active');
   const [updating, setUpdating] = useState<AdminBeneficiary | null>(null);
   const [amount, setAmount] = useState(0);
   const [ending, setEnding] = useState<{ person: AdminBeneficiary; as: 'closed' | 'deleted' } | null>(null);
@@ -59,7 +60,8 @@ function NeedyScreen() {
   const activeCount = peopleWithStatus(people, 'active').length;
   const canAdd = activeCount < BENEFICIARIES_ACTIVE_MAX;
   const livePercent = updating ? needyPercent(amount, updating.capPaise) : 0;
-  const reachesCap = updating !== null && amount >= updating.capPaise;
+  // While the UPI ID is switched off the person is hidden already, whatever the amount (F82).
+  const reachesCap = updating !== null && updating.status !== 'upi_stopped' && amount >= updating.capPaise;
 
   return (
     <Screen title={t('needy.title')}>
@@ -137,6 +139,14 @@ function NeedyScreen() {
                         · <bdi dir="ltr">{`${String(percent)}%`}</bdi>
                       </span>
                     </p>
+                    {person.status === 'upi_stopped' ? (
+                      <InfoNote>
+                        <span className="flex flex-col gap-1" data-upi-stopped>
+                          <span>{t('needy.upiStopped', { reason: person.upiStopReason ?? '' })}</span>
+                          <span>{t('needy.upiStoppedNext')}</span>
+                        </span>
+                      </InfoNote>
+                    ) : null}
                     {person.status === 'fulfilled' ? <InfoNote>{t('needy.fulfilledNote')}</InfoNote> : null}
                     {actions.updateReceived ? (
                       <Button

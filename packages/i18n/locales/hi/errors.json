@@ -107,5 +107,11 @@
   "GRIEVANCE_CONTACT_UNAVAILABLE": "अभी संपर्क नहीं लिया जा सकता। इसके बिना भेजें या बाद में कोशिश करें।",
   "LEGAL_ORDER_NOT_FOUND": "यह कानूनी आदेश नहीं मिला या बंद हो चुका है।",
   "LEGAL_TARGET_NOT_FOUND": "इससे कोई पोस्ट या मस्जिद नहीं मिली। लिंक या फ़ॉलो कोड जाँचें।",
-  "LEGAL_ORDER_LOG_FULL": "इस आदेश का लॉग भर गया है।"
+  "LEGAL_ORDER_LOG_FULL": "इस आदेश का लॉग भर गया है।",
+  "PAYMENT_NOT_LIVE": "यह UPI ID अभी दिखाई जाने वाली नहीं है। पेज फिर से लोड करके देखें।",
+  "PAYMENT_NOT_STOPPED": "यह UPI ID बंद नहीं है, या इसकी जगह नई ID आ चुकी है।",
+  "BENEFICIARY_UPI_STOPPED": "ऐप टीम ने आपकी मस्जिद के लिए यह UPI ID बंद की है। दूसरी ID डालें, या ऐप टीम से पूछें।",
+  "BENEFICIARY_NOT_LISTED": "यह व्यक्ति अब दान देने वालों को नहीं दिखता।",
+  "BENEFICIARY_UPI_NOT_STOPPED": "इस व्यक्ति की UPI ID बंद नहीं है।",
+  "BENEFICIARY_UPI_CHANGED": "मस्जिद ने अभी यह UPI ID बदली है। पहले नई ID जाँचें।"
 }

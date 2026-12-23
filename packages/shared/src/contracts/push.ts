@@ -89,6 +89,14 @@ export const ADMIN_ALERT_TYPES = [
   'payment_approved',
   'payment_rejected',
   'payment_active',
+  // F82 (DECISIONS #233): a UPI ID was switched off or shown again — the masjid's owners (its own ID / a needy
+  // person's), and every Super Admin.
+  'payment_stopped',
+  'payment_restored',
+  'needy_upi_stopped',
+  'needy_upi_restored',
+  'super_upi_stopped',
+  'super_upi_restored',
   // Moderation (PHASE_08 T8.1): an urgent report (05 §3: 2 hours) and a post hidden after many reports — Super Admin.
   'report_urgent',
   'report_autohide',

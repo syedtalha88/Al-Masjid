@@ -126,6 +126,13 @@ describe('B19 list', () => {
     expect(peopleWithStatus(people, 'closed').map((p) => p.id)).toEqual(['p3']);
   });
 
+  it('a switched-off UPI ID (F82): under Active — counted there too — and everything can still be corrected', () => {
+    const people = [person(), person({ id: 'p4', status: 'upi_stopped', upiStopReason: 'Test reason' })];
+    expect(peopleWithStatus(people, 'active').map((p) => p.id)).toEqual(['p1', 'p4']);
+    expect(peopleWithStatus(people, 'fulfilled')).toEqual([]);
+    expect(needyActions(person({ status: 'upi_stopped' }))).toEqual({ updateReceived: true, edit: true, end: true });
+  });
+
   it('active: everything; fulfilled: the amount can be corrected, closed or removed; closed: nothing', () => {
     expect(needyActions(person())).toEqual({ updateReceived: true, edit: true, end: true });
     expect(needyActions(person({ status: 'fulfilled' }))).toEqual({ updateReceived: true, edit: false, end: true });

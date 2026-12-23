@@ -93,6 +93,11 @@ const paymentProfiles = documentSchema({
   effective_at: opt(f.instant()),
   reject_reason: opt(f.string(300)),
   reject_code: opt(f.enum(PAYMENT_REJECT_CODE)),
+  // F82 (DECISIONS #233): when, by whom and why the Super Admin switched the live details off. Kept when a newer change
+  // supersedes them, removed when they are shown again.
+  stopped_at: opt(f.instant()),
+  stopped_by: opt(f.uuid()),
+  stop_reason: opt(f.string(300, { minLength: 1 })),
   masjid_visible: f.bool(),
   ...timestamps,
 });

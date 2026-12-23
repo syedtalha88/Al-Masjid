@@ -4,6 +4,8 @@
 // hold under parallel requests) and an audit entry. `setBeneficiaryReceived` keeps `funded_permille`, the status and
 // the append-only history row together. We never touch money (CLAUDE.md §2.2): "received" is what the masjid reports.
 // There is no change-lock on a person's UPI details (owner, #104) — every create / change is audited old → new (R13).
+// F82 (DECISIONS #233): the Super Admin can switch a listed person's UPI ID off (`upi_stopped`: in no public list). The
+// masjid can still correct the details, report amounts and end the person, but only the Super Admin lists them again.
 import { isValidVpa, mentionsPaymentAddress, normalizeVpa } from '@mc/domain/upi';
 import type { UUID } from 'mongodb';
 
@@ -18,14 +20,15 @@ import {
   BENEFICIARY_PURGE_DAYS,
 } from '../schema/beneficiaries.ts';
 import { MAX_PAISE } from '../schema/dsl.ts';
-import { BENEFICIARY_CATEGORY, LOCALE } from '../schema/enums.ts';
+import { BENEFICIARY_CATEGORY, type BENEFICIARY_STATUS, LOCALE } from '../schema/enums.ts';
 import { ENCRYPTED_PATTERN } from '../schema/masjids.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText, newId, newPublicId, toInt64 } from '../values.ts';
+import { requireSuper } from './guards.ts';
 
 export type BeneficiaryCategory = (typeof BENEFICIARY_CATEGORY)[number];
-export type BeneficiaryStatus = 'active' | 'fulfilled' | 'closed' | 'deleted';
+export type BeneficiaryStatus = (typeof BENEFICIARY_STATUS)[number];
 
 /** A person as the admin saves them (B19). */
 export interface BeneficiaryInput {
@@ -138,6 +141,28 @@ async function ownPerson(
   return person as Doc; // `_id` is the UUID just matched
 }
 
+/** People who count towards the masjid's 100: listed, or listed but for the switched-off UPI ID (F82). */
+const LISTED = ['active', 'upi_stopped'] as const satisfies readonly BeneficiaryStatus[];
+/** People the masjid can still work with (not closed or deleted). */
+const OPEN = [...LISTED, 'fulfilled'] as const satisfies readonly BeneficiaryStatus[];
+
+/**
+ * F82: a UPI ID the Super Admin switched off in this masjid — a person's, or the masjid's own — is not typed in again
+ * for a person. Compared without upper / lower case, as UPI IDs are.
+ *
+ * @throws StateError BENEFICIARY_UPI_STOPPED.
+ */
+async function refuseStoppedVpa(ctx: TxContext, masjidId: UUID, vpa: string): Promise<void> {
+  const wanted = vpa.toLowerCase();
+  const people = await scoped(ctx, 'beneficiaries').find(
+    { masjid_id: masjidId, status: 'upi_stopped' },
+    { limit: BENEFICIARIES_ACTIVE_MAX },
+  );
+  const own = await scoped(ctx, 'payment_profiles').find({ masjid_id: masjidId, status: 'stopped' }, { limit: 5 });
+  const off = [...people.map((doc) => text(doc, 'upi_stopped_vpa')), ...own.map((doc) => text(doc, 'vpa'))];
+  if (off.some((value) => value?.toLowerCase() === wanted)) throw new StateError('BENEFICIARY_UPI_STOPPED');
+}
+
 /**
  * Adds a person to the masjid's "Help the needy" list (B19 → Save).
  *
@@ -148,7 +173,8 @@ async function ownPerson(
  * @returns the new person's id and public id.
  * @throws StateError MASJID_NOT_FOUND (outside the scope), BENEFICIARY_INVALID (no consent, a name / reason / payee
  *   outside its length, an invalid UPI ID, a cap outside ₹1 … ₹1 crore, a malformed ciphertext),
- *   BENEFICIARY_LIMIT_REACHED (100 active — also when adds race).
+ *   BENEFICIARY_LIMIT_REACHED (100 active — also when adds race), BENEFICIARY_UPI_STOPPED (the Super Admin switched
+ *   this UPI ID off in this masjid — F82).
  */
 export async function createBeneficiary(
   handle: DbHandle,
@@ -169,8 +195,9 @@ export async function createBeneficiary(
     const publicId = newPublicId();
     await contentWrite(ctx, input.masjidId, async (content) => {
       const store = scoped(content, 'beneficiaries');
-      const active = await store.count({ masjid_id: input.masjidId, status: 'active' });
+      const active = await store.count({ masjid_id: input.masjidId, status: { $in: [...LISTED] } });
       if (active >= BENEFICIARIES_ACTIVE_MAX) throw new StateError('BENEFICIARY_LIMIT_REACHED');
+      await refuseStoppedVpa(content, input.masjidId, fields.vpa);
       await store.insertOne({
         _id: id,
         public_id: publicId,
@@ -218,7 +245,9 @@ export async function createBeneficiary(
  *
  * @param input.privateEnc - a new ciphertext, `null` to remove the private phone / note, `undefined` to keep it.
  * @returns the person's status afterwards.
- * @throws StateError MASJID_NOT_FOUND, BENEFICIARY_NOT_FOUND (unknown, or no longer listed), BENEFICIARY_INVALID.
+ *   A person whose UPI ID is switched off stays so, whatever is saved (F82).
+ * @throws StateError MASJID_NOT_FOUND, BENEFICIARY_NOT_FOUND (unknown, or no longer listed), BENEFICIARY_INVALID,
+ *   BENEFICIARY_UPI_STOPPED (changed to a UPI ID the Super Admin switched off in this masjid — F82).
  */
 export async function updateBeneficiary(
   handle: DbHandle,
@@ -235,10 +264,11 @@ export async function updateBeneficiary(
   const now = input.now ?? new Date();
   return withTransaction(handle, scope, async (ctx) => {
     await ownMasjid(ctx, input.masjidId);
-    const before = await ownPerson(ctx, input.masjidId, input.id, ['active']);
+    const before = await ownPerson(ctx, input.masjidId, input.id, LISTED);
+    const stopped = before['status'] === 'upi_stopped';
     const received = numberOf(before, 'received_paise') ?? 0;
     const permille = fundedPermille(received, input.person.capPaise);
-    const fulfilled = received >= input.person.capPaise;
+    const fulfilled = !stopped && received >= input.person.capPaise;
     const fieldNames: string[] = [
       ...(
         ['display_name', 'category', 'reason', 'reason_locale', 'vpa', 'payee_name', 'zakat_eligible'] as const
@@ -248,8 +278,9 @@ export async function updateBeneficiary(
     ];
     const upiChanged = before['vpa'] !== fields.vpa || before['payee_name'] !== fields.payee_name;
     await contentWrite(ctx, input.masjidId, async (content) => {
+      if (before['vpa'] !== fields.vpa) await refuseStoppedVpa(content, input.masjidId, fields.vpa);
       const matched = await scoped(content, 'beneficiaries').updateOne(
-        { _id: input.id, masjid_id: input.masjidId, status: 'active' },
+        { _id: input.id, masjid_id: input.masjidId, status: stopped ? 'upi_stopped' : 'active' },
         {
           $set: {
             ...fields,
@@ -291,18 +322,20 @@ export async function updateBeneficiary(
       },
       ...audit(input.requestId),
     });
-    return { status: fulfilled ? 'fulfilled' : 'active' };
+    return { status: stopped ? 'upi_stopped' : fulfilled ? 'fulfilled' : 'active' };
   });
 }
 
 /**
  * "Update received" (B19): what the person has received so far, as the masjid reports it, with an append-only history
  * row (who, when). Reaching the cap sets `fulfilled` in the same transaction (hidden from the app, the 90-day purge
- * clock starts); a correction below the cap lists a fulfilled person again.
+ * clock starts); a correction below the cap lists a fulfilled person again. While the person's UPI ID is switched off
+ * (F82) only the amount changes: the status stays, whatever the amount.
  *
  * @returns the status and funded share (‰) afterwards.
  * @throws StateError MASJID_NOT_FOUND, BENEFICIARY_NOT_FOUND (unknown, closed or deleted), BENEFICIARY_INVALID (not
- *   whole paise in 0 … 10^12), BENEFICIARY_LIMIT_REACHED (a correction would list a 101st active person).
+ *   whole paise in 0 … 10^12), BENEFICIARY_LIMIT_REACHED (a correction would list a 101st active person),
+ *   BENEFICIARY_UPI_STOPPED (a correction would list a UPI ID that is switched off — F82).
  */
 export async function setBeneficiaryReceived(
   handle: DbHandle,
@@ -316,16 +349,19 @@ export async function setBeneficiaryReceived(
   const now = input.now ?? new Date();
   return withTransaction(handle, scope, async (ctx) => {
     await ownMasjid(ctx, input.masjidId);
-    const before = await ownPerson(ctx, input.masjidId, input.id, ['active', 'fulfilled']);
+    const before = await ownPerson(ctx, input.masjidId, input.id, OPEN);
+    const stopped = before['status'] === 'upi_stopped';
     const cap = numberOf(before, 'cap_paise') ?? 0;
     const permille = fundedPermille(input.receivedPaise, cap);
-    const fulfilled = input.receivedPaise >= cap;
+    const fulfilled = !stopped && input.receivedPaise >= cap;
     const wasFulfilled = before['status'] === 'fulfilled';
     await contentWrite(ctx, input.masjidId, async (content) => {
       const store = scoped(content, 'beneficiaries');
       if (wasFulfilled && !fulfilled) {
-        const active = await store.count({ masjid_id: input.masjidId, status: 'active' });
+        const active = await store.count({ masjid_id: input.masjidId, status: { $in: [...LISTED] } });
         if (active >= BENEFICIARIES_ACTIVE_MAX) throw new StateError('BENEFICIARY_LIMIT_REACHED');
+        // Listed again: not with a UPI ID that was switched off for someone else meanwhile (F82).
+        await refuseStoppedVpa(content, input.masjidId, text(before, 'vpa') ?? '');
       }
       const amounts = {
         received_paise: toInt64(input.receivedPaise),
@@ -334,17 +370,23 @@ export async function setBeneficiaryReceived(
         updated_at: now,
       };
       const matched = await store.updateOne(
-        { _id: input.id, masjid_id: input.masjidId, status: { $in: ['active', 'fulfilled'] } },
-        fulfilled
-          ? {
-              $set: {
-                ...amounts,
-                status: 'fulfilled',
-                // The clock keeps running from the first time the cap was reached.
-                ...(wasFulfilled ? {} : { fulfilled_at: now, purge_after: purgeAt(now) }),
-              },
-            }
-          : { $set: { ...amounts, status: 'active' }, $unset: { fulfilled_at: '', purge_after: '' } },
+        {
+          _id: input.id,
+          masjid_id: input.masjidId,
+          status: stopped ? 'upi_stopped' : { $in: ['active', 'fulfilled'] },
+        },
+        stopped
+          ? { $set: amounts }
+          : fulfilled
+            ? {
+                $set: {
+                  ...amounts,
+                  status: 'fulfilled',
+                  // The clock keeps running from the first time the cap was reached.
+                  ...(wasFulfilled ? {} : { fulfilled_at: now, purge_after: purgeAt(now) }),
+                },
+              }
+            : { $set: { ...amounts, status: 'active' }, $unset: { fulfilled_at: '', purge_after: '' } },
       );
       if (matched !== 1) throw new StateError('BENEFICIARY_NOT_FOUND');
       await scoped(content, 'beneficiary_amount_history').insertOne({
@@ -364,7 +406,7 @@ export async function setBeneficiaryReceived(
       meta: { fulfilled },
       ...audit(input.requestId),
     });
-    return { status: fulfilled ? 'fulfilled' : 'active', fundedPermille: permille };
+    return { status: stopped ? 'upi_stopped' : fulfilled ? 'fulfilled' : 'active', fundedPermille: permille };
   });
 }
 
@@ -383,10 +425,10 @@ export async function endBeneficiary(
   const now = input.now ?? new Date();
   await withTransaction(handle, scope, async (ctx) => {
     await ownMasjid(ctx, input.masjidId);
-    const before = await ownPerson(ctx, input.masjidId, input.id, ['active', 'fulfilled']);
+    const before = await ownPerson(ctx, input.masjidId, input.id, OPEN);
     await contentWrite(ctx, input.masjidId, async (content) => {
       const matched = await scoped(content, 'beneficiaries').updateOne(
-        { _id: input.id, masjid_id: input.masjidId, status: { $in: ['active', 'fulfilled'] } },
+        { _id: input.id, masjid_id: input.masjidId, status: { $in: [...OPEN] } },
         {
           $set: {
             status: input.as,
@@ -411,6 +453,128 @@ export async function endBeneficiary(
   });
 }
 
+/** What a stop / restore of a person's UPI ID changed: whose masjid, its owners (each is told), and the state after. */
+export interface BeneficiaryUpiResult {
+  readonly masjidId: UUID;
+  readonly ownerIds: UUID[];
+  readonly status: BeneficiaryStatus;
+  /** False when it already was so: nothing was written (the caller still purges the CDN). */
+  readonly changed: boolean;
+}
+
+/** The person by id alone (the Super Admin works across masjids) with their masjid's owners. */
+async function anyPerson(ctx: TxContext, id: UUID): Promise<{ person: Doc; masjidId: UUID; ownerIds: UUID[] }> {
+  const person = (await scoped(ctx, 'beneficiaries').findOne({ _id: id })) as Doc | null; // `_id` as matched
+  if (!person || person['status'] === 'deleted') throw new StateError('BENEFICIARY_NOT_FOUND');
+  const masjidId = person['masjid_id'] as UUID; // a UUID by schema
+  const owners = await scoped(ctx, 'masjid_admins').find({ masjid_id: masjidId, role: 'owner' }, { limit: 20 });
+  return { person, masjidId, ownerIds: owners.map((owner) => owner['admin_id'] as UUID) }; // UUIDs by schema
+}
+
+/**
+ * ★ F82 (DECISIONS #233): the Super Admin switches a listed person's UPI ID off. The person leaves the public list in
+ * this transaction (the view shows `active` only); the caller purges the CDN. The masjid keeps the entry and can correct
+ * or end it, but it is listed again only through {@link restoreBeneficiaryUpi}.
+ *
+ * @param input.reason - 1–300 characters, shown to the masjid's admins; kept on the person (never in the audit log) and
+ *   purged with them.
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, BENEFICIARY_INVALID (reason), PAYMENT_DETAILS_IN_TEXT (a UPI ID in it),
+ *   BENEFICIARY_NOT_FOUND (unknown or deleted), BENEFICIARY_NOT_LISTED (fulfilled or closed: not shown to anyone).
+ */
+export async function stopBeneficiaryUpi(
+  handle: DbHandle,
+  scope: Scope,
+  input: {
+    readonly id: UUID;
+    readonly reason: string;
+    readonly requestId?: string | undefined;
+    readonly now?: Date | undefined;
+  },
+): Promise<BeneficiaryUpiResult> {
+  const now = input.now ?? new Date();
+  const actor = requireSuper(scope, { stepUp: true, now });
+  const reason = input.reason.trim();
+  if (reason.length < 1 || reason.length > 300) throw new StateError('BENEFICIARY_INVALID');
+  if (mentionsPaymentAddress(reason)) throw new StateError('PAYMENT_DETAILS_IN_TEXT');
+  return withTransaction(handle, scope, async (ctx) => {
+    const { person, masjidId, ownerIds } = await anyPerson(ctx, input.id);
+    if (person['status'] === 'upi_stopped') return { masjidId, ownerIds, status: 'upi_stopped', changed: false };
+    if (person['status'] !== 'active') throw new StateError('BENEFICIARY_NOT_LISTED');
+    await contentWrite(ctx, masjidId, async (content) => {
+      const matched = await scoped(content, 'beneficiaries').updateOne(
+        { _id: input.id, status: 'active' },
+        {
+          $set: {
+            status: 'upi_stopped',
+            upi_stopped_at: now,
+            upi_stopped_by: actor.adminId,
+            upi_stopped_vpa: person['vpa'],
+            upi_stop_reason: reason,
+            updated_at: now,
+          },
+        },
+      );
+      if (matched !== 1) throw new StateError('BENEFICIARY_NOT_LISTED');
+    });
+    await writeAudit(ctx, {
+      action: 'beneficiary.upi_stop',
+      masjidId,
+      targetType: 'beneficiaries',
+      targetId: idText(input.id),
+      ...audit(input.requestId),
+    });
+    return { masjidId, ownerIds, status: 'upi_stopped', changed: true };
+  });
+}
+
+/**
+ * ★ F82 (DECISIONS #233): the Super Admin lists the person again, with the UPI ID they were shown (`expectedVpa`) — if
+ * the masjid changed it in between, nothing happens and the Super Admin looks again. A person who received what they need
+ * meanwhile becomes `fulfilled` instead (not listed; the 90-day purge clock starts).
+ *
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, BENEFICIARY_NOT_FOUND (unknown or deleted), BENEFICIARY_UPI_NOT_STOPPED,
+ *   BENEFICIARY_UPI_CHANGED (the UPI ID is no longer `expectedVpa`).
+ */
+export async function restoreBeneficiaryUpi(
+  handle: DbHandle,
+  scope: Scope,
+  input: {
+    readonly id: UUID;
+    readonly expectedVpa: string;
+    readonly requestId?: string | undefined;
+    readonly now?: Date | undefined;
+  },
+): Promise<BeneficiaryUpiResult> {
+  const now = input.now ?? new Date();
+  requireSuper(scope, { stepUp: true, now });
+  return withTransaction(handle, scope, async (ctx) => {
+    const { person, masjidId, ownerIds } = await anyPerson(ctx, input.id);
+    if (person['vpa'] !== normalizeVpa(input.expectedVpa)) throw new StateError('BENEFICIARY_UPI_CHANGED');
+    if (person['status'] === 'active') return { masjidId, ownerIds, status: 'active', changed: false };
+    const fulfilled = (numberOf(person, 'received_paise') ?? 0) >= (numberOf(person, 'cap_paise') ?? 0);
+    const status = fulfilled ? 'fulfilled' : 'active';
+    await contentWrite(ctx, masjidId, async (content) => {
+      const matched = await scoped(content, 'beneficiaries').updateOne(
+        { _id: input.id, status: 'upi_stopped', vpa: person['vpa'] },
+        {
+          $set: { status, ...(fulfilled ? { fulfilled_at: now, purge_after: purgeAt(now) } : {}), updated_at: now },
+          $unset: { upi_stopped_at: '', upi_stopped_by: '', upi_stopped_vpa: '', upi_stop_reason: '' },
+        },
+      );
+      if (matched !== 1) throw new StateError('BENEFICIARY_UPI_NOT_STOPPED');
+    });
+    await writeAudit(ctx, {
+      action: 'beneficiary.upi_restore',
+      masjidId,
+      targetType: 'beneficiaries',
+      targetId: idText(input.id),
+      meta: { fulfilled },
+      ...audit(input.requestId),
+    });
+    return { masjidId, ownerIds, status, changed: true };
+  });
+}
+
 /**
  * Returns a person's encrypted private phone / note for decryption by the API, and audits the view (02 §4.1: only the
  * masjid's own admins, only through this function — `private_enc` is hidden from every generic read).
@@ -428,8 +592,8 @@ export async function readBeneficiaryPrivate(
     await ownMasjid(ctx, input.masjidId);
     // Raw read of the one hidden field, confined to the caller's own masjid (checked above and in the filter).
     const person = await ctx.db.collection<{ _id: UUID; private_enc?: string }>('beneficiaries').findOne(
-      // Review L8: only while the masjid still lists the person (active or fulfilled) — never after close / delete.
-      { _id: input.id, masjid_id: input.masjidId, status: { $in: ['active', 'fulfilled'] } },
+      // Review L8: only while the masjid still works with the person — never after close / delete.
+      { _id: input.id, masjid_id: input.masjidId, status: { $in: [...OPEN] } },
       { session: ctx.session, projection: { private_enc: 1 } },
     );
     if (!person) throw new StateError('BENEFICIARY_NOT_FOUND');

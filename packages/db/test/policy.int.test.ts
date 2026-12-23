@@ -36,7 +36,7 @@ const SPEC: Readonly<Partial<Record<Namespace, Partial<Record<Column, string>>>>
   notice_templates: { admin: 'S', super: 'SIUD' },
   payment_profiles: { admin: 'S', super: 'S' },
   // Needy people (T5.8, DECISIONS #104): admins write only their own masjid's; the Super Admin only reads.
-  beneficiaries: { admin: 'SIU', super: 'S' },
+  beneficiaries: { admin: 'SIU', super: 'SU' },
   beneficiary_amount_history: { admin: 'SI', super: 'S' },
   devices: { public: 'I', device: 'SUD' },
   device_follows: { device: 'SIUD' },

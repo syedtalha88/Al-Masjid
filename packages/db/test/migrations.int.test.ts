@@ -282,6 +282,97 @@ describe('0034_session_credential (DECISIONS #232)', () => {
   });
 });
 
+describe('0035_upi_stop (F82, DECISIONS #233)', () => {
+  it('live details and people from before the migration stay valid and public; then they can be switched off', async () => {
+    const old = await createTestDatabase('migrations_upi_stop');
+    try {
+      const before = MIGRATIONS.findIndex((m) => m.id === '0035_upi_stop');
+      await runMigrations(old.db, MIGRATIONS.slice(0, before));
+      const raw = (name: string) => old.db.collection<{ _id: UUID } & Record<string, unknown>>(name);
+      const home = masjid({ follow_code: 'WP1ST0P0', status: 'active' });
+      await raw('masjids').insertOne(home);
+      const at = new Date();
+      const profile = {
+        _id: new UUID(),
+        masjid_id: home._id,
+        vpa: 'before.stop@okexample',
+        payee_name: 'Test Committee',
+        status: 'active',
+        open: false,
+        requested_by: new UUID(),
+        effective_at: at,
+        masjid_visible: true,
+        created_at: at,
+        updated_at: at,
+      };
+      await raw('payment_profiles').insertOne(profile);
+      await raw('payment_live').insertOne({
+        _id: new UUID(),
+        masjid_id: home._id,
+        profile_id: profile._id,
+        vpa: profile.vpa,
+        payee_name: profile.payee_name,
+        effective_at: at,
+        updated_at: at,
+      });
+      const person = {
+        _id: new UUID(),
+        public_id: 'PersonBefore',
+        masjid_id: home._id,
+        display_name: 'Test P.',
+        category: 'widow',
+        reason: 'Placeholder reason',
+        reason_locale: 'en',
+        vpa: 'person.before@okexample',
+        payee_name: 'Test Payee',
+        cap_paise: Long.fromNumber(100_000),
+        received_paise: Long.fromNumber(0),
+        funded_permille: 0,
+        zakat_eligible: false,
+        consent_confirmed: true,
+        status: 'active',
+        masjid_visible: true,
+        created_by: new UUID(),
+        created_at: at,
+        updated_at: at,
+      };
+      await raw('beneficiaries').insertOne(person);
+      const stopProfile = () =>
+        raw('payment_profiles').updateOne(
+          { _id: profile._id },
+          { $set: { status: 'stopped', stopped_at: at, stopped_by: new UUID(), stop_reason: 'Test' } },
+        );
+      const shown = () => raw('v_pub_payment_profiles').countDocuments({ masjid_id: home._id });
+      await expect(stopProfile()).rejects.toThrow(/validation/i);
+      expect(await shown()).toBe(1);
+
+      await runMigrations(old.db, MIGRATIONS);
+      expect(await shown()).toBe(1); // nothing changes for donors by the migration itself
+      await raw('beneficiaries').updateOne({ _id: person._id }, { $set: { funded_permille: 1 } });
+      await stopProfile();
+      expect(await shown()).toBe(0);
+      // A person's switched-off state needs its fields, and leaving it needs them gone.
+      const people = raw('beneficiaries');
+      const stop = {
+        upi_stopped_at: at,
+        upi_stopped_by: new UUID(),
+        upi_stopped_vpa: person.vpa,
+        upi_stop_reason: 'Test',
+      };
+      await expect(people.updateOne({ _id: person._id }, { $set: { status: 'upi_stopped' } })).rejects.toThrow(
+        /validation/i,
+      );
+      await expect(people.updateOne({ _id: person._id }, { $set: stop })).rejects.toThrow(/validation/i);
+      await people.updateOne({ _id: person._id }, { $set: { status: 'upi_stopped', ...stop } });
+      await expect(people.updateOne({ _id: person._id }, { $set: { status: 'active' } })).rejects.toThrow(
+        /validation/i,
+      );
+    } finally {
+      await old.dispose();
+    }
+  });
+});
+
 describe('views hide what they must (02 §4.2)', () => {
   it('no masjid view carries the pilot mark (T9.8)', async () => {
     const pilot = masjid({ follow_code: 'P1X0T001', status: 'active', pilot: true });

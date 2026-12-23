@@ -826,7 +826,10 @@
       "requested": "Requested",
       "approved": "Approved",
       "live": "Live"
-    }
+    },
+    "stoppedTitle": "Switched off by the app team",
+    "stoppedReason": "Reason: {reason}",
+    "stoppedNote": "Followers can't see this UPI ID, and donation buttons are hidden. An owner can ask for a new one."
   },
   "donation": {
     "title": "Donation Drive",
@@ -990,7 +993,8 @@
     "status": {
       "active": "Active",
       "fulfilled": "Fulfilled",
-      "closed": "Closed"
+      "closed": "Closed",
+      "upi_stopped": "UPI switched off"
     },
     "empty": {
       "active": "No one listed yet",
@@ -1065,7 +1069,9 @@
       "phone": "a valid phone number",
       "consent": "the tick that they agreed"
     },
-    "personSaved": "Person saved"
+    "personSaved": "Person saved",
+    "upiStopped": "The app team switched this UPI ID off, so the person is hidden from the app. Reason: {reason}",
+    "upiStoppedNext": "Correct the UPI ID with “Edit details”. The app team then checks it and shows the person again."
   },
   "legal": {
     "title": "Legal",

@@ -1,0 +1,231 @@
+// "Stop showing this UPI ID" on the C2 masjid page (F82, DECISIONS #233): every UPI ID the masjid shows donors now — its
+// own and each needy person's — and those switched off, with the reason. Stopping (a reason the masjid reads) and showing
+// again both need a step-up. When the change is saved but the public cache could not be cleared, the row says so and
+// offers to clear it again (the same call: nothing changes twice, the cache is purged again).
+import { useLocale, useTranslation } from '@mc/i18n/react';
+import { ltrIsolate } from '@mc/i18n/template-args';
+import type { MasjidUpi } from '@mc/shared/contracts';
+import {
+  Button,
+  Dialog,
+  EmptyState,
+  InfoNote,
+  SectionHeader,
+  Sheet,
+  SkeletonText,
+  Tag,
+  TextField,
+  useToast,
+} from '@mc/ui/components';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+
+import { StepUpCancelled, useStepUp } from '../../auth/components/StepUpProvider.tsx';
+import { useErrorText } from '../../auth/hooks/use-session.ts';
+import { superApi } from '../api/super-api.ts';
+
+/** One UPI ID of the masjid. */
+interface UpiEntry {
+  readonly kind: 'masjid' | 'person';
+  readonly id: string;
+  readonly name: string | null;
+  readonly vpa: string;
+  readonly payeeName: string;
+  readonly stopped: { readonly at: string; readonly reason: string; readonly vpa?: string } | null;
+}
+
+/** What was asked: stop with this reason, or show again (`null`). */
+interface UpiChange {
+  readonly entry: UpiEntry;
+  readonly stop: string | null;
+}
+
+const entriesOf = (upi: MasjidUpi): UpiEntry[] => [
+  ...(upi.payment ? [{ ...upi.payment, kind: 'masjid' as const, name: null }] : []),
+  ...upi.people.map((person) => ({ ...person, kind: 'person' as const, name: person.displayName })),
+];
+
+/** Shortest reason the API takes (`reasonSchema`). */
+const REASON_MIN = 3;
+
+export function MasjidUpiSection({ masjidId }: { readonly masjidId: string }) {
+  const { t } = useTranslation('super');
+  const { t: tc } = useTranslation();
+  const { format } = useLocale();
+  const toast = useToast();
+  const errorText = useErrorText();
+  const queryClient = useQueryClient();
+  const run = useStepUp();
+  const [stopping, setStopping] = useState<UpiEntry | null>(null);
+  const [restoring, setRestoring] = useState<UpiEntry | null>(null);
+  const [reason, setReason] = useState('');
+  /** The last change, while its cache purge is still missing. */
+  const [unpurged, setUnpurged] = useState<UpiChange | null>(null);
+  const upi = useQuery({
+    queryKey: ['super', 'masjid', masjidId, 'upi'],
+    queryFn: ({ signal }) => superApi.masjidUpi(masjidId, signal),
+  });
+
+  const change = useMutation({
+    mutationFn: (input: UpiChange) => run(() => superApi.switchUpi(input.entry, input.stop)),
+    onSuccess: async (result, input) => {
+      setStopping(null);
+      setRestoring(null);
+      setReason('');
+      setUnpurged(result.cdnPurgeQueued ? null : input);
+      toast.show(
+        result.cdnPurgeQueued
+          ? { message: t(input.stop === null ? 'upi.restored' : 'upi.stopped'), tone: 'success' }
+          : { message: t('upi.purgeFailed'), tone: 'error' },
+      );
+      await queryClient.invalidateQueries({ queryKey: ['super'] });
+    },
+    onError: async (error) => {
+      if (error instanceof StepUpCancelled) return;
+      setRestoring(null);
+      toast.show({ message: errorText(error), tone: 'error' });
+      // Another change may have come first (newer details live, the ID edited): show what is true now.
+      await queryClient.invalidateQueries({ queryKey: ['super', 'masjid', masjidId, 'upi'] });
+    },
+  });
+
+  const entries = upi.data ? entriesOf(upi.data) : [];
+  return (
+    <section className="flex flex-col gap-3" data-masjid-upi>
+      <SectionHeader title={t('upi.title')} />
+      {unpurged ? (
+        <div className="flex flex-col gap-3">
+          <InfoNote>{t('upi.purgeFailed')}</InfoNote>
+          <Button
+            variant="outline"
+            loading={change.isPending}
+            onPress={() => {
+              change.mutate(unpurged);
+            }}
+          >
+            {t('upi.purgeAgain')}
+          </Button>
+        </div>
+      ) : null}
+      {upi.isError ? (
+        <EmptyState
+          title={errorText(upi.error)}
+          action={
+            <Button
+              onPress={() => {
+                void upi.refetch();
+              }}
+            >
+              {tc('appError.retry')}
+            </Button>
+          }
+        />
+      ) : !upi.data ? (
+        <SkeletonText lines={3} />
+      ) : entries.length === 0 ? (
+        <InfoNote>{t('upi.none')}</InfoNote>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {entries.map((entry) => (
+            <li
+              key={`${entry.kind}-${entry.id}`}
+              className="flex flex-col gap-3 rounded-md bg-surface p-4 shadow-e1"
+              data-upi={entry.kind}
+              data-upi-off={entry.stopped !== null}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="type-caption text-text-secondary" dir="auto">
+                    {entry.name ?? t('upi.masjidOwn')}
+                  </span>
+                  <span className="type-headline break-all text-text" dir="ltr">
+                    {entry.vpa}
+                  </span>
+                  <span className="type-callout text-text-secondary" dir="auto">
+                    {entry.payeeName}
+                  </span>
+                </div>
+                {entry.stopped ? <Tag tone="danger">{t('upi.off')}</Tag> : null}
+              </div>
+              {entry.stopped ? (
+                <div className="flex flex-col gap-0.5 type-callout text-text-secondary">
+                  <span dir="auto">
+                    {t('upi.offReason', {
+                      date: format.date(new Date(entry.stopped.at), 'medium'),
+                      reason: entry.stopped.reason,
+                    })}
+                  </span>
+                  {entry.stopped.vpa !== undefined && entry.stopped.vpa !== entry.vpa ? (
+                    <span>{t('upi.was', { vpa: ltrIsolate(entry.stopped.vpa) })}</span>
+                  ) : null}
+                </div>
+              ) : null}
+              <Button
+                variant={entry.stopped ? 'outline' : 'danger'}
+                onPress={() => {
+                  if (entry.stopped) setRestoring(entry);
+                  else setStopping(entry);
+                }}
+              >
+                {t(entry.stopped ? 'upi.restore' : 'upi.stop')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Sheet
+        open={stopping !== null}
+        onClose={() => {
+          setStopping(null);
+          setReason('');
+        }}
+        title={t('upi.stop')}
+        footer={
+          <Button
+            size="lg"
+            fullWidth
+            variant="danger"
+            disabled={reason.trim().length < REASON_MIN}
+            loading={change.isPending}
+            onPress={() => {
+              if (stopping) change.mutate({ entry: stopping, stop: reason.trim() });
+            }}
+          >
+            {t('upi.stop')}
+          </Button>
+        }
+      >
+        <div className="flex flex-col gap-3 pb-4">
+          <InfoNote>
+            {t(stopping?.kind === 'person' ? 'upi.stopBodyPerson' : 'upi.stopBody', {
+              vpa: ltrIsolate(stopping?.vpa ?? ''),
+            })}
+          </InfoNote>
+          <TextField
+            label={t('upi.reason')}
+            hint={t('upi.reasonHint')}
+            value={reason}
+            maxLength={300}
+            onChange={(event) => {
+              setReason(event.target.value);
+            }}
+          />
+        </div>
+      </Sheet>
+      <Dialog
+        open={restoring !== null}
+        loading={change.isPending}
+        onClose={() => {
+          setRestoring(null);
+        }}
+        title={t('upi.restore')}
+        body={t('upi.restoreBody', { vpa: ltrIsolate(restoring?.vpa ?? '') })}
+        confirmLabel={t('upi.restore')}
+        onConfirm={() => {
+          if (restoring) change.mutate({ entry: restoring, stop: null });
+        }}
+      />
+    </section>
+  );
+}

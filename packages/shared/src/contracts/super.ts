@@ -337,6 +337,8 @@ export const AUDIT_ACTION_NAMES = [
   'beneficiary.private_view',
   'beneficiary.received',
   'beneficiary.update',
+  'beneficiary.upi_restore',
+  'beneficiary.upi_stop',
   'campaign.complete',
   'campaign.create',
   'campaign.received',
@@ -383,6 +385,8 @@ export const AUDIT_ACTION_NAMES = [
   'payment.approve',
   'payment.reject',
   'payment.request',
+  'payment.restore',
+  'payment.stop',
   'push.pause',
   'push.resume',
   'ramadan.update',
@@ -514,7 +518,8 @@ export const superPaymentRowSchema = paymentRequestRowSchema
       z.object({
         vpa: z.string(),
         payeeName: z.string(),
-        status: z.enum(['superseded', 'rejected']),
+        /** `stopped`: the Super Admin had switched them off (F82). */
+        status: z.enum(['superseded', 'rejected', 'stopped']),
         at: z.string(),
       }),
     ),
@@ -527,6 +532,41 @@ export const superPaymentListSchema = z
   .object({ requests: z.array(superPaymentRowSchema) })
   .meta({ id: 'SuperPaymentList' });
 export type SuperPaymentList = z.infer<typeof superPaymentListSchema>;
+
+// --- "Stop showing this UPI ID" (F82, DECISIONS #233) --------------------------------------------------------------------
+
+const upiStopSchema = z.object({ at: z.string(), reason: z.string() });
+
+/** `GET /masjids/:id/upi`: every UPI ID the masjid shows donors now, and those switched off. */
+export const masjidUpiSchema = z
+  .object({
+    /** The masjid's own details, live or switched off; `null` when there are none. */
+    payment: livePaymentSchema.extend({ id: z.string(), stopped: upiStopSchema.nullable() }).nullable(),
+    /** Needy people with their own UPI ID: switched off first, then listed. */
+    people: z.array(
+      z.object({
+        id: z.string(),
+        displayName: z.string(),
+        vpa: z.string(),
+        payeeName: z.string(),
+        /** `vpa`: the ID that was switched off — the masjid may have changed it since. */
+        stopped: upiStopSchema.extend({ vpa: z.string() }).nullable(),
+      }),
+    ),
+  })
+  .meta({ id: 'MasjidUpi' });
+export type MasjidUpi = z.infer<typeof masjidUpiSchema>;
+
+/** Body of `POST /beneficiaries/:id/upi-restore` (★): the UPI ID the Super Admin was shown and is letting back. */
+export const beneficiaryUpiRestoreSchema = z
+  .strictObject({ vpa: z.string().min(3).max(256) })
+  .meta({ id: 'BeneficiaryUpiRestore' });
+
+/** What a switch-off or "Show it again" answers. `cdnPurgeQueued: false`: press again to clear the public cache. */
+export const upiSwitchResultSchema = z
+  .object({ changed: z.boolean(), cdnPurgeQueued: z.boolean() })
+  .meta({ id: 'UpiSwitchResult' });
+export type UpiSwitchResult = z.infer<typeof upiSwitchResultSchema>;
 
 /** `POST /payments/:id/approve` (★): when the details go live. */
 export const paymentApprovedSchema = z.object({ effectiveAt: z.string() }).meta({ id: 'PaymentApproved' });

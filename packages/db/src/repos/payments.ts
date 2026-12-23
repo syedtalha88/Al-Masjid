@@ -3,6 +3,8 @@
 import type { Document, UUID } from 'mongodb';
 
 import type { DbHandle } from '../client.ts';
+import { StateError } from '../effects.ts';
+import { BENEFICIARIES_ACTIVE_MAX } from '../schema/beneficiaries.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { requireSuper } from '../state/guards.ts';
@@ -43,6 +45,21 @@ const liveOf = (doc: Document): LivePayment => ({
   effectiveAt: iso(doc, 'effective_at') ?? iso(doc, 'updated_at') ?? new Date(0).toISOString(),
 });
 
+/** Details the Super Admin switched off (F82, DECISIONS #233): in no public view; the masjid sees which and why. */
+export interface StoppedPayment {
+  readonly vpa: string;
+  readonly payeeName: string;
+  readonly stoppedAt: string;
+  readonly reason: string;
+}
+
+const stoppedOf = (doc: Document): StoppedPayment => ({
+  vpa: need(doc, 'vpa'),
+  payeeName: need(doc, 'payee_name'),
+  stoppedAt: iso(doc, 'stopped_at') ?? new Date(0).toISOString(),
+  reason: text(doc, 'stop_reason') ?? '',
+});
+
 const requestOf = (doc: Document): PaymentRequestRow => {
   const note = text(doc, 'request_note');
   const reviewedAt = iso(doc, 'reviewed_at');
@@ -65,7 +82,8 @@ const requestOf = (doc: Document): PaymentRequestRow => {
 
 /**
  * `GET /masjids/:id/payment` (B8): the live details, and the request to show — the open one, or else the latest
- * rejection decided after the live details went live (so the admin sees why; an older one is history).
+ * rejection decided after the live details went live (so the admin sees why; an older one is history). `stopped`: the
+ * details the Super Admin switched off (F82) — then nothing is live.
  *
  * @throws StateError MASJID_NOT_FOUND outside the admin's masjids.
  */
@@ -73,31 +91,38 @@ export async function getAdminPayment(
   handle: DbHandle,
   scope: Scope,
   masjidId: UUID,
-): Promise<{ active: LivePayment | null; request: PaymentRequestRow | null }> {
+): Promise<{ active: LivePayment | null; stopped: StoppedPayment | null; request: PaymentRequestRow | null }> {
   requireOwnMasjid(scope, masjidId);
   const db = await handle.db();
   const docs = await scoped({ scope, db }, 'payment_profiles').find(
-    { masjid_id: masjidId, status: { $in: ['active', 'pending', 'approved_on_hold', 'rejected'] } },
+    { masjid_id: masjidId, status: { $in: ['active', 'stopped', 'pending', 'approved_on_hold', 'rejected'] } },
     { sort: { created_at: -1 }, limit: 20 },
   );
   const active = docs.find((doc) => doc['status'] === 'active');
+  const stopped = docs.find((doc) => doc['status'] === 'stopped');
   const open = docs.find((doc) => doc['status'] === 'pending' || doc['status'] === 'approved_on_hold');
   const rejected = docs.find((doc) => doc['status'] === 'rejected');
   // A rejection decided after the live details went live is news for the admin; an older one is history.
-  const liveSince = active ? iso(active, 'effective_at') : undefined;
+  const latest = active ?? stopped;
+  const liveSince = latest ? iso(latest, 'effective_at') : undefined;
   const recentRejection =
     rejected &&
     (liveSince === undefined || (iso(rejected, 'reviewed_at') ?? iso(rejected, 'updated_at') ?? '') >= liveSince)
       ? rejected
       : undefined; // a request closed without a review (#161) counts from its closing
   const request = open ?? recentRejection;
-  return { active: active ? liveOf(active) : null, request: request ? requestOf(request) : null };
+  return {
+    active: active ? liveOf(active) : null,
+    stopped: !active && stopped ? stoppedOf(stopped) : null,
+    request: request ? requestOf(request) : null,
+  };
 }
 
 export interface PaymentHistoryEntry {
   readonly vpa: string;
   readonly payeeName: string;
-  readonly status: 'superseded' | 'rejected';
+  /** `stopped`: switched off by the Super Admin (F82) — also when a newer change has replaced them since. */
+  readonly status: 'superseded' | 'rejected' | 'stopped';
   readonly at: string;
 }
 
@@ -138,7 +163,7 @@ export async function listOpenPayments(handle: DbHandle, scope: Scope): Promise<
     scoped(ctx, 'admin_users').find({ _id: { $in: adminIds } }),
     scoped(ctx, 'payment_profiles').find({ masjid_id: { $in: masjidIds }, status: 'active' }),
     scoped(ctx, 'payment_profiles').find(
-      { masjid_id: { $in: masjidIds }, status: { $in: ['superseded', 'rejected'] } },
+      { masjid_id: { $in: masjidIds }, status: { $in: ['superseded', 'rejected', 'stopped'] } },
       { sort: { updated_at: -1 }, limit: QUEUE_MAX * HISTORY_MAX },
     ),
   ]);
@@ -150,7 +175,8 @@ export async function listOpenPayments(handle: DbHandle, scope: Scope): Promise<
     list.push({
       vpa: need(doc, 'vpa'),
       payeeName: need(doc, 'payee_name'),
-      status: doc['status'] as PaymentHistoryEntry['status'], // the filter above
+      // the filter above
+      status: iso(doc, 'stopped_at') === undefined ? (doc['status'] as PaymentHistoryEntry['status']) : 'stopped',
       at: iso(doc, 'updated_at') ?? new Date(0).toISOString(),
     });
     historyOf.set(key, list);
@@ -177,5 +203,69 @@ export async function listOpenPayments(handle: DbHandle, scope: Scope): Promise<
         history: historyOf.get(masjidId) ?? [],
       };
     }),
+  };
+}
+
+export interface MasjidUpi {
+  /** The masjid's own details: live now, or switched off (`stopped` set); `null` when there are none. */
+  readonly payment:
+    | (LivePayment & { readonly id: string; readonly stopped: { readonly at: string; readonly reason: string } | null })
+    | null;
+  /** Needy people whose UPI ID is shown to donors, or was switched off (then `stopped` is set), stopped first. */
+  readonly people: readonly {
+    readonly id: string;
+    readonly displayName: string;
+    readonly vpa: string;
+    readonly payeeName: string;
+    readonly stopped: { readonly at: string; readonly reason: string; readonly vpa: string } | null;
+  }[];
+}
+
+/**
+ * `GET /super/masjids/:id/upi` (F82, DECISIONS #233): every UPI ID the masjid shows donors now, and those the Super
+ * Admin switched off — what "Stop showing this UPI ID" and "Show it again" work on. Works for a suspended masjid.
+ *
+ * @throws StateError FORBIDDEN unless the Super Admin; MASJID_NOT_FOUND.
+ */
+export async function getMasjidUpi(handle: DbHandle, scope: Scope, masjidId: UUID): Promise<MasjidUpi> {
+  requireSuper(scope);
+  const db = await handle.db();
+  const ctx = { scope, db };
+  const [masjid, details, people] = await Promise.all([
+    scoped(ctx, 'masjids').findOne({ _id: masjidId }),
+    scoped(ctx, 'payment_profiles').find(
+      { masjid_id: masjidId, status: { $in: ['active', 'stopped'] } },
+      { sort: { updated_at: -1 }, limit: 5 },
+    ),
+    scoped(ctx, 'beneficiaries').find(
+      { masjid_id: masjidId, status: { $in: ['active', 'upi_stopped'] } },
+      { sort: { created_at: 1 }, limit: BENEFICIARIES_ACTIVE_MAX * 2 },
+    ),
+  ]);
+  if (!masjid) throw new StateError('MASJID_NOT_FOUND');
+  const own = details.find((doc) => doc['status'] === 'active') ?? details[0];
+  const rows = people.map((doc) => ({
+    id: idText(doc['_id'] as UUID), // a UUID by schema
+    displayName: need(doc, 'display_name'),
+    vpa: need(doc, 'vpa'),
+    payeeName: need(doc, 'payee_name'),
+    stopped:
+      doc['status'] === 'upi_stopped'
+        ? {
+            at: iso(doc, 'upi_stopped_at') ?? new Date(0).toISOString(),
+            reason: text(doc, 'upi_stop_reason') ?? '',
+            vpa: text(doc, 'upi_stopped_vpa') ?? '',
+          }
+        : null,
+  }));
+  return {
+    payment: own
+      ? {
+          id: idText(own['_id'] as UUID), // a UUID by schema
+          ...liveOf(own),
+          stopped: own['status'] === 'stopped' ? { at: stoppedOf(own).stoppedAt, reason: stoppedOf(own).reason } : null,
+        }
+      : null,
+    people: [...rows.filter((row) => row.stopped !== null), ...rows.filter((row) => row.stopped === null)],
   };
 }

@@ -819,20 +819,24 @@ export const adminBeneficiarySchema = z.object({
   receivedUpdatedAt: z.iso.datetime().optional(),
   fundedPermille: z.number().int().min(0).max(1000),
   zakatEligible: z.boolean(),
-  status: z.enum(['active', 'fulfilled', 'closed']),
+  /** `upi_stopped`: the Super Admin switched the person's UPI ID off (F82) — not shown to donors, not ended. */
+  status: z.enum(['active', 'upi_stopped', 'fulfilled', 'closed']),
+  /** Why, while it is switched off. */
+  upiStopReason: z.string().optional(),
   hasPrivate: z.boolean(),
   createdAt: z.iso.datetime(),
 });
 export type AdminBeneficiary = z.infer<typeof adminBeneficiarySchema>;
 
-/** `GET /beneficiaries`: active (least-funded first), then fulfilled, then closed. */
+/** `GET /beneficiaries`: active (least-funded first), then those with a switched-off UPI ID, fulfilled, closed. */
 export const adminBeneficiaryListSchema = z
   .object({ people: z.array(adminBeneficiarySchema) })
   .meta({ id: 'AdminBeneficiaryList' });
 export type AdminBeneficiaryList = z.infer<typeof adminBeneficiaryListSchema>;
 
+const beneficiaryListedStatus = z.enum(['active', 'upi_stopped', 'fulfilled']);
 export const beneficiarySavedSchema = z
-  .object({ id: z.string(), publicId: z.string().optional(), status: z.enum(['active', 'fulfilled']) })
+  .object({ id: z.string(), publicId: z.string().optional(), status: beneficiaryListedStatus })
   .meta({ id: 'BeneficiarySaved' });
 
 /** Body of `POST …/beneficiaries/:id/received`: what the person has received so far, in paise. */
@@ -840,7 +844,7 @@ export const beneficiaryReceivedSchema = z
   .strictObject({ receivedPaise: z.number().int().min(0).max(1_000_000_000_000) })
   .meta({ id: 'BeneficiaryReceived' });
 export const beneficiaryReceivedResultSchema = z
-  .object({ status: z.enum(['active', 'fulfilled']), fundedPermille: z.number().int().min(0).max(1000) })
+  .object({ status: beneficiaryListedStatus, fundedPermille: z.number().int().min(0).max(1000) })
   .meta({ id: 'BeneficiaryReceivedResult' });
 
 /** `GET …/beneficiaries/:id/private`: the decrypted phone / note (each view is audited); `null` when none is stored. */
@@ -891,7 +895,12 @@ export type PaymentRequestRow = z.infer<typeof paymentRequestRowSchema>;
 
 /** `GET /masjids/:masjidId/payment`: what followers see now, and the request in progress (or the latest rejection). */
 export const adminPaymentSchema = z
-  .object({ active: livePaymentSchema.nullable(), request: paymentRequestRowSchema.nullable() })
+  .object({
+    active: livePaymentSchema.nullable(),
+    /** The details the Super Admin switched off, and why (F82, DECISIONS #233) — then nothing is live. */
+    stopped: z.object({ vpa: z.string(), payeeName: z.string(), stoppedAt: z.string(), reason: z.string() }).nullable(),
+    request: paymentRequestRowSchema.nullable(),
+  })
   .meta({ id: 'AdminPayment' });
 export type AdminPayment = z.infer<typeof adminPaymentSchema>;
 

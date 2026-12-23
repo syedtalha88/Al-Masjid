@@ -1,0 +1,488 @@
+// F82 (DECISIONS #233) — "Stop showing this UPI ID" as the real `mc_admin` / `mc_system` / `mc_public` users: the Super
+// Admin, with a fresh step-up and a reason, switches off a masjid's live UPI details or a needy person's UPI ID. It
+// leaves every public view in the same transaction, without a worker run; an approved change waiting out its hold needs
+// a new approval; the change-lock is untouched; nobody in the masjid can lift it. Fake UPI IDs only.
+import { randomBytes } from 'node:crypto';
+
+import { type Long, UUID } from 'mongodb';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { MIGRATIONS } from '../migrations/index.ts';
+import type { DbHandle } from '../src/client.ts';
+import { StateError } from '../src/effects.ts';
+import { runMigrations } from '../src/migrate/index.ts';
+import { PolicyDeniedError } from '../src/policy.ts';
+import {
+  countPublicBeneficiaries,
+  getAdminPayment,
+  getMasjidBundle,
+  getMasjidUpi,
+  listBeneficiariesForAdmin,
+  listOpenPayments,
+  listPublicBeneficiaries,
+} from '../src/repos/index.ts';
+import { adminScope, type Scope, superScope, systemScope } from '../src/scope.ts';
+import { scoped } from '../src/scoped.ts';
+import { buildDevSeed, seedId, writeDevSeed } from '../src/seed/index.ts';
+import {
+  activateDuePaymentProfiles,
+  approvePaymentChange,
+  type BeneficiaryInput,
+  createAdminForMasjid,
+  createBeneficiary,
+  endBeneficiary,
+  rejectPaymentChange,
+  requestPaymentChange,
+  restoreBeneficiaryUpi,
+  restorePaymentProfile,
+  setBeneficiaryReceived,
+  stopBeneficiaryUpi,
+  stopPaymentProfile,
+  updateBeneficiary,
+} from '../src/state/index.ts';
+import { createTestDatabase, processUserHandle, type TestDatabase } from '../src/testing/index.ts';
+import { idText, newId, parseId } from '../src/values.ts';
+
+const NOW = new Date('2026-11-10T06:30:00Z');
+const TODAY = '2026-11-10';
+const HOLD = 1440;
+const MINUTE = 60_000;
+const DAY = HOLD * MINUTE;
+const ALPHA = seedId('masjid-alpha');
+const BETA = seedId('masjid-beta');
+const GAMMA = seedId('masjid-gamma');
+
+let test: TestDatabase | undefined;
+const handles: Partial<Record<'admin' | 'public' | 'system', Awaited<ReturnType<typeof processUserHandle>>>> = {};
+const t = () => {
+  if (!test) throw new Error('no test database');
+  return test;
+};
+const as = (user: 'admin' | 'public' | 'system'): DbHandle => {
+  const entry = handles[user];
+  if (!entry) throw new Error(`no ${user} handle`);
+  return entry.handle;
+};
+const raw = (name: string) => t().db.collection<{ _id: UUID } & Record<string, unknown>>(name);
+const code = async (promise: Promise<unknown>) => {
+  try {
+    await promise;
+    return 'ok';
+  } catch (error) {
+    if (error instanceof StateError) return error.code;
+    if (error instanceof PolicyDeniedError) return 'POLICY_DENIED';
+    throw error;
+  }
+};
+const idOf = (text: string) => {
+  const id = parseId(text);
+  if (!id) throw new Error(`not an id: ${text}`);
+  return id;
+};
+const at = (days: number) => new Date(NOW.getTime() + days * DAY);
+const SUPER = newId();
+const fresh = (now = NOW) => superScope(SUPER, new Date(now.getTime() - MINUTE));
+const owners = new Map<string, Extract<Scope, { kind: 'admin' }>>();
+const ownerOf = (masjid: UUID) => {
+  const owner = owners.get(idText(masjid));
+  if (!owner) throw new Error('no owner');
+  return owner;
+};
+const version = async (id: UUID) =>
+  ((await raw('masjids').findOne({ _id: id }, { promoteLongs: false }))?.['content_version'] as Long).toNumber(); // int64
+const profile = (id: UUID) => raw('payment_profiles').findOne({ _id: id });
+const person = (id: UUID) => raw('beneficiaries').findOne({ _id: id });
+const audits = (action: string, id: UUID) =>
+  raw('audit_log')
+    .find({ action, target_id: idText(id) })
+    .toArray();
+
+const request = async (masjid: UUID, vpa: string, now = NOW) =>
+  idOf(
+    (
+      await requestPaymentChange(as('admin'), ownerOf(masjid), {
+        masjidId: masjid,
+        vpa,
+        payeeName: 'Test Masjid Committee',
+        now,
+      })
+    ).id,
+  );
+const approve = (profileId: UUID, now = NOW) =>
+  approvePaymentChange(as('admin'), fresh(now), { profileId, holdMinutes: HOLD, now });
+const run = (now: Date) => activateDuePaymentProfiles(as('system'), systemScope(), { now });
+const stop = (profileId: UUID, now = NOW, reason = 'The committee reported a wrong account') =>
+  stopPaymentProfile(as('admin'), fresh(now), { profileId, reason, now, requestId: 'req-stop-1' });
+const restore = (profileId: UUID, now = NOW) =>
+  restorePaymentProfile(as('admin'), fresh(now), { profileId, now, requestId: 'req-restore-1' });
+/** What a donor gets for the masjid's own UPI ID. */
+const shown = async (masjid: UUID) => {
+  const bundle = await getMasjidBundle(as('public'), masjid, TODAY);
+  return bundle?.status === 'active' ? (bundle.payment?.vpa ?? null) : 'not public';
+};
+/** Requests, approves and activates details. The hold ends one day after `now`. */
+const makeLive = async (masjid: UUID, vpa: string, now: Date) => {
+  const id = await request(masjid, vpa, now);
+  await approve(id, now);
+  await run(new Date(now.getTime() + DAY));
+  expect((await profile(id))?.['status']).toBe('active');
+  return id;
+};
+
+const input = (over: Partial<BeneficiaryInput> = {}): BeneficiaryInput => ({
+  displayName: 'Test Person',
+  category: 'widow',
+  reason: 'Placeholder reason for a test',
+  reasonLocale: 'en',
+  vpa: 'person.one@okexample',
+  payeeName: 'Test Payee',
+  capPaise: 100_000,
+  zakatEligible: false,
+  consentConfirmed: true,
+  ...over,
+});
+const addPerson = async (masjid: UUID, over: Partial<BeneficiaryInput> = {}) =>
+  idOf((await createBeneficiary(as('admin'), ownerOf(masjid), { masjidId: masjid, person: input(over), now: NOW })).id);
+const save = (masjid: UUID, id: UUID, over: Partial<BeneficiaryInput> = {}) =>
+  updateBeneficiary(as('admin'), ownerOf(masjid), { masjidId: masjid, id, person: input(over), now: NOW });
+const stopPerson = (id: UUID, reason = 'A donor reported this UPI ID') =>
+  stopBeneficiaryUpi(as('admin'), fresh(), { id, reason, now: NOW, requestId: 'req-stop-2' });
+const restorePerson = (id: UUID, expectedVpa: string) =>
+  restoreBeneficiaryUpi(as('admin'), fresh(), { id, expectedVpa, now: NOW });
+const publicVpas = async (masjid: UUID) => (await listPublicBeneficiaries(as('public'), masjid)).map((row) => row.vpa);
+
+beforeAll(async () => {
+  test = await createTestDatabase('upi-stop');
+  await runMigrations(t().db, MIGRATIONS);
+  handles.admin = await processUserHandle(t(), 'mc_admin');
+  handles.public = await processUserHandle(t(), 'mc_public');
+  handles.system = await processUserHandle(t(), 'mc_system');
+  await writeDevSeed(as('system'), systemScope(), buildDevSeed({ now: NOW, today: TODAY }));
+  await raw('beneficiaries').deleteMany({});
+  for (const masjid of [ALPHA, BETA, GAMMA]) {
+    const { adminId } = await createAdminForMasjid(as('admin'), superScope(SUPER), {
+      displayName: 'Test owner',
+      uiLocale: 'en',
+      masjidId: masjid,
+      role: 'owner',
+      inviteTokenHash: randomBytes(32),
+      now: NOW,
+    });
+    await raw('admin_users').updateOne({ _id: adminId }, { $set: { status: 'active' } });
+    owners.set(idText(masjid), adminScope({ adminId, masjids: [{ id: masjid, role: 'owner' }] }));
+  }
+});
+
+afterAll(async () => {
+  for (const entry of Object.values(handles)) await entry.dispose();
+  await test?.dispose();
+});
+
+describe("a masjid's UPI ID", () => {
+  it('only the Super Admin with a fresh step-up and a reason; only the details that are live', async () => {
+    const live = await makeLive(ALPHA, 'alpha.first@okbank', at(0));
+    const call = (scope: Scope, reason = 'Wrong account') =>
+      code(stopPaymentProfile(as('admin'), scope, { profileId: live, reason, now: NOW }));
+    expect(await call(ownerOf(ALPHA))).toBe('FORBIDDEN');
+    expect(await call(systemScope())).toBe('FORBIDDEN');
+    expect(await call(superScope(SUPER))).toBe('STEP_UP_REQUIRED');
+    expect(await call(superScope(SUPER, new Date(NOW.getTime() - 6 * MINUTE)))).toBe('STEP_UP_REQUIRED');
+    expect(await call(fresh(), '  ')).toBe('PAYMENT_INVALID');
+    expect(await call(fresh(), 'x'.repeat(301))).toBe('PAYMENT_INVALID');
+    expect(await call(fresh(), 'Use other.person@okbank instead')).toBe('PAYMENT_DETAILS_IN_TEXT');
+    expect(await code(stop(newId()))).toBe('PAYMENT_NOT_FOUND');
+    expect(await code(restore(live))).toBe('ok'); // already shown: nothing to do
+    expect(await audits('payment.restore', live)).toHaveLength(0);
+    expect(await shown(ALPHA)).toBe('alpha.first@okbank');
+
+    const restoreAs = (scope: Scope) => code(restorePaymentProfile(as('admin'), scope, { profileId: live, now: NOW }));
+    expect(await restoreAs(ownerOf(ALPHA))).toBe('FORBIDDEN');
+    expect(await restoreAs(superScope(SUPER))).toBe('STEP_UP_REQUIRED');
+  });
+
+  it('leaves every public view at once, bumps the version, is audited without the UPI ID, and can be shown again', async () => {
+    const live = (await raw('payment_profiles').findOne({ masjid_id: ALPHA, status: 'active' }))?._id ?? newId();
+    const before = await version(ALPHA);
+    const result = await stop(live);
+    expect(result).toEqual({ masjidId: ALPHA, ownerIds: [ownerOf(ALPHA).adminId], changed: true });
+    expect(await shown(ALPHA)).toBeNull(); // no worker run in between
+    expect(await version(ALPHA)).toBe(before + 1);
+    const db = await as('public').db();
+    expect(await db.collection('v_pub_payment_profiles').countDocuments({ masjid_id: ALPHA })).toBe(0);
+    expect(await profile(live)).toMatchObject({ status: 'stopped', stopped_at: NOW, stopped_by: SUPER });
+    const [entry] = await audits('payment.stop', live);
+    expect(entry).toMatchObject({
+      actor_id: SUPER,
+      masjid_id: ALPHA,
+      request_id: 'req-stop-1',
+      meta: { reason: 'The committee reported a wrong account' },
+    });
+    expect(JSON.stringify(entry)).not.toMatch(/okbank|Committee\b/);
+    // The masjid sees what happened and why; the Super Admin sees the same row.
+    expect(await getAdminPayment(as('admin'), ownerOf(ALPHA), ALPHA)).toMatchObject({
+      active: null,
+      stopped: { vpa: 'alpha.first@okbank', reason: 'The committee reported a wrong account' },
+    });
+    expect((await getMasjidUpi(as('admin'), fresh(), ALPHA)).payment).toMatchObject({
+      id: idText(live),
+      vpa: 'alpha.first@okbank',
+      stopped: { reason: 'The committee reported a wrong account' },
+    });
+    // Again: nothing is written twice.
+    expect(await stop(live, NOW, 'Another reason')).toMatchObject({ changed: false });
+    expect(await version(ALPHA)).toBe(before + 1);
+    expect(await audits('payment.stop', live)).toHaveLength(1);
+
+    expect(await restore(live)).toMatchObject({ changed: true });
+    expect(await shown(ALPHA)).toBe('alpha.first@okbank');
+    expect(await version(ALPHA)).toBe(before + 2);
+    expect(await profile(live)).not.toHaveProperty('stop_reason');
+    expect(await audits('payment.restore', live)).toHaveLength(1);
+  });
+
+  it('works for a suspended masjid: lifting the suspension does not bring the UPI ID back', async () => {
+    const live = (await raw('payment_profiles').findOne({ masjid_id: ALPHA, status: 'active' }))?._id ?? newId();
+    await raw('masjids').updateOne({ _id: ALPHA }, { $set: { status: 'suspended' } });
+    expect(await code(stop(live))).toBe('ok');
+    await raw('masjids').updateOne({ _id: ALPHA }, { $set: { status: 'active' } });
+    expect(await shown(ALPHA)).toBeNull();
+  });
+
+  it('the masjid cannot lift it; a new approved change does, after the full hold', async () => {
+    const old = (await raw('payment_profiles').findOne({ masjid_id: ALPHA, status: 'stopped' }))?._id ?? newId();
+    expect(
+      await code(
+        scoped({ scope: ownerOf(ALPHA), db: t().db }, 'payment_profiles').updateOne(
+          { _id: old },
+          { $set: { status: 'active' } },
+        ),
+      ),
+    ).toBe('POLICY_DENIED');
+    // The same ID may be asked for again — it takes the whole way (the live details are not "unchanged").
+    const next = await request(ALPHA, 'alpha.first@okbank', at(2));
+    expect(await shown(ALPHA)).toBeNull();
+    await approve(next, at(2));
+    expect((await run(new Date(at(3).getTime() - MINUTE))).activated).toEqual([]);
+    expect(await shown(ALPHA)).toBeNull();
+    expect((await run(at(3))).activated).toHaveLength(1);
+    expect(await shown(ALPHA)).toBe('alpha.first@okbank');
+    expect((await profile(old))?.['status']).toBe('superseded');
+    // The replaced one can be neither shown again nor stopped; it stays in the history as switched off.
+    expect(await code(restore(old, at(3)))).toBe('PAYMENT_NOT_STOPPED');
+    expect(await code(stop(old, at(3)))).toBe('PAYMENT_NOT_LIVE');
+    expect(await shown(ALPHA)).toBe('alpha.first@okbank');
+    const pending = await request(ALPHA, 'alpha.third@okbank', at(4));
+    const row = (await listOpenPayments(as('admin'), fresh())).requests.find((entry) => entry.id === idText(pending));
+    expect(row?.history.map((entry) => entry.status)).toContain('stopped');
+    await rejectPaymentChange(as('admin'), fresh(at(4)), { profileId: pending, reason: 'Test', now: at(4) });
+  });
+
+  it('a pending or refused request cannot be stopped or shown', async () => {
+    const pending = await request(GAMMA, 'gamma.pending@okbank');
+    expect(await code(stop(pending))).toBe('PAYMENT_NOT_LIVE');
+    expect(await code(restore(pending))).toBe('PAYMENT_NOT_STOPPED');
+    expect((await profile(pending))?.['status']).toBe('pending');
+    await rejectPaymentChange(as('admin'), fresh(), { profileId: pending, reason: 'Test', now: NOW });
+  });
+});
+
+describe('a switch-off while an approved change waits out its hold', () => {
+  it('the approved change goes back to pending and never goes live on the old approval', async () => {
+    const live = await makeLive(BETA, 'beta.first@okbank', at(0));
+    const next = await request(BETA, 'beta.second@okbank', at(2));
+    await approve(next, at(2));
+    await stop(live, at(2));
+    const doc = await profile(next);
+    expect(doc).toMatchObject({ status: 'pending', open: true });
+    for (const field of ['effective_at', 'reviewed_at', 'reviewed_by']) expect(doc).not.toHaveProperty(field);
+    expect((await audits('payment.stop', live))[0]).toMatchObject({ meta: { request_back_to_pending: true } });
+    expect(await run(at(10))).toEqual({ activated: [], heldBack: [], stopped: [] });
+    expect(await shown(BETA)).toBeNull();
+    // Nothing is lost: approved again, it goes live after a new full hold.
+    await approve(next, at(10));
+    expect((await run(new Date(at(11).getTime() - MINUTE))).activated).toEqual([]);
+    expect((await run(at(11))).activated).toHaveLength(1);
+    expect(await shown(BETA)).toBe('beta.second@okbank');
+  });
+
+  it('racing the activation: either the stop holds, or the newer approved details are live — never the stopped ones', async () => {
+    const outcomes = new Set<string>();
+    for (let round = 0; round < 6; round += 1) {
+      const day = 20 + round * 4;
+      const live = (await raw('payment_profiles').findOne({ masjid_id: BETA, status: 'active' }))?._id ?? newId();
+      const oldVpa = await shown(BETA);
+      const next = await request(BETA, `beta.race${String(round)}@okbank`, at(day));
+      await approve(next, at(day));
+      const [stopped] = await Promise.all([code(stop(live, at(day + 1))), run(at(day + 1))]);
+      outcomes.add(stopped);
+      expect(['ok', 'PAYMENT_NOT_LIVE']).toContain(stopped);
+      expect(await shown(BETA)).not.toBe(oldVpa);
+      if (stopped === 'ok') {
+        expect(await shown(BETA)).toBeNull();
+        expect((await profile(next))?.['status']).toBe('pending');
+        await approve(next, at(day + 2));
+        await run(at(day + 3));
+      }
+      expect(await shown(BETA)).toBe(`beta.race${String(round)}@okbank`);
+    }
+    expect(outcomes.size).toBeGreaterThan(0);
+  });
+
+  it('racing an approval: an approval that counted before the stop does not survive it', async () => {
+    for (let round = 0; round < 5; round += 1) {
+      const day = 60 + round * 4;
+      const live = (await raw('payment_profiles').findOne({ masjid_id: BETA, status: 'active' }))?._id ?? newId();
+      const next = await request(BETA, `beta.approve${String(round)}@okbank`, at(day));
+      const [, stopped] = await Promise.all([code(approve(next, at(day))), code(stop(live, at(day)))]);
+      expect(stopped).toBe('ok');
+      expect(await shown(BETA)).toBeNull();
+      const [doc, entry] = [await profile(next), (await audits('payment.stop', live))[0]];
+      const approvals = await audits('payment.approve', next);
+      // On hold only when the approval was decided after the stop; decided before, it went back to pending.
+      const sentBack = (entry?.['meta'] as Record<string, unknown> | undefined)?.['request_back_to_pending'] === true;
+      if (approvals.length === 1) expect(doc?.['status']).toBe(sentBack ? 'pending' : 'approved_on_hold');
+      if (doc?.['status'] === 'pending') await approve(next, at(day));
+      await run(at(day + 1));
+      expect(await shown(BETA)).toBe(`beta.approve${String(round)}@okbank`);
+    }
+  });
+});
+
+describe("a needy person's UPI ID", () => {
+  it('only the Super Admin with a fresh step-up and a reason; leaves the public list at once', async () => {
+    const id = await addPerson(GAMMA);
+    const call = (scope: Scope, reason = 'Reported') =>
+      code(stopBeneficiaryUpi(as('admin'), scope, { id, reason, now: NOW }));
+    expect(await call(ownerOf(GAMMA))).toBe('FORBIDDEN');
+    expect(await call(superScope(SUPER))).toBe('STEP_UP_REQUIRED');
+    expect(await call(fresh(), ' ')).toBe('BENEFICIARY_INVALID');
+    expect(await call(fresh(), 'Belongs to someone@okexample')).toBe('PAYMENT_DETAILS_IN_TEXT');
+    expect(await code(stopPerson(newId()))).toBe('BENEFICIARY_NOT_FOUND');
+    expect(await publicVpas(GAMMA)).toEqual(['person.one@okexample']);
+
+    const before = await version(GAMMA);
+    expect(await stopPerson(id)).toEqual({
+      masjidId: GAMMA,
+      ownerIds: [ownerOf(GAMMA).adminId],
+      status: 'upi_stopped',
+      changed: true,
+    });
+    expect(await publicVpas(GAMMA)).toEqual([]);
+    expect(await countPublicBeneficiaries(as('public'), GAMMA)).toBe(0);
+    expect(await version(GAMMA)).toBe(before + 1);
+    expect(await stopPerson(id)).toMatchObject({ changed: false });
+    // The reason is about a person: on their record (purged with them), not in the audit log.
+    const entries = await audits('beneficiary.upi_stop', id);
+    expect(entries).toHaveLength(1);
+    expect(JSON.stringify(entries)).not.toMatch(/okexample|reported|Test Person/);
+    expect((await listBeneficiariesForAdmin(as('admin'), ownerOf(GAMMA), GAMMA)).people).toEqual([
+      expect.objectContaining({ status: 'upi_stopped', upiStopReason: 'A donor reported this UPI ID' }),
+    ]);
+    expect((await getMasjidUpi(as('admin'), fresh(), GAMMA)).people).toEqual([
+      expect.objectContaining({
+        id: idText(id),
+        vpa: 'person.one@okexample',
+        stopped: expect.objectContaining({ vpa: 'person.one@okexample' }) as unknown,
+      }),
+    ]);
+  });
+
+  it('nothing the masjid does lists the person again', async () => {
+    const [doc] = await raw('beneficiaries').find({ masjid_id: GAMMA, status: 'upi_stopped' }).toArray();
+    const id = doc?._id ?? newId();
+    const received = (receivedPaise: number) =>
+      setBeneficiaryReceived(as('admin'), ownerOf(GAMMA), { masjidId: GAMMA, id, receivedPaise, now: NOW });
+    // Past the cap and back — the way a fulfilled person is listed again.
+    expect(await received(200_000)).toMatchObject({ status: 'upi_stopped' });
+    expect(await received(0)).toMatchObject({ status: 'upi_stopped' });
+    expect(await save(GAMMA, id, { displayName: 'Test P.' })).toEqual({ status: 'upi_stopped' });
+    expect(await save(GAMMA, id, { vpa: 'person.two@okexample' })).toEqual({ status: 'upi_stopped' });
+    expect(await publicVpas(GAMMA)).toEqual([]);
+    // Nor a direct write through the policy layer: the stop fields are not the masjid's, and the validator wants them gone.
+    // `contentMasjidId`: as inside a content write.
+    const content = { scope: ownerOf(GAMMA), db: await as('admin').db(), contentMasjidId: GAMMA };
+    const direct = scoped(content, 'beneficiaries');
+    expect(await code(direct.updateOne({ _id: id }, { $unset: { upi_stopped_at: '' } }))).toBe('POLICY_DENIED');
+    await expect(direct.updateOne({ _id: id }, { $set: { status: 'active' } })).rejects.toThrow(/validation/i);
+    // The switched-off ID is not typed in again, for this person or a new one, whatever the case.
+    expect(await code(save(GAMMA, id, { vpa: 'Person.One@okexample' }))).toBe('BENEFICIARY_UPI_STOPPED');
+    expect(await code(addPerson(GAMMA, { vpa: 'PERSON.one@okexample' }))).toBe('BENEFICIARY_UPI_STOPPED');
+    expect(await code(addPerson(ALPHA, { vpa: 'person.one@okexample' }))).toBe('ok'); // another masjid is separate
+  });
+
+  it('the Super Admin lists the person again — only with the UPI ID they were shown', async () => {
+    const [doc] = await raw('beneficiaries').find({ masjid_id: GAMMA, status: 'upi_stopped' }).toArray();
+    const id = doc?._id ?? newId();
+    const call = (scope: Scope) =>
+      code(restoreBeneficiaryUpi(as('admin'), scope, { id, expectedVpa: 'person.two@okexample', now: NOW }));
+    expect(await call(ownerOf(GAMMA))).toBe('FORBIDDEN');
+    expect(await call(superScope(SUPER))).toBe('STEP_UP_REQUIRED');
+    expect(await code(restorePerson(id, 'person.one@okexample'))).toBe('BENEFICIARY_UPI_CHANGED');
+    expect(await publicVpas(GAMMA)).toEqual([]);
+    expect(await restorePerson(id, 'person.two@okexample')).toMatchObject({ status: 'active', changed: true });
+    expect(await publicVpas(GAMMA)).toEqual(['person.two@okexample']);
+    const listed = await person(id);
+    for (const field of ['upi_stopped_at', 'upi_stopped_by', 'upi_stopped_vpa', 'upi_stop_reason']) {
+      expect(listed).not.toHaveProperty(field);
+    }
+    expect(await restorePerson(id, 'person.two@okexample')).toMatchObject({ changed: false });
+    expect(await audits('beneficiary.upi_restore', id)).toHaveLength(1);
+  });
+
+  it('shown again after the need was met: fulfilled, not listed; an ended person stays ended', async () => {
+    const met = await addPerson(GAMMA, { vpa: 'person.three@okexample' });
+    await stopPerson(met);
+    await setBeneficiaryReceived(as('admin'), ownerOf(GAMMA), {
+      masjidId: GAMMA,
+      id: met,
+      receivedPaise: 100_000,
+      now: NOW,
+    });
+    expect(await restorePerson(met, 'person.three@okexample')).toMatchObject({ status: 'fulfilled' });
+    expect(await person(met)).toHaveProperty('purge_after');
+    expect(await code(stopPerson(met))).toBe('BENEFICIARY_NOT_LISTED');
+
+    const gone = await addPerson(GAMMA, { vpa: 'person.four@okexample' });
+    await stopPerson(gone);
+    await endBeneficiary(as('admin'), ownerOf(GAMMA), { masjidId: GAMMA, id: gone, as: 'closed', now: NOW });
+    expect(await person(gone)).toMatchObject({ status: 'closed', upi_stopped_vpa: 'person.four@okexample' });
+    expect(await code(restorePerson(gone, 'person.four@okexample'))).toBe('BENEFICIARY_UPI_NOT_STOPPED');
+    await endBeneficiary(as('admin'), ownerOf(GAMMA), { masjidId: GAMMA, id: met, as: 'deleted', now: NOW });
+    expect(await code(restorePerson(met, 'person.three@okexample'))).toBe('BENEFICIARY_NOT_FOUND');
+  });
+
+  it("the masjid's own switched-off UPI ID is not usable for a person either", async () => {
+    const live = (await raw('payment_profiles').findOne({ masjid_id: ALPHA, status: 'active' }))?._id ?? newId();
+    await stop(live);
+    expect(await code(addPerson(ALPHA, { vpa: 'alpha.first@okbank' }))).toBe('BENEFICIARY_UPI_STOPPED');
+    await restore(live);
+    expect(await code(addPerson(ALPHA, { vpa: 'alpha.first@okbank' }))).toBe('ok');
+  });
+
+  it('racing an edit by the masjid: the person is off the list whichever came first', async () => {
+    for (let round = 0; round < 5; round += 1) {
+      const id = await addPerson(BETA, { vpa: `beta.p${String(round)}@okexample` });
+      const [stopped] = await Promise.all([
+        code(stopPerson(id)),
+        code(save(BETA, id, { vpa: `beta.q${String(round)}@okexample` })),
+        code(
+          setBeneficiaryReceived(as('admin'), ownerOf(BETA), {
+            masjidId: BETA,
+            id,
+            receivedPaise: 10,
+            now: NOW,
+          }),
+        ),
+      ]);
+      expect(stopped).toBe('ok');
+      expect(await publicVpas(BETA)).toEqual([]);
+    }
+  });
+});
+
+describe('who may read the list of UPI IDs', () => {
+  it('only the Super Admin; an unknown masjid is not found', async () => {
+    expect(await code(getMasjidUpi(as('admin'), ownerOf(ALPHA), ALPHA))).toBe('FORBIDDEN');
+    expect(await code(getMasjidUpi(as('admin'), fresh(), new UUID()))).toBe('MASJID_NOT_FOUND');
+  });
+});

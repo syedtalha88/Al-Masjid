@@ -4,11 +4,13 @@
 // `effective_at` = now + hold) or rejects (from `pending`, or during the hold — DECISIONS #146) → the system job
 // activates at `effective_at` (previous `active` → `superseded`), bumps the version and publishes the locked
 // "Payment details updated" notice with a push that bypasses the daily quota. The first profile takes the same path.
-import { cleanUpiText, isValidVpa, normalizeVpa } from '@mc/domain/upi';
+// F82 (DECISIONS #233): the Super Admin can switch the live details off at once (`active` → `stopped`) and show the same
+// ones again; nothing here makes *other* details live without the full path above.
+import { cleanUpiText, isValidVpa, mentionsPaymentAddress, normalizeVpa } from '@mc/domain/upi';
 import { MongoServerError, type UUID } from 'mongodb';
 
 import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
-import { contentWrite, StateError, writeAudit } from '../effects.ts';
+import { bumpMasjidVersion, contentWrite, StateError, writeAudit } from '../effects.ts';
 import { requireOwnMasjid } from '../repos/admin.ts';
 import { numberOf } from '../repos/read.ts';
 import type { Scope } from '../scope.ts';
@@ -268,6 +270,123 @@ export async function rejectPaymentChange(
   });
 }
 
+/** What a stop / restore changed: the masjid, its owners (each is told), and whether anything changed at all. */
+export interface PaymentStopResult {
+  readonly masjidId: UUID;
+  readonly ownerIds: UUID[];
+  /** False when the details already were in that state: nothing was written (the caller still purges the CDN). */
+  readonly changed: boolean;
+}
+
+/** The reason of a switch-off: 1–300 characters, without a UPI ID in it (the masjid reads it). */
+function stopReason(text: string): string {
+  const reason = text.trim();
+  if (reason.length < 1 || reason.length > 300) throw new StateError('PAYMENT_INVALID');
+  if (mentionsPaymentAddress(reason)) throw new StateError('PAYMENT_DETAILS_IN_TEXT');
+  return reason;
+}
+
+/**
+ * ★ F82 (DECISIONS #233): the Super Admin switches the masjid's live UPI details off. They leave every public view in
+ * this transaction (`v_pub_payment_profiles` hides a stopped profile) and the masjid's version moves on; the caller
+ * purges the CDN. Works for a suspended masjid too, so that lifting the suspension does not bring the ID back.
+ *
+ * A change that was already approved goes back to `pending`: that approval was given before the switch-off, so it needs
+ * a new one, with a new full hold. (An open request is always written here, so a concurrent approval conflicts and is
+ * decided again after this.) The masjid may ask for a change as always.
+ *
+ * @param input.profileId - the live profile the Super Admin saw. If another one went live meanwhile, nothing is changed.
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, PAYMENT_INVALID (reason 1–300), PAYMENT_DETAILS_IN_TEXT (a UPI ID in
+ *   the reason), PAYMENT_NOT_FOUND, PAYMENT_NOT_LIVE (never live, or replaced).
+ */
+export async function stopPaymentProfile(
+  handle: DbHandle,
+  scope: Scope,
+  input: {
+    readonly profileId: UUID;
+    readonly reason: string;
+    readonly requestId?: string | undefined;
+    readonly now?: Date | undefined;
+  },
+): Promise<PaymentStopResult> {
+  const now = input.now ?? new Date();
+  const actor = requireSuper(scope, { stepUp: true, now });
+  const reason = stopReason(input.reason);
+  return withTransaction(handle, scope, async (ctx) => {
+    const profile = await profiles(ctx).findOne({ _id: input.profileId }, session(ctx));
+    if (!profile) throw new StateError('PAYMENT_NOT_FOUND');
+    const masjidId = profile['masjid_id'] as UUID; // a UUID by schema
+    const ownerIds = await ownersOf(ctx, masjidId);
+    if (profile['status'] === 'stopped') return { masjidId, ownerIds, changed: false };
+    const stopped = await profiles(ctx).updateOne(
+      { _id: input.profileId, status: 'active' },
+      { $set: { status: 'stopped', stopped_at: now, stopped_by: actor.adminId, stop_reason: reason, updated_at: now } },
+      session(ctx),
+    );
+    if (stopped.matchedCount !== 1) throw new StateError('PAYMENT_NOT_LIVE');
+    const open = await profiles(ctx).findOneAndUpdate(
+      { masjid_id: masjidId, open: true },
+      {
+        $set: { status: 'pending', updated_at: now },
+        $unset: { reviewed_by: '', reviewed_at: '', effective_at: '' },
+      },
+      { ...session(ctx), returnDocument: 'before' },
+    );
+    await bumpMasjidVersion(ctx, masjidId);
+    await writeAudit(ctx, {
+      action: 'payment.stop',
+      masjidId,
+      targetType: 'payment_profiles',
+      targetId: idText(input.profileId),
+      meta: { reason, ...(open?.['status'] === 'approved_on_hold' ? { request_back_to_pending: true } : {}) },
+      ...audit(input.requestId),
+    });
+    return { masjidId, ownerIds, changed: true };
+  });
+}
+
+/**
+ * ★ F82 (DECISIONS #233): the Super Admin shows switched-off details again — exactly the ones that were live before, so
+ * no new hold. Different details always take the change-lock.
+ *
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, PAYMENT_NOT_FOUND, PAYMENT_NOT_STOPPED (never switched off, or a newer
+ *   approved change has replaced them).
+ */
+export async function restorePaymentProfile(
+  handle: DbHandle,
+  scope: Scope,
+  input: {
+    readonly profileId: UUID;
+    readonly requestId?: string | undefined;
+    readonly now?: Date | undefined;
+  },
+): Promise<PaymentStopResult> {
+  const now = input.now ?? new Date();
+  requireSuper(scope, { stepUp: true, now });
+  return withTransaction(handle, scope, async (ctx) => {
+    const profile = await profiles(ctx).findOne({ _id: input.profileId }, session(ctx));
+    if (!profile) throw new StateError('PAYMENT_NOT_FOUND');
+    const masjidId = profile['masjid_id'] as UUID; // a UUID by schema
+    const ownerIds = await ownersOf(ctx, masjidId);
+    if (profile['status'] === 'active') return { masjidId, ownerIds, changed: false };
+    const restored = await profiles(ctx).updateOne(
+      { _id: input.profileId, status: 'stopped' },
+      { $set: { status: 'active', updated_at: now }, $unset: { stopped_at: '', stopped_by: '', stop_reason: '' } },
+      session(ctx),
+    );
+    if (restored.matchedCount !== 1) throw new StateError('PAYMENT_NOT_STOPPED');
+    await bumpMasjidVersion(ctx, masjidId);
+    await writeAudit(ctx, {
+      action: 'payment.restore',
+      masjidId,
+      targetType: 'payment_profiles',
+      targetId: idText(input.profileId),
+      ...audit(input.requestId),
+    });
+    return { masjidId, ownerIds, changed: true };
+  });
+}
+
 /** Session revocations that keep a request alive: an owner may sign out after asking. Every other reason stops it. */
 const KEEPS_REQUEST = 'logout';
 
@@ -437,8 +556,9 @@ async function activateOne(ctx: TxContext, profile: ProfileDoc, now: Date): Prom
     if (!(await closeAsRemoved(ctx, profile, now, undefined))) throw new AlreadyActivated();
     return 'stopped';
   }
+  // Switched-off details too (F82): the newly approved ones take their place, which is what ends the switch-off.
   await profiles(ctx).updateMany(
-    { masjid_id: masjidId, status: 'active' },
+    { masjid_id: masjidId, status: { $in: ['active', 'stopped'] } },
     { $set: { status: 'superseded', updated_at: now } },
     session(ctx),
   );

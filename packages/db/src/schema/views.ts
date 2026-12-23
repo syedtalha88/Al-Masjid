@@ -102,6 +102,18 @@ const PIPELINES: Readonly<Record<ViewName, readonly Readonly<Record<string, unkn
       },
     },
     { $match: { 'public_masjid.0': { $exists: true } } },
+    // F82 (DECISIONS #233): details the Super Admin switched off leave the view at once — no worker run needed. A
+    // profile state can only hide the live copy, never change it.
+    {
+      $lookup: {
+        from: 'payment_profiles',
+        localField: 'profile_id',
+        foreignField: '_id',
+        as: 'stopped_profile',
+        pipeline: [{ $match: { status: 'stopped' } }, { $project: { _id: 1 } }],
+      },
+    },
+    { $match: { 'stopped_profile.0': { $exists: false } } },
     { $project: { _id: 0, ...keep('masjid_id', 'vpa', 'payee_name', 'effective_at') } },
   ],
   v_pub_library: [

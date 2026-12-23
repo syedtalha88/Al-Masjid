@@ -51,7 +51,7 @@ import {
   superTemplateResponseSchema,
   testAlertResponseSchema,
 } from '@mc/shared/contracts';
-import { retentionQueuedSchema } from '@mc/shared/contracts';
+import { masjidUpiSchema, retentionQueuedSchema, upiSwitchResultSchema } from '@mc/shared/contracts';
 import {
   grievanceAckSchema,
   grievanceContactSchema,
@@ -243,6 +243,21 @@ export const superApi = {
   /** Turn a UPI change down — while pending, or during the hold. */
   rejectPayment: (profileId: string, reason: string) =>
     call(`${SUPER_API}/payments/${id(profileId)}/reject`, noContentSchema, { method: 'POST', body: { reason } }),
+  /** Every UPI ID the masjid shows donors, and those switched off (F82). */
+  masjidUpi: (masjidId: string, signal?: AbortSignal) =>
+    call(`${SUPER_API}/masjids/${id(masjidId)}/upi`, masjidUpiSchema, signal ? { signal } : {}),
+  /** ★ Stop showing one UPI ID (`reason`, which the masjid reads), or show the same one again (`null`). */
+  switchUpi: (
+    entry: { readonly kind: 'masjid' | 'person'; readonly id: string; readonly vpa: string },
+    reason: string | null,
+  ) => {
+    const base =
+      entry.kind === 'masjid'
+        ? `${SUPER_API}/payments/${id(entry.id)}/`
+        : `${SUPER_API}/beneficiaries/${id(entry.id)}/upi-`;
+    const body = reason !== null ? { reason } : entry.kind === 'person' ? { vpa: entry.vpa } : {};
+    return call(`${base}${reason === null ? 'restore' : 'stop'}`, upiSwitchResultSchema, { method: 'POST', body });
+  },
   /** A test alert to the signed-in Super Admin's phones (404 in production — T4.6). */
   testAlert: () => call(`${SUPER_API}/alerts/test`, testAlertResponseSchema, { method: 'POST' }),
   audit: (params: AuditQuery, signal?: AbortSignal) =>

@@ -165,6 +165,9 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'payment.approve': ['hold_minutes'],
   'payment.reject': ['from', 'code'],
   'payment.activate': [],
+  // F82 (DECISIONS #233): the reason is about the masjid's account and never holds a payment address (checked).
+  'payment.stop': ['reason', 'request_back_to_pending'],
+  'payment.restore': [],
   // Donation campaigns (T5.3): amounts are in the item and its history, not in the audit meta.
   'campaign.create': ['purpose', 'notify'],
   'video.publish': ['audience', 'notify'],
@@ -182,6 +185,9 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'beneficiary.close': [],
   'beneficiary.delete': [],
   'beneficiary.private_view': [],
+  // F82: no reason here — it is about a person, and this log outlives them (it stays on the person's record).
+  'beneficiary.upi_stop': [],
+  'beneficiary.upi_restore': ['fulfilled'],
   'item.publish': ['type', 'template', 'notify', 'image'],
   'item.edit': ['type'],
   'item.delete': ['type'],

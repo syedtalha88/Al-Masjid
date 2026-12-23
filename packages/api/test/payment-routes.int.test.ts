@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 
 import { parseId } from '@mc/db';
 import { processUserHandle } from '@mc/db/testing';
-import { adminPaymentSchema, superPaymentListSchema } from '@mc/shared/contracts';
+import { adminPaymentSchema, masjidUpiSchema, superPaymentListSchema } from '@mc/shared/contracts';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -19,7 +19,17 @@ import { CSRF, superHarness } from './super-harness.ts';
 
 const HOLD = 15; // minutes — the staging value (owner guide 5.3)
 const raised: Parameters<AlertService['raise']>[0][] = [];
+const purged: { tags: readonly string[]; key: string }[] = [];
+let purgeWorks = true;
 const extra = {
+  cdn: {
+    purgeTags: (tags: readonly string[], key: string) => {
+      purged.push({ tags, key });
+      return Promise.resolve(purgeWorks);
+    },
+    purgeMasjidSoon: () => Promise.resolve(true),
+    mediaAccess: () => Promise.resolve(true),
+  },
   alerts: {
     raise: (input: Parameters<AlertService['raise']>[0]) => {
       raised.push(input);
@@ -143,7 +153,7 @@ describe('request → approve ★ → hold → live', () => {
     expect([byEditor.status, errorCode(byEditor)]).toEqual([403, 'PAYMENT_OWNER_ONLY']); // owners only (#161)
     const empty = await asAdmin('get', '/payment');
     expect(empty.status).toBe(200);
-    expect(adminPaymentSchema.parse(empty.body)).toEqual({ active: null, request: null });
+    expect(adminPaymentSchema.parse(empty.body)).toEqual({ active: null, stopped: null, request: null });
     const bad = await asAdmin('post', '/payment/requests').send({ vpa: 'pay me@bank', payeeName: 'Test Committee' });
     expect([bad.status, errorCode(bad)]).toEqual([400, 'PAYMENT_INVALID']);
     const extraField = await asAdmin('post', '/payment/requests').send({ vpa: 'a.b@okbank', payeeName: 'X', am: '1' });
@@ -222,6 +232,7 @@ describe('request → approve ★ → hold → live', () => {
         payeeName: 'Test Masjid Committee',
         effectiveAt: expect.any(String) as string,
       },
+      stopped: null,
       request: null,
     });
     const notice = await testDatabase()
@@ -247,5 +258,133 @@ describe('request → approve ★ → hold → live', () => {
     const status = adminPaymentSchema.parse((await asAdmin('get', '/payment')).body);
     expect(status.request).toMatchObject({ id, status: 'rejected', rejectReason: 'Payee name does not match' });
     expect(status.active?.vpa).toBe('test.masjid@okbank');
+  });
+});
+
+describe('F82: stop showing a UPI ID (DECISIONS #233)', () => {
+  const upi = async () => masjidUpiSchema.parse((await asSuper('get', `/masjids/${masjidId}/upi`)).body);
+
+  it('the masjid’s own: ★ with a reason; purged and told at once; an approved change needs a new approval', async () => {
+    await stepUp(true);
+    const purges = purged.length;
+    const live = (await upi()).payment;
+    expect(live).toMatchObject({ vpa: 'test.masjid@okbank', stopped: null });
+    const path = `/payments/${live?.id ?? ''}`;
+    const next = await asAdmin('post', '/payment/requests').send({ vpa: 'third.vpa@okbank', payeeName: 'X' });
+    const nextId = (next.body as { id: string }).id;
+    expect((await asSuper('post', `/payments/${nextId}/approve`).send({})).status).toBe(200);
+
+    const byOwner = await request(app())
+      .post(`/api/super${path}/stop`)
+      .set('Cookie', adminCookie)
+      .set(CSRF)
+      .send({ reason: 'Wrong account' });
+    expect(byOwner.status).toBe(403);
+    expect((await request(app()).get(`/api/super/masjids/${masjidId}/upi`).set('Cookie', adminCookie)).status).toBe(
+      403,
+    );
+    await stepUp(false);
+    for (const [action, body] of [
+      ['stop', { reason: 'Wrong account' }],
+      ['restore', {}],
+    ] as const) {
+      const refused = await asSuper('post', `${path}/${action}`).send(body);
+      expect([refused.status, errorCode(refused)]).toEqual([403, 'STEP_UP_REQUIRED']);
+    }
+    await stepUp(true);
+    expect((await asSuper('post', `${path}/stop`).send({})).status).toBe(400);
+    const withId = await asSuper('post', `${path}/stop`).send({ reason: 'Belongs to other.person@okbank' });
+    expect([withId.status, errorCode(withId)]).toEqual([400, 'PAYMENT_DETAILS_IN_TEXT']);
+    expect(purged).toHaveLength(purges); // every refusal above changed and purged nothing
+
+    const before = raised.length;
+    const stopped = await asSuper('post', `${path}/stop`).send({ reason: 'Wrong account' });
+    expect([stopped.status, stopped.body]).toEqual([200, { changed: true, cdnPurgeQueued: true }]);
+    expect(purged.at(-1)?.tags).toEqual([`m-${masjidId}`]);
+    expect(raised.slice(before)).toEqual([
+      { type: 'payment_stopped', to: { kind: 'admins', adminIds: owners() }, key: expect.any(String) as string },
+      { type: 'super_upi_stopped', to: { kind: 'super' }, key: expect.any(String) as string },
+    ]);
+    const status = adminPaymentSchema.parse((await asAdmin('get', '/payment')).body);
+    expect(status).toMatchObject({
+      active: null,
+      stopped: { vpa: 'test.masjid@okbank', reason: 'Wrong account' },
+      request: { id: nextId, status: 'pending' },
+    });
+    clock.set(new Date(clock.now().getTime() + HOLD * 60_000));
+    expect(await runActivation()).toEqual({ activated: 0 });
+
+    // Again: nothing changes and nobody is told twice, but the cache is purged again — and a failed purge is said.
+    await stepUp(true);
+    purgeWorks = false;
+    const again = await asSuper('post', `${path}/stop`).send({ reason: 'Wrong account' });
+    purgeWorks = true;
+    expect(again.body).toEqual({ changed: false, cdnPurgeQueued: false });
+    expect(raised).toHaveLength(before + 2);
+
+    const restored = await asSuper('post', `${path}/restore`).send({});
+    expect(restored.body).toEqual({ changed: true, cdnPurgeQueued: true });
+    expect(raised.slice(-2).map((alert) => alert.type)).toEqual(['payment_restored', 'super_upi_restored']);
+    expect((await upi()).payment).toMatchObject({ vpa: 'test.masjid@okbank', stopped: null });
+    const pending = await asSuper('post', `/payments/${nextId}/stop`).send({ reason: 'Wrong account' });
+    expect([pending.status, errorCode(pending)]).toEqual([409, 'PAYMENT_NOT_LIVE']);
+    const unknown = await asSuper('post', `/payments/${randomUUID()}/stop`).send({ reason: 'Wrong account' });
+    expect([unknown.status, errorCode(unknown)]).toEqual([404, 'PAYMENT_NOT_FOUND']);
+  });
+
+  it('a needy person’s: hidden until the Super Admin allows the UPI ID they were shown', async () => {
+    const person = {
+      displayName: 'Test P.',
+      category: 'widow',
+      reason: 'Placeholder reason',
+      reasonLocale: 'en',
+      vpa: 'person.one@okexample',
+      payeeName: 'Test Payee',
+      capPaise: 100_000,
+      zakatEligible: false,
+      consentConfirmed: true,
+    };
+    const created = await asAdmin('post', '/beneficiaries').send(person);
+    expect(created.status).toBe(201);
+    const id = (created.body as { id: string }).id;
+    const byOwner = await request(app())
+      .post(`/api/super/beneficiaries/${id}/upi-stop`)
+      .set('Cookie', adminCookie)
+      .set(CSRF)
+      .send({ reason: 'Reported by a donor' });
+    expect(byOwner.status).toBe(403);
+    await stepUp(false);
+    for (const [action, body] of [
+      ['upi-stop', { reason: 'Reported by a donor' }],
+      ['upi-restore', { vpa: person.vpa }],
+    ] as const) {
+      const refused = await asSuper('post', `/beneficiaries/${id}/${action}`).send(body);
+      expect([refused.status, errorCode(refused)]).toEqual([403, 'STEP_UP_REQUIRED']);
+    }
+    await stepUp(true);
+    const stopped = await asSuper('post', `/beneficiaries/${id}/upi-stop`).send({ reason: 'Reported by a donor' });
+    expect([stopped.status, stopped.body]).toEqual([200, { changed: true, cdnPurgeQueued: true }]);
+    expect(purged.at(-1)?.tags).toEqual([`m-${masjidId}`]);
+    expect(raised.slice(-2)).toMatchObject([
+      { type: 'needy_upi_stopped', to: { kind: 'admins', adminIds: owners() } },
+      { type: 'super_upi_stopped', to: { kind: 'super' } },
+    ]);
+    const list = await asAdmin('get', '/beneficiaries');
+    expect((list.body as { people: unknown[] }).people).toMatchObject([
+      { id, status: 'upi_stopped', upiStopReason: 'Reported by a donor' },
+    ]);
+    const same = await asAdmin('post', '/beneficiaries').send(person);
+    expect([same.status, errorCode(same)]).toEqual([409, 'BENEFICIARY_UPI_STOPPED']);
+    const received = await asAdmin('post', `/beneficiaries/${id}/received`).send({ receivedPaise: 200_000 });
+    expect(received.body).toMatchObject({ status: 'upi_stopped' });
+
+    expect((await upi()).people).toMatchObject([{ id, stopped: { reason: 'Reported by a donor' } }]);
+    await asAdmin('post', `/beneficiaries/${id}/received`).send({ receivedPaise: 0 });
+    const wrong = await asSuper('post', `/beneficiaries/${id}/upi-restore`).send({ vpa: 'person.two@okexample' });
+    expect([wrong.status, errorCode(wrong)]).toEqual([409, 'BENEFICIARY_UPI_CHANGED']);
+    const restored = await asSuper('post', `/beneficiaries/${id}/upi-restore`).send({ vpa: person.vpa });
+    expect([restored.status, restored.body]).toEqual([200, { changed: true, cdnPurgeQueued: true }]);
+    expect(raised.slice(-2).map((alert) => alert.type)).toEqual(['needy_upi_restored', 'super_upi_restored']);
+    expect((await upi()).people).toMatchObject([{ id, stopped: null }]);
   });
 });

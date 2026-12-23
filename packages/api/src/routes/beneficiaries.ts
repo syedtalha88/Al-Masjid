@@ -9,6 +9,7 @@ import { type DbHandle, idText, newId, parseId } from '@mc/db';
 import { listBeneficiariesForAdmin } from '@mc/db/repos';
 import {
   type BeneficiaryInput,
+  type BeneficiaryStatus,
   createBeneficiary,
   endBeneficiary,
   readBeneficiaryPrivate,
@@ -80,6 +81,10 @@ const personOf = (body: BeneficiarySave): BeneficiaryInput => ({
   consentConfirmed: body.consentConfirmed,
 });
 
+/** A save never ends a person: the contract knows the three states it can leave. */
+const listedStatus = (status: BeneficiaryStatus) =>
+  status === 'fulfilled' || status === 'upi_stopped' ? status : ('active' as const);
+
 /** The ciphertext of a private part that says something, bound to the person; `null` for an empty one. */
 function encryptPrivate(
   ring: FieldKeyRing,
@@ -120,7 +125,7 @@ export function adminBeneficiaryRoutes(deps: BeneficiaryRouteDeps): RouteDefinit
       responses: { 200: adminBeneficiaryListSchema },
       handler: async ({ auth, params, reply }) => {
         const { people } = await listBeneficiariesForAdmin(db, auth.scope, masjidIdOf(params.masjidId));
-        // Deleted people are not listed (the repository leaves them out); the contract knows three statuses.
+        // Deleted people are not listed (the repository leaves them out); the contract does not know them.
         return reply(200, {
           people: people.flatMap((person) =>
             person.status === 'deleted' ? [] : [{ ...person, status: person.status }],
@@ -175,7 +180,7 @@ export function adminBeneficiaryRoutes(deps: BeneficiaryRouteDeps): RouteDefinit
           requestId,
         });
         await purge(masjidIdOf(params.masjidId), clock.now());
-        return reply(200, { id: params.id.toLowerCase(), status: status === 'fulfilled' ? 'fulfilled' : 'active' });
+        return reply(200, { id: params.id.toLowerCase(), status: listedStatus(status) });
       },
     }),
     defineRoute({
@@ -197,7 +202,7 @@ export function adminBeneficiaryRoutes(deps: BeneficiaryRouteDeps): RouteDefinit
         });
         await purge(masjidIdOf(params.masjidId), clock.now());
         return reply(200, {
-          status: result.status === 'fulfilled' ? 'fulfilled' : 'active',
+          status: listedStatus(result.status),
           fundedPermille: result.fundedPermille,
         });
       },

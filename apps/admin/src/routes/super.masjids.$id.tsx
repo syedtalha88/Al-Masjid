@@ -27,13 +27,14 @@ import { useErrorText } from '../features/auth/hooks/use-session.ts';
 import { superApi, type Transition } from '../features/super/api/super-api.ts';
 import { InviteLinkSheet } from '../features/super/components/InviteLinkSheet.tsx';
 import { MasjidPhotoSection } from '../features/super/components/MasjidPhotoSection.tsx';
+import { MasjidUpiSection } from '../features/super/components/MasjidUpiSection.tsx';
 import { StatusTag, SuperFrame } from '../features/super/components/SuperFrame.tsx';
 
 export const Route = createFileRoute('/super/masjids/$id')({
   component: MasjidPage,
 });
 
-/** C2 masjid page: profile, status actions (★ suspend/unsuspend/delete), quota, admins with their ★ actions. */
+/** C2 masjid page: profile, status (★ suspend / unsuspend / delete), quota, UPI IDs (★ stop / show again), admins. */
 function MasjidPage() {
   const { t } = useTranslation('super');
   const { params } = useScreen();
@@ -254,6 +255,8 @@ function Body({ data }: { readonly data: SuperMasjidDetail }) {
           />
         </section>
       )}
+
+      {masjid.status === 'deleted' ? null : <MasjidUpiSection masjidId={masjid.id} />}
 
       <MasjidPhotoSection masjidId={masjid.id} masjidName={masjid.name} photoUrl={masjid.photoUrl} />
 

@@ -107,5 +107,11 @@
   "GRIEVANCE_CONTACT_UNAVAILABLE": "ابھی رابطہ نہیں لیا جا سکتا۔ اس کے بغیر بھیجیں یا بعد میں کوشش کریں۔",
   "LEGAL_ORDER_NOT_FOUND": "یہ قانونی حکم نہیں ملا یا بند ہو چکا ہے۔",
   "LEGAL_TARGET_NOT_FOUND": "اس سے کوئی پوسٹ یا مسجد نہیں ملی۔ لنک یا فالو کوڈ جانچیں۔",
-  "LEGAL_ORDER_LOG_FULL": "اس حکم کا لاگ بھر گیا ہے۔"
+  "LEGAL_ORDER_LOG_FULL": "اس حکم کا لاگ بھر گیا ہے۔",
+  "PAYMENT_NOT_LIVE": "یہ UPI ID وہ نہیں جو ابھی دکھائی جا رہی ہے۔ صفحہ دوبارہ لوڈ کر کے دیکھیں۔",
+  "PAYMENT_NOT_STOPPED": "یہ UPI ID بند نہیں ہے، یا اس کی جگہ نئی ID آ چکی ہے۔",
+  "BENEFICIARY_UPI_STOPPED": "ایپ ٹیم نے آپ کی مسجد کے لیے یہ UPI ID بند کی ہے۔ دوسری ID درج کریں، یا ایپ ٹیم سے پوچھیں۔",
+  "BENEFICIARY_NOT_LISTED": "یہ فرد اب عطیہ دینے والوں کو نہیں دکھتا۔",
+  "BENEFICIARY_UPI_NOT_STOPPED": "اس فرد کی UPI ID بند نہیں ہے۔",
+  "BENEFICIARY_UPI_CHANGED": "مسجد نے ابھی یہ UPI ID بدلی ہے۔ پہلے نئی ID جانچیں۔"
 }

@@ -414,7 +414,8 @@
     "history": "Earlier UPI details",
     "historyStatus": {
       "superseded": "Was live until {date}",
-      "rejected": "Not approved · {date}"
+      "rejected": "Not approved · {date}",
+      "stopped": "Switched off · {date}"
     }
   },
   "reports": {
@@ -705,5 +706,24 @@
     "confirmBody": "All their phones are logged out at once and every login and link stops working. You can’t undo this in the app.",
     "locked": "{name} is locked out",
     "onlyYou": "You are the only Super Admin. If your own phone is lost, use “Logins” in My account on another phone."
+  },
+  "upi": {
+    "title": "UPI IDs shown to donors",
+    "none": "This masjid shows no UPI ID.",
+    "masjidOwn": "The masjid's own UPI ID",
+    "off": "Switched off",
+    "offReason": "{date} · {reason}",
+    "was": "Switched-off ID: {vpa}",
+    "stop": "Stop showing this UPI ID",
+    "stopBody": "Donors stop seeing {vpa} at once. The masjid's owners are told. An approved UPI change that is still waiting must be approved again.",
+    "stopBodyPerson": "Donors stop seeing {vpa} and this person at once. The masjid's owners are told. Only you can show the person again.",
+    "reason": "Reason (the masjid sees it)",
+    "reasonHint": "Short, without a UPI ID or a person's name",
+    "restore": "Show this UPI ID again",
+    "restoreBody": "Donors can pay to {vpa} again at once. Do this only after you have checked it with the masjid by phone.",
+    "stopped": "Donors no longer see this UPI ID.",
+    "restored": "Donors see this UPI ID again.",
+    "purgeFailed": "The change is saved, but the public cache was not cleared. Until it is, some phones can still get the old page.",
+    "purgeAgain": "Clear the cache again"
   }
 }

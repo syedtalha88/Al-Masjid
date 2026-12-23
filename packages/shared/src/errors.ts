@@ -107,6 +107,8 @@ export const API_ERRORS = {
   PAYMENT_NOT_PENDING: 409, // approve: already approved, rejected or live (T5.2)
   PAYMENT_REQUESTER_REMOVED: 409, // approve: the requester lost access — the request was closed instead (#161)
   PAYMENT_NOT_OPEN: 409, // reject: already live, rejected or superseded (T5.2)
+  PAYMENT_NOT_LIVE: 409, // stop: these details are not the live ones (F82, #233)
+  PAYMENT_NOT_STOPPED: 409, // show again: not switched off, or replaced by a newer change (F82, #233)
   VIDEO_INVALID: 400, // bayan texts / audience / thumbnail not as required (T6.2)
   INVALID_VIDEO_LINK: 422, // not a link to one YouTube video (04 §6, T6.1)
   VIDEO_UNAVAILABLE: 422, // private, deleted or embedding turned off (oEmbed, T6.1)
@@ -125,6 +127,10 @@ export const API_ERRORS = {
   BENEFICIARY_INVALID: 400, // an invalid UPI ID, a name / reason / payee out of range, a cap outside ₹1 … ₹1 crore (T5.8)
   BENEFICIARY_NOT_FOUND: 404, // unknown person, or closed / deleted (T5.8)
   BENEFICIARY_LIMIT_REACHED: 409, // 100 active people (00 §4.14, T5.8)
+  BENEFICIARY_UPI_STOPPED: 409, // this UPI ID was switched off in this masjid (F82, #233)
+  BENEFICIARY_NOT_LISTED: 409, // stop: fulfilled or closed, so shown to nobody (F82, #233)
+  BENEFICIARY_UPI_NOT_STOPPED: 409, // show again: not switched off (F82, #233)
+  BENEFICIARY_UPI_CHANGED: 409, // show again: the masjid changed the UPI ID meanwhile (F82, #233)
 } as const satisfies Readonly<Record<string, number>>;
 
 export type ApiErrorCode = keyof typeof API_ERRORS;

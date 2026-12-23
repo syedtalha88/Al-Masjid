@@ -722,6 +722,9 @@ admin,payment.status.requester_removed,Stopped — the admin who asked no longer
 admin,payment.step.requested,Requested,అభ్యర్థన,no
 admin,payment.step.approved,Approved,ఆమోదం,no
 admin,payment.step.live,Live,అమలు,no
+admin,payment.stoppedTitle,Switched off by the app team,యాప్ బృందం ఆపివేసింది,no
+admin,payment.stoppedReason,Reason: {reason},కారణం: {reason},no
+admin,payment.stoppedNote,"Followers can't see this UPI ID, and donation buttons are hidden. An owner can ask for a new one.","ఫాలోవర్లకు ఈ UPI ID కనిపించదు, విరాళం బటన్లు దాచబడ్డాయి. యజమాని కొత్తది అడగవచ్చు.",no
 admin,donation.title,Donation Drive,విరాళ ప్రచారం,no
 admin,donation.intro,Run a drive and keep the amount updated. Followers pay the masjid's UPI directly.,"ప్రచారం నడపండి, మొత్తాన్ని తాజాగా ఉంచండి. అనుచరులు నేరుగా మసీదు UPIకి పంపుతారు.",no
 admin,donation.noUpi,Set up your masjid's UPI first,ముందు మీ మసీదు UPI సెట్ చేయండి,no
@@ -851,6 +854,7 @@ admin,needy.statusFilter,Status,స్థితి,no
 admin,needy.status.active,Active,చురుకుగా,no
 admin,needy.status.fulfilled,Fulfilled,అవసరం తీరింది,no
 admin,needy.status.closed,Closed,ముగిసింది,no
+admin,needy.status.upi_stopped,UPI switched off,UPI ఆపివేయబడింది,no
 admin,needy.empty.active,No one listed yet,ఇంకా ఎవరూ జాబితాలో లేరు,no
 admin,needy.empty.fulfilled,No one fulfilled yet,ఇంకా ఎవరి అవసరం తీరలేదు,no
 admin,needy.empty.closed,No one closed yet,ఇంకా ఎవరినీ ముగించలేదు,no
@@ -919,6 +923,8 @@ admin,needy.issue.cap,the amount needed,కావలసిన మొత్తం
 admin,needy.issue.phone,a valid phone number,సరైన ఫోన్ నంబర్,no
 admin,needy.issue.consent,the tick that they agreed,అంగీకార టిక్,no
 admin,needy.personSaved,Person saved,వ్యక్తి వివరాలు సేవ్ అయ్యాయి,no
+admin,needy.upiStopped,"The app team switched this UPI ID off, so the person is hidden from the app. Reason: {reason}","యాప్ బృందం ఈ UPI IDని ఆపివేసింది, కాబట్టి ఈ వ్యక్తి యాప్‌లో కనిపించరు. కారణం: {reason}",no
+admin,needy.upiStoppedNext,Correct the UPI ID with “Edit details”. The app team then checks it and shows the person again.,“వివరాలు మార్చండి”తో UPI IDని సరిచేయండి. తర్వాత యాప్ బృందం తనిఖీ చేసి వ్యక్తిని మళ్ళీ చూపుతుంది.,no
 admin,legal.title,Legal,చట్టపరమైనవి,no
 admin,legal.notFound,This page does not exist.,ఈ పేజీ లేదు.,no
 admin,legal.privacy,Privacy policy,గోప్యతా విధానం,no
@@ -1449,6 +1455,12 @@ errors,GRIEVANCE_CONTACT_UNAVAILABLE,"A contact cannot be taken right now. Send 
 errors,LEGAL_ORDER_NOT_FOUND,This legal order was not found or is closed.,ఈ చట్టపరమైన ఆదేశం కనబడలేదు లేదా ముగిసింది.,no
 errors,LEGAL_TARGET_NOT_FOUND,No post or masjid matches that. Check the link or follow code.,దీనికి సరిపోయే పోస్ట్ లేదా మస్జిద్ లేదు. లింక్ లేదా ఫాలో కోడ్ చూడండి.,no
 errors,LEGAL_ORDER_LOG_FULL,This order's log is full.,ఈ ఆదేశ లాగ్ నిండిపోయింది.,no
+errors,PAYMENT_NOT_LIVE,This UPI ID is not the one shown now. Reload the page and look again.,ఇది ఇప్పుడు చూపిస్తున్న UPI ID కాదు. పేజీని మళ్ళీ లోడ్ చేసి చూడండి.,no
+errors,PAYMENT_NOT_STOPPED,"This UPI ID is not switched off, or a newer one has replaced it.","ఈ UPI ID ఆపివేయబడలేదు, లేదా దాని స్థానంలో కొత్తది వచ్చింది.",no
+errors,BENEFICIARY_UPI_STOPPED,"The app team switched this UPI ID off for your masjid. Use another one, or ask the app team.","యాప్ బృందం మీ మసీదుకు ఈ UPI IDని ఆపివేసింది. మరొకటి ఇవ్వండి, లేదా యాప్ బృందాన్ని అడగండి.",no
+errors,BENEFICIARY_NOT_LISTED,This person is not shown to donors any more.,ఈ వ్యక్తి ఇప్పుడు దాతలకు కనిపించడం లేదు.,no
+errors,BENEFICIARY_UPI_NOT_STOPPED,This person's UPI ID is not switched off.,ఈ వ్యక్తి UPI ID ఆపివేయబడలేదు.,no
+errors,BENEFICIARY_UPI_CHANGED,The masjid changed this UPI ID just now. Check the new one first.,మసీదు ఇప్పుడే ఈ UPI IDని మార్చింది. ముందు కొత్తదాన్ని తనిఖీ చేయండి.,no
 follow,scan.title,Scan masjid QR,మసీదు QR స్కాన్ చేయండి,no
 follow,scan.hint,Point your camera at the QR code on the masjid poster.,మీ కెమెరాను మసీదు పోస్టర్‌పై ఉన్న QR కోడ్ వైపు చూపండి.,no
 follow,scan.torch,Flashlight,టార్చ్,no
@@ -1783,6 +1795,18 @@ push,alert.login_ended.title,Your phones were logged out,మీ ఫోన్‌�
 push,alert.login_ended.body,"A login or a phone was removed from your account. If this wasn’t you, tell the Masjid Connect team now.","మీ ఖాతా నుండి ఒక లాగిన్ లేదా ఫోన్ తొలగించబడింది. ఇది మీరు చేయకపోతే, ఇప్పుడే Masjid Connect బృందానికి చెప్పండి.",no
 push,alert.super_login_ended.title,Your Super Admin login ended,మీ సూపర్ అడ్మిన్ లాగిన్ ముగిసింది,no
 push,alert.super_login_ended.body,"A login or a phone was removed from your account, or you were locked out. If this wasn’t you, act now: another Super Admin can lock the account.","మీ ఖాతా నుండి ఒక లాగిన్ లేదా ఫోన్ తొలగించబడింది, లేదా మీ ఖాతా నిలిపివేయబడింది. ఇది మీరు చేయకపోతే, వెంటనే చర్య తీసుకోండి: మరో సూపర్ అడ్మిన్ ఖాతాను నిలిపివేయగలరు.",no
+push,alert.payment_stopped.title,Your UPI ID is switched off,మీ UPI ID ఆపివేయబడింది,no
+push,alert.payment_stopped.body,The app team stopped showing your masjid's UPI ID. Open Masjid Profile to see the reason and to ask for a new one.,"యాప్ బృందం మీ మసీదు UPI IDని చూపడం ఆపివేసింది. కారణం చూడటానికి, కొత్తది అడగటానికి మస్జిద్ ప్రొఫైల్ తెరవండి.",no
+push,alert.payment_restored.title,Your UPI ID is shown again,మీ UPI ID మళ్ళీ కనిపిస్తోంది,no
+push,alert.payment_restored.body,The app team is showing your masjid's UPI ID to followers again. Check it in Masjid Profile.,యాప్ బృందం మీ మసీదు UPI IDని ఫాలోవర్లకు మళ్ళీ చూపిస్తోంది. మస్జిద్ ప్రొఫైల్‌లో సరిచూడండి.,no
+push,alert.needy_upi_stopped.title,A needy person's UPI ID is switched off,ఒక అవసరార్థి UPI ID ఆపివేయబడింది,no
+push,alert.needy_upi_stopped.body,The app team stopped showing one person on your list. Open Needy people to see the reason.,యాప్ బృందం మీ జాబితాలోని ఒక వ్యక్తిని చూపడం ఆపివేసింది. కారణం చూడటానికి “అవసరంలో ఉన్నవారు” తెరవండి.,no
+push,alert.needy_upi_restored.title,A needy person is shown again,ఒక అవసరార్థి మళ్ళీ కనిపిస్తున్నారు,no
+push,alert.needy_upi_restored.body,The app team checked the UPI ID of one person on your list and allowed it again. Open Needy people.,యాప్ బృందం మీ జాబితాలోని ఒక వ్యక్తి UPI IDని తనిఖీ చేసి మళ్ళీ అనుమతించింది. “అవసరంలో ఉన్నవారు” తెరవండి.,no
+push,alert.super_upi_stopped.title,A UPI ID was switched off,ఒక UPI ID ఆపివేయబడింది,no
+push,alert.super_upi_stopped.body,"A Super Admin stopped showing a UPI ID to donors. If it wasn't you, check the audit log now.","ఒక సూపర్ అడ్మిన్ దాతలకు ఒక UPI ID చూపడం ఆపివేశారు. అది మీరు కాకపోతే, ఇప్పుడే ఆడిట్ లాగ్ చూడండి.",no
+push,alert.super_upi_restored.title,A UPI ID is shown again,ఒక UPI ID మళ్ళీ కనిపిస్తోంది,no
+push,alert.super_upi_restored.body,"A Super Admin switched a UPI ID on again for donors. If it wasn't you, check the audit log now.","ఒక సూపర్ అడ్మిన్ దాతలకు ఒక UPI IDని మళ్ళీ ఆన్ చేశారు. అది మీరు కాకపోతే, ఇప్పుడే ఆడిట్ లాగ్ చూడండి.",no
 settings,language,Language,భాష,no
 settings,languageSheet,Choose your language,మీ భాషను ఎంచుకోండి,no
 settings,audience,Brother / Sister,సోదరుడు / సోదరి,no
@@ -2309,6 +2333,7 @@ super,payments.rejected,Turned down. The masjid was told.,తిరస్కర�
 super,payments.history,Earlier UPI details,మునుపటి UPI వివరాలు,no
 super,payments.historyStatus.superseded,Was live until {date},{date} వరకు అమలులో ఉంది,no
 super,payments.historyStatus.rejected,Not approved · {date},ఆమోదించబడలేదు · {date},no
+super,payments.historyStatus.stopped,Switched off · {date},ఆపివేయబడింది · {date},no
 super,reports.title,Reports,రిపోర్ట్‌లు,no
 super,reports.empty,Nothing here.,ఇక్కడ ఏమీ లేదు.,no
 super,reports.filter.label,Show,చూపించు,no
@@ -2554,6 +2579,23 @@ super,supers.confirmTitle,Lock out {name}?,{name}ను నిలిపివే
 super,supers.confirmBody,All their phones are logged out at once and every login and link stops working. You can’t undo this in the app.,"వారి ఫోన్‌లన్నీ వెంటనే లాగౌట్ అవుతాయి, ప్రతి లాగిన్, లింక్ పనిచేయడం ఆగిపోతుంది. దీన్ని యాప్‌లో వెనక్కి తీసుకోలేరు.",no
 super,supers.locked,{name} is locked out,{name} నిలిపివేయబడ్డారు,no
 super,supers.onlyYou,"You are the only Super Admin. If your own phone is lost, use “Logins” in My account on another phone.","మీరు ఒక్కరే సూపర్ అడ్మిన్. మీ సొంత ఫోన్ పోతే, మరో ఫోన్‌లో నా ఖాతాలోని “లాగిన్‌లు” తెరవండి.",no
+super,upi.title,UPI IDs shown to donors,దాతలకు చూపే UPI IDలు,no
+super,upi.none,This masjid shows no UPI ID.,ఈ మసీదు ఏ UPI IDని చూపడం లేదు.,no
+super,upi.masjidOwn,The masjid's own UPI ID,మసీదు సొంత UPI ID,no
+super,upi.off,Switched off,ఆపివేయబడింది,no
+super,upi.offReason,{date} · {reason},{date} · {reason},no
+super,upi.was,Switched-off ID: {vpa},ఆపివేసిన ID: {vpa},no
+super,upi.stop,Stop showing this UPI ID,ఈ UPI ID చూపడం ఆపండి,no
+super,upi.stopBody,Donors stop seeing {vpa} at once. The masjid's owners are told. An approved UPI change that is still waiting must be approved again.,దాతలకు {vpa} వెంటనే కనిపించడం ఆగిపోతుంది. మసీదు యజమానులకు తెలియజేస్తాము. ఆమోదించి ఇంకా వేచి ఉన్న UPI మార్పును మళ్ళీ ఆమోదించాలి.,no
+super,upi.stopBodyPerson,Donors stop seeing {vpa} and this person at once. The masjid's owners are told. Only you can show the person again.,"దాతలకు {vpa}, ఈ వ్యక్తి వెంటనే కనిపించడం ఆగిపోతుంది. మసీదు యజమానులకు తెలియజేస్తాము. ఈ వ్యక్తిని మళ్ళీ చూపగలిగేది మీరు మాత్రమే.",no
+super,upi.reason,Reason (the masjid sees it),కారణం (మసీదుకు కనిపిస్తుంది),no
+super,upi.reasonHint,"Short, without a UPI ID or a person's name","క్లుప్తంగా, UPI ID లేదా వ్యక్తి పేరు లేకుండా",no
+super,upi.restore,Show this UPI ID again,ఈ UPI IDని మళ్ళీ చూపండి,no
+super,upi.restoreBody,Donors can pay to {vpa} again at once. Do this only after you have checked it with the masjid by phone.,దాతలు వెంటనే మళ్ళీ {vpa}కి చెల్లించగలరు. మసీదుతో ఫోన్‌లో నిర్ధారించుకున్నాకే ఇలా చేయండి.,no
+super,upi.stopped,Donors no longer see this UPI ID.,దాతలకు ఈ UPI ID ఇకపై కనిపించదు.,no
+super,upi.restored,Donors see this UPI ID again.,దాతలకు ఈ UPI ID మళ్ళీ కనిపిస్తోంది.,no
+super,upi.purgeFailed,"The change is saved, but the public cache was not cleared. Until it is, some phones can still get the old page.","మార్పు సేవ్ అయింది, కానీ పబ్లిక్ కాష్ క్లియర్ కాలేదు. అది అయ్యే వరకు కొన్ని ఫోన్లకు పాత పేజీ రావచ్చు.",no
+super,upi.purgeAgain,Clear the cache again,కాష్‌ను మళ్ళీ క్లియర్ చేయండి,no
 templates,no_water_time_range.title,No water supply,నీటి సరఫరా నిలిపివేత,no
 templates,no_water_time_range.body,Water will not be available from {hours_start} to {hours_end}.,{hours_start} నుండి {hours_end} వరకు నీరు అందుబాటులో ఉండదు.,no
 templates,electricity_cut_time_range.title,Power cut,విద్యుత్ నిలిపివేత,no

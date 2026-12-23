@@ -168,16 +168,27 @@ export function draftFromScan(text: string, current: NeedyDraft): NeedyDraft | n
 /** Whole percent of the amount needed (may exceed 100 — the bar caps, the text shows the real value). */
 export const needyPercent = (receivedPaise: number, capPaise: number): number => percentOf(receivedPaise, capPaise);
 
-/** The people of one status chip, in the server's order (active: least-funded first). */
-export const peopleWithStatus = (people: readonly AdminBeneficiary[], status: NeedyStatus): AdminBeneficiary[] =>
-  people.filter((person) => person.status === status);
+/** The status chips. A person whose UPI ID is switched off (F82) is under "Active": still on the list, needs attention. */
+export type NeedyChip = Exclude<NeedyStatus, 'upi_stopped'>;
 
 /**
- * What a person's card offers: an active person everything; a fulfilled one a corrected amount (below the cap lists
+ * The people of one status chip, in the server's order (active: least-funded first, then those switched off). Under
+ * "Active" both kinds count towards the 100 the masjid may list.
+ */
+export const peopleWithStatus = (people: readonly AdminBeneficiary[], chip: NeedyChip): AdminBeneficiary[] =>
+  people.filter((person) => person.status === chip || (chip === 'active' && person.status === 'upi_stopped'));
+
+/** Whose details can be edited: listed people, also while the UPI ID is switched off (F82). */
+export const isEditable = (person: AdminBeneficiary): boolean =>
+  person.status === 'active' || person.status === 'upi_stopped';
+
+/**
+ * What a person's card offers: an active person everything (also while their UPI ID is switched off — it is corrected
+ * here); a fulfilled one a corrected amount (below the cap lists
  * them again), close or remove — their details are not edited; a closed one nothing (final).
  */
 export const needyActions = (person: AdminBeneficiary) => ({
   updateReceived: person.status !== 'closed',
-  edit: person.status === 'active',
+  edit: isEditable(person),
   end: person.status !== 'closed',
 });

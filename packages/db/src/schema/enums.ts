@@ -49,8 +49,10 @@ export const BENEFICIARY_CATEGORY = [
   'other',
 ] as const;
 /** `fulfilled` = the cap was reached (set by the data layer); `closed` / `deleted` by the masjid. */
-export const BENEFICIARY_STATUS = ['active', 'fulfilled', 'closed', 'deleted'] as const;
-export const PAYMENT_STATUS = ['pending', 'approved_on_hold', 'active', 'rejected', 'superseded'] as const;
+/** `upi_stopped`: the Super Admin switched the person's UPI ID off (F82, DECISIONS #233) — not public, not ended. */
+export const BENEFICIARY_STATUS = ['active', 'upi_stopped', 'fulfilled', 'closed', 'deleted'] as const;
+/** `stopped`: live details the Super Admin switched off (F82, DECISIONS #233) — in no public view. */
+export const PAYMENT_STATUS = ['pending', 'approved_on_hold', 'active', 'stopped', 'rejected', 'superseded'] as const;
 /** Why a request was closed without a Super Admin decision (DECISIONS #161 — F69, review L3). */
 export const PAYMENT_REJECT_CODE = ['requester_removed'] as const;
 export const PUSH_STATUS = ['active', 'dead', 'none'] as const;

@@ -107,6 +107,30 @@
     "super_login_ended": {
       "title": "Your Super Admin login ended",
       "body": "A login or a phone was removed from your account, or you were locked out. If this wasn’t you, act now: another Super Admin can lock the account."
+    },
+    "payment_stopped": {
+      "title": "Your UPI ID is switched off",
+      "body": "The app team stopped showing your masjid's UPI ID. Open Masjid Profile to see the reason and to ask for a new one."
+    },
+    "payment_restored": {
+      "title": "Your UPI ID is shown again",
+      "body": "The app team is showing your masjid's UPI ID to followers again. Check it in Masjid Profile."
+    },
+    "needy_upi_stopped": {
+      "title": "A needy person's UPI ID is switched off",
+      "body": "The app team stopped showing one person on your list. Open Needy people to see the reason."
+    },
+    "needy_upi_restored": {
+      "title": "A needy person is shown again",
+      "body": "The app team checked the UPI ID of one person on your list and allowed it again. Open Needy people."
+    },
+    "super_upi_stopped": {
+      "title": "A UPI ID was switched off",
+      "body": "A Super Admin stopped showing a UPI ID to donors. If it wasn't you, check the audit log now."
+    },
+    "super_upi_restored": {
+      "title": "A UPI ID is shown again",
+      "body": "A Super Admin switched a UPI ID on again for donors. If it wasn't you, check the audit log now."
     }
   }
 }

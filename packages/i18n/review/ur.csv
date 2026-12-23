@@ -722,6 +722,9 @@ admin,payment.status.requester_removed,Stopped — the admin who asked no longer
 admin,payment.step.requested,Requested,درخواست,no
 admin,payment.step.approved,Approved,منظور,no
 admin,payment.step.live,Live,نافذ,no
+admin,payment.stoppedTitle,Switched off by the app team,ایپ ٹیم نے بند کیا,no
+admin,payment.stoppedReason,Reason: {reason},وجہ: {reason},no
+admin,payment.stoppedNote,"Followers can't see this UPI ID, and donation buttons are hidden. An owner can ask for a new one.",فالوورز کو یہ UPI ID نہیں دکھتی اور عطیہ کے بٹن چھپے ہیں۔ مالک نئی ID کی درخواست کر سکتے ہیں۔,no
 admin,donation.title,Donation Drive,عطیہ مہم,no
 admin,donation.intro,Run a drive and keep the amount updated. Followers pay the masjid's UPI directly.,مہم چلائیں اور رقم اپ ڈیٹ رکھیں۔ فالوورز سیدھے مسجد کے UPI پر بھیجتے ہیں۔,no
 admin,donation.noUpi,Set up your masjid's UPI first,پہلے اپنی مسجد کا UPI سیٹ کریں,no
@@ -851,6 +854,7 @@ admin,needy.statusFilter,Status,حالت,no
 admin,needy.status.active,Active,جاری,no
 admin,needy.status.fulfilled,Fulfilled,ضرورت پوری,no
 admin,needy.status.closed,Closed,بند,no
+admin,needy.status.upi_stopped,UPI switched off,UPI بند ہے,no
 admin,needy.empty.active,No one listed yet,ابھی کوئی فہرست میں نہیں,no
 admin,needy.empty.fulfilled,No one fulfilled yet,ابھی کسی کی ضرورت پوری نہیں ہوئی,no
 admin,needy.empty.closed,No one closed yet,ابھی کوئی بند نہیں,no
@@ -919,6 +923,8 @@ admin,needy.issue.cap,the amount needed,ضرورت کی رقم,no
 admin,needy.issue.phone,a valid phone number,درست فون نمبر,no
 admin,needy.issue.consent,the tick that they agreed,رضامندی کا ٹک,no
 admin,needy.personSaved,Person saved,شخص محفوظ ہو گیا,no
+admin,needy.upiStopped,"The app team switched this UPI ID off, so the person is hidden from the app. Reason: {reason}",ایپ ٹیم نے یہ UPI ID بند کی ہے، اس لیے یہ فرد ایپ میں نہیں دکھتا۔ وجہ: {reason},no
+admin,needy.upiStoppedNext,Correct the UPI ID with “Edit details”. The app team then checks it and shows the person again.,“تفصیلات بدلیں” سے UPI ID درست کریں۔ پھر ایپ ٹیم اسے جانچ کر فرد کو دوبارہ دکھائے گی۔,no
 admin,legal.title,Legal,قانونی,no
 admin,legal.notFound,This page does not exist.,یہ صفحہ موجود نہیں۔,no
 admin,legal.privacy,Privacy policy,رازداری کی پالیسی,no
@@ -1449,6 +1455,12 @@ errors,GRIEVANCE_CONTACT_UNAVAILABLE,"A contact cannot be taken right now. Send 
 errors,LEGAL_ORDER_NOT_FOUND,This legal order was not found or is closed.,یہ قانونی حکم نہیں ملا یا بند ہو چکا ہے۔,no
 errors,LEGAL_TARGET_NOT_FOUND,No post or masjid matches that. Check the link or follow code.,اس سے کوئی پوسٹ یا مسجد نہیں ملی۔ لنک یا فالو کوڈ جانچیں۔,no
 errors,LEGAL_ORDER_LOG_FULL,This order's log is full.,اس حکم کا لاگ بھر گیا ہے۔,no
+errors,PAYMENT_NOT_LIVE,This UPI ID is not the one shown now. Reload the page and look again.,یہ UPI ID وہ نہیں جو ابھی دکھائی جا رہی ہے۔ صفحہ دوبارہ لوڈ کر کے دیکھیں۔,no
+errors,PAYMENT_NOT_STOPPED,"This UPI ID is not switched off, or a newer one has replaced it.",یہ UPI ID بند نہیں ہے، یا اس کی جگہ نئی ID آ چکی ہے۔,no
+errors,BENEFICIARY_UPI_STOPPED,"The app team switched this UPI ID off for your masjid. Use another one, or ask the app team.",ایپ ٹیم نے آپ کی مسجد کے لیے یہ UPI ID بند کی ہے۔ دوسری ID درج کریں، یا ایپ ٹیم سے پوچھیں۔,no
+errors,BENEFICIARY_NOT_LISTED,This person is not shown to donors any more.,یہ فرد اب عطیہ دینے والوں کو نہیں دکھتا۔,no
+errors,BENEFICIARY_UPI_NOT_STOPPED,This person's UPI ID is not switched off.,اس فرد کی UPI ID بند نہیں ہے۔,no
+errors,BENEFICIARY_UPI_CHANGED,The masjid changed this UPI ID just now. Check the new one first.,مسجد نے ابھی یہ UPI ID بدلی ہے۔ پہلے نئی ID جانچیں۔,no
 follow,scan.title,Scan masjid QR,مسجد کا QR اسکین کریں,no
 follow,scan.hint,Point your camera at the QR code on the masjid poster.,اپنا کیمرا مسجد کے پوسٹر پر لگے QR کوڈ کی طرف کریں۔,no
 follow,scan.torch,Flashlight,ٹارچ,no
@@ -1783,6 +1795,18 @@ push,alert.login_ended.title,Your phones were logged out,آپ کے فون لاگ
 push,alert.login_ended.body,"A login or a phone was removed from your account. If this wasn’t you, tell the Masjid Connect team now.",آپ کے اکاؤنٹ سے کوئی لاگ اِن یا فون ہٹایا گیا۔ اگر یہ آپ نے نہیں کیا تو ابھی Masjid Connect ٹیم کو بتائیں۔,no
 push,alert.super_login_ended.title,Your Super Admin login ended,آپ کا سپر ایڈمن لاگ اِن بند ہوا,no
 push,alert.super_login_ended.body,"A login or a phone was removed from your account, or you were locked out. If this wasn’t you, act now: another Super Admin can lock the account.",آپ کے اکاؤنٹ سے کوئی لاگ اِن یا فون ہٹایا گیا، یا آپ کا اکاؤنٹ بند کیا گیا۔ اگر یہ آپ نے نہیں کیا تو ابھی قدم اٹھائیں: دوسرا سپر ایڈمن اکاؤنٹ بند کر سکتا ہے۔,no
+push,alert.payment_stopped.title,Your UPI ID is switched off,آپ کی UPI ID بند کر دی گئی,no
+push,alert.payment_stopped.body,The app team stopped showing your masjid's UPI ID. Open Masjid Profile to see the reason and to ask for a new one.,ایپ ٹیم نے آپ کی مسجد کی UPI ID دکھانا بند کر دیا ہے۔ وجہ دیکھنے اور نئی ID کی درخواست کے لیے مسجد پروفائل کھولیں۔,no
+push,alert.payment_restored.title,Your UPI ID is shown again,آپ کی UPI ID دوبارہ دکھ رہی ہے,no
+push,alert.payment_restored.body,The app team is showing your masjid's UPI ID to followers again. Check it in Masjid Profile.,ایپ ٹیم آپ کی مسجد کی UPI ID فالوورز کو دوبارہ دکھا رہی ہے۔ مسجد پروفائل میں جانچ لیں۔,no
+push,alert.needy_upi_stopped.title,A needy person's UPI ID is switched off,ایک ضرورت مند کی UPI ID بند کر دی گئی,no
+push,alert.needy_upi_stopped.body,The app team stopped showing one person on your list. Open Needy people to see the reason.,ایپ ٹیم نے آپ کی فہرست کے ایک فرد کو دکھانا بند کر دیا ہے۔ وجہ دیکھنے کے لیے ضرورت مند لوگ کھولیں۔,no
+push,alert.needy_upi_restored.title,A needy person is shown again,ایک ضرورت مند دوبارہ دکھ رہا ہے,no
+push,alert.needy_upi_restored.body,The app team checked the UPI ID of one person on your list and allowed it again. Open Needy people.,ایپ ٹیم نے آپ کی فہرست کے ایک فرد کی UPI ID جانچ کر اسے دوبارہ چالو کیا ہے۔ ضرورت مند لوگ کھولیں۔,no
+push,alert.super_upi_stopped.title,A UPI ID was switched off,ایک UPI ID بند کی گئی,no
+push,alert.super_upi_stopped.body,"A Super Admin stopped showing a UPI ID to donors. If it wasn't you, check the audit log now.",ایک سپر ایڈمن نے عطیہ دینے والوں کو ایک UPI ID دکھانا بند کیا۔ اگر یہ آپ نے نہیں کیا تو ابھی آڈٹ لاگ دیکھیں۔,no
+push,alert.super_upi_restored.title,A UPI ID is shown again,ایک UPI ID دوبارہ دکھ رہی ہے,no
+push,alert.super_upi_restored.body,"A Super Admin switched a UPI ID on again for donors. If it wasn't you, check the audit log now.",ایک سپر ایڈمن نے عطیہ دینے والوں کے لیے ایک UPI ID دوبارہ چالو کی۔ اگر یہ آپ نے نہیں کیا تو ابھی آڈٹ لاگ دیکھیں۔,no
 settings,language,Language,زبان,no
 settings,languageSheet,Choose your language,اپنی زبان منتخب کریں,no
 settings,audience,Brother / Sister,بھائی / بہن,no
@@ -2309,6 +2333,7 @@ super,payments.rejected,Turned down. The masjid was told.,نامنظور کیا�
 super,payments.history,Earlier UPI details,پہلے کی UPI تفصیلات,no
 super,payments.historyStatus.superseded,Was live until {date},{date} تک نافذ تھی,no
 super,payments.historyStatus.rejected,Not approved · {date},منظور نہیں · {date},no
+super,payments.historyStatus.stopped,Switched off · {date},بند کیا گیا · {date},no
 super,reports.title,Reports,رپورٹس,no
 super,reports.empty,Nothing here.,یہاں کچھ نہیں ہے۔,no
 super,reports.filter.label,Show,دکھائیں,no
@@ -2554,6 +2579,23 @@ super,supers.confirmTitle,Lock out {name}?,{name} کو بلاک کریں؟,no
 super,supers.confirmBody,All their phones are logged out at once and every login and link stops working. You can’t undo this in the app.,ان کے تمام فون فوراً لاگ آؤٹ ہو جائیں گے اور ہر لاگ اِن اور لنک کام کرنا بند کر دے گا۔ اسے ایپ میں واپس نہیں کیا جا سکتا۔,no
 super,supers.locked,{name} is locked out,{name} کو بلاک کر دیا گیا,no
 super,supers.onlyYou,"You are the only Super Admin. If your own phone is lost, use “Logins” in My account on another phone.",آپ اکیلے سپر ایڈمن ہیں۔ اگر آپ کا اپنا فون گم ہو جائے تو دوسرے فون پر میرا اکاؤنٹ میں ”لاگ اِن“ کھولیں۔,no
+super,upi.title,UPI IDs shown to donors,عطیہ دینے والوں کو دکھنے والی UPI ID,no
+super,upi.none,This masjid shows no UPI ID.,یہ مسجد کوئی UPI ID نہیں دکھاتی۔,no
+super,upi.masjidOwn,The masjid's own UPI ID,مسجد کی اپنی UPI ID,no
+super,upi.off,Switched off,بند,no
+super,upi.offReason,{date} · {reason},{date} · {reason},no
+super,upi.was,Switched-off ID: {vpa},بند کی گئی ID: {vpa},no
+super,upi.stop,Stop showing this UPI ID,یہ UPI ID دکھانا بند کریں,no
+super,upi.stopBody,Donors stop seeing {vpa} at once. The masjid's owners are told. An approved UPI change that is still waiting must be approved again.,عطیہ دینے والوں کو {vpa} فوراً دکھنا بند ہو جائے گی۔ مسجد کے مالکان کو بتایا جائے گا۔ منظور شدہ UPI تبدیلی جو ابھی انتظار میں ہے، اسے دوبارہ منظور کرنا ہوگا۔,no
+super,upi.stopBodyPerson,Donors stop seeing {vpa} and this person at once. The masjid's owners are told. Only you can show the person again.,عطیہ دینے والوں کو {vpa} اور یہ فرد فوراً دکھنا بند ہو جائے گا۔ مسجد کے مالکان کو بتایا جائے گا۔ فرد کو صرف آپ دوبارہ دکھا سکتے ہیں۔,no
+super,upi.reason,Reason (the masjid sees it),وجہ (مسجد کو دکھے گی),no
+super,upi.reasonHint,"Short, without a UPI ID or a person's name",مختصر لکھیں، UPI ID یا کسی کا نام نہ لکھیں,no
+super,upi.restore,Show this UPI ID again,یہ UPI ID دوبارہ دکھائیں,no
+super,upi.restoreBody,Donors can pay to {vpa} again at once. Do this only after you have checked it with the masjid by phone.,عطیہ دینے والے فوراً دوبارہ {vpa} پر ادائیگی کر سکیں گے۔ مسجد سے فون پر تصدیق کے بعد ہی ایسا کریں۔,no
+super,upi.stopped,Donors no longer see this UPI ID.,عطیہ دینے والوں کو یہ UPI ID اب نہیں دکھتی۔,no
+super,upi.restored,Donors see this UPI ID again.,عطیہ دینے والوں کو یہ UPI ID دوبارہ دکھ رہی ہے۔,no
+super,upi.purgeFailed,"The change is saved, but the public cache was not cleared. Until it is, some phones can still get the old page.",تبدیلی محفوظ ہو گئی، مگر عوامی کیش صاف نہیں ہوا۔ تب تک کچھ فونز کو پرانا صفحہ مل سکتا ہے۔,no
+super,upi.purgeAgain,Clear the cache again,کیش دوبارہ صاف کریں,no
 templates,no_water_time_range.title,No water supply,پانی کی فراہمی بند,no
 templates,no_water_time_range.body,Water will not be available from {hours_start} to {hours_end}.,{hours_start} سے {hours_end} تک پانی دستیاب نہیں ہوگا۔,no
 templates,electricity_cut_time_range.title,Power cut,بجلی بند,no

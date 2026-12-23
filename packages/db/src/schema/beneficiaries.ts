@@ -23,6 +23,9 @@ const statusIs = (...values: (typeof BENEFICIARY_STATUS)[number][]): BsonSchema 
   properties: { status: { enum: values } },
 });
 
+/** Set together while the UPI ID is switched off (F82, DECISIONS #233). */
+const UPI_STOP_FIELDS = ['upi_stopped_at', 'upi_stopped_by', 'upi_stopped_vpa', 'upi_stop_reason'] as const;
+
 const beneficiariesBase = documentSchema(
   {
     _id: f.uuid(),
@@ -48,6 +51,11 @@ const beneficiariesBase = documentSchema(
     fulfilled_at: opt(f.instant()),
     closed_at: opt(f.instant()),
     purge_after: opt(f.instant()),
+    // F82 (DECISIONS #233): the Super Admin switched the UPI ID off — when, who, why, and which ID it was.
+    upi_stopped_at: opt(f.instant()),
+    upi_stopped_by: opt(f.uuid()),
+    upi_stopped_vpa: opt(f.string(100, { pattern: VPA_PATTERN })),
+    upi_stop_reason: opt(f.string(300, { minLength: 1 })),
     masjid_visible: f.bool(),
     created_by: f.uuid(),
     created_at: f.instant(),
@@ -56,9 +64,20 @@ const beneficiariesBase = documentSchema(
   {
     oneOf: [
       // Listed: no end dates, no purge clock.
-      { ...statusIs('active'), ...absent('fulfilled_at', 'closed_at', 'purge_after') },
+      { ...statusIs('active'), ...absent('fulfilled_at', 'closed_at', 'purge_after', ...UPI_STOP_FIELDS) },
+      // UPI ID switched off: hidden, but not ended. Leaving this state for `active` / `fulfilled` means removing the
+      // stop fields, which no admin write may touch — so a masjid cannot lift it (F82).
+      {
+        ...statusIs('upi_stopped'),
+        required: [...UPI_STOP_FIELDS],
+        ...absent('fulfilled_at', 'closed_at', 'purge_after'),
+      },
       // Cap reached: hidden, the 90-day clock runs.
-      { ...statusIs('fulfilled'), required: ['fulfilled_at', 'purge_after'], ...absent('closed_at') },
+      {
+        ...statusIs('fulfilled'),
+        required: ['fulfilled_at', 'purge_after'],
+        ...absent('closed_at', ...UPI_STOP_FIELDS),
+      },
       // Taken off the list by the masjid (closed or deleted).
       { ...statusIs('closed', 'deleted'), required: ['closed_at', 'purge_after'] },
     ],
@@ -72,15 +91,21 @@ const beneficiaries = {
     const issue = (path: string, message: string) => {
       ctx.addIssue({ code: 'custom', path: [path], message });
     };
-    if ((doc.purge_after !== undefined) !== (doc.status !== 'active')) {
+    const listed = doc.status === 'active' || doc.status === 'upi_stopped';
+    if ((doc.purge_after !== undefined) !== !listed) {
       issue('purge_after', 'purge_after is set exactly when the person is no longer listed');
     }
     if (ended !== (doc.closed_at !== undefined)) issue('closed_at', 'closed_at is set exactly when closed or deleted');
     if (doc.status === 'fulfilled' && doc.fulfilled_at === undefined) {
       issue('fulfilled_at', 'a fulfilled person has fulfilled_at');
     }
-    if (doc.status === 'active' && doc.fulfilled_at !== undefined) {
+    if (listed && doc.fulfilled_at !== undefined) {
       issue('fulfilled_at', 'an active person has no fulfilled_at');
+    }
+    for (const field of UPI_STOP_FIELDS) {
+      if (doc.status === 'upi_stopped' && doc[field] === undefined) issue(field, 'set while the UPI ID is off');
+      if (!ended && doc.status !== 'upi_stopped' && doc[field] !== undefined)
+        issue(field, 'only while the UPI ID is off');
     }
   }),
 };

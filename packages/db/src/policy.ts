@@ -255,7 +255,20 @@ const BENEFICIARY_WRITABLE = [
   'purge_after',
 ];
 /** A person taken off the list by the masjid (closed / deleted) is never changed again — the purge clock runs. */
-const beneficiaryOpen = { status: { $in: ['active', 'fulfilled'] } };
+const beneficiaryOpen = { status: { $in: ['active', 'upi_stopped', 'fulfilled'] } };
+/**
+ * F82 (DECISIONS #233): the Super Admin changes one thing about a needy person — whether their UPI ID is shown. Not in
+ * the masjid admins' writable fields, and the validator ties them to the status: a masjid cannot set or lift it.
+ */
+const BENEFICIARY_UPI_SWITCH = [
+  'status',
+  'upi_stopped_at',
+  'upi_stopped_by',
+  'upi_stopped_vpa',
+  'upi_stop_reason',
+  'fulfilled_at',
+  'purge_after',
+];
 const removedRedaction = (doc: Document): Document => {
   // The Super Admin's moderation note is never the masjid's to read (C5, #171).
   const { removed_note: _note, ...withoutNote } = doc;
@@ -428,7 +441,13 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
         writable: BENEFICIARY_WRITABLE,
       },
     },
-    super: { find: { hidden: ['private_enc'] } },
+    super: {
+      find: { hidden: ['private_enc'] },
+      update: {
+        filter: () => ({ status: { $in: ['active', 'upi_stopped'] } }),
+        writable: BENEFICIARY_UPI_SWITCH,
+      },
+    },
   },
   beneficiary_amount_history: {
     admin: { find: { filter: own('masjid_id') }, insert: { filter: own('masjid_id') } },
