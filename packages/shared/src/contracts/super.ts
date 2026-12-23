@@ -337,6 +337,7 @@ export const AUDIT_ACTION_NAMES = [
   'beneficiary.private_view',
   'beneficiary.received',
   'beneficiary.update',
+  'beneficiary.upi_allow',
   'beneficiary.upi_restore',
   'beneficiary.upi_stop',
   'campaign.complete',
@@ -523,6 +524,8 @@ export const superPaymentRowSchema = paymentRequestRowSchema
         at: z.string(),
       }),
     ),
+    /** The requested UPI ID was switched off in this masjid before (F82): approving it brings it back. */
+    switchedOff: z.boolean(),
   })
   .meta({ id: 'SuperPaymentRow' });
 export type SuperPaymentRow = z.infer<typeof superPaymentRowSchema>;
@@ -536,12 +539,18 @@ export type SuperPaymentList = z.infer<typeof superPaymentListSchema>;
 // --- "Stop showing this UPI ID" (F82, DECISIONS #233) --------------------------------------------------------------------
 
 const upiStopSchema = z.object({ at: z.string(), reason: z.string() });
+/** Other places, in any masjid, that show donors the same UPI ID now; `personName: null` = the masjid's own. */
+const alsoShownSchema = z.array(
+  z.object({ masjidId: z.string(), masjidName: z.string(), personName: z.string().nullable() }),
+);
 
 /** `GET /masjids/:id/upi`: every UPI ID the masjid shows donors now, and those switched off. */
 export const masjidUpiSchema = z
   .object({
     /** The masjid's own details, live or switched off; `null` when there are none. */
-    payment: livePaymentSchema.extend({ id: z.string(), stopped: upiStopSchema.nullable() }).nullable(),
+    payment: livePaymentSchema
+      .extend({ id: z.string(), stopped: upiStopSchema.nullable(), alsoShown: alsoShownSchema })
+      .nullable(),
     /** Needy people with their own UPI ID: switched off first, then listed. */
     people: z.array(
       z.object({
@@ -551,16 +560,23 @@ export const masjidUpiSchema = z
         payeeName: z.string(),
         /** `vpa`: the ID that was switched off — the masjid may have changed it since. */
         stopped: upiStopSchema.extend({ vpa: z.string() }).nullable(),
+        /** For a switched-off person: about the ID that was switched off. */
+        alsoShown: alsoShownSchema,
       }),
     ),
+    /** IDs that stay off without an entry above: the person was closed, deleted, or has another ID by now. */
+    blocked: z.array(z.object({ personId: z.string(), vpa: z.string(), at: z.string() })),
   })
   .meta({ id: 'MasjidUpi' });
 export type MasjidUpi = z.infer<typeof masjidUpiSchema>;
 
-/** Body of `POST /beneficiaries/:id/upi-restore` (★): the UPI ID the Super Admin was shown and is letting back. */
-export const beneficiaryUpiRestoreSchema = z
-  .strictObject({ vpa: z.string().min(3).max(256) })
-  .meta({ id: 'BeneficiaryUpiRestore' });
+const shownVpa = z.string().min(3).max(256);
+
+/** Body of `POST /beneficiaries/:id/upi-stop` (★): the UPI ID the Super Admin was shown, and why it goes. */
+export const beneficiaryUpiStopSchema = reasonSchema.extend({ vpa: shownVpa }).meta({ id: 'BeneficiaryUpiStop' });
+
+/** Body of `POST /beneficiaries/:id/upi-restore` and `/upi-allow` (★): the UPI ID the Super Admin was shown. */
+export const beneficiaryUpiRestoreSchema = z.strictObject({ vpa: shownVpa }).meta({ id: 'BeneficiaryUpiRestore' });
 
 /** What a switch-off or "Show it again" answers. `cdnPurgeQueued: false`: press again to clear the public cache. */
 export const upiSwitchResultSchema = z

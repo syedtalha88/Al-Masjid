@@ -1,7 +1,8 @@
 // "Stop showing this UPI ID" on the C2 masjid page (F82, DECISIONS #233): every UPI ID the masjid shows donors now — its
 // own and each needy person's — and those switched off, with the reason. Stopping (a reason the masjid reads) and showing
 // again both need a step-up. When the change is saved but the public cache could not be cleared, the row says so and
-// offers to clear it again (the same call: nothing changes twice, the cache is purged again).
+// offers to clear it again (the same call: nothing changes twice, the cache is purged again). An entry names the other
+// places that show the same ID; IDs that stay off for a person who is gone or has another one can be allowed again (★).
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import { ltrIsolate } from '@mc/i18n/template-args';
 import type { MasjidUpi } from '@mc/shared/contracts';
@@ -32,6 +33,8 @@ interface UpiEntry {
   readonly vpa: string;
   readonly payeeName: string;
   readonly stopped: { readonly at: string; readonly reason: string; readonly vpa?: string } | null;
+  /** Other places that show donors the same ID now: switching this one off leaves them. */
+  readonly alsoShown: MasjidUpi['people'][number]['alsoShown'];
 }
 
 /** What was asked: stop with this reason, or show again (`null`). */
@@ -59,6 +62,7 @@ export function MasjidUpiSection({ masjidId }: { readonly masjidId: string }) {
   const [stopping, setStopping] = useState<UpiEntry | null>(null);
   const [restoring, setRestoring] = useState<UpiEntry | null>(null);
   const [reason, setReason] = useState('');
+  const [allowing, setAllowing] = useState<MasjidUpi['blocked'][number] | null>(null);
   /** The last change, while its cache purge is still missing. */
   const [unpurged, setUnpurged] = useState<UpiChange | null>(null);
   const upi = useQuery({
@@ -86,6 +90,20 @@ export function MasjidUpiSection({ masjidId }: { readonly masjidId: string }) {
       toast.show({ message: errorText(error), tone: 'error' });
       // Another change may have come first (newer details live, the ID edited): show what is true now.
       await queryClient.invalidateQueries({ queryKey: ['super', 'masjid', masjidId, 'upi'] });
+    },
+  });
+
+  const allow = useMutation({
+    mutationFn: (entry: MasjidUpi['blocked'][number]) => run(() => superApi.allowUpi(entry)),
+    onSuccess: () => {
+      toast.show({ message: t('upi.allowed'), tone: 'success' });
+    },
+    onError: (error) => {
+      if (!(error instanceof StepUpCancelled)) toast.show({ message: errorText(error), tone: 'error' });
+    },
+    onSettled: async () => {
+      setAllowing(null);
+      await queryClient.invalidateQueries({ queryKey: ['super'] });
     },
   });
 
@@ -160,6 +178,20 @@ export function MasjidUpiSection({ masjidId }: { readonly masjidId: string }) {
                   ) : null}
                 </div>
               ) : null}
+              {entry.alsoShown.length > 0 ? (
+                <div className="flex flex-col gap-0.5 type-callout text-text-secondary" data-upi-also>
+                  <span>{t('upi.alsoShown')}</span>
+                  <ul className="flex flex-col gap-0.5">
+                    {entry.alsoShown.map((use, index) => (
+                      <li key={`${use.masjidId}-${String(index)}`}>
+                        <bdi>{use.masjidName}</bdi>
+                        {' · '}
+                        <bdi>{use.personName ?? t('upi.masjidOwn')}</bdi>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               <Button
                 variant={entry.stopped ? 'outline' : 'danger'}
                 onPress={() => {
@@ -173,6 +205,35 @@ export function MasjidUpiSection({ masjidId }: { readonly masjidId: string }) {
           ))}
         </ul>
       )}
+      {upi.data && upi.data.blocked.length > 0 ? (
+        <div className="flex flex-col gap-3" data-upi-blocked>
+          <h3 className="type-headline text-text">{t('upi.blockedTitle')}</h3>
+          <InfoNote>{t('upi.blockedNote')}</InfoNote>
+          <ul className="flex flex-col gap-3">
+            {upi.data.blocked.map((entry) => (
+              <li
+                key={`${entry.personId}-${entry.vpa}`}
+                className="flex flex-col gap-3 rounded-md bg-surface p-4 shadow-e1"
+              >
+                <div className="flex flex-col gap-0.5">
+                  <span className="type-headline break-all text-text" dir="ltr">
+                    {entry.vpa}
+                  </span>
+                  <span className="type-callout text-text-secondary">{format.date(new Date(entry.at), 'medium')}</span>
+                </div>
+                <Button
+                  variant="outline"
+                  onPress={() => {
+                    setAllowing(entry);
+                  }}
+                >
+                  {t('upi.allow')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <Sheet
         open={stopping !== null}
@@ -224,6 +285,19 @@ export function MasjidUpiSection({ masjidId }: { readonly masjidId: string }) {
         confirmLabel={t('upi.restore')}
         onConfirm={() => {
           if (restoring) change.mutate({ entry: restoring, stop: null });
+        }}
+      />
+      <Dialog
+        open={allowing !== null}
+        loading={allow.isPending}
+        onClose={() => {
+          setAllowing(null);
+        }}
+        title={t('upi.allow')}
+        body={t('upi.allowBody', { vpa: ltrIsolate(allowing?.vpa ?? '') })}
+        confirmLabel={t('upi.allow')}
+        onConfirm={() => {
+          if (allowing) allow.mutate(allowing);
         }}
       />
     </section>

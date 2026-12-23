@@ -255,9 +255,16 @@ export const superApi = {
       entry.kind === 'masjid'
         ? `${SUPER_API}/payments/${id(entry.id)}/`
         : `${SUPER_API}/beneficiaries/${id(entry.id)}/upi-`;
-    const body = reason !== null ? { reason } : entry.kind === 'person' ? { vpa: entry.vpa } : {};
+    // A person's UPI ID can change at any time: the call names the one on the screen.
+    const body = { ...(reason === null ? {} : { reason }), ...(entry.kind === 'person' ? { vpa: entry.vpa } : {}) };
     return call(`${base}${reason === null ? 'restore' : 'stop'}`, upiSwitchResultSchema, { method: 'POST', body });
   },
+  /** ★ Let the masjid type in a switched-off UPI ID again that no listed person has (F82). Shows nothing to donors. */
+  allowUpi: (entry: { readonly personId: string; readonly vpa: string }) =>
+    call(`${SUPER_API}/beneficiaries/${id(entry.personId)}/upi-allow`, noContentSchema, {
+      method: 'POST',
+      body: { vpa: entry.vpa },
+    }),
   /** A test alert to the signed-in Super Admin's phones (404 in production — T4.6). */
   testAlert: () => call(`${SUPER_API}/alerts/test`, testAlertResponseSchema, { method: 'POST' }),
   audit: (params: AuditQuery, signal?: AbortSignal) =>

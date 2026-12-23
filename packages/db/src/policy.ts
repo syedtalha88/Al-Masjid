@@ -266,6 +266,7 @@ const BENEFICIARY_UPI_SWITCH = [
   'upi_stopped_by',
   'upi_stopped_vpa',
   'upi_stop_reason',
+  'upi_refused',
   'fulfilled_at',
   'purge_after',
 ];
@@ -444,7 +445,9 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
     super: {
       find: { hidden: ['private_enc'] },
       update: {
-        filter: () => ({ status: { $in: ['active', 'upi_stopped'] } }),
+        // Closed and deleted people too: letting a UPI ID be used again clears the stop fields kept on their record. They
+        // can't be listed again that way: the validator allows no `closed_at` on a listed person, and it isn't writable.
+        filter: () => ({ status: { $in: ['active', 'upi_stopped', 'closed', 'deleted'] } }),
         writable: BENEFICIARY_UPI_SWITCH,
       },
     },

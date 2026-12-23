@@ -1,7 +1,17 @@
 import { formatters } from '@mc/i18n/format';
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import type { SuperPaymentRow } from '@mc/shared/contracts';
-import { Button, Checkbox, Dialog, EmptyState, SkeletonText, Tag, TextArea, useToast } from '@mc/ui/components';
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  EmptyState,
+  InfoNote,
+  SkeletonText,
+  Tag,
+  TextArea,
+  useToast,
+} from '@mc/ui/components';
 import { CheckCircleIcon } from '@mc/ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
@@ -136,6 +146,7 @@ function RequestCard({ row }: { readonly row: SuperPaymentRow }) {
         />
         <Details label={t('payments.new')} vpa={row.vpa} payee={row.payeeName} none="" highlight />
       </div>
+      {row.switchedOff ? <InfoNote>{t('payments.switchedOff')}</InfoNote> : null}
       {row.history.length > 0 ? (
         <section className="flex flex-col gap-1" data-payment-history>
           <h3 className="type-footnote text-text-secondary">{t('payments.history')}</h3>

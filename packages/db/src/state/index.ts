@@ -51,6 +51,7 @@ export {
   UNDERTAKING_REMINDER_MS,
 } from './auth.ts';
 export {
+  allowBeneficiaryUpi,
   type BeneficiaryCategory,
   type BeneficiaryInput,
   type BeneficiaryStatus,

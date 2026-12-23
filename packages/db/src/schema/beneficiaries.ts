@@ -23,6 +23,9 @@ const statusIs = (...values: (typeof BENEFICIARY_STATUS)[number][]): BsonSchema 
   properties: { status: { enum: values } },
 });
 
+/** Most earlier switched-off UPI IDs kept on one person (each is an action of the Super Admin; far more than real use). */
+const UPI_REFUSED_MAX = 100;
+
 /** Set together while the UPI ID is switched off (F82, DECISIONS #233). */
 const UPI_STOP_FIELDS = ['upi_stopped_at', 'upi_stopped_by', 'upi_stopped_vpa', 'upi_stop_reason'] as const;
 
@@ -56,6 +59,10 @@ const beneficiariesBase = documentSchema(
     upi_stopped_by: opt(f.uuid()),
     upi_stopped_vpa: opt(f.string(100, { pattern: VPA_PATTERN })),
     upi_stop_reason: opt(f.string(300, { minLength: 1 })),
+    // Earlier switched-off IDs of a person who was listed again with another one: they stay off in this masjid.
+    upi_refused: opt(
+      f.array(f.object({ vpa: f.string(100, { pattern: VPA_PATTERN }), at: f.instant() }), { max: UPI_REFUSED_MAX }),
+    ),
     masjid_visible: f.bool(),
     created_by: f.uuid(),
     created_at: f.instant(),

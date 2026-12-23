@@ -2342,6 +2342,7 @@ super,payments.history,Earlier UPI details,पहले के UPI विवर�
 super,payments.historyStatus.superseded,Was live until {date},{date} तक लागू था,no
 super,payments.historyStatus.rejected,Not approved · {date},मंज़ूर नहीं · {date},no
 super,payments.historyStatus.stopped,Switched off · {date},बंद किया गया · {date},no
+super,payments.switchedOff,This UPI ID was switched off in this masjid before. Approve it only if you know why it is right now.,यह UPI ID इस मस्जिद में पहले बंद की गई थी। तभी मंज़ूर करें जब आपको पता हो कि यह अब सही क्यों है।,no
 super,reports.title,Reports,रिपोर्ट,no
 super,reports.empty,Nothing here.,यहाँ कुछ नहीं है।,no
 super,reports.filter.label,Show,दिखाएँ,no
@@ -2604,6 +2605,12 @@ super,upi.stopped,Donors no longer see this UPI ID.,दान देने व�
 super,upi.restored,Donors see this UPI ID again.,दान देने वालों को यह UPI ID फिर से दिख रही है।,no
 super,upi.purgeFailed,"The change is saved, but the public cache was not cleared. Until it is, some phones can still get the old page.","बदलाव सहेजा गया, पर सार्वजनिक कैश साफ़ नहीं हुआ। तब तक कुछ फ़ोन को पुराना पेज मिल सकता है।",no
 super,upi.purgeAgain,Clear the cache again,कैश फिर से साफ़ करें,no
+super,upi.alsoShown,Donors also see this UPI ID here:,दान देने वालों को यह UPI ID यहाँ भी दिखती है:,no
+super,upi.blockedTitle,Also switched off,ये भी बंद हैं,no
+super,upi.blockedNote,No person on the list has these UPI IDs. The masjid can't enter them for a needy person until you allow it.,सूची में किसी व्यक्ति के पास ये UPI ID नहीं हैं। आपकी अनुमति के बिना मस्जिद इन्हें किसी ज़रूरतमंद के लिए नहीं डाल सकती।,no
+super,upi.allow,Allow this UPI ID again,इस UPI ID की फिर से अनुमति दें,no
+super,upi.allowBody,The masjid can enter {vpa} for a needy person again. Donors don't see it until the masjid does. Check it with the masjid by phone first.,"मस्जिद फिर से किसी ज़रूरतमंद के लिए {vpa} डाल सकेगी। जब तक मस्जिद ऐसा न करे, दान देने वालों को यह नहीं दिखेगी। पहले मस्जिद से फ़ोन पर जाँच करें।",no
+super,upi.allowed,The masjid can use this UPI ID again.,मस्जिद यह UPI ID फिर से इस्तेमाल कर सकती है।,no
 templates,no_water_time_range.title,No water supply,पानी की आपूर्ति बंद,no
 templates,no_water_time_range.body,Water will not be available from {hours_start} to {hours_end}.,{hours_start} से {hours_end} तक पानी उपलब्ध नहीं रहेगा।,no
 templates,electricity_cut_time_range.title,Power cut,बिजली कटौती,no

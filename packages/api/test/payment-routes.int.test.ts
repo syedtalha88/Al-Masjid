@@ -355,14 +355,21 @@ describe('F82: stop showing a UPI ID (DECISIONS #233)', () => {
     expect(byOwner.status).toBe(403);
     await stepUp(false);
     for (const [action, body] of [
-      ['upi-stop', { reason: 'Reported by a donor' }],
+      ['upi-stop', { reason: 'Reported by a donor', vpa: person.vpa }],
       ['upi-restore', { vpa: person.vpa }],
+      ['upi-allow', { vpa: person.vpa }],
     ] as const) {
       const refused = await asSuper('post', `/beneficiaries/${id}/${action}`).send(body);
       expect([refused.status, errorCode(refused)]).toEqual([403, 'STEP_UP_REQUIRED']);
     }
     await stepUp(true);
-    const stopped = await asSuper('post', `/beneficiaries/${id}/upi-stop`).send({ reason: 'Reported by a donor' });
+    // The ID on the screen belongs to the call: the masjid may have changed it in that moment.
+    const noId = await asSuper('post', `/beneficiaries/${id}/upi-stop`).send({ reason: 'Reported by a donor' });
+    expect(noId.status).toBe(400);
+    const stopped = await asSuper('post', `/beneficiaries/${id}/upi-stop`).send({
+      reason: 'Reported by a donor',
+      vpa: person.vpa,
+    });
     expect([stopped.status, stopped.body]).toEqual([200, { changed: true, cdnPurgeQueued: true }]);
     expect(purged.at(-1)?.tags).toEqual([`m-${masjidId}`]);
     expect(raised.slice(-2)).toMatchObject([
@@ -386,5 +393,49 @@ describe('F82: stop showing a UPI ID (DECISIONS #233)', () => {
     expect([restored.status, restored.body]).toEqual([200, { changed: true, cdnPurgeQueued: true }]);
     expect(raised.slice(-2).map((alert) => alert.type)).toEqual(['needy_upi_restored', 'super_upi_restored']);
     expect((await upi()).people).toMatchObject([{ id, stopped: null }]);
+  });
+
+  it('a switched-off ID of a person who is gone stays off until the Super Admin allows it (review U1)', async () => {
+    const person = {
+      displayName: 'Test Q.',
+      category: 'widow',
+      reason: 'Placeholder reason',
+      reasonLocale: 'en',
+      vpa: 'person.gone@okexample',
+      payeeName: 'Test Payee',
+      capPaise: 100_000,
+      zakatEligible: false,
+      consentConfirmed: true,
+    };
+    await stepUp(true);
+    const add = async () => asAdmin('post', '/beneficiaries').send(person);
+    const id = ((await add()).body as { id: string }).id;
+    await asSuper('post', `/beneficiaries/${id}/upi-stop`).send({ reason: 'Reported by a donor', vpa: person.vpa });
+    expect((await asAdmin('delete', `/beneficiaries/${id}`)).status).toBe(204);
+    const refused = await add();
+    expect([refused.status, errorCode(refused)]).toEqual([409, 'BENEFICIARY_UPI_STOPPED']);
+    expect((await upi()).blocked).toEqual([{ personId: id, vpa: person.vpa, at: expect.any(String) as string }]);
+
+    const open = superPaymentListSchema.parse((await asSuper('get', '/payments/pending')).body).requests;
+    for (const row of open) await asSuper('post', `/payments/${row.id}/reject`).send({ reason: 'Clearing the queue' });
+    const asked = await asAdmin('post', '/payment/requests').send({ vpa: person.vpa, payeeName: 'X' });
+    const askedId = (asked.body as { id: string }).id;
+    const rows = superPaymentListSchema.parse((await asSuper('get', '/payments/pending')).body).requests;
+    expect(rows.find((row) => row.id === askedId)?.switchedOff).toBe(true);
+    await asSuper('post', `/payments/${askedId}/reject`).send({ reason: 'Switched off before' });
+
+    const byOwner = await request(app())
+      .post(`/api/super/beneficiaries/${id}/upi-allow`)
+      .set('Cookie', adminCookie)
+      .set(CSRF)
+      .send({ vpa: person.vpa });
+    expect(byOwner.status).toBe(403);
+    const alerts = raised.length;
+    expect((await asSuper('post', `/beneficiaries/${id}/upi-allow`).send({ vpa: person.vpa })).status).toBe(204);
+    expect(raised).toHaveLength(alerts); // nothing became visible: nobody is alerted, the audit log has it
+    const again = await asSuper('post', `/beneficiaries/${id}/upi-allow`).send({ vpa: person.vpa });
+    expect([again.status, errorCode(again)]).toEqual([409, 'BENEFICIARY_UPI_NOT_STOPPED']);
+    expect((await upi()).blocked).toEqual([]);
+    expect((await add()).status).toBe(201);
   });
 });

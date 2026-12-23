@@ -6380,6 +6380,9 @@
                 "at"
               ]
             }
+          },
+          "switchedOff": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -6391,7 +6394,8 @@
           "masjid",
           "requestedBy",
           "current",
-          "history"
+          "history",
+          "switchedOff"
         ]
       },
       "PaymentApproved": {
@@ -6443,6 +6447,31 @@
                   "at",
                   "reason"
                 ]
+              },
+              "alsoShown": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "masjidId": {
+                      "type": "string"
+                    },
+                    "masjidName": {
+                      "type": "string"
+                    },
+                    "personName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "masjidId",
+                    "masjidName",
+                    "personName"
+                  ]
+                }
               }
             },
             "required": [
@@ -6450,7 +6479,8 @@
               "payeeName",
               "effectiveAt",
               "id",
-              "stopped"
+              "stopped",
+              "alsoShown"
             ]
           },
           "people": {
@@ -6491,6 +6521,31 @@
                     "reason",
                     "vpa"
                   ]
+                },
+                "alsoShown": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "masjidId": {
+                        "type": "string"
+                      },
+                      "masjidName": {
+                        "type": "string"
+                      },
+                      "personName": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "masjidId",
+                      "masjidName",
+                      "personName"
+                    ]
+                  }
                 }
               },
               "required": [
@@ -6498,14 +6553,38 @@
                 "displayName",
                 "vpa",
                 "payeeName",
-                "stopped"
+                "stopped",
+                "alsoShown"
+              ]
+            }
+          },
+          "blocked": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "personId": {
+                  "type": "string"
+                },
+                "vpa": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "personId",
+                "vpa",
+                "at"
               ]
             }
           }
         },
         "required": [
           "payment",
-          "people"
+          "people",
+          "blocked"
         ]
       },
       "UpiSwitchResult": {
@@ -6521,6 +6600,25 @@
         "required": [
           "changed",
           "cdnPurgeQueued"
+        ]
+      },
+      "BeneficiaryUpiStop": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          },
+          "vpa": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "reason",
+          "vpa"
         ]
       },
       "BeneficiaryUpiRestore": {
@@ -19844,17 +19942,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "reason": {
-                    "type": "string",
-                    "minLength": 3,
-                    "maxLength": 300
-                  }
-                },
-                "required": [
-                  "reason"
-                ]
+                "$ref": "#/components/schemas/BeneficiaryUpiStop"
               }
             }
           }
@@ -19910,6 +19998,40 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/super/beneficiaries/{id}/upi-allow": {
+      "post": {
+        "summary": "★ Let a switched-off UPI ID be used again that no listed person has (the person was closed, deleted or has another ID); nothing is shown by this (F82)",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BeneficiaryUpiRestore"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
           }
         }
       }

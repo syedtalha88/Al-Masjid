@@ -8,6 +8,7 @@
 import { type DbHandle, idText, parseId } from '@mc/db';
 import { getAdminPayment, getMasjidUpi, listOpenPayments } from '@mc/db/repos';
 import {
+  allowBeneficiaryUpi,
   approvePaymentChange,
   PAYMENT_HOLD_MIN_PRODUCTION,
   rejectPaymentChange,
@@ -20,6 +21,7 @@ import {
 import {
   adminPaymentSchema,
   beneficiaryUpiRestoreSchema,
+  beneficiaryUpiStopSchema,
   masjidUpiSchema,
   paymentApprovedSchema,
   paymentRequestedSchema,
@@ -221,7 +223,15 @@ export function superPaymentRoutes(deps: PaymentRouteDeps): RouteDefinition[] {
       responses: { 200: masjidUpiSchema },
       handler: async ({ auth, params, reply }) => {
         const upi = await getMasjidUpi(db, auth.scope, masjidIdOf(params.id));
-        return reply(200, { payment: upi.payment, people: [...upi.people] });
+        const others = <T extends { readonly alsoShown: readonly unknown[] }>(entry: T) => ({
+          ...entry,
+          alsoShown: [...entry.alsoShown] as T['alsoShown'][number][],
+        });
+        return reply(200, {
+          payment: upi.payment && others(upi.payment),
+          people: upi.people.map(others),
+          blocked: [...upi.blocked],
+        });
       },
     }),
     defineRoute({
@@ -266,11 +276,12 @@ export function superPaymentRoutes(deps: PaymentRouteDeps): RouteDefinition[] {
       tags: ['super'],
       auth: 'super_step_up',
       rateLimit: writes,
-      request: { params: IdParams, body: reasonSchema },
+      request: { params: IdParams, body: beneficiaryUpiStopSchema },
       responses: { 200: upiSwitchResultSchema },
       handler: async ({ auth, params, body, clock, requestId, reply }) => {
         const [id, now] = [personIdOf(params.id), clock.now()];
-        const result = await stopBeneficiaryUpi(db, auth.scope, { id, reason: body.reason, now, requestId });
+        const { vpa: shownVpa, reason } = body;
+        const result = await stopBeneficiaryUpi(db, auth.scope, { id, shownVpa, reason, now, requestId });
         const alert = { owners: 'needy_upi_stopped', supers: 'super_upi_stopped', targetId: idText(id), now } as const;
         return reply(200, await afterUpiSwitch(deps, result, alert));
       },
@@ -294,6 +305,26 @@ export function superPaymentRoutes(deps: PaymentRouteDeps): RouteDefinition[] {
           now,
         } as const;
         return reply(200, await afterUpiSwitch(deps, result, alert));
+      },
+    }),
+    defineRoute({
+      method: 'post',
+      path: '/beneficiaries/:id/upi-allow',
+      summary:
+        '★ Let a switched-off UPI ID be used again that no listed person has (the person was closed, deleted or has another ID); nothing is shown by this (F82)',
+      tags: ['super'],
+      auth: 'super_step_up',
+      rateLimit: writes,
+      request: { params: IdParams, body: beneficiaryUpiRestoreSchema },
+      responses: { 204: Empty },
+      handler: async ({ auth, params, body, clock, requestId, reply }) => {
+        await allowBeneficiaryUpi(db, auth.scope, {
+          id: personIdOf(params.id),
+          vpa: body.vpa,
+          now: clock.now(),
+          requestId,
+        });
+        return reply(204, {});
       },
     }),
   ];

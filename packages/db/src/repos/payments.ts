@@ -1,9 +1,11 @@
 // Payment profile reads (PHASE_05 T5.2): the admin's B8 "UPI setup / change" status and the Super Admin's C4 queue.
 // Both through the policy gateway (admin: own masjids; Super Admin: all). Writes live only in `state/payment.ts`.
+import { vpaKey } from '@mc/domain/upi';
 import type { Document, UUID } from 'mongodb';
 
 import type { DbHandle } from '../client.ts';
 import { StateError } from '../effects.ts';
+import type { PolicyContext } from '../policy.ts';
 import { BENEFICIARIES_ACTIVE_MAX } from '../schema/beneficiaries.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
@@ -11,6 +13,7 @@ import { requireSuper } from '../state/guards.ts';
 import { idText } from '../values.ts';
 import { requireOwnMasjid } from './admin.ts';
 import { need, text } from './read.ts';
+import { switchedOffUpi } from './upi-off.ts';
 
 export type PaymentRequestStatus = 'pending' | 'approved_on_hold' | 'rejected';
 
@@ -133,6 +136,8 @@ export interface SuperPaymentRow extends PaymentRequestRow {
   readonly current: LivePayment | null;
   /** 07 C4: earlier details and refused requests of the masjid, newest first (≤ {@link HISTORY_MAX}). */
   readonly history: PaymentHistoryEntry[];
+  /** The requested ID was switched off in this masjid (F82): its own, or a needy person's. Approving it brings it back. */
+  readonly switchedOff: boolean;
 }
 
 /** History entries C4 shows per request. */
@@ -158,7 +163,7 @@ export async function listOpenPayments(handle: DbHandle, scope: Scope): Promise<
   if (open.length === 0) return { requests: [] };
   const masjidIds = open.map((doc) => doc['masjid_id'] as UUID); // UUIDs by schema
   const adminIds = open.map((doc) => doc['requested_by'] as UUID);
-  const [masjids, admins, live, past] = await Promise.all([
+  const [masjids, admins, live, past, off] = await Promise.all([
     scoped(ctx, 'masjids').find({ _id: { $in: masjidIds } }),
     scoped(ctx, 'admin_users').find({ _id: { $in: adminIds } }),
     scoped(ctx, 'payment_profiles').find({ masjid_id: { $in: masjidIds }, status: 'active' }),
@@ -166,6 +171,7 @@ export async function listOpenPayments(handle: DbHandle, scope: Scope): Promise<
       { masjid_id: { $in: masjidIds }, status: { $in: ['superseded', 'rejected', 'stopped'] } },
       { sort: { updated_at: -1 }, limit: QUEUE_MAX * HISTORY_MAX },
     ),
+    switchedOffUpi(ctx, masjidIds),
   ]);
   const historyOf = new Map<string, PaymentHistoryEntry[]>();
   for (const doc of past) {
@@ -201,15 +207,28 @@ export async function listOpenPayments(handle: DbHandle, scope: Scope): Promise<
         requestedBy: { id: adminId, displayName: text(adminMap.get(adminId) ?? {}, 'display_name') ?? '' },
         current: current ? liveOf(current) : null,
         history: historyOf.get(masjidId) ?? [],
+        switchedOff: (off.get(masjidId) ?? []).some((entry) => entry.key === vpaKey(need(doc, 'vpa'))),
       };
     }),
   };
 }
 
+/** Another place where the same UPI ID is shown to donors now. */
+export interface UpiUse {
+  readonly masjidId: string;
+  readonly masjidName: string;
+  /** The needy person who has it; `null` when it is the masjid's own. */
+  readonly personName: string | null;
+}
+
 export interface MasjidUpi {
   /** The masjid's own details: live now, or switched off (`stopped` set); `null` when there are none. */
   readonly payment:
-    | (LivePayment & { readonly id: string; readonly stopped: { readonly at: string; readonly reason: string } | null })
+    | (LivePayment & {
+        readonly id: string;
+        readonly stopped: { readonly at: string; readonly reason: string } | null;
+        readonly alsoShown: readonly UpiUse[];
+      })
     | null;
   /** Needy people whose UPI ID is shown to donors, or was switched off (then `stopped` is set), stopped first. */
   readonly people: readonly {
@@ -218,12 +237,53 @@ export interface MasjidUpi {
     readonly vpa: string;
     readonly payeeName: string;
     readonly stopped: { readonly at: string; readonly reason: string; readonly vpa: string } | null;
+    /** For a switched-off person: where the ID that was switched off is still shown. */
+    readonly alsoShown: readonly UpiUse[];
   }[];
+  /**
+   * IDs that stay off although no entry above shows it: the person was closed or deleted, or has another ID by now. The
+   * masjid can't type them in again; `allowBeneficiaryUpi` lifts that.
+   */
+  readonly blocked: readonly { readonly personId: string; readonly vpa: string; readonly at: string }[];
+}
+
+/** Shown UPI IDs compared without upper / lower case, as `vpaKey` does. */
+const ANY_CASE = { locale: 'en', strength: 2 } as const;
+
+/**
+ * Every place, in any masjid, where one of these UPI IDs is shown to donors now (F82, review U5): switching one entry off
+ * leaves the others.
+ *
+ * @returns by `vpaKey`, each with the id of the record (`payment_profiles` / `beneficiaries`) it comes from.
+ */
+async function usesOf(ctx: PolicyContext, vpas: readonly string[]): Promise<Map<string, (UpiUse & { id: string })[]>> {
+  const filter = { status: 'active', vpa: { $in: [...new Set(vpas)] } };
+  const [own, people] = await Promise.all([
+    scoped(ctx, 'payment_profiles').find(filter, { collation: ANY_CASE }),
+    scoped(ctx, 'beneficiaries').find(filter, { collation: ANY_CASE }),
+  ]);
+  const docs = [...own, ...people];
+  const masjids = await scoped(ctx, 'masjids').find({ _id: { $in: docs.map((doc) => doc['masjid_id'] as UUID) } }); // UUIDs by schema
+  const names = new Map(masjids.map((doc) => [idText(doc['_id'] as UUID), need(doc, 'name')]));
+  const uses = new Map<string, (UpiUse & { id: string })[]>();
+  for (const doc of docs) {
+    const key = vpaKey(need(doc, 'vpa'));
+    const masjidId = idText(doc['masjid_id'] as UUID); // a UUID by schema
+    const use = {
+      id: idText(doc['_id'] as UUID), // a UUID by schema
+      masjidId,
+      masjidName: names.get(masjidId) ?? '',
+      personName: text(doc, 'display_name') ?? null,
+    };
+    uses.set(key, [...(uses.get(key) ?? []), use]);
+  }
+  return uses;
 }
 
 /**
  * `GET /super/masjids/:id/upi` (F82, DECISIONS #233): every UPI ID the masjid shows donors now, and those the Super
- * Admin switched off — what "Stop showing this UPI ID" and "Show it again" work on. Works for a suspended masjid.
+ * Admin switched off — what "Stop showing this UPI ID" and "Show it again" work on — each with the other places that
+ * show the same ID. Works for a suspended masjid.
  *
  * @throws StateError FORBIDDEN unless the Super Admin; MASJID_NOT_FOUND.
  */
@@ -231,7 +291,7 @@ export async function getMasjidUpi(handle: DbHandle, scope: Scope, masjidId: UUI
   requireSuper(scope);
   const db = await handle.db();
   const ctx = { scope, db };
-  const [masjid, details, people] = await Promise.all([
+  const [masjid, details, people, off] = await Promise.all([
     scoped(ctx, 'masjids').findOne({ _id: masjidId }),
     scoped(ctx, 'payment_profiles').find(
       { masjid_id: masjidId, status: { $in: ['active', 'stopped'] } },
@@ -241,9 +301,17 @@ export async function getMasjidUpi(handle: DbHandle, scope: Scope, masjidId: UUI
       { masjid_id: masjidId, status: { $in: ['active', 'upi_stopped'] } },
       { sort: { created_at: 1 }, limit: BENEFICIARIES_ACTIVE_MAX * 2 },
     ),
+    switchedOffUpi(ctx, [masjidId]),
   ]);
   if (!masjid) throw new StateError('MASJID_NOT_FOUND');
   const own = details.find((doc) => doc['status'] === 'active') ?? details[0];
+  /** The ID an entry is about: for a switched-off person the one that was switched off, not a correction. */
+  const vpaOf = (doc: Document) => text(doc, 'upi_stopped_vpa') ?? need(doc, 'vpa');
+  const uses = await usesOf(ctx, [...(own ? [own] : []), ...people].map(vpaOf));
+  const alsoShown = (doc: Document): UpiUse[] =>
+    (uses.get(vpaKey(vpaOf(doc))) ?? [])
+      .filter((use) => use.id !== idText(doc['_id'] as UUID)) // a UUID by schema
+      .map(({ masjidId: id, masjidName, personName }) => ({ masjidId: id, masjidName, personName }));
   const rows = people.map((doc) => ({
     id: idText(doc['_id'] as UUID), // a UUID by schema
     displayName: need(doc, 'display_name'),
@@ -257,6 +325,7 @@ export async function getMasjidUpi(handle: DbHandle, scope: Scope, masjidId: UUI
             vpa: text(doc, 'upi_stopped_vpa') ?? '',
           }
         : null,
+    alsoShown: alsoShown(doc),
   }));
   return {
     payment: own
@@ -264,8 +333,12 @@ export async function getMasjidUpi(handle: DbHandle, scope: Scope, masjidId: UUI
           id: idText(own['_id'] as UUID), // a UUID by schema
           ...liveOf(own),
           stopped: own['status'] === 'stopped' ? { at: stoppedOf(own).stoppedAt, reason: stoppedOf(own).reason } : null,
+          alsoShown: alsoShown(own),
         }
       : null,
     people: [...rows.filter((row) => row.stopped !== null), ...rows.filter((row) => row.stopped === null)],
+    blocked: (off.get(idText(masjidId)) ?? []).flatMap(({ personId, current, vpa, at }) =>
+      personId === null || current ? [] : [{ personId: idText(personId), vpa, at: at.toISOString() }],
+    ),
   };
 }

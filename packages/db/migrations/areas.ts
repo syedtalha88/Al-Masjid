@@ -108,4 +108,6 @@ export const SCHEMA_AREAS: Readonly<
     collections: ['payment_profiles', 'beneficiaries'],
     views: ['v_pub_payment_profiles'],
   },
+  // DECISIONS #233, note of the review U1: a person's earlier switched-off UPI IDs (`upi_refused`), which stay off.
+  '0036_upi_refused': { collections: ['beneficiaries'] },
 };

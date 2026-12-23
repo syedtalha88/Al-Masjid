@@ -38,6 +38,16 @@ export function normalizeVpa(value: string): string {
 }
 
 /**
+ * How two UPI IDs are compared: without upper / lower case (as UPI treats them) and without a dot or dash after the
+ * handle, which the pattern allows but no bank uses. For comparing only, never for showing or paying.
+ */
+export function vpaKey(value: string): string {
+  return normalizeVpa(value)
+    .toLowerCase()
+    .replace(/[.-]+$/, '');
+}
+
+/**
  * Printable single-line text, as a payee name or note is kept: breaks → spaces, control / bidi characters dropped,
  * spaces collapsed, trimmed (joiners kept). The admin's typed payee name is stored this way, so the link shows exactly
  * what the Super Admin approved.

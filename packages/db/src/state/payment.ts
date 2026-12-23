@@ -6,7 +6,7 @@
 // "Payment details updated" notice with a push that bypasses the daily quota. The first profile takes the same path.
 // F82 (DECISIONS #233): the Super Admin can switch the live details off at once (`active` → `stopped`) and show the same
 // ones again; nothing here makes *other* details live without the full path above.
-import { cleanUpiText, isValidVpa, mentionsPaymentAddress, normalizeVpa } from '@mc/domain/upi';
+import { cleanUpiText, isValidVpa, mentionsPaymentAddress, normalizeVpa, vpaKey } from '@mc/domain/upi';
 import { MongoServerError, type UUID } from 'mongodb';
 
 import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
@@ -270,6 +270,28 @@ export async function rejectPaymentChange(
   });
 }
 
+/**
+ * F82 (DECISIONS #233): after a UPI ID was switched off, an approval given before that no longer counts: a change on hold
+ * waits for a new approval, with a new full hold. An open request is always written, so a concurrent approval conflicts
+ * and is decided again after this. Runs inside the caller's transaction, whose scope the caller has checked.
+ *
+ * @param onlyVpa - only a request for this ID (a needy person's was switched off); any open request when omitted.
+ * @returns whether an approved change went back to `pending`.
+ */
+export async function withdrawApproval(ctx: TxContext, masjidId: UUID, now: Date, onlyVpa?: string): Promise<boolean> {
+  const open = await profiles(ctx).findOne({ masjid_id: masjidId, open: true }, session(ctx));
+  if (!open || (onlyVpa !== undefined && vpaKey(String(open['vpa'])) !== vpaKey(onlyVpa))) return false;
+  await profiles(ctx).updateOne(
+    { _id: open._id, open: true },
+    {
+      $set: { status: 'pending', updated_at: now },
+      $unset: { reviewed_by: '', reviewed_at: '', effective_at: '' },
+    },
+    session(ctx),
+  );
+  return open['status'] === 'approved_on_hold';
+}
+
 /** What a stop / restore changed: the masjid, its owners (each is told), and whether anything changed at all. */
 export interface PaymentStopResult {
   readonly masjidId: UUID;
@@ -292,8 +314,7 @@ function stopReason(text: string): string {
  * purges the CDN. Works for a suspended masjid too, so that lifting the suspension does not bring the ID back.
  *
  * A change that was already approved goes back to `pending`: that approval was given before the switch-off, so it needs
- * a new one, with a new full hold. (An open request is always written here, so a concurrent approval conflicts and is
- * decided again after this.) The masjid may ask for a change as always.
+ * a new one, with a new full hold ({@link withdrawApproval}). The masjid may ask for a change as always.
  *
  * @param input.profileId - the live profile the Super Admin saw. If another one went live meanwhile, nothing is changed.
  * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, PAYMENT_INVALID (reason 1–300), PAYMENT_DETAILS_IN_TEXT (a UPI ID in
@@ -324,21 +345,14 @@ export async function stopPaymentProfile(
       session(ctx),
     );
     if (stopped.matchedCount !== 1) throw new StateError('PAYMENT_NOT_LIVE');
-    const open = await profiles(ctx).findOneAndUpdate(
-      { masjid_id: masjidId, open: true },
-      {
-        $set: { status: 'pending', updated_at: now },
-        $unset: { reviewed_by: '', reviewed_at: '', effective_at: '' },
-      },
-      { ...session(ctx), returnDocument: 'before' },
-    );
+    const withdrawn = await withdrawApproval(ctx, masjidId, now);
     await bumpMasjidVersion(ctx, masjidId);
     await writeAudit(ctx, {
       action: 'payment.stop',
       masjidId,
       targetType: 'payment_profiles',
       targetId: idText(input.profileId),
-      meta: { reason, ...(open?.['status'] === 'approved_on_hold' ? { request_back_to_pending: true } : {}) },
+      meta: { reason, ...(withdrawn ? { request_back_to_pending: true } : {}) },
       ...audit(input.requestId),
     });
     return { masjidId, ownerIds, changed: true };

@@ -26,6 +26,7 @@ import { scoped } from '../src/scoped.ts';
 import { buildDevSeed, seedId, writeDevSeed } from '../src/seed/index.ts';
 import {
   activateDuePaymentProfiles,
+  allowBeneficiaryUpi,
   approvePaymentChange,
   type BeneficiaryInput,
   createAdminForMasjid,
@@ -145,8 +146,12 @@ const addPerson = async (masjid: UUID, over: Partial<BeneficiaryInput> = {}) =>
   idOf((await createBeneficiary(as('admin'), ownerOf(masjid), { masjidId: masjid, person: input(over), now: NOW })).id);
 const save = (masjid: UUID, id: UUID, over: Partial<BeneficiaryInput> = {}) =>
   updateBeneficiary(as('admin'), ownerOf(masjid), { masjidId: masjid, id, person: input(over), now: NOW });
-const stopPerson = (id: UUID, reason = 'A donor reported this UPI ID') =>
-  stopBeneficiaryUpi(as('admin'), fresh(), { id, reason, now: NOW, requestId: 'req-stop-2' });
+/** `shownVpa`: what the Super Admin saw; by default what is stored now. */
+const stopPerson = async (id: UUID, reason = 'A donor reported this UPI ID', shownVpa?: string) => {
+  const stored: unknown = (await person(id))?.['vpa'];
+  const seen = shownVpa ?? (typeof stored === 'string' ? stored : 'unknown.person@okexample');
+  return stopBeneficiaryUpi(as('admin'), fresh(), { id, shownVpa: seen, reason, now: NOW, requestId: 'req-stop-2' });
+};
 const restorePerson = (id: UUID, expectedVpa: string) =>
   restoreBeneficiaryUpi(as('admin'), fresh(), { id, expectedVpa, now: NOW });
 const publicVpas = async (masjid: UUID) => (await listPublicBeneficiaries(as('public'), masjid)).map((row) => row.vpa);
@@ -352,7 +357,7 @@ describe("a needy person's UPI ID", () => {
   it('only the Super Admin with a fresh step-up and a reason; leaves the public list at once', async () => {
     const id = await addPerson(GAMMA);
     const call = (scope: Scope, reason = 'Reported') =>
-      code(stopBeneficiaryUpi(as('admin'), scope, { id, reason, now: NOW }));
+      code(stopBeneficiaryUpi(as('admin'), scope, { id, shownVpa: 'person.one@okexample', reason, now: NOW }));
     expect(await call(ownerOf(GAMMA))).toBe('FORBIDDEN');
     expect(await call(superScope(SUPER))).toBe('STEP_UP_REQUIRED');
     expect(await call(fresh(), ' ')).toBe('BENEFICIARY_INVALID');
@@ -476,6 +481,197 @@ describe("a needy person's UPI ID", () => {
       ]);
       expect(stopped).toBe('ok');
       expect(await publicVpas(BETA)).toEqual([]);
+    }
+  });
+});
+
+describe('a switched-off UPI ID does not come back without the Super Admin (review U1)', () => {
+  const close = (masjid: UUID, id: UUID, how: 'closed' | 'deleted') =>
+    endBeneficiary(as('admin'), ownerOf(masjid), { masjidId: masjid, id, as: how, now: NOW });
+
+  it.each(['closed', 'deleted'] as const)(
+    'the stopped person was %s: the ID is not used for another one',
+    async (how) => {
+      const vpa = `ended.${how}@okexample`;
+      const id = await addPerson(GAMMA, { vpa });
+      await stopPerson(id);
+      await close(GAMMA, id, how);
+      expect(await code(addPerson(GAMMA, { vpa }))).toBe('BENEFICIARY_UPI_STOPPED');
+      expect(await code(addPerson(GAMMA, { vpa: `Ended.${how.toUpperCase()}@OKexample` }))).toBe(
+        'BENEFICIARY_UPI_STOPPED',
+      );
+      expect(await code(addPerson(GAMMA, { vpa: `${vpa}.` }))).toBe('BENEFICIARY_UPI_STOPPED'); // read as the same ID
+      const other = await addPerson(GAMMA, { vpa: `other.${how}@okexample` });
+      expect(await code(save(GAMMA, other, { vpa }))).toBe('BENEFICIARY_UPI_STOPPED');
+      expect(await publicVpas(GAMMA)).not.toContain(vpa);
+    },
+  );
+
+  it('the Super Admin allowed a corrected ID: the wrong one stays off, for this person and others', async () => {
+    const id = await addPerson(GAMMA, { vpa: 'wrong.one@okexample' });
+    await stopPerson(id);
+    await save(GAMMA, id, { vpa: 'right.one@okexample' });
+    await restorePerson(id, 'right.one@okexample');
+    expect(await code(save(GAMMA, id, { vpa: 'wrong.one@okexample' }))).toBe('BENEFICIARY_UPI_STOPPED');
+    expect(await code(addPerson(GAMMA, { vpa: 'Wrong.one@okexample' }))).toBe('BENEFICIARY_UPI_STOPPED');
+    // A second wrong ID on the same person: both stay off.
+    await save(GAMMA, id, { vpa: 'wrong.two@okexample' });
+    await stopPerson(id);
+    await save(GAMMA, id, { vpa: 'right.one@okexample' });
+    await restorePerson(id, 'right.one@okexample');
+    for (const vpa of ['wrong.one@okexample', 'wrong.two@okexample']) {
+      expect(await code(addPerson(GAMMA, { vpa }))).toBe('BENEFICIARY_UPI_STOPPED');
+    }
+  });
+
+  it('a fulfilled person with the same ID is not listed again by a corrected amount', async () => {
+    const received = (id: UUID, receivedPaise: number) =>
+      setBeneficiaryReceived(as('admin'), ownerOf(GAMMA), { masjidId: GAMMA, id, receivedPaise, now: NOW });
+    const waiting = await addPerson(GAMMA, { vpa: 'shared.id@okexample' });
+    const other = await addPerson(GAMMA, { vpa: 'shared.id@okexample' });
+    await received(waiting, 100_000);
+    await stopPerson(other);
+    await close(GAMMA, other, 'closed');
+    expect(await code(received(waiting, 0))).toBe('BENEFICIARY_UPI_STOPPED');
+    expect(await publicVpas(GAMMA)).not.toContain('shared.id@okexample');
+  });
+
+  it("the masjid's own switched-off ID stays off for people after a newer change replaced it", async () => {
+    const old = await makeLive(GAMMA, 'gamma.old@okbank', at(100));
+    await stop(old, at(101));
+    await makeLive(GAMMA, 'gamma.new@okbank', at(102));
+    expect(await shown(GAMMA)).toBe('gamma.new@okbank');
+    expect(await code(addPerson(GAMMA, { vpa: 'gamma.old@okbank' }))).toBe('BENEFICIARY_UPI_STOPPED');
+    // The Super Admin's newer decision counts: approved again through the whole path, it is allowed.
+    await makeLive(GAMMA, 'gamma.old@okbank', at(104));
+    expect(await code(addPerson(GAMMA, { vpa: 'gamma.old@okbank' }))).toBe('ok');
+  });
+
+  it("a person's ID that is also the approved change on hold: that approval does not survive the switch-off", async () => {
+    const next = await request(GAMMA, 'person.hold@okexample', at(110));
+    await approve(next, at(110));
+    const other = await addPerson(GAMMA, { vpa: 'unrelated.id@okexample' });
+    await stopPerson(other);
+    expect((await profile(next))?.['status']).toBe('approved_on_hold'); // another ID: untouched
+    const id = await addPerson(GAMMA, { vpa: 'Person.Hold@okexample' });
+    await stopPerson(id);
+    expect((await profile(next))?.['status']).toBe('pending');
+    expect((await audits('beneficiary.upi_stop', id))[0]).toMatchObject({ meta: { request_back_to_pending: true } });
+    expect(await run(at(112))).toEqual({ activated: [], heldBack: [], stopped: [] });
+    expect(await shown(GAMMA)).not.toBe('person.hold@okexample');
+    await rejectPaymentChange(as('admin'), fresh(at(112)), { profileId: next, reason: 'Test', now: at(112) });
+  });
+
+  it('the masjid changed the ID in the moment it was switched off: hidden, and both IDs are off', async () => {
+    const id = await addPerson(GAMMA, { vpa: 'seen.id@okexample' });
+    await save(GAMMA, id, { vpa: 'moved.id@okexample' });
+    await stopPerson(id, 'A donor reported this UPI ID', 'seen.id@okexample');
+    expect(await publicVpas(GAMMA)).not.toContain('moved.id@okexample');
+    for (const vpa of ['seen.id@okexample', 'moved.id@okexample']) {
+      expect(await code(addPerson(GAMMA, { vpa }))).toBe('BENEFICIARY_UPI_STOPPED');
+    }
+    expect(await code(stopPerson(id, 'Reported', 'not a upi id'))).toBe('BENEFICIARY_INVALID');
+    // Shown again with the ID the masjid moved to: the one that was reported stays off.
+    await restorePerson(id, 'moved.id@okexample');
+    expect(await code(addPerson(GAMMA, { vpa: 'seen.id@okexample' }))).toBe('BENEFICIARY_UPI_STOPPED');
+  });
+
+  it('a payee name cannot carry a UPI ID', async () => {
+    expect(await code(addPerson(GAMMA, { payeeName: 'Pay wrong.one@okexample' }))).toBe('PAYMENT_DETAILS_IN_TEXT');
+  });
+
+  it('only the Super Admin lets an ID be used again; the masjid may then type it in', async () => {
+    const blocked = async () => (await getMasjidUpi(as('admin'), fresh(), GAMMA)).blocked;
+    const id = await addPerson(GAMMA, { vpa: 'mistake.id@okexample' });
+    await stopPerson(id);
+    const allow = (scope: Scope, vpa = 'Mistake.id@okexample', target = id) =>
+      code(allowBeneficiaryUpi(as('admin'), scope, { id: target, vpa, now: NOW, requestId: 'req-allow' }));
+    expect(await allow(fresh())).toBe('BENEFICIARY_UPI_NOT_STOPPED'); // still off on the person: that is "show again"
+    expect(await blocked()).not.toContainEqual(expect.objectContaining({ personId: idText(id) }));
+    await close(GAMMA, id, 'deleted');
+    expect(await blocked()).toContainEqual({
+      personId: idText(id),
+      vpa: 'mistake.id@okexample',
+      at: NOW.toISOString(),
+    });
+    expect(await allow(ownerOf(GAMMA))).toBe('FORBIDDEN');
+    expect(await allow(superScope(SUPER))).toBe('STEP_UP_REQUIRED');
+    expect(await allow(fresh(), 'another.id@okexample')).toBe('BENEFICIARY_UPI_NOT_STOPPED');
+    expect(await allow(fresh(), 'mistake.id@okexample', newId())).toBe('BENEFICIARY_NOT_FOUND');
+    expect(await allow(fresh())).toBe('ok');
+    expect(await person(id)).toMatchObject({ status: 'deleted' });
+    expect(await person(id)).toHaveProperty('purge_after');
+    expect(await blocked()).not.toContainEqual(expect.objectContaining({ personId: idText(id) }));
+    const [entry] = await audits('beneficiary.upi_allow', id);
+    expect(entry).toMatchObject({ actor_id: SUPER, masjid_id: GAMMA, request_id: 'req-allow' });
+    expect(JSON.stringify(entry)).not.toMatch(/okexample/);
+    expect(await code(addPerson(GAMMA, { vpa: 'mistake.id@okexample' }))).toBe('ok');
+
+    // An earlier ID of somebody who is listed with another one: only that one entry goes.
+    const listed = await addPerson(GAMMA, { vpa: 'first.off@okexample' });
+    await stopPerson(listed);
+    await save(GAMMA, listed, { vpa: 'second.off@okexample' });
+    await restorePerson(listed, 'second.off@okexample');
+    await stopPerson(listed);
+    await save(GAMMA, listed, { vpa: 'fine.id@okexample' });
+    await restorePerson(listed, 'fine.id@okexample');
+    expect(await allow(fresh(), 'first.off@okexample', listed)).toBe('ok');
+    expect(await code(addPerson(GAMMA, { vpa: 'first.off@okexample' }))).toBe('ok');
+    expect(await code(addPerson(GAMMA, { vpa: 'second.off@okexample' }))).toBe('BENEFICIARY_UPI_STOPPED');
+    expect(await publicVpas(GAMMA)).toContain('fine.id@okexample');
+  });
+
+  it('a closed person cannot be listed again through the switch', async () => {
+    const id = await addPerson(GAMMA, { vpa: 'closed.id@okexample' });
+    await stopPerson(id);
+    await close(GAMMA, id, 'closed');
+    expect(await code(restorePerson(id, 'closed.id@okexample'))).toBe('BENEFICIARY_UPI_NOT_STOPPED');
+    const content = { scope: fresh(), db: await as('admin').db(), contentMasjidId: GAMMA };
+    const stop = { upi_stopped_at: '', upi_stopped_by: '', upi_stopped_vpa: '', upi_stop_reason: '', purge_after: '' };
+    await expect(
+      scoped(content, 'beneficiaries').updateOne({ _id: id }, { $set: { status: 'active' }, $unset: stop }),
+    ).rejects.toThrow(/validation/i);
+  });
+
+  it('the Super Admin sees it: the same ID in other places, and a request for a switched-off one', async () => {
+    const vpa = 'twice.used@okexample';
+    const first = await addPerson(GAMMA, { vpa, displayName: 'First P.' });
+    const second = await addPerson(GAMMA, { vpa: 'Twice.used@okexample', displayName: 'Second P.' });
+    const elsewhere = await addPerson(ALPHA, { vpa, displayName: 'Third P.' });
+    await stopPerson(first);
+    const upi = await getMasjidUpi(as('admin'), fresh(), GAMMA);
+    const names = (id: UUID) =>
+      upi.people.find((row) => row.id === idText(id))?.alsoShown.map((use) => [use.masjidId, use.personName]);
+    expect(names(first)?.sort()).toEqual(
+      [
+        [idText(GAMMA), 'Second P.'],
+        [idText(ALPHA), 'Third P.'],
+      ].sort(),
+    );
+    expect(names(second)).toEqual([[idText(ALPHA), 'Third P.']]); // not itself, and not the one that is off
+    // The masjid corrected the stopped person: still about the ID that was switched off.
+    await save(GAMMA, first, { vpa: 'corrected.id@okexample' });
+    const after = (await getMasjidUpi(as('admin'), fresh(), GAMMA)).people.find((row) => row.id === idText(first));
+    expect(after?.alsoShown).toHaveLength(2);
+    await close(ALPHA, elsewhere, 'closed');
+
+    const asked = await request(GAMMA, vpa, at(120));
+    const other = await request(ALPHA, 'never.off@okbank', at(120));
+    const open = (await listOpenPayments(as('admin'), fresh())).requests;
+    expect(open.find((row) => row.id === idText(asked))?.switchedOff).toBe(true);
+    expect(open.find((row) => row.id === idText(other))?.switchedOff).toBe(false);
+    for (const id of [asked, other]) {
+      await rejectPaymentChange(as('admin'), fresh(at(120)), { profileId: id, reason: 'Test', now: at(120) });
+    }
+  });
+
+  it('racing: adding the ID for another person while it is switched off and the person is closed', async () => {
+    for (let round = 0; round < 5; round += 1) {
+      const vpa = `race.off${String(round)}@okexample`;
+      const id = await addPerson(BETA, { vpa });
+      await stopPerson(id);
+      await Promise.all([close(BETA, id, 'closed'), code(addPerson(BETA, { vpa }))]);
+      expect(await publicVpas(BETA)).not.toContain(vpa);
     }
   });
 });

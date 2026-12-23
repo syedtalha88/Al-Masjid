@@ -2342,6 +2342,7 @@ super,payments.history,Earlier UPI details,మునుపటి UPI వివ�
 super,payments.historyStatus.superseded,Was live until {date},{date} వరకు అమలులో ఉంది,no
 super,payments.historyStatus.rejected,Not approved · {date},ఆమోదించబడలేదు · {date},no
 super,payments.historyStatus.stopped,Switched off · {date},ఆపివేయబడింది · {date},no
+super,payments.switchedOff,This UPI ID was switched off in this masjid before. Approve it only if you know why it is right now.,ఈ UPI ID ఈ మసీదులో ఇంతకు ముందు ఆపివేయబడింది. ఇప్పుడు ఇది ఎందుకు సరైనదో తెలిస్తేనే ఆమోదించండి.,no
 super,reports.title,Reports,రిపోర్ట్‌లు,no
 super,reports.empty,Nothing here.,ఇక్కడ ఏమీ లేదు.,no
 super,reports.filter.label,Show,చూపించు,no
@@ -2604,6 +2605,12 @@ super,upi.stopped,Donors no longer see this UPI ID.,దాతలకు ఈ UPI I
 super,upi.restored,Donors see this UPI ID again.,దాతలకు ఈ UPI ID మళ్ళీ కనిపిస్తోంది.,no
 super,upi.purgeFailed,"The change is saved, but the public cache was not cleared. Until it is, some phones can still get the old page.","మార్పు సేవ్ అయింది, కానీ పబ్లిక్ కాష్ క్లియర్ కాలేదు. అది అయ్యే వరకు కొన్ని ఫోన్లకు పాత పేజీ రావచ్చు.",no
 super,upi.purgeAgain,Clear the cache again,కాష్‌ను మళ్ళీ క్లియర్ చేయండి,no
+super,upi.alsoShown,Donors also see this UPI ID here:,దాతలకు ఈ UPI ID ఇక్కడ కూడా కనిపిస్తుంది:,no
+super,upi.blockedTitle,Also switched off,ఇవి కూడా ఆపివేయబడ్డాయి,no
+super,upi.blockedNote,No person on the list has these UPI IDs. The masjid can't enter them for a needy person until you allow it.,జాబితాలో ఎవరికీ ఈ UPI IDలు లేవు. మీరు అనుమతించే వరకు మసీదు వీటిని అవసరంలో ఉన్న వ్యక్తికి ఇవ్వలేదు.,no
+super,upi.allow,Allow this UPI ID again,ఈ UPI IDని మళ్ళీ అనుమతించండి,no
+super,upi.allowBody,The masjid can enter {vpa} for a needy person again. Donors don't see it until the masjid does. Check it with the masjid by phone first.,మసీదు మళ్ళీ అవసరంలో ఉన్న వ్యక్తికి {vpa} ఇవ్వగలదు. మసీదు అలా చేసే వరకు దాతలకు ఇది కనిపించదు. ముందుగా మసీదుతో ఫోన్‌లో నిర్ధారించుకోండి.,no
+super,upi.allowed,The masjid can use this UPI ID again.,మసీదు ఈ UPI IDని మళ్ళీ వాడగలదు.,no
 templates,no_water_time_range.title,No water supply,నీటి సరఫరా నిలిపివేత,no
 templates,no_water_time_range.body,Water will not be available from {hours_start} to {hours_end}.,{hours_start} నుండి {hours_end} వరకు నీరు అందుబాటులో ఉండదు.,no
 templates,electricity_cut_time_range.title,Power cut,విద్యుత్ నిలిపివేత,no

@@ -6,13 +6,14 @@
 // There is no change-lock on a person's UPI details (owner, #104) — every create / change is audited old → new (R13).
 // F82 (DECISIONS #233): the Super Admin can switch a listed person's UPI ID off (`upi_stopped`: in no public list). The
 // masjid can still correct the details, report amounts and end the person, but only the Super Admin lists them again.
-import { isValidVpa, mentionsPaymentAddress, normalizeVpa } from '@mc/domain/upi';
+import { isValidVpa, mentionsPaymentAddress, normalizeVpa, vpaKey } from '@mc/domain/upi';
 import type { UUID } from 'mongodb';
 
 import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { contentWrite, StateError, writeAudit } from '../effects.ts';
 import { requireOwnMasjid } from '../repos/admin.ts';
 import { numberOf, text } from '../repos/read.ts';
+import { switchedOffUpi } from '../repos/upi-off.ts';
 import {
   BENEFICIARIES_ACTIVE_MAX,
   BENEFICIARY_CAP_MAX_PAISE,
@@ -26,6 +27,7 @@ import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText, newId, newPublicId, toInt64 } from '../values.ts';
 import { requireSuper } from './guards.ts';
+import { withdrawApproval } from './payment.ts';
 
 export type BeneficiaryCategory = (typeof BENEFICIARY_CATEGORY)[number];
 export type BeneficiaryStatus = (typeof BENEFICIARY_STATUS)[number];
@@ -85,6 +87,8 @@ function fieldsOf(input: BeneficiaryInput) {
   if (mentionsPaymentAddress(reason) || mentionsPaymentAddress(displayName))
     throw new StateError('PAYMENT_DETAILS_IN_TEXT'); // 04 R1, DECISIONS #160
   const payeeName = input.payeeName.trim();
+  // Donors read the payee name next to the UPI ID: no other ID there either (F82 — a switched-off one would be back).
+  if (mentionsPaymentAddress(payeeName)) throw new StateError('PAYMENT_DETAILS_IN_TEXT');
   const vpa = normalizeVpa(input.vpa);
   const ok =
     input.consentConfirmed &&
@@ -147,20 +151,14 @@ const LISTED = ['active', 'upi_stopped'] as const satisfies readonly Beneficiary
 const OPEN = [...LISTED, 'fulfilled'] as const satisfies readonly BeneficiaryStatus[];
 
 /**
- * F82: a UPI ID the Super Admin switched off in this masjid — a person's, or the masjid's own — is not typed in again
- * for a person. Compared without upper / lower case, as UPI IDs are.
+ * F82: a UPI ID the Super Admin switched off in this masjid is not typed in again for a person — whoever it belonged to,
+ * and also after that person was closed or deleted (until the purge, 90 days later) or listed again with another ID.
  *
  * @throws StateError BENEFICIARY_UPI_STOPPED.
  */
 async function refuseStoppedVpa(ctx: TxContext, masjidId: UUID, vpa: string): Promise<void> {
-  const wanted = vpa.toLowerCase();
-  const people = await scoped(ctx, 'beneficiaries').find(
-    { masjid_id: masjidId, status: 'upi_stopped' },
-    { limit: BENEFICIARIES_ACTIVE_MAX },
-  );
-  const own = await scoped(ctx, 'payment_profiles').find({ masjid_id: masjidId, status: 'stopped' }, { limit: 5 });
-  const off = [...people.map((doc) => text(doc, 'upi_stopped_vpa')), ...own.map((doc) => text(doc, 'vpa'))];
-  if (off.some((value) => value?.toLowerCase() === wanted)) throw new StateError('BENEFICIARY_UPI_STOPPED');
+  const off = (await switchedOffUpi(ctx, [masjidId])).get(idText(masjidId)) ?? [];
+  if (off.some((entry) => entry.key === vpaKey(vpa))) throw new StateError('BENEFICIARY_UPI_STOPPED');
 }
 
 /**
@@ -462,6 +460,9 @@ export interface BeneficiaryUpiResult {
   readonly changed: boolean;
 }
 
+/** The earlier switched-off UPI IDs on a person's record. */
+const refusedOf = (person: Doc) => (person['upi_refused'] ?? []) as readonly { vpa: string; at: Date }[]; // by schema
+
 /** The person by id alone (the Super Admin works across masjids) with their masjid's owners. */
 async function anyPerson(ctx: TxContext, id: UUID): Promise<{ person: Doc; masjidId: UUID; ownerIds: UUID[] }> {
   const person = (await scoped(ctx, 'beneficiaries').findOne({ _id: id })) as Doc | null; // `_id` as matched
@@ -476,9 +477,13 @@ async function anyPerson(ctx: TxContext, id: UUID): Promise<{ person: Doc; masji
  * this transaction (the view shows `active` only); the caller purges the CDN. The masjid keeps the entry and can correct
  * or end it, but it is listed again only through {@link restoreBeneficiaryUpi}.
  *
+ * An approved change of the masjid to the same ID, still on hold, needs a new approval ({@link withdrawApproval}).
+ *
+ * @param input.shownVpa - the UPI ID the Super Admin saw. If the masjid changed it in that moment, the person is hidden all
+ *   the same and both IDs are off: the one that was meant can't come back for somebody else.
  * @param input.reason - 1–300 characters, shown to the masjid's admins; kept on the person (never in the audit log) and
  *   purged with them.
- * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, BENEFICIARY_INVALID (reason), PAYMENT_DETAILS_IN_TEXT (a UPI ID in it),
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, BENEFICIARY_INVALID (reason, shown ID), PAYMENT_DETAILS_IN_TEXT (a UPI ID in it),
  *   BENEFICIARY_NOT_FOUND (unknown or deleted), BENEFICIARY_NOT_LISTED (fulfilled or closed: not shown to anyone).
  */
 export async function stopBeneficiaryUpi(
@@ -486,6 +491,7 @@ export async function stopBeneficiaryUpi(
   scope: Scope,
   input: {
     readonly id: UUID;
+    readonly shownVpa: string;
     readonly reason: string;
     readonly requestId?: string | undefined;
     readonly now?: Date | undefined;
@@ -494,12 +500,15 @@ export async function stopBeneficiaryUpi(
   const now = input.now ?? new Date();
   const actor = requireSuper(scope, { stepUp: true, now });
   const reason = input.reason.trim();
-  if (reason.length < 1 || reason.length > 300) throw new StateError('BENEFICIARY_INVALID');
+  const shownVpa = normalizeVpa(input.shownVpa);
+  if (reason.length < 1 || reason.length > 300 || !isValidVpa(shownVpa)) throw new StateError('BENEFICIARY_INVALID');
   if (mentionsPaymentAddress(reason)) throw new StateError('PAYMENT_DETAILS_IN_TEXT');
   return withTransaction(handle, scope, async (ctx) => {
     const { person, masjidId, ownerIds } = await anyPerson(ctx, input.id);
     if (person['status'] === 'upi_stopped') return { masjidId, ownerIds, status: 'upi_stopped', changed: false };
     if (person['status'] !== 'active') throw new StateError('BENEFICIARY_NOT_LISTED');
+    const vpa = text(person, 'vpa') ?? '';
+    const changedMeanwhile = vpaKey(vpa) !== vpaKey(shownVpa);
     await contentWrite(ctx, masjidId, async (content) => {
       const matched = await scoped(content, 'beneficiaries').updateOne(
         { _id: input.id, status: 'active' },
@@ -508,29 +517,37 @@ export async function stopBeneficiaryUpi(
             status: 'upi_stopped',
             upi_stopped_at: now,
             upi_stopped_by: actor.adminId,
-            upi_stopped_vpa: person['vpa'],
+            upi_stopped_vpa: vpa,
             upi_stop_reason: reason,
+            ...(changedMeanwhile ? { upi_refused: [...refusedOf(person), { vpa: shownVpa, at: now }] } : {}),
             updated_at: now,
           },
         },
       );
       if (matched !== 1) throw new StateError('BENEFICIARY_NOT_LISTED');
     });
+    let withdrawn = await withdrawApproval(ctx, masjidId, now, vpa);
+    if (changedMeanwhile) withdrawn = (await withdrawApproval(ctx, masjidId, now, shownVpa)) || withdrawn;
     await writeAudit(ctx, {
       action: 'beneficiary.upi_stop',
       masjidId,
       targetType: 'beneficiaries',
       targetId: idText(input.id),
+      ...(withdrawn ? { meta: { request_back_to_pending: true } } : {}),
       ...audit(input.requestId),
     });
     return { masjidId, ownerIds, status: 'upi_stopped', changed: true };
   });
 }
 
+/** Removes the fields of a switch-off. */
+const NO_STOP = { upi_stopped_at: '', upi_stopped_by: '', upi_stopped_vpa: '', upi_stop_reason: '' } as const;
+
 /**
  * ★ F82 (DECISIONS #233): the Super Admin lists the person again, with the UPI ID they were shown (`expectedVpa`) — if
  * the masjid changed it in between, nothing happens and the Super Admin looks again. A person who received what they need
- * meanwhile becomes `fulfilled` instead (not listed; the 90-day purge clock starts).
+ * meanwhile becomes `fulfilled` instead (not listed; the 90-day purge clock starts). If the ID that was switched off is a
+ * different one, it stays off in this masjid (`upi_refused`).
  *
  * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, BENEFICIARY_NOT_FOUND (unknown or deleted), BENEFICIARY_UPI_NOT_STOPPED,
  *   BENEFICIARY_UPI_CHANGED (the UPI ID is no longer `expectedVpa`).
@@ -553,12 +570,22 @@ export async function restoreBeneficiaryUpi(
     if (person['status'] === 'active') return { masjidId, ownerIds, status: 'active', changed: false };
     const fulfilled = (numberOf(person, 'received_paise') ?? 0) >= (numberOf(person, 'cap_paise') ?? 0);
     const status = fulfilled ? 'fulfilled' : 'active';
+    const allowed = vpaKey(input.expectedVpa);
+    const refused = [
+      ...refusedOf(person),
+      { vpa: text(person, 'upi_stopped_vpa') ?? '', at: person['upi_stopped_at'] as Date }, // set while it is off
+    ].filter((entry) => vpaKey(entry.vpa) !== allowed);
     await contentWrite(ctx, masjidId, async (content) => {
       const matched = await scoped(content, 'beneficiaries').updateOne(
         { _id: input.id, status: 'upi_stopped', vpa: person['vpa'] },
         {
-          $set: { status, ...(fulfilled ? { fulfilled_at: now, purge_after: purgeAt(now) } : {}), updated_at: now },
-          $unset: { upi_stopped_at: '', upi_stopped_by: '', upi_stopped_vpa: '', upi_stop_reason: '' },
+          $set: {
+            status,
+            ...(fulfilled ? { fulfilled_at: now, purge_after: purgeAt(now) } : {}),
+            ...(refused.length > 0 ? { upi_refused: refused } : {}),
+            updated_at: now,
+          },
+          $unset: { ...NO_STOP, ...(refused.length > 0 ? {} : { upi_refused: '' }) },
         },
       );
       if (matched !== 1) throw new StateError('BENEFICIARY_UPI_NOT_STOPPED');
@@ -572,6 +599,59 @@ export async function restoreBeneficiaryUpi(
       ...audit(input.requestId),
     });
     return { masjidId, ownerIds, status, changed: true };
+  });
+}
+
+/**
+ * ★ F82 (DECISIONS #233, note of the review U1): the Super Admin lets a switched-off UPI ID be used again although no
+ * listed person has it — it was switched off by mistake, and the person was closed or deleted, or has another ID by now.
+ * Nothing becomes visible by this; the masjid can type the ID in again. If other records of the masjid hold the same ID,
+ * it stays off until those are cleared too.
+ *
+ * @param input.vpa - the ID as the Super Admin was shown it.
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, BENEFICIARY_NOT_FOUND (unknown, or purged), BENEFICIARY_UPI_NOT_STOPPED
+ *   (nothing to clear on this person: use {@link restoreBeneficiaryUpi} while they are switched off).
+ */
+export async function allowBeneficiaryUpi(
+  handle: DbHandle,
+  scope: Scope,
+  input: {
+    readonly id: UUID;
+    readonly vpa: string;
+    readonly requestId?: string | undefined;
+    readonly now?: Date | undefined;
+  },
+): Promise<{ readonly masjidId: UUID }> {
+  const now = input.now ?? new Date();
+  requireSuper(scope, { stepUp: true, now });
+  const allowed = vpaKey(input.vpa);
+  return withTransaction(handle, scope, async (ctx) => {
+    const person = (await scoped(ctx, 'beneficiaries').findOne({ _id: input.id })) as Doc | null; // `_id` as matched
+    if (!person) throw new StateError('BENEFICIARY_NOT_FOUND');
+    const masjidId = person['masjid_id'] as UUID; // a UUID by schema
+    const refused = refusedOf(person);
+    const left = refused.filter((entry) => vpaKey(entry.vpa) !== allowed);
+    const stopped = text(person, 'upi_stopped_vpa');
+    const clearStop = person['status'] !== 'upi_stopped' && stopped !== undefined && vpaKey(stopped) === allowed;
+    if (!clearStop && left.length === refused.length) throw new StateError('BENEFICIARY_UPI_NOT_STOPPED');
+    await contentWrite(ctx, masjidId, async (content) => {
+      const matched = await scoped(content, 'beneficiaries').updateOne(
+        { _id: input.id, status: person['status'] },
+        {
+          $set: { ...(left.length > 0 ? { upi_refused: left } : {}), updated_at: now },
+          $unset: { ...(clearStop ? NO_STOP : {}), ...(left.length > 0 ? {} : { upi_refused: '' }) },
+        },
+      );
+      if (matched !== 1) throw new StateError('BENEFICIARY_UPI_NOT_STOPPED');
+    });
+    await writeAudit(ctx, {
+      action: 'beneficiary.upi_allow',
+      masjidId,
+      targetType: 'beneficiaries',
+      targetId: idText(input.id),
+      ...audit(input.requestId),
+    });
+    return { masjidId };
   });
 }
 

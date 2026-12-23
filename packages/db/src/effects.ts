@@ -186,7 +186,8 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'beneficiary.delete': [],
   'beneficiary.private_view': [],
   // F82: no reason here — it is about a person, and this log outlives them (it stays on the person's record).
-  'beneficiary.upi_stop': [],
+  'beneficiary.upi_stop': ['request_back_to_pending'],
+  'beneficiary.upi_allow': [],
   'beneficiary.upi_restore': ['fulfilled'],
   'item.publish': ['type', 'template', 'notify', 'image'],
   'item.edit': ['type'],

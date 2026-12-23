@@ -9,6 +9,7 @@ import {
   parseUpiUri,
   UPI_TEXT_MAX,
   VPA_MAX_LENGTH,
+  vpaKey,
 } from '../src/upi.ts';
 
 // PHASE_05 T5.1 · 01 §5.7 · 04 R1 / §6: a VPA as the database accepts it (02 payment_profiles: the pattern and ≤ 100
@@ -69,6 +70,14 @@ describe('isValidVpa', () => {
     expect(isValidVpa(`${'a'.repeat(VPA_MAX_LENGTH - 4)}@ybl`)).toBe(true); // exactly 100
     expect(isValidVpa(42)).toBe(false);
     expect(isValidVpa(null)).toBe(false);
+  });
+});
+
+describe('vpaKey', () => {
+  it('compares without upper / lower case and without a dot or dash after the handle', () => {
+    expect(vpaKey(' Test.Masjid@OkBank ')).toBe('test.masjid@okbank');
+    expect(vpaKey('test.masjid@okbank.-')).toBe('test.masjid@okbank');
+    expect(vpaKey('test-masjid@okbank')).not.toBe(vpaKey('test.masjid@okbank'));
   });
 });
 
