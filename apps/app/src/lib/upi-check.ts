@@ -37,10 +37,9 @@ export function upiCheck(input: {
   readonly now: number;
 }): UpiCheck {
   if (input.offline) return 'unconfirmed';
-  const current =
-    input.shownVersion !== undefined &&
-    input.currentVersion !== undefined &&
-    input.shownVersion >= input.currentVersion;
+  // Exactly this version, not "this one or newer": what was loaded during a break-in can claim any number, and the
+  // repair ends it by giving the masjid a new one (scripts/raise-versions.ts).
+  const current = input.shownVersion !== undefined && input.shownVersion === input.currentVersion;
   return isRecent(input.confirmedAt, input.now) && current ? 'ready' : 'checking';
 }
 
@@ -83,8 +82,10 @@ export function useUpiCheck(masjidId: string, shownVersion: number | undefined):
   const check = upiCheck({ offline, shownVersion, currentVersion: confirmed?.v, confirmedAt, now });
 
   // The versions kept from last time can be fresh enough for the poll to wait up to 60 s, and on a slow network the
-  // worker's cached answer ends the question: ask at once, and again, for as long as the UPI ID waits for it.
-  const unanswered = offline || !isRecent(confirmedAt, now);
+  // worker's cached answer ends the question: ask at once, and again, for as long as the UPI ID waits for it. Also when
+  // the details are newer than the last answer (the masjid published a moment ago, the CDN's answer is up to 15 s old).
+  const ahead = shownVersion !== undefined && confirmed !== undefined && shownVersion > confirmed.v;
+  const unanswered = offline || ahead || !isRecent(confirmedAt, now);
   useEffect(() => {
     if (!unanswered) return;
     const askNow = () => {

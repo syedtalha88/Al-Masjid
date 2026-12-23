@@ -1,7 +1,7 @@
 // PHASE_02 T2.2 — every api-public endpoint against a migrated, seeded MongoDB, as the REAL mc_public user
 // (DECISIONS #78): success, validation, auth, rate limits, cache headers + Cache-Tag, version redirects, audience
 // filtering, suspended masjids, idempotency and NoSQL-injection shapes.
-import { idText, parseId } from '@mc/db';
+import { idText, parseId, toInt64 } from '@mc/db';
 import { runMigrations } from '@mc/db/migrate';
 import { MIGRATIONS } from '@mc/db/migrations';
 import { SEED_FOLLOW_CODES, seedId, seedPublicId } from '@mc/db/seed';
@@ -419,6 +419,35 @@ describe('versions, bundle, feed (01 §5.2 caching)', () => {
     } finally {
       const area = old.status === 'active' ? old.masjid.area : '';
       await masjids.updateOne({ _id: seedId('masjid-beta') }, { $set: { area }, $inc: { content_version: 1 } });
+    }
+  });
+
+  it('after the versions were raised (a break-in, a restored backup) every kept address leads to the new one', async () => {
+    const before = await versionOf(BETA);
+    // scripts/raise-versions.ts can leave up to 16 digits (its own test: packages/db/test/versions-raise.int.test.ts).
+    const v = Number.MAX_SAFE_INTEGER - 2_000_000_000;
+    const raise = (value: number) =>
+      t()
+        .db.collection<Raw>('masjids')
+        .updateOne(
+          { _id: seedId('masjid-beta') },
+          { $set: { content_version: toInt64(value, 1, Number.MAX_SAFE_INTEGER) } },
+        );
+    await raise(v);
+    try {
+      expect(await versionOf(BETA)).toBe(v);
+      for (const kind of ['bundle', 'feed', 'ruqyah', 'beneficiaries']) {
+        for (const old of [before, v - 1]) {
+          const kept = await request(app()).get(`/api/v1/masjids/${BETA}/${kind}?v=${String(old)}`);
+          expect(kept.status, kind).toBe(302);
+          expect(kept.headers['location']).toBe(`/api/v1/masjids/${BETA}/${kind}?v=${String(v)}`);
+        }
+        expect((await request(app()).get(`/api/v1/masjids/${BETA}/${kind}?v=${String(v)}`)).status, kind).toBe(200);
+      }
+      const bundle = await request(app()).get(`/api/v1/masjids/${BETA}/bundle?v=${String(v)}`);
+      expect(masjidBundleSchema.parse(bundle.body).v).toBe(v); // what the app compares before it shows a UPI ID
+    } finally {
+      await raise(before + 1);
     }
   });
 

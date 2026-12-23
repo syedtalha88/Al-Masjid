@@ -17,7 +17,12 @@ const base = { offline: false, shownVersion: 7, currentVersion: 7, confirmedAt: 
 describe('upiCheck', () => {
   it('ready: the current version, just confirmed', () => {
     expect(upiCheck(base)).toBe('ready');
-    expect(upiCheck({ ...base, shownVersion: 8 })).toBe('ready'); // a bundle newer than the last poll
+  });
+
+  it('a version above the confirmed one is not confirmed either (round C, H1)', () => {
+    // Details a stranger put on the phone can claim any number; after a repair the server's own number is another one.
+    expect(upiCheck({ ...base, shownVersion: 8 })).toBe('checking');
+    expect(upiCheck({ ...base, shownVersion: Number.MAX_SAFE_INTEGER })).toBe('checking');
   });
 
   it('an older version, no version, or no answer yet: not shown', () => {
@@ -91,6 +96,24 @@ describe('useUpiCheck', () => {
     expect(result.current).toBe('checking');
     rerender({ shown: 8 });
     expect(result.current).toBe('ready');
+  });
+
+  it('details newer than the last answer: asks again until the server confirms them', () => {
+    const { result } = renderHook(() => useUpiCheck('m1', 8)); // published a moment ago, the CDN still says 7
+    expect(result.current).toBe('checking');
+    expect(ask).toHaveBeenCalledTimes(1);
+    act(() => {
+      vi.advanceTimersByTime(UPI_ASK_AGAIN_MS);
+    });
+    expect(ask).toHaveBeenCalledTimes(2);
+    act(() => {
+      confirm(8);
+    });
+    expect(result.current).toBe('ready');
+    act(() => {
+      vi.advanceTimersByTime(3 * UPI_ASK_AGAIN_MS);
+    });
+    expect(ask).toHaveBeenCalledTimes(2);
   });
 
   it('asks at once and every 10 s while it waits for an answer, and stops when it has one', () => {

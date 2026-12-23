@@ -127,7 +127,7 @@ Hostinger makes a copy of the whole server every week.
 
    Every `.env` file must show `-rw-------` (`redis` files can differ).
 
-   **After a break-in:** do steps 6 and 7. Then stop here and do [part B, steps 10 to 14](#part-b--someone-was-inside-the-server): new keys, and a look at the data. Go on to step 8 only when that is done.
+   **After a break-in:** do steps 6 and 7. Then stop here and do [part B, steps 10 to 15](#part-b--someone-was-inside-the-server): new keys, and a look at the data. Go on to step 8 only when that is done.
 6. **Tunnel:** `sudo bash /root/provision.sh wireguard`. It prints the server's public key. In the WireGuard app on the PC → `masjid-server` → **Edit** → replace `PublicKey` and the address in
    `Endpoint`. Then, with the **PC's** public key from the same window:
 
@@ -230,7 +230,7 @@ Before you go on to step 8 of part A2:
 
     | Collection | Filter | What to do |
     |---|---|---|
-    | `admin_users` | `{ role: "super_admin" }` | On **every** one: pencil → `status` → `disabled` → **Update**. Yours too: you get a new account in step 15 |
+    | `admin_users` | `{ role: "super_admin" }` | On **every** one: pencil → `status` → `disabled` → **Update**. Yours too: you get a new account in step 16 |
     | `app_settings` | (empty) | One block. Pencil → `admin_read_only` → `true` and `push_paused` → `true` → **Update**. Now approved UPI changes wait and nothing is sent. Look at the names and texts in it |
     | `payment_live` | (empty) | The UPI IDs for donors. Compare **every** `vpa` and `payee_name` with your paperwork |
     | `payment_profiles` | `{ open: true }` | UPI changes that wait. Write them down |
@@ -240,7 +240,7 @@ Before you go on to step 8 of part A2:
     | `admin_users` | the same | New accounts. Write them down |
     | `admin_invites` | `{ open: true }` | Open login links. They are dead since step 10 (new session pepper). Write down strange ones |
 
-    A date in the database can be faked too. That is why step 16 renews **all** admin logins, not only the new ones.
+    A date in the database can be faked too. That is why step 17 renews **all** admin logins, not only the new ones.
 12. **Do donors really see what stands in `payment_live`?** The app reads this list through a window in the database (a "view"). With the stolen passwords a stranger can change the window: then
     the list is right, but donors see another UPI ID. A new server does **not** repair that. This test finds it, and every other change of the same kind.
 
@@ -253,7 +253,7 @@ Before you go on to step 8 of part A2:
     docker run --rm -v "$PWD:/w:ro" -w /w --env-file /etc/masjid-connect/staging/migrate.env "$NODE" node scripts/db-migrate.ts --check
     ```
 
-    - Good: the last line is `db:schema:check — masjid_connect matches the schema`. Type `exit` and go on.
+    - Good: the last line is `db:schema:check — masjid_connect matches the schema`. Go on, and leave this window open for step 15.
     - It says `drifted:` with lines below it, for example `v_pub_payment_profiles: view definition differs`? **Don't start the server.** Make a screenshot and call Claude Code: the
       database must be put right first. Then do this step again.
     - Any other error: the test did not run. Don't start the server. Call Claude Code.
@@ -271,18 +271,34 @@ Before you go on to step 8 of part A2:
 
     Staging has no backup, only test data. Skip this step there.
 14. **Something is wrong in steps 11 to 13?** Don't start the server. Call Claude Code: it must be put right first.
+15. **Always, also when steps 11 to 14 found nothing: make every phone load everything again.** A phone keeps what it saw during the break-in, also a stranger's UPI ID, and takes it for right as long as the
+    masjid has the same version number. A repair in the database does not change that number. This gives every masjid a new, much higher one:
+
+    In the window of step 12 (closed? `sudo -i`, then the first three lines of its block again):
+
+    ```bash
+    docker run --rm -v "$PWD:/w:ro" -w /w --env-file /etc/masjid-connect/staging/worker.env "$NODE" node scripts/raise-versions.ts
+    ```
+
+    - Good: the last line is `raise-versions — masjid_connect: 25 of 25 masjids raised` (both numbers the same, and about as many as you have masjids). Type `exit` and go on. Not sure if it ran? Run it again, that does no harm.
+    - It says `NOT FINISHED`, or any error? **Don't start the server.** Make a screenshot and call Claude Code. `its number is too high`: the stranger wrote such a high number that nothing fits above it.
+    - Something is changed in the database **after** this step? Do this step again.
+
+    What it does not reach: **photos and voice notes**. A phone keeps them up to 30 days under their name. A stranger changed a picture? Delete that post, or give the masjid **another** picture, not the same file again.
+
+    🧪 Tried on a PC with a test database. Never tried with Atlas. The live app: the same with `production`.
 
 Now steps 8 to 11 of part A2. Then at once:
 
-15. Cloudflare → **Purge Everything** once more (step 8 above). Then make your new Super Admin account:
+16. Cloudflare → **Purge Everything** once more (step 8 above). Then make your new Super Admin account:
     [SUPER_ADMIN_COMPROMISED.md, "Get a new account"](SUPER_ADMIN_COMPROMISED.md#get-a-new-account).
-16. In Super Admin, for **every** masjid:
+17. In Super Admin, for **every** masjid:
     - **Admins**: compare the list with your paperwork. Somebody you don't know → **Remove from masjid** ★.
     - Every other admin: **Remove all logins** ★. Phone them on the number from your paperwork, then **Lost phone: new login** ★.
     - **UPI IDs shown to donors**: compare once more. Then open the same masjid in the **musalli app** and compare the UPI ID there too, also for its needy people. That is what donors really see.
       It is different? **Suspend** ★ the masjid at once and call Claude Code.
-17. **Payment approvals:** turn down every change that the committee does not confirm by phone.
-18. **Look at everything else that people read.** The stranger could change it without a line in the audit log. Open every masjid in the musalli app. Best while you phone its admin (step 16):
+18. **Payment approvals:** turn down every change that the committee does not confirm by phone.
+19. **Look at everything else that people read.** The stranger could change it without a line in the audit log. Open every masjid in the musalli app. Best while you phone its admin (step 17):
 
     | Look at | Compare with |
     |---|---|
@@ -297,10 +313,10 @@ Now steps 8 to 11 of part A2. Then at once:
     - A library text → Super Admin → **Library** → the entry → **Retire**. It can't be undone.
     - A UPI ID → [UPI_FRAUD.md](UPI_FRAUD.md).
     - Timings, or a text about a needy person: you can't correct them yourself. **Suspend** ★ the masjid and call Claude Code.
-19. **Audit log** since the break-in: [SUPER_ADMIN_COMPROMISED.md, "Look what the stranger did"](SUPER_ADMIN_COMPROMISED.md#look-what-the-stranger-did).
-20. **Only when steps 12 to 19 are all good:** **Settings** → **Admin read-only mode** off, then **Resume notifications**.
-21. Ask Claude Code for a new version of the app, so that every phone loads all files fresh. Every person gets notifications again after opening the app once.
-22. Delete the old server only when the lawyer says that the evidence is not needed any more. Make a new offline copy of the settings.
+20. **Audit log** since the break-in: [SUPER_ADMIN_COMPROMISED.md, "Look what the stranger did"](SUPER_ADMIN_COMPROMISED.md#look-what-the-stranger-did).
+21. **Only when steps 12 to 20 are all good:** **Settings** → **Admin read-only mode** off, then **Resume notifications**.
+22. Ask Claude Code for a new version of the app, so that every phone loads all files fresh. Every person gets notifications again after opening the app once.
+23. Delete the old server only when the lawyer says that the evidence is not needed any more. Make a new offline copy of the settings.
 
 ## It is over when
 

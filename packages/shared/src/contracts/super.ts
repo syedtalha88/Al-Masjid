@@ -349,6 +349,7 @@ export const AUDIT_ACTION_NAMES = [
   'contact.create',
   'contact.delete',
   'contact.update',
+  'content.versions_raise',
   'credential.revoke',
   'grievance.ack',
   'grievance.contact',

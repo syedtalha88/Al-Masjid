@@ -41,6 +41,8 @@
 - First turn on **Admin read-only mode** ★ and **Pause all notifications** ★.
 - Best way: restore into a **new** cluster, compare, and only then decide. The steps are in O86 of [your task list](../../owner/MY_PENDING_TASKS.md).
 - Whether the database users come along is not known yet. O86 will show it. If not: [KEY_ROTATION.md, database](KEY_ROTATION.md#database-passwords-atlas).
+- **Before anybody uses the app again:** [SERVER_LOST.md, part B, step 15](SERVER_LOST.md#part-b--someone-was-inside-the-server) (before it `sudo -i` and the first three lines of the block in its step 12). The old version numbers are back too, and the app would use them a
+  second time. Phones would then show old details, also an old UPI ID, and take them for new.
 - After a restore, everything since that minute is gone, also **takedowns and deletions**. Do these again from your compliance register.
 
 ## It is over when

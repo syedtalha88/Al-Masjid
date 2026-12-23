@@ -107,7 +107,8 @@ const versioned = (status: number) => (status === 302 ? CACHE.redirect : CACHE.i
 const versionedNeedy = (status: number) => (status === 302 ? CACHE.redirect : CACHE.needy);
 
 const IdText = z.string().max(64);
-const VersionText = z.string().regex(/^\d{1,15}$/);
+/** Up to 16 digits: every version the database allows (≤ 2^53 − 1), also after `scripts/raise-versions.ts`. */
+const VersionText = z.string().regex(/^\d{1,16}$/);
 const MAX_VERSION_IDS = 20;
 const MAX_AMEEN_IDS = 30;
 

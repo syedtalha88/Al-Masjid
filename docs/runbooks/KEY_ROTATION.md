@@ -100,7 +100,7 @@ Yearly. All four users get new passwords at once.
 3. **Finish at once.** Until the restart, the running app still has the old passwords and can lose the database.
 4. Check: `/usr/local/lib/masjid-connect/deploy.sh staging --verify-roles` → every line PASS.
 5. Atlas → delete the service account (O59, part 7).
-6. **A stranger may have used one of the passwords?** Also do [SERVER_LOST.md, part B, steps 11 and 12](SERVER_LOST.md#part-b--someone-was-inside-the-server): changes in the database stay there after new passwords.
+6. **A stranger may have used one of the passwords?** Also do [SERVER_LOST.md, part B, steps 11, 12 and 15](SERVER_LOST.md#part-b--someone-was-inside-the-server): changes in the database stay there after new passwords, and phones keep what they saw. Step 15 also works while the app is running, but only after everything is put right.
 
 In a hurry, and only one user was seen: Atlas → **Security** → **Database Access** (newer name: **Database & Network Access**) → the user → **Edit** → new password. The app loses the database until you did steps 1 to 4.
 

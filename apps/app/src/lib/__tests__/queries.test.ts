@@ -19,6 +19,38 @@ const api = createApiClient({ base: BASE, credentials: () => undefined, backoff:
 const suspended = (v: number) => HttpResponse.json({ status: 'suspended', v });
 
 describe('versions → versioned bundle/feed queries', () => {
+  it('a jump of the version (raised after a repair, round C H1) replaces everything kept under the old one', async () => {
+    const JUMPED = 9_007_195_254_740_991; // 16 digits: the highest the repair script leaves behind is near it
+    let v = 500;
+    server.use(
+      http.get(`${BASE}/masjids/versions`, () => HttpResponse.json({ [A]: { v, status: 'active' } })),
+      http.get(`${BASE}/masjids/:id/bundle`, ({ request }) =>
+        suspended(Number(new URL(request.url).searchParams.get('v'))),
+      ),
+      http.get(`${BASE}/masjids/:id/feed`, () => HttpResponse.json({ items: [], next: null })),
+    );
+    const client = createQueryClient();
+    await client.query(versionsQuery(api, [A]));
+    await client.query(bundleQuery(api, A, 500));
+    await client.query(feedQuery(api, A, 500, 'brothers'));
+    client.setQueryData(queryKeys.ruqyah(A, 500), { sections: [] });
+    client.setQueryData(queryKeys.needy(A, 500), { people: [] });
+    v = JUMPED;
+    await client.invalidateQueries({ queryKey: queryKeys.versions([A]) });
+    const versions = await client.query(versionsQuery(api, [A]));
+    expect(versions[A]?.v).toBe(JUMPED);
+    await client.query(bundleQuery(api, A, JUMPED));
+    pruneStaleVersions(client, versions);
+    expect(client.getQueryData(queryKeys.bundle(A, JUMPED))).toEqual({ status: 'suspended', v: JUMPED });
+    for (const key of [
+      queryKeys.bundle(A, 500),
+      queryKeys.feed(A, 500, 'brothers'),
+      queryKeys.ruqyah(A, 500),
+      queryKeys.needy(A, 500),
+    ])
+      expect(client.getQueryData(key)).toBeUndefined();
+  });
+
   it('a changed version fetches only that masjid again and prunes its old version', async () => {
     let version = { [A]: 3, [B]: 7 };
     const bundles: string[] = [];
