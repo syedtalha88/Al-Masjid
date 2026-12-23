@@ -72,7 +72,7 @@ archives() {
 }
 
 pack() {
-  local from=${1:-} to=${2:-} out=${3:-} all plan files warnings first
+  local from=${1:-} to=${2:-} out=${3:-} all plan files warnings first begun
   range "$from" "$to"
   [ -n "$out" ] || usage
   [ ! -e "$out" ] || die "$out exists already"
@@ -81,7 +81,8 @@ pack() {
   # Folders are UTC days of the archive run: a line is archived up to a run later, and after an archive outage only by the
   # next run that works for that container — so one day before, and for every container its first day after the range.
   first=$(date -u -d "$from - 1 day" +%Y-%m-%d)
-  plan=$(awk -v first="$first" -v to="$to" -v gap="$GAP_MIN" -v recent="$(date -u -d "$GAP_MIN minutes ago" '+%Y-%m-%d %H:%M')" '
+  begun=$(date -u -d "@$(($(ist_midnight "$from") + GAP_MIN * 60))" '+%Y-%m-%d %H:%M') # a service archived by then has no gap at the start
+  plan=$(awk -v first="$first" -v to="$to" -v gap="$GAP_MIN" -v begun="$begun" -v recent="$(date -u -d "$GAP_MIN minutes ago" '+%Y-%m-%d %H:%M')" '
     # The range in UTC: 18:30 on the day before it to 18:30 on its last day.
     function starts_before_end(day, clock) { return day < to || (day == to && clock < "18:30") }
     function ends_after_start(day, clock) { return day > first || (day == first && clock > "18:30") }
@@ -90,7 +91,11 @@ pack() {
       if (last_day " " last_clock >= recent) return
       print "W " service ": nothing was archived after " last_day " " last_clock " UTC"
     }
-    $1 != service { finish_service(); service = $1; last_at = 0 }
+    $1 != service {
+      finish_service()
+      service = $1; last_at = 0
+      if ($3 " " $4 > begun) starts = starts "W " service ": the archive begins at " $3 " " $4 " UTC (no gap if it was first started then)\n"
+    }
     {
       if (last_at && $2 - last_at > gap && starts_before_end(last_day, last_clock) && ends_after_start($3, $4))
         print "W " service ": nothing was archived from " last_day " " last_clock " to " $3 " " $4 " UTC"
@@ -106,6 +111,7 @@ pack() {
     END {
       finish_service()
       if (!reached) print "W the archive begins only after these days"
+      printf "%s", starts
     }' <<<"$all")
   files=$(sed -n 's/^F //p' <<<"$plan" | sort) warnings=$(sed -n 's/^W /  /p' <<<"$plan")
   if [ -n "$files" ]; then

@@ -120,6 +120,21 @@ check "pack: no gap, no warning (a deploy in between is none)" '[ "$got" -eq 0 ]
 search pack 2026-03-12 2026-03-14 "$root/end.tar"; got=$?
 check "pack: nothing archived up to the end of the range" \
   '[ "$got" -eq 0 ] && grep -q "mc-staging-worker: nothing was archived after 2026-03-13 23:05 UTC" "$root/out"'
+# The archive (or one service in it) begins inside the range (security re-review, B13).
+search pack 2026-03-01 2026-03-10 "$root/start.tar"; got=$?
+check "pack: names every service whose archive begins inside the range" \
+  '[ "$got" -eq 0 ] && grep -q "mc-staging-worker: the archive begins at 2026-03-09 00:05 UTC" "$root/out" && grep -q "_host-journal: the archive begins at 2026-03-09 00:05 UTC" "$root/out" && [ "$(grep -c "the archive begins at" "$root/out")" -eq 3 ]'
+hourly 2026-03-12 mc-production-worker-1 12 23
+hourly 2026-03-13 mc-production-worker-1 00 23
+search pack 2026-03-12 2026-03-12 "$root/start2.tar"; got=$?
+check "pack: also when only one service begins inside it" \
+  '[ "$got" -eq 0 ] && grep -q "mc-production-worker: the archive begins at 2026-03-12 12:05 UTC" "$root/out" && [ "$(grep -c "the archive begins at" "$root/out")" -eq 1 ]'
+search pack 2026-03-10 2026-03-10 "$root/start3.tar"; got=$?
+check "pack: and when it begins only after the range" \
+  'grep -q "mc-production-worker: the archive begins at 2026-03-12 12:05 UTC" "$root/out" && tar -tf "$root/start3.tar" | grep -q "^2026-03-12/mc-production-worker-1-120500"'
+hourly 2026-03-14 mc-staging-new-1 19 23 # 18:30 UTC on the 14th is midnight in India: the 15th begins
+search pack 2026-03-15 2026-03-15 "$root/start4.tar"; got=$?
+check "pack: a first archive within the hours the range may begin late is no warning" '! grep -q "mc-staging-new: the archive begins" "$root/out"'
 today=$(date -u +%Y-%m-%d)
 file "$today" "mc-staging-worker-1-$(date -u +%H%M%S)"
 search pack "$today" "$today" "$root/today.tar"; got=$?
