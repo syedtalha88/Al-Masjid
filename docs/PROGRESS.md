@@ -26,8 +26,9 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 
 - **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
   the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
-- **NEXT:** the runbook corrections (Round B: the list B1 to B17 under "Runbooks to correct" in the notes below); then T9.2. The coordinator also has a small auth and
-  push round (AN1 to AN6, from the review of 9fad006..aadb53c) in its queue: it has to be done before those commits are merged into `main`.
+- **NEXT:** the runbook corrections (Round B: the list B1 to B17 under "Runbooks to correct" in the notes below); then T9.2.
+- **Before the next merge to `main`:** `infra/compose/redis.conf` changed (AN6), and it belongs to the host layer (#61). So the deploy to staging refuses the new build until the
+  owner has run O83 (`provision.sh host <commit>`); staging keeps the old version until then.
 - **Then:** T9.2, load and resilience tests, at **medium** size (DECISIONS #228; text in `docs/phases/PHASE_09_HARDENING_LAUNCH.md` T9.2). Start by
   reading `scripts/load/push-fanout.ts` + `push-worker.ts` (the push part, d, exists since Phase 4). The k6 scripts go into a new `load/` folder, sizes as
   parameters. Only against the local stack; nothing against staging. Then, by #184: T9.3 → T9.7 → T9.6 + T9.9.
@@ -54,6 +55,9 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   Security review of the login gaps (note in #232; every finding was right): a lost phone's e-mail login ends, a recovery link can't be cut off, races
   b66f1a1 (AM1, AL1, AL2, AL3) · the missing 401 test 9932da6 (AL5) · the dialog says what happens to the e-mail login d564c87 (AM1) · whoever loses a login or
   phone is told by push and mail aa6065b (AM2) · long dialogs scroll d564c87, 64778f1.
+  Second security review of that work (AN1 to AN6, second note in #232; all were right): errors never carry data into a log, also not the Redis password 5e340bf (AN1) ·
+  one alert phone per session, who loses the place is told, a first e-mail login is told, `holdAdmin` always writes c33d4ab (AN2, AN4) · removing this phone's own
+  login keeps the e-mail login 03f3ddfd (AN3) · notice mails merged 624a39db (AN5) · Redis' file rewritten from 4 MB on, old phone alerts dropped 64c9607e (AN6).
   F82, one UPI ID can be switched off (#233): Super Admin switch, alerts, migration 0035 7d89294 · an approved change waits while read-only is on 0c96630 · the musalli
   app shows a UPI ID only after a fresh check 7e40437 · e2e ce9ce6e. Policy layer: the guard refuses filters and sorts it can't read, and a scope that may write but not
   read d5ed62f · the grievance list says when it is not complete bd7efaf (#221 corrected). O75 is done (GitHub CLI). Not yet seen on CI.
@@ -80,7 +84,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     `--exclude` in one part, alone in the other), then `node ../../scripts/vitest-int.mjs --coverage --mergeReports=<dir>` in the package folder.
   - The promotion step of `deploy-prod.yml` was tried only on this PC (its script with a stand-in for `docker buildx` and `docker pull`, the real check on real
     images); the first real run is the production release (T9.6).
-  - The local stack runs the build of ce9ce6e (test build, rebuilt 23 Dec), with migration 0035 applied.
+  - The local stack runs the build of 2802a84 (test build, rebuilt 23 Dec), with migration 0035 applied and the new `redis.conf` (AN6).
   - A screen that shows a UPI ID, its QR or a pay button must ask `useUpiCheck` (`apps/app/src/lib/upi-check.ts`, #233): never show them from the phone's own copy alone.
     A Playwright click on such a button waits for the check: give it a short `timeout` inside `toPass`.
   - e2e on this PC can fail at once with `ENOTFOUND admin.localhost`: its DNS server no longer answers `*.localhost` (Node asks it, Chromium does not). Without
@@ -88,6 +92,10 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     `NODE_OPTIONS="--require <file>"` for the Playwright run only.
   - A function that ends a login or a session (`packages/db/src/state`) calls `whoToTell` before it changes anything and runs in `withTransactionAndTell`; the
     route passes `onAccessEnded: deps.accessEnded?.(clock.now())`. Who really gets the message is tested in `packages/api/test/access-ended.int.test.ts`.
+  - Errors in the log (#232, AN1): `logger.*({ err: error }, …)` is enough everywhere; the logger itself keeps only name, scrubbed message, code and stack
+    (`packages/api/src/log-error.ts`). `captureLogger()` in the API tests is now that same logger, so `level` is a word (`'error'`), not a number.
+  - Notice mails (`loginEnded`, `newSignIn`) are merged per address: in a test that expects a second mail, pass a `createMailHold()` and call its `flush()` (see `mailedTo` in
+    `access-ended.int.test.ts`).
   - `resetRateLimits` clears the public counters of this PC too (F80), so `grievances.spec.ts` can run any number of times.
   - A new colour pair must be added to `packages/ui/src/tokens/contrast.ts`, or a unit test fails (#225). No fixed heights around
     text; `large:` is the variant for large letters (#224). `pnpm test:visual:update` rewrites all baselines, also those
@@ -168,7 +176,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   pilot masjids when the pilot starts), **O79 (decide: 2-hour clock for urgent complaints in the contact form, OPEN #222,
   before the pilot)**, O80 (large letters on a phone, then decide #226, later pass),
   O81 (screen reader test on two phones, later pass), O82 (optional: new passwords for the local test Redis),
-  T9.5 setup: O83 (server scripts update, after the build is on staging), O84 (uptime monitor account), O85 (production backups + Atlas
+  T9.5 setup: **O83 (server scripts and Redis settings; needed right after the next merge to `main`, staging waits for it)**, O84 (uptime monitor account), O85 (production backups + Atlas
   alerts), O86 (Atlas restore drill), O87 (log key test), O88 (rebuild drill on a rented server), **O89 (offline copy of the server's settings: do this early)**,
   O90 (contact card, banner text in four languages), O91 (practise changing keys); full list in `owner/MY_PENDING_TASKS.md`.
 
