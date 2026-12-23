@@ -17,7 +17,7 @@
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
-| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, T9.4 done (phone run = O81), T9.5 done on Claude Code's side (owner: O83 – O91), T9.2 and T9.3 measured (open: #235, F98, O96), next T9.7 | – | – |
+| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, T9.4 done (phone run = O81), T9.5 done on Claude Code's side (owner: O83 – O91), T9.2 and T9.3 measured (open: #235, F98, O96), T9.7 done on Claude Code's side (owner: O97 – O103), next T9.6 + T9.9 | – | – |
 
 ## ▶ CHECKPOINT 24 Dec 2026, ~01:50 IST — START HERE (newest; the blocks below are older history)
 
@@ -28,7 +28,11 @@ Night mode is on again. T9.2 and T9.3 are measured and reported; each has someth
   - The schema check compares every index and view option 3e37a6b4 (M1) · every old certificate, more ways into Atlas 24675c02 (L1, L2) · Semgrep's finding in `scripts/load/push.ts` 3adcdb38.
   - Admin login: back from the mail app the code step is still there 49a189d7 (T9.3 M1); an invite token leaves the address bar at once 28985d23 (T9.3 L1). Two more bugs found on the way, see #236.
   - **Found by the iPhone run:** "Try again" never brought back a lost file on iPhones 0ce76c14 (#236). Two specs made independent of midnight and of a slow PC 8593c31f.
-- **State:** branch `feat/phase-09`. Clean tree except the owner's `.claude/settings.json`. The commits after `a650054c` (T9.3, round D) are not pushed yet.
+- **Done tonight: T9.7, Claude Code's part** 0a6a1fe7, 550f6a3a, 744b2e24 + the docs commit after them (#237): Android project, `assetlinks.json`, public privacy page `/legal/privacy.html`, store texts, graphics and
+  screenshot script, owner guide `owner/GOOGLE_PLAY.md`. The debug app of the staging site builds, and so does a trial bundle. **Not proven:** anything on a phone or in the Play Console (O97 to O101), so T9.7 is not ticked.
+  Final store pictures wait for real content on production; the ones made here show test masjids.
+  Checks: `verify:quick`, coverage gates, 38 smoke and PWA specs on Pixel 7, the store script. Not done here: iPhone 14, the complete e2e suite, Lighthouse.
+- **State:** branch `feat/phase-09`. Clean tree except the owner's `.claude/settings.json`. Pushed up to `d7ec3ad7`; the T9.7 commits are not pushed yet.
 - **T9.3** ([report](reports/PERF_T9.3.md), #236): both apps start with three files instead of 14 and 23 (188.1 and 201.4 kB); F79, the late incident banner and the late login buttons are fixed; lite motion is tested in the browser.
   **Open:** opening a masjid is at the 50 ms limit, on a busy PC over it, as before (F98); the trace of a cheap Android phone (O96).
 - **T9.2** ([report](reports/LOAD_T9.2.md), #234): at the agreed sizes reads p95 39 ms (read mix), 7 ms (version storm), 9 ms (origin misses), 0 failed requests, no lost notification in 5
@@ -40,10 +44,13 @@ Night mode is on again. T9.2 and T9.3 are measured and reported; each has someth
 - **Security review of T9.2:** no HIGH or MEDIUM; its four LOW findings are done (d2a30dec, note in #234). One stays open as **F94**: busy staging can slow the live app; decide before any load on staging (O94).
 - **Round C, emergency guides:** all five findings confirmed and fixed (note in #231). The HIGH one was real: a changed database view shows donors another UPI ID, and a rebuild does not repair it. New: F95, F96.
 - **NEXT, in this order:**
-  1. **CI run** of `feat/phase-09` on `ci/phase-09` (coordinator pushes; T9.3 and round D are not pushed).
+  1. **CI run** 51426591403 (`d7ec3ad7`, T9.3 and round D) is going; the T9.7 commits need one after it (coordinator pushes).
   2. **Merge to `main`** (coordinator) once CI is fully green (the owner agreed on 23 Dec). Staging then needs **O83** first, see below.
-  3. **T9.7** → T9.6 + T9.9 (#184).
-- **Needs you:** O83 at the next merge; O96 (speed trace on a cheap phone, later pass); O94 (load test on staging: yes or no) and O95 (#235, one word); **O79 / #222** (urgent complaints) before the pilot; the rest is in `owner/MY_PENDING_TASKS.md`.
+  3. **T9.6 + T9.9 preparation** (#184): what needs no owner account.
+- **Notes for the next helper:** T9.7 changed the Caddyfile and the web build, both inside the release image: no host-layer step (#61). `pnpm android:apk --staging` takes about 2.5 minutes and 1.7 GB of memory; its caches are the Docker volumes
+  `mc-android-sdk` and `mc-android-gradle`. `pnpm store:shots` is its own Playwright project (`store`), not part of CI. Semgrep hangs on the whole folder on this PC: scan a copy of the changed files. New: F99 (Urdu notices that start with a time).
+- **Needs you:** O83 at the next merge; **Google Play:** O97 (developer account; the ID check takes days, so start early) and **O98 (package name, one word, #238)**, then O99 to O103 in the order of `owner/GOOGLE_PLAY.md`;
+  O96 (speed trace on a cheap phone, later pass); O94 (load test on staging: yes or no) and O95 (#235, one word); **O79 / #222** (urgent complaints) before the pilot; the rest is in `owner/MY_PENDING_TASKS.md`.
 
 ## ▶ 23 Dec 2026 — NIGHT MODE NOTES (state before the checkpoint above; notes for helpers still apply)
 
@@ -640,7 +647,7 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
     (O84) are the owner's
   - [x] Part 2 (23 Dec 2026, #231): 16 runbooks + index in `docs/runbooks/`. Never used on the real server; the drills are O86, O88, O91. Gaps found: F81–F89
 - [ ] T9.6 — Production setup
-- [ ] T9.7 — Google Play (TWA)
+- [ ] T9.7 — Google Play (TWA): Claude Code's part is done (24 Dec 2026, #237); the acceptance (installs from internal testing, no address bar, links, push) waits for O97 – O101, the store page for O102
 - [x] T9.8 — Pilot readiness (23 Dec 2026; the owner's guide review is O76)
   - [x] (a) Admin quick-start guide, one A4 page in four languages (23 Dec 2026, `43db82e`, #217); owner review = O76
   - [x] (b) "What's new" sheet in both apps (23 Dec 2026, `05c9af3`, #218); owner check = O77
@@ -739,6 +746,7 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | F96 | Round C (runbooks) | After a break-in the live data must be compared with a point-in-time copy (`SERVER_LOST.md`, part B, step 13); there is no command for it. Recommendation: a read-only script that lists the differences of two clusters per collection, tried in the restore drill O86 | With O86 |
 | F97 | T9.3 | 08 §3.6 / §5.4 describe lists whose rows appear one after the other (stagger). It is not built: the `stagger` token is used nowhere. Like the morphs F44 and F71. Recommendation: build it together with them, on the first drawing of a list only, off in lite and reduced motion, and measure it with `test:perf` | With F44 / F71 |
 | F98 | T9.3 | Opening a masjid is at the limit of the motion budget: its longest task takes 47 to 48 ms at 4× CPU on a quiet PC (budget 50) and 65 to 120 ms on a busy one, before and after T9.3 alike ([report](reports/PERF_T9.3.md)). The traces show it as one piece of script and layout right after the tap, most likely the drawing of the whole new screen. Recommendation: read the owner's trace first (O96); if a cheap phone stutters, draw the header first and the rest after the slide | After O96 |
+| F99 | T9.7 (seen in the store pictures) | An Urdu notice that **starts with a time** ("10:00 AM …") is laid out left to right, so its words stand in the wrong order: `dir="auto"` takes the direction of the first Latin letter, here "AM" (`packages/ui/src/components/ContentCards.tsx`, `TimelineList.tsx` and other places that show admin texts). The app's own templates produce such texts. Recommendation: take the direction from the language of the text where it is known, otherwise count letters instead of taking the first; a unit test and an Urdu picture | Before the pilot |
 | F75 | Phase 06 verifier (#167) | Admin B10 visual baselines (visual suite is musalli-only; admin screens use per-locale attachments + axe); LOW polish: oEmbed read through Zod, `Intl.ListFormat` for the missing-fields list (Urdu "،"), focus after Play, play-glyph size from tokens, pin the 31st lookup in the 30/hour test | Phase 9 polish |
 | F72 | #165 L12 — `sandbox` on the bayan iframe | Add `allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox` once real-device checks show playback, fullscreen and "Watch on YouTube" still work | Phase 9 hardening — **re-targeted 14 Dec 2026:** enable after the owner's real-device playback check (owner verification pass, #183) |
 | F73 | ~~#165 L13 — removed posts' media deliverable during preservation~~ — **closed 13 Nov 2026 (#171)** | Make removed items' media undeliverable at removal (Cloudinary access control or private type) and purge the CDN then, keeping the copy for 180 days | Phase 8 T8.2 |

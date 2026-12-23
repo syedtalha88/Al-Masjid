@@ -38,7 +38,7 @@
 
 | Origin | Serves | Notes |
 |---|---|---|
-| `app.<domain>` | Musalli PWA + `/api/v1/*` + `/m/:code` + `/p/:id` | Public. Cookie-less. Device bearer auth. Cloudflare caches static assets + versioned API GETs. |
+| `app.<domain>` | Musalli PWA + `/api/v1/*` + `/m/:code` + `/p/:id` + `/legal/privacy*.html` and `/.well-known/assetlinks.json` (plain files, DECISIONS #237) | Public. Cookie-less. Device bearer auth. Cloudflare caches static assets + versioned API GETs. |
 | `admin.<domain>` | Admin + Super Admin PWA + `/api/admin/*`, `/api/super/*`, `/api/hooks/*` | Passkey RP ID = `admin.<domain>`. `__Host-` session cookie. Not linked from the public app. `noindex`. Cloudflare "bypass cache" for `/api/*`. |
 | `media.<domain>` | Processed public images: Caddy route proxying an allow-listed path to Cloudinary, cached by Cloudflare (DECISIONS #40) | Immutable, random keys. Never serves HTML. |
 | `<domain>` | Tiny static landing (what is this, legal pages, grievance officer details, Play Store link) | Served by the same Caddy (static folder). |

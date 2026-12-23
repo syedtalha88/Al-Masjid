@@ -4596,3 +4596,38 @@ last 15 runs).
 **Lost files on iPhones (24 Dec 2026).** "Try again" (point 5) did not work in WebKit, 8 of 8 tries: a failed `<link rel="modulepreload">` is remembered there, and after a reload the file is not asked for again. Measured with
 connections that were really dropped, so it is not an effect of the test. Vite adds such a link for every screen that loads later. Now `/boot.js` asks once with `fetch` for each file lost this way (`packages/ui/src/lost-modules.ts`),
 which clears the memory, also while there is still no network: 5 of 5 tries work, and a lost start file (`vendor`) comes back too, in both apps. Price: one spare request per lost file. Tried on WebKit for Linux, not on an iPhone.
+
+### #237 — The Android app for Google Play: how it is built and what the web serves for it — ACCEPTED (Claude Code, 24 Dec 2026, T9.7)
+
+**Read on 24 Dec 2026:** Bubblewrap 1.28.1 (1 Dec 2026, still Google's tool for this): target SDK 36, android-browser-helper 2.8.0, AGP 8.9.1, Gradle 8.11.1, JDK 17. Google Play wants API 36 for new apps since
+31 Aug 2026. Play App Signing now signs new apps with a **hybrid key: three fingerprints**, and all belong into `assetlinks.json`. A new personal account needs 12 testers for 14 days in a row; the fee is 25 US dollars.
+
+**Decisions.**
+1. **One place for settings:** `packages/shared/src/android.ts` (package name, fingerprints, version, addresses). `android/twa-manifest.json` is generated from it and compared by a unit test. Name, colours and icons come
+   from `BRAND` and the web app's icons.
+2. **Only the settings are in the repository, not a generated Android project.** `pnpm android:apk` / `android:bundle` create it inside Google's own Bubblewrap image (pinned by digest), so nothing is installed on the PC. Two
+   things are changed on the way: JCenter (closed) is replaced by Maven Central, and Gradle is loaded with its checksum.
+3. **No key comes near the repository or the container.** The bundle is built unsigned; the owner signs it with `jarsigner` on their PC. Key files are git-ignored. The bundle for Google Play is refused until the package name is
+   confirmed (#238).
+4. **Permissions: notifications only.** The app shows web push as its own notifications. Location, camera and storage stay with the browser: no location delegation, so the app asks for nothing more and the Data safety form
+   stays short. Without a suitable browser it opens a Custom Tab, never a WebView. It verifies all links of its host, `/m/*` and `/p/*` among them.
+5. **`--staging`** builds the same app for the staging site. The first test on Google Play therefore does not have to wait for production; the store version is then a later version number of the same app.
+6. **`/.well-known/assetlinks.json`** is written by the build only when fingerprints are set, not from a server setting: a change is reviewed, tested and deployed like code, and the host layer (#61) stays untouched. Caddy answers
+   `/.well-known/*` itself: this file as `application/json`, everything else a plain 404, never the app shell. The service worker leaves these addresses alone.
+7. **New public page `/legal/privacy.html`** (and `-hi`, `-ur`, `-te`). Google Play needs an address that shows the policy, but `/settings/privacy` shows a first visitor the onboarding. The pages are built from the same texts,
+   with the same DRAFT marks, without JavaScript; the production build still refuses drafts (05 §10).
+8. **Store pictures:** the local ones show test masjids and marked sample texts, so the script files them under `drafts` and they are not in the repository. Final ones are made from production once real content is there.
+   No religious text is in the store texts; hi, ur and te are marked `native-speaker-needed`.
+
+**Shown here (24 Dec 2026):** the debug app of the staging site builds in the image (5.1 MB, about 2.5 minutes): target SDK 36, permission for notifications only, the link filter with `autoVerify`, the notification service.
+A trial bundle of the staging site builds too, and the `keytool` and `jarsigner` commands of `owner/GOOGLE_PLAY.md` sign it (throwaway key; key and bundle deleted). The local stack answers 404 for `assetlinks.json` because no fingerprint is set; the file itself is tested in unit tests and with the real Caddyfile.
+
+**Not shown here:** that the app installs, opens links, shows no address bar and receives push. That needs the owner's Play account and a phone (O97 to O101). The real bundle and the fingerprints come after #238.
+
+### #238 — Package name of the Android app — OPEN (owner, O98)
+
+The package name is the app's permanent id on Google Play. After the first upload it can never be changed. The code carries a provisional value (`packageIdConfirmed: false`), and no file for Google Play can be built with it.
+
+- **A (recommended): `com.almasjids.app`.** The owner's own domain backwards, as is usual. It contains neither "Masjid Connect" (a working name) nor a person's name, so it stays right after a change of name.
+- **B: `com.almasjids.masjidconnect`.** Says more, but is wrong for ever if the name changes.
+- **C: the owner's own wish**, small letters, digits and dots only.

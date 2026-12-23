@@ -262,7 +262,7 @@ Before you start: **O37** must be done (the notification keys on staging match).
 | 9.4 | Runbooks | Read every runbook in `docs/runbooks/` | You understand each step without coding knowledge; ask Claude Code to simplify any you don't |
 | 9.5 | Production smoke test | On production URLs: onboarding, follow, admin login (your prod passkeys), publish, notification, donation QR | All work |
 | 9.6 | Legal blockers | `owner/LEGAL_THINGS_I_NEED_TO_DO_MYSELF.md` Stage B | All ticked (lawyer review, translations, library, grievance officer, paperwork) |
-| 9.7 | Play Store | Install from the internal/closed testing link on Android A | Installs; opens without any browser bar; masjid links open in the app; notifications work |
+| 9.7 | Play Store | Install from the internal/closed testing link on Android A; the 8 checks of `owner/GOOGLE_PLAY.md`, step 6 | Installs; opens without any browser bar; masjid links open in the app; notifications work |
 | 9.8 | Pilot | Onboard 2–3 masjids with paperwork; print posters; train admins with the quick-start sheet | Admins can publish alone after 15 minutes of training |
 | 9.9 | Pilot week | Use daily for 7 days; collect feedback from admins and 10+ musallis | Feedback list given to Claude Code; fixes done before wider launch |
 | 9.10 | Launch checklist | `docs/LAUNCH_CHECKLIST.md` | Every box ticked |
