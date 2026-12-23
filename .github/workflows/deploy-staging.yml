@@ -64,6 +64,13 @@ jobs:
             -t "$REGISTRY/al-masjid-server:sha-$RELEASE" \
             --metadata-file server.json .
           echo "SERVER_DIGEST=$(node -p "require('./server.json')['containerimage.digest']")" >> "$GITHUB_ENV"
+      # CI checked the image it built itself; this is the one the VPS pulls and production later promotes by digest
+      # (T9.5). Pulled back from GHCR by digest, so a wrong target or tag stops the release before any manifest exists.
+      - name: Pushed server image has no test hooks (by digest)
+        run: |
+          [[ "$SERVER_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no server image digest"; exit 1; }
+          docker pull --quiet "$REGISTRY/al-masjid-server@$SERVER_DIGEST"
+          node scripts/check-server-image.mjs "$REGISTRY/al-masjid-server@$SERVER_DIGEST"
 
       - name: Web image (Caddy + both PWAs built for staging)
         if: vars.VITE_PUBLIC_APP_ORIGIN != ''
