@@ -61,9 +61,12 @@ test.describe('flow 1: first launch', () => {
     await heard(page, 'Add your first masjid');
     await expect(page.getByRole('button', { name: 'Scan masjid QR' })).toBeVisible();
     await page.getByRole('button', { name: 'Later' }).click();
-    // An install page may follow, by platform; then Home.
+    // An install page may follow, by platform; then Home. First this page has to go: it stays until the phone has stored
+    // the answer, and its own "Later" was taken for the install page's button just before it went (CI 23 Dec 2026).
     const home = page.getByRole('navigation', { name: 'Main' });
-    const later = page.locator('[data-page][aria-hidden="false"]').getByRole('button').last();
+    const current = page.locator('[data-page][aria-hidden="false"]');
+    await expect(current.getByRole('heading', { name: 'Add your first masjid' })).toBeHidden();
+    const later = current.getByRole('button').last();
     await expect(home.or(later)).toBeVisible();
     if (!(await home.isVisible())) await later.click();
     await expect(home).toBeVisible();
