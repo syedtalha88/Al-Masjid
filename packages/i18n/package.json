@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "Locales (en, hi, ur, te), i18next setup, formatters, RTL boot, i18n:check (09_I18N).",
   "exports": {
     ".": "./src/index.ts",

@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "Zod API contracts, error types, env schema (T0.2), brand, constants.",
   "exports": {
     ".": "./src/index.ts",

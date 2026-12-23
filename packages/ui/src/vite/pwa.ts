@@ -153,4 +153,5 @@ export function mcPwa({ app, release = process.env['MC_RELEASE'] ?? 'dev' }: McP
   ];
 }
 
+export { CHUNK_GROUPS } from './chunks.ts';
 export { EXTRA_LICENSES, type LicenseEntry, licensesFromPnpm, mcLicenses } from './licenses.ts';

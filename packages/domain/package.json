@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "Pure domain logic (prayer, hijri, qibla, upi, money, follow codes, time). No I/O, no React.",
   "exports": {
     ".": "./src/index.ts",
