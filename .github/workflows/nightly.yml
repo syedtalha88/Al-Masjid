@@ -62,7 +62,7 @@ jobs:
             --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 mc-caddy:local
       - run: pnpm exec playwright install --with-deps chromium
       - name: Motion performance, three repeats (08 §8 — catches rare long tasks, PROGRESS F20)
-        run: pnpm exec playwright test --project=perf --workers=1 --repeat-each=3
+        run: pnpm test:perf --repeat-each=3
       - name: Reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

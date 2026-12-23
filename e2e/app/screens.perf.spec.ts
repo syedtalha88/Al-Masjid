@@ -11,7 +11,10 @@ import { followByCode } from '../support/device.ts';
 
 // F46 (PHASE_03 T3.0): fixed by applying navigation as a React transition, stable screen-slot props, stable query
 // results (`combine`), motion promises resolved after the frame, and no layout reads during sheet drags. `pnpm
-// test:perf` repeats every perf spec 3× (DECISIONS #105).
+// test:perf` judges every trace by the middle one of five runs (DECISIONS #241).
+
+// No retry on CI: the verdict is already the majority of up to five runs (DECISIONS #241).
+test.describe.configure({ retries: 0 });
 
 // Owner, 3 Nov 2026 (DECISIONS #116): T3.0 accepted with a small tolerance — CI measured 52–63 ms long tasks on
 // push/pop and 7 % dropped frames on tab switches against 08 §8's 50 ms / 5 %. These real screens fail only beyond
@@ -50,8 +53,13 @@ async function dragDown(page: Page, distance: number, steps: number, pauseMs = 0
 test.beforeEach(async ({ page }) => {
   await page.goto(APP_URL);
   await followByCode(page, APP_URL, ['TESTA001', 'TESTB002', 'TESTC003']);
-  await expect(page.getByRole('list', { name: 'My Masjids' }).locator(':scope > li')).toHaveCount(3);
 });
+
+/** Every run starts with a fresh page, so that none profits from the one before. */
+async function openHome(page: Page) {
+  await page.goto(APP_URL);
+  await expect(page.getByRole('list', { name: 'My Masjids' }).locator(':scope > li')).toHaveCount(3);
+}
 
 test('Home → Masjid Detail push, swipe-back pop', async ({ page, perfTrace }) => {
   const openAlpha = () =>
@@ -61,24 +69,27 @@ test('Home → Masjid Detail push, swipe-back pop', async ({ page, perfTrace }) 
       .first()
       .getByRole('button', { name: /Test Masjid Alpha/ })
       .click();
-  // Warm-up: the first visit loads and evaluates Masjid Detail's chunk and data (not a transition cost).
-  await openAlpha();
-  await expect(top(page).getByRole('heading', { name: 'Test Masjid Alpha' }).first()).toBeVisible();
-  await settle(page);
-  await page.goBack();
-  await expect(page).toHaveURL(`${APP_URL}/`);
-  await settle(page);
-
-  await perfTrace.start();
-  for (let round = 0; round < 2; round += 1) {
+  await expectSmooth(async () => {
+    await openHome(page);
+    // Warm-up: the first visit loads and evaluates Masjid Detail's chunk and data (not a transition cost).
     await openAlpha();
-    await expect(page).toHaveURL(/\/masjid\/[0-9a-f-]{36}$/);
+    await expect(top(page).getByRole('heading', { name: 'Test Masjid Alpha' }).first()).toBeVisible();
     await settle(page);
-    await swipeBack(page);
+    await page.goBack();
     await expect(page).toHaveURL(`${APP_URL}/`);
     await settle(page);
-  }
-  expectSmooth(await perfTrace.stop({ longTaskMs: TOLERANCE.longTaskMs }), TOLERANCE);
+
+    await perfTrace.start();
+    for (let round = 0; round < 2; round += 1) {
+      await openAlpha();
+      await expect(page).toHaveURL(/\/masjid\/[0-9a-f-]{36}$/);
+      await settle(page);
+      await swipeBack(page);
+      await expect(page).toHaveURL(`${APP_URL}/`);
+      await settle(page);
+    }
+    return perfTrace.stop({ longTaskMs: TOLERANCE.longTaskMs });
+  }, TOLERANCE);
 });
 
 test('tab switches: Home → My Masjids → Updates → Settings → Home', async ({ page, perfTrace }) => {
@@ -95,32 +106,38 @@ test('tab switches: Home → My Masjids → Updates → Settings → Home', asyn
       await settle(page);
     }
   };
-  await round(); // warm-up: every tab's code and data once
-  await perfTrace.start();
-  await round();
-  expectSmooth(await perfTrace.stop({ longTaskMs: TOLERANCE.longTaskMs }), TOLERANCE);
+  await expectSmooth(async () => {
+    await openHome(page);
+    await round(); // warm-up: every tab's code and data once
+    await perfTrace.start();
+    await round();
+    return perfTrace.stop({ longTaskMs: TOLERANCE.longTaskMs });
+  }, TOLERANCE);
 });
 
 test('sheet: open, drag, dismiss (My Masjids → Add Masjid)', async ({ page, perfTrace }) => {
-  await tab(page, /^My Masjids/).click();
-  const add = top(page).getByRole('button', { name: 'Add Masjid' }).first();
-  await expect(add).toBeVisible();
-  // Warm-up: the sheet's code once.
-  await add.click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await settle(page);
+  await expectSmooth(async () => {
+    await openHome(page);
+    await tab(page, /^My Masjids/).click();
+    const add = top(page).getByRole('button', { name: 'Add Masjid' }).first();
+    await expect(add).toBeVisible();
+    // Warm-up: the sheet's code once.
+    await add.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await settle(page);
 
-  await perfTrace.start();
-  await add.click();
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await settle(page);
-  await dragDown(page, 40, 4, 60); // short, slow drag: snaps back
-  await settle(page);
-  await expect(page.getByRole('dialog')).toBeVisible();
-  await dragDown(page, 300, 6); // long drag: dismisses
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await settle(page);
-  expectSmooth(await perfTrace.stop({ longTaskMs: TOLERANCE.longTaskMs }), TOLERANCE);
+    await perfTrace.start();
+    await add.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await settle(page);
+    await dragDown(page, 40, 4, 60); // short, slow drag: snaps back
+    await settle(page);
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await dragDown(page, 300, 6); // long drag: dismisses
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await settle(page);
+    return perfTrace.stop({ longTaskMs: TOLERANCE.longTaskMs });
+  }, TOLERANCE);
 });

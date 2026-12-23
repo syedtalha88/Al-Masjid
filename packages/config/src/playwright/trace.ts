@@ -50,6 +50,8 @@ export interface FrameStats {
 }
 
 export interface TraceReport {
+  /** The longest main-thread task, whatever the limit (ms). */
+  readonly longestTaskMs: number;
   readonly longTasks: readonly LongTask[];
   readonly frames: FrameStats;
   /** `Layout` events inside the page's own `requestAnimationFrame` callbacks: layout thrash caused by animation code. */
@@ -255,12 +257,58 @@ export function analyzeTrace(events: readonly TraceEvent[], { longTaskMs = 50 }:
     ].join(' ');
   });
 
+  const tasks = onMain.filter((event) => event.name === 'RunTask').map((event) => (event.dur ?? 0) / 1000);
   return {
+    longestTaskMs: round(tasks.reduce((longest, ms) => Math.max(longest, ms), 0)),
     longTasks,
     frames: frameStats(events, rendererPids),
     layoutsInAnimationFrames: forced.filter(({ frame }) => !injectedOnly(frame)).length,
     animationFrameLayouts,
   };
+}
+
+/** Runs of one measurement at most; the verdict is the middle one (DECISIONS #241). */
+export const SMOOTH_RUNS = 5;
+
+export interface SmoothVerdict {
+  readonly smooth: boolean;
+  /** Every run, good or bad: longest task and dropped frames; bad ones with what ran. */
+  readonly summary: string;
+  /** Layouts forced inside animation frames, over all runs. Never a matter of the machine, so none is allowed. */
+  readonly forcedLayouts: readonly string[];
+}
+
+/**
+ * 08 §8 over up to {@link SMOOTH_RUNS} runs: smooth when most of them have no long task (threshold of the reports) and
+ * few enough visible dropped frames. One run says little on a shared machine: something else on it makes any of them
+ * slow now and then. A real regression slows them all. Stops as soon as the majority is certain.
+ *
+ * @param measure - one complete run, from a fresh page load.
+ */
+export async function judgeSmooth(
+  measure: () => Promise<TraceReport>,
+  maxDroppedRatio: number,
+): Promise<SmoothVerdict> {
+  const majority = Math.floor(SMOOTH_RUNS / 2) + 1;
+  const lines: string[] = [];
+  const forcedLayouts: string[] = [];
+  let good = 0;
+  while (good < majority && lines.length - good < majority) {
+    const report = await measure();
+    const { frames, longTasks } = report;
+    const smooth = longTasks.length === 0 && frames.droppedRatio < maxDroppedRatio;
+    if (smooth) good += 1;
+    lines.push(
+      [
+        `run ${String(lines.length + 1)} ${smooth ? 'ok ' : 'BAD'}: longest task ${String(report.longestTaskMs)} ms,`,
+        `dropped frames ${(frames.droppedRatio * 100).toFixed(1)} %`,
+        `(${String(frames.droppedVisible)} of ${String(frames.presented + frames.dropped)})`,
+        ...(longTasks.length > 0 ? [`\n${describeLongTasks(longTasks)}`] : []),
+      ].join(' '),
+    );
+    if (report.layoutsInAnimationFrames > 0) forcedLayouts.push(...report.animationFrameLayouts);
+  }
+  return { smooth: good >= majority, summary: lines.join('\n'), forcedLayouts };
 }
 
 /** One line per long task for assertion messages. */

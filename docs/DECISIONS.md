@@ -4667,3 +4667,25 @@ in all three orders of loading. The limit stays 0.01.
 - **L2:** the privacy notice left out the admins' encrypted sign-in e-mail (#199) and the requests to add a masjid (#201; until decided, then 30 days if accepted, 90 if refused, as `RETENTION` does it). Added in all four languages. Like earlier
   changes of the draft the version stays `draft-1`: the app asks again only when the version changes, so nobody is asked anew. It is still a draft for the lawyer (O55), and the production build still refuses it.
 - **L3:** `owner/GOOGLE_PLAY.md` names Cloudinary and the push services as service providers, and no longer says that names are filtered out of error reports: `scrub.ts` has no rule for names. The app does not know a musalli's name.
+
+### #241 — Motion traces: the majority of up to five runs decides — ACCEPTED (Claude Code, 24 Dec 2026)
+
+**Why.** `pnpm test:perf` ran every trace three times and all three had to pass; CI gave each one retry (#105). Opening a masjid is close to its limit (F98), so one busy moment of the machine turned a whole CI run red, and the retry hid just as
+much by chance. Of six CI runs looked at, two showed their motion results: 21 of 21 passed, and 20 passed plus one "flaky" (sheet, 65.2 ms of 65). The code of T9.3 and after has not reached this step on CI yet.
+
+**Rule now** (`judgeSmooth` in `packages/config/src/playwright/trace.ts`):
+- A trace is measured up to five times, each after a fresh page load, and stops at three good or three bad runs. Three good ones pass. The limits are unchanged: 50 ms and 5 %, or 65 ms and 8 % for the real screens (#116).
+- **No retry on CI** for these tests: together with the majority it would let code pass that is too slow every second time.
+- A layout forced inside an animation frame fails at once, in whichever run: that never depends on the machine.
+- Every run is printed, also of a passed test, so a slow creep can be read in the log.
+- The INP and swipe specs measure as before: three times, all must pass, one retry on CI. The nightly run repeats everything three times.
+
+**Is it softer?** By calculation, per test, old rule with its retries against the new one: code that is smooth in 90 % of its runs passes 97 % → 99 %; 50 % → 42 % → 50 %; 10 % → 0.7 % → 0.9 %. So a little softer for half-slow code,
+and as strict for slow code.
+**Tried:** at 4× CPU all six judged tests pass; at 8× (`MC_PERF_CPU=8`) four of the six fail (opening a masjid, tab switches, navigator, Qibla). The sheet and the Updates list have enough room and still pass. Later runs share the browser's
+storage with the first; the first was not slower (11 bad of 60, second 18, third 21), so that hides nothing.
+
+**Did this round's code make the app slower?** One comparison in blocks of six runs said so (tab switches 70 ms against 35 ms). It was the PC: in short pairs taken in turns, `d7ec3ad7` against this round, the middle longest task was 38.5 → 37.1 ms
+for tab switches (36 runs each) and about 50 ms for both when opening a masjid (30 each). Compare builds only in short pairs, with the order changing.
+
+**Limit:** opening a masjid stays close to its limit (F98). A runner that is busy for a whole minute can still turn it red; then read the printed runs before repeating. The Updates fling counts only 5 to 12 frames, before and after: F100.

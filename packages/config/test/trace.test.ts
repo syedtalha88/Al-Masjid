@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { analyzeTrace, describeLongTasks, parseTrace, type TraceEvent } from '../src/playwright/trace.ts';
+import {
+  analyzeTrace,
+  describeLongTasks,
+  judgeSmooth,
+  parseTrace,
+  type TraceEvent,
+  type TraceReport,
+} from '../src/playwright/trace.ts';
 
 // Synthetic traces shaped like Chromium's (names/args as recorded from Playwright 1.63 Chromium).
 const PID = 10;
@@ -43,7 +50,8 @@ describe('analyzeTrace — long tasks', () => {
       x('RunTask', 2000, 49), // under the threshold
       x('RunTask', 3000, 120, undefined, 1, 99), // browser process: ignored
     ];
-    const { longTasks } = analyzeTrace(events);
+    const { longTasks, longestTaskMs } = analyzeTrace(events);
+    expect(longestTaskMs).toBe(84);
     expect(longTasks).toHaveLength(1);
     expect(longTasks[0]).toEqual({
       startMs: 0, // relative to the first timed event (metadata at ts 0 is ignored)
@@ -180,5 +188,52 @@ describe('describeLongTasks', () => {
     expect(describeLongTasks(analyzeTrace(events).longTasks)).toBe(
       '60.0 ms at +0 ms [script-evaluation 30.0, other 20.0, input 10.0] top: evaluate a.js 30.0 ms; input:click 10.0 ms | evaluated: a.js',
     );
+  });
+});
+
+describe('judgeSmooth (DECISIONS #241)', () => {
+  const report = (task: number, droppedVisible = 0): TraceReport => ({
+    ...analyzeTrace([...meta, x('RunTask', 1000, task)]),
+    frames: {
+      presented: 100 - droppedVisible,
+      dropped: droppedVisible,
+      droppedVisible,
+      droppedRatio: droppedVisible / 100,
+    },
+  });
+  const judge = async (...runs: TraceReport[]) => {
+    const left = [...runs];
+    const verdict = await judgeSmooth(() => {
+      const next = left.shift();
+      return next ? Promise.resolve(next) : Promise.reject(new Error('too many runs'));
+    }, 0.05);
+    return { ...verdict, unused: left.length };
+  };
+  const ok = report(48);
+  const slow = report(70);
+
+  it('three good runs are enough, one or two bad ones do not count', async () => {
+    expect(await judge(ok, ok, ok, slow, slow)).toMatchObject({ smooth: true, unused: 2 });
+    expect(await judge(slow, ok, slow, ok, ok)).toMatchObject({ smooth: true, unused: 0 });
+  });
+
+  it('three bad runs fail, at once: a slowdown shows in most runs', async () => {
+    const verdict = await judge(slow, ok, slow, slow, ok);
+    expect(verdict).toMatchObject({ smooth: false, unused: 1 });
+    expect(verdict.summary).toContain('run 1 BAD: longest task 70 ms, dropped frames 0.0 % (0 of 100)');
+    expect(verdict.summary).toContain('run 2 ok : longest task 48 ms');
+    expect((await judge(ok, slow, slow, ok, slow)).smooth).toBe(false);
+  });
+
+  it('dropped frames count the same way; a run is bad for either reason', async () => {
+    expect((await judge(report(48, 5), report(48, 9), slow)).smooth).toBe(false);
+    expect((await judge(report(48, 4), report(48, 4), report(48, 4))).smooth).toBe(true);
+  });
+
+  it('a layout forced in an animation frame is reported from any run, also a good one', async () => {
+    const forced = { ...ok, layoutsInAnimationFrames: 1, animationFrameLayouts: ['+1 ms: layout'] };
+    expect((await judge(ok, forced, ok)).forcedLayouts).toEqual(['+1 ms: layout']);
+    // What only the test driver did is listed, not counted.
+    expect((await judge(ok, { ...forced, layoutsInAnimationFrames: 0 }, ok)).forcedLayouts).toEqual([]);
   });
 });

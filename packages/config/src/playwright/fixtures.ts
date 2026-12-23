@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { type BrowserContext, type CDPSession, expect, type Locator, type Page, test as base } from '@playwright/test';
 
-import { type AnalyzeOptions, analyzeTrace, describeLongTasks, parseTrace, type TraceReport } from './trace.ts';
+import { type AnalyzeOptions, analyzeTrace, judgeSmooth, parseTrace, type TraceReport } from './trace.ts';
 
 // `@mc/config/playwright` — the e2e base every spec imports instead of `@playwright/test` (10 §1, PHASE_00
 // T0.12): a CSP-violation guard on every test, an axe check, the app locale as a test option, per-locale
@@ -259,7 +259,7 @@ export const test = base.extend<McFixtures>({
 
   perfTrace: async ({ page, browser, browserName }, use, testInfo) => {
     let cdp: CDPSession | undefined;
-    const state = { tracing: false };
+    const state = { tracing: false, count: 0 };
     await use({
       async start({ cpuThrottle = Number(process.env['MC_PERF_CPU'] ?? 4) } = {}) {
         if (browserName !== 'chromium') throw new Error('perfTrace needs Chromium (the `perf` project)');
@@ -272,7 +272,8 @@ export const test = base.extend<McFixtures>({
         const buffer = await browser.stopTracing();
         state.tracing = false;
         await cdp?.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-        const path = testInfo.outputPath('chromium-trace.json');
+        state.count += 1;
+        const path = testInfo.outputPath(`chromium-trace-${String(state.count)}.json`);
         await writeFile(path, buffer);
         await testInfo.attach('chromium-trace', { path, contentType: 'application/json' });
         return analyzeTrace(parseTrace(buffer.toString('utf8')), options);
@@ -288,20 +289,23 @@ export interface SmoothOptions {
 }
 
 /**
- * 08 §8 assertions on a perf trace: no long task (threshold chosen in `perfTrace.stop`), visible dropped frames
- * under the limit, no layout forced inside animation frames. Failure messages carry the attribution.
+ * 08 §8 assertions: no long task (threshold chosen in `perfTrace.stop`) and visible dropped frames under the limit in
+ * most of up to five runs ({@link judgeSmooth}), and no layout forced inside animation frames in any. The numbers of
+ * every run are printed, also of a passed test, so that a creeping slowdown can be seen before it fails.
+ *
+ * @param measure - one complete run: load the page, warm up, trace, return the report.
  */
-export function expectSmooth(report: TraceReport, { maxDroppedRatio = 0.05 }: SmoothOptions = {}): void {
-  expect(report.longTasks, `long tasks:\n${describeLongTasks(report.longTasks)}`).toEqual([]);
-  const { presented, dropped, droppedVisible, droppedRatio } = report.frames;
-  expect(
-    droppedRatio,
-    `visible dropped frames ${String(droppedVisible)} (all dropped ${String(dropped)}) of ${String(presented + dropped)}`,
-  ).toBeLessThan(maxDroppedRatio);
-  expect(
-    report.layoutsInAnimationFrames,
-    `layouts forced inside requestAnimationFrame callbacks:\n${report.animationFrameLayouts.join('\n')}`,
-  ).toBe(0);
+export async function expectSmooth(
+  measure: () => Promise<TraceReport>,
+  { maxDroppedRatio = 0.05 }: SmoothOptions = {},
+): Promise<void> {
+  const info = base.info();
+  info.setTimeout(180_000);
+  const { smooth, summary, forcedLayouts } = await judgeSmooth(measure, maxDroppedRatio);
+  info.annotations.push({ type: 'motion', description: summary });
+  process.stdout.write(`${info.title}\n${summary}\n`);
+  expect(smooth, `most runs were not smooth:\n${summary}`).toBe(true);
+  expect(forcedLayouts, 'layouts forced inside requestAnimationFrame callbacks').toEqual([]);
 }
 
 export { expect };
