@@ -24,6 +24,8 @@ const ALERT_PATH: Readonly<Record<AdminAlertPayload['type'], string>> = {
   super_admin_locked: '/super/audit',
   login_ended: '/',
   super_login_ended: '/',
+  alerts_moved: '/account',
+  email_login_added: '/account',
   push_job_stuck: '/super',
   test: '/',
   payment_request: '/super/payments',

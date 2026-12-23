@@ -1797,6 +1797,10 @@ push,alert.login_ended.title,Your phones were logged out,आपके फ़ो�
 push,alert.login_ended.body,"A login or a phone was removed from your account. If this wasn’t you, tell the Masjid Connect team now.","आपके खाते से कोई लॉग इन या फ़ोन हटाया गया। अगर यह आपने नहीं किया, तो अभी Masjid Connect टीम को बताएँ।",no
 push,alert.super_login_ended.title,Your Super Admin login ended,आपका सुपर एडमिन लॉग इन बंद हुआ,no
 push,alert.super_login_ended.body,"A login or a phone was removed from your account, or you were locked out. If this wasn’t you, act now: another Super Admin can lock the account.","आपके खाते से कोई लॉग इन या फ़ोन हटाया गया, या आपका खाता बंद किया गया। अगर यह आपने नहीं किया, तो अभी कदम उठाएँ: दूसरा सुपर एडमिन खाता बंद कर सकता है।",no
+push,alert.alerts_moved.title,Alerts are off on this phone,इस फ़ोन पर अलर्ट बंद हो गए,no
+push,alert.alerts_moved.body,"Another phone now gets the alerts of your account in its place. If this wasn’t you, open My account and tap “Log out all devices” now.","अब इसकी जगह आपके खाते के अलर्ट किसी दूसरे फ़ोन पर आते हैं। अगर यह आपने नहीं किया, तो अभी मेरा खाता खोलें और “सभी डिवाइस से लॉग आउट करें” दबाएँ।",no
+push,alert.email_login_added.title,An e-mail login was added,ई-मेल से लॉग इन जोड़ा गया,no
+push,alert.email_login_added.body,"Your account can now also be opened with an e-mail address. If you didn’t add it, open My account, remove the e-mail and tap “Log out all devices” now.","अब आपका खाता एक ई-मेल पते से भी खुल सकता है। अगर यह आपने नहीं जोड़ा, तो अभी मेरा खाता खोलें, ई-मेल हटाएँ और “सभी डिवाइस से लॉग आउट करें” दबाएँ।",no
 push,alert.payment_stopped.title,Your UPI ID is switched off,आपकी UPI ID बंद कर दी गई,no
 push,alert.payment_stopped.body,The app team stopped showing your masjid's UPI ID. Open Masjid Profile to see the reason and to ask for a new one.,ऐप टीम ने आपकी मस्जिद की UPI ID दिखाना बंद कर दिया है। कारण देखने और नई ID का अनुरोध करने के लिए मस्जिद प्रोफ़ाइल खोलें।,no
 push,alert.payment_restored.title,Your UPI ID is shown again,आपकी UPI ID फिर से दिख रही है,no

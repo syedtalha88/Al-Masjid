@@ -4,6 +4,7 @@ export { type AdhkarInput, setAdhkar } from './adhkar.ts';
 export {
   type AdminPushSubscription,
   type AlertTarget,
+  type DisplacedPhones,
   getAlertTargets,
   MAX_ADMIN_PUSH_SUBSCRIPTIONS,
   pruneAdminPushSubscriptions,

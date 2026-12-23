@@ -108,6 +108,14 @@
       "title": "Your Super Admin login ended",
       "body": "A login or a phone was removed from your account, or you were locked out. If this wasn’t you, act now: another Super Admin can lock the account."
     },
+    "alerts_moved": {
+      "title": "Alerts are off on this phone",
+      "body": "Another phone now gets the alerts of your account in its place. If this wasn’t you, open My account and tap “Log out all devices” now."
+    },
+    "email_login_added": {
+      "title": "An e-mail login was added",
+      "body": "Your account can now also be opened with an e-mail address. If you didn’t add it, open My account, remove the e-mail and tap “Log out all devices” now."
+    },
     "payment_stopped": {
       "title": "Your UPI ID is switched off",
       "body": "The app team stopped showing your masjid's UPI ID. Open Masjid Profile to see the reason and to ask for a new one."

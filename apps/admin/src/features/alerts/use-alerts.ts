@@ -1,7 +1,7 @@
 // "Alerts on this phone" (PHASE_04 T4.6, 03 §4 `PUT` / `DELETE /auth/push`): an admin or the Super Admin lets this
 // phone receive their alerts (a possible cloned passkey, a stuck notification job; payment and moderation alerts in
 // later phases). The browser prompt follows a tap only; the subscription is sent again on every app open (the server
-// keeps ≤ 5 phones per admin, and another admin signed in on this browser gets a fresh subscription — 409).
+// keeps one per session and ≤ 5 phones per admin, and another admin signed in on this browser gets a fresh subscription — 409).
 import { ProblemError } from '@mc/shared/http';
 import { useEffect, useState } from 'react';
 

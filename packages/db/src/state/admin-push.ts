@@ -3,7 +3,7 @@
 // subscriptions of an alert's recipients, prunes the ones the push service calls gone and notes successful deliveries.
 // Each subscription belongs to the session that saved it (F65, DECISIONS #159): alerts reach a phone only while that
 // session is alive — signed out, revoked or expired, and the phone hears nothing more until someone signs in on it again.
-import { type Db, UUID } from 'mongodb';
+import { type ClientSession, type Db, UUID } from 'mongodb';
 
 import { type DbHandle, withTransaction } from '../client.ts';
 import { StateError } from '../effects.ts';
@@ -11,8 +11,9 @@ import { oneOf, text } from '../repos/read.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { newId } from '../values.ts';
+import { holdAdmin } from './access.ts';
 
-/** Phones per admin that receive alerts; the oldest subscription goes when a new phone subscribes. */
+/** Phones per admin that receive alerts; when a new one subscribes, a dead subscription goes first, then the oldest. */
 export const MAX_ADMIN_PUSH_SUBSCRIPTIONS = 5;
 const LOCALES = ['en', 'hi', 'ur', 'te'] as const;
 const ROLES = ['super_admin', 'masjid_admin'] as const;
@@ -62,12 +63,23 @@ function requireAdmin(scope: Scope): UUID {
   return scope.adminId;
 }
 
+/** Phones that stopped getting alerts because another one was saved. Holds push keys: pass it on, never log it. */
+export interface DisplacedPhones {
+  readonly uiLocale: (typeof LOCALES)[number];
+  readonly phones: readonly { readonly endpoint: string; readonly p256dh: string; readonly auth: string }[];
+}
+
 /**
- * Saves the signed-in admin's subscription (the same endpoint again replaces its keys) and keeps at most
- * {@link MAX_ADMIN_PUSH_SUBSCRIPTIONS} per admin, newest first. The endpoint was checked against the push-service
- * allow-list by the API (04 §6). The subscription is tied to `subscription.sessionId` (F65): saving it again from a
- * new session moves it there.
+ * Saves the signed-in admin's subscription (the same endpoint again replaces its keys). The endpoint was checked against
+ * the push-service allow-list by the API (04 §6). The subscription is tied to `subscription.sessionId` (F65): saving it
+ * again from a new session moves it there.
  *
+ * One session is one phone, so it holds one subscription: saving another endpoint replaces the session's own. Without that,
+ * one stolen session could push out every real phone with made-up endpoints, and nobody would hear of a lock-out (review of
+ * DECISIONS #232, AN2). Over {@link MAX_ADMIN_PUSH_SUBSCRIPTIONS} phones, subscriptions whose session is over go first, then
+ * the oldest. Saves of one admin run one after the other.
+ *
+ * @returns the phones that would still have had alerts and lost their place — the caller tells them — or `null`.
  * @throws StateError FORBIDDEN (not an admin, or not a session of this admin that is still open), PUSH_ENDPOINT_IN_USE (another admin's subscription on this browser —
  *   the app makes a fresh subscription and retries).
  */
@@ -76,19 +88,31 @@ export async function saveAdminPushSubscription(
   scope: Scope,
   subscription: AdminPushSubscription,
   now: Date,
-): Promise<void> {
+): Promise<DisplacedPhones | null> {
   const adminId = requireAdmin(scope);
   try {
-    await withTransaction(handle, scope, async (ctx) => {
+    return await withTransaction(handle, scope, async (ctx) => {
+      const admin = await holdAdmin(ctx, adminId, now);
       const session = await ctx.db
         .collection<SessionRow>('admin_sessions')
         .findOne(
           { _id: subscription.sessionId, admin_id: adminId, revoked_at: { $exists: false } },
           { session: ctx.session, projection: { _id: 1 } },
         );
-      if (!session) throw new StateError('FORBIDDEN');
+      if (!admin || !session) throw new StateError('FORBIDDEN');
       const subscriptions = scoped(ctx, 'admin_push_subscriptions');
+      const others = (await subscriptions.find({ admin_id: adminId }, { sort: { created_at: -1, _id: -1 } })).filter(
+        (row) => text(row, 'endpoint') !== subscription.endpoint,
+      );
+      const live = await liveSessionIds(ctx.db, others, new Map([[hex(adminId), admin.role]]), now, ctx.session);
+      const ofSession = (row: Row) => row['session_id'] instanceof UUID && row['session_id'].equals(session._id);
+      const isLive = (row: Row) => row['session_id'] instanceof UUID && live.has(hex(row['session_id']));
+      const room = MAX_ADMIN_PUSH_SUBSCRIPTIONS - 1; // besides the one being saved
+      const keep = others.filter((row) => isLive(row) && !ofSession(row)).slice(0, room);
+      const gone = others.filter((row) => !keep.includes(row));
+
       await subscriptions.deleteOne({ admin_id: adminId, endpoint: subscription.endpoint });
+      for (const row of gone) await subscriptions.deleteOne({ _id: row['_id'] as UUID });
       await subscriptions.insertOne({
         _id: newId(),
         admin_id: adminId,
@@ -98,9 +122,11 @@ export async function saveAdminPushSubscription(
         auth: subscription.auth,
         created_at: now,
       });
-      const own = await subscriptions.find({ admin_id: adminId }, { sort: { created_at: -1 } });
-      for (const extra of own.slice(MAX_ADMIN_PUSH_SUBSCRIPTIONS))
-        await subscriptions.deleteOne({ _id: extra['_id'] as UUID });
+      const phones = gone.filter(isLive).flatMap((row) => {
+        const [endpoint, p256dh, auth] = [text(row, 'endpoint'), text(row, 'p256dh'), text(row, 'auth')];
+        return endpoint && p256dh && auth ? [{ endpoint, p256dh, auth }] : [];
+      });
+      return phones.length === 0 ? null : { uiLocale: admin.uiLocale, phones };
     });
   } catch (error) {
     if (isDuplicateKey(error)) throw new StateError('PUSH_ENDPOINT_IN_USE');
@@ -138,6 +164,7 @@ async function liveSessionIds(
   rows: readonly Row[],
   roleOf: ReadonlyMap<string, AdminRole>,
   now: Date,
+  session?: ClientSession,
 ): Promise<Set<string>> {
   const ids = rows.flatMap((row) => {
     const id = row['session_id'];
@@ -146,7 +173,10 @@ async function liveSessionIds(
   if (ids.length === 0) return new Set();
   const sessions = await db
     .collection<SessionRow>('admin_sessions')
-    .find({ _id: { $in: ids }, revoked_at: { $exists: false } }, { projection: { token_hash: 0 } })
+    .find(
+      { _id: { $in: ids }, revoked_at: { $exists: false } },
+      { projection: { token_hash: 0 }, ...(session ? { session } : {}) },
+    )
     .toArray();
   return new Set(
     sessions

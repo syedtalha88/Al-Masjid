@@ -34,6 +34,8 @@ interface EndInput {
  * and their address may be gone (review of #232, AM2). Holds push keys and an encrypted address: pass it on, never log it.
  */
 export interface AccessEnded {
+  /** Nothing ended: a first e-mail login was added, which is a new way in (AN4). Absent for everything else. */
+  readonly news?: 'email_added';
   readonly role: 'super_admin' | 'masjid_admin';
   readonly displayName: string;
   readonly uiLocale: 'en' | 'hi' | 'ur' | 'te';
@@ -156,29 +158,39 @@ export async function holdAdmin(
   readonly status: 'invited' | 'active' | 'disabled';
   /** Can log in with an e-mail code or Google (a masjid admin on a masjid, with a proved address). */
   readonly emailSignIn: boolean;
+  readonly uiLocale: AccessEnded['uiLocale'];
 } | null> {
   const admin = await ctx.db
     .collection<{
       _id: UUID;
       role: 'super_admin' | 'masjid_admin';
       status: 'invited' | 'active' | 'disabled';
+      ui_locale: AccessEnded['uiLocale'];
       email_hash?: unknown;
       removed_at?: Date;
       updated_at: Date;
     }>('admin_users')
     .findOneAndUpdate(
       { _id: adminId },
-      { $set: { updated_at: now } },
+      // Always a changed value: MongoDB does not count writing the same time again as a write, and then nobody waits.
+      [
+        {
+          $set: {
+            updated_at: { $cond: [{ $eq: ['$updated_at', now] }, { $add: ['$updated_at', 1] }, now] },
+          },
+        },
+      ],
       {
         session: ctx.session,
         returnDocument: 'after',
-        projection: { role: 1, status: 1, email_hash: 1, removed_at: 1 },
+        projection: { role: 1, status: 1, ui_locale: 1, email_hash: 1, removed_at: 1 },
       },
     );
   if (!admin) return null;
   return {
     role: admin.role,
     status: admin.status,
+    uiLocale: admin.ui_locale,
     emailSignIn: admin.role === 'masjid_admin' && admin.email_hash !== undefined && admin.removed_at === undefined,
   };
 }

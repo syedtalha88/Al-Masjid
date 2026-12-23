@@ -1,6 +1,9 @@
 // Raising admin alerts from the API (01 §5.8 `alert-send`, PHASE_04 T4.6): the API only enqueues — the worker, the
 // only process with the VAPID private key, sends. An alert names a fixed type and its recipients, never free text;
 // `key` makes it unique (the BullMQ job id), so raising the same alert twice sends it once.
+import type { DisplacedPhones } from '@mc/db/state';
+
+import { newToken } from '../crypto/field.ts';
 import type { createLogger } from '../logger.ts';
 import type { JobInput } from './jobs.ts';
 import type { JobQueues } from './queues.ts';
@@ -43,4 +46,22 @@ export function alertService(queues: JobQueues | null, logger: Logger): AlertSer
       }
     },
   };
+}
+
+/**
+ * Tells phones that are no longer in the database, or are about to go: the alert carries the subscription itself. One job per
+ * phone, so that a phone whose push service is busy is tried again whatever became of the others. Never throws.
+ */
+export function tellPhones(
+  alerts: AlertService | undefined,
+  type: AlertJob['alert']['type'],
+  { uiLocale, phones }: DisplacedPhones,
+): void {
+  for (const { endpoint, p256dh, auth } of phones) {
+    void alerts?.raise({
+      type,
+      to: { kind: 'phone', locale: uiLocale, subscription: { endpoint, keys: { p256dh, auth } } },
+      key: newToken(), // every change is its own news
+    });
+  }
 }

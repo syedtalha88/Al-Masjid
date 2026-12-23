@@ -6,9 +6,9 @@ import type { AccessEnded, OnAccessEnded } from '@mc/db/state';
 import { mailText } from '@mc/i18n/mail-text';
 import { BRAND } from '@mc/shared/brand';
 
-import { decryptField, type FieldKeyRing, newToken } from '../crypto/field.ts';
+import { decryptField, type FieldKeyRing } from '../crypto/field.ts';
 import type { createLogger } from '../logger.ts';
-import type { AlertService } from '../queue/alerts.ts';
+import { type AlertService, tellPhones } from '../queue/alerts.ts';
 import { EMAIL_CONTEXT } from '../routes/admin-email.ts';
 import type { Mailer } from './mailer.ts';
 import { istTime } from './sign-in-alert.ts';
@@ -37,14 +37,8 @@ export function accessEndedNotifier(deps: {
     deps.logger.info({ event: 'mail.sent', kind: 'loginEnded' }, 'login-ended mail sent');
   };
   return (at) => (ended) => {
-    // One alert per phone, so that a phone whose push service is busy is tried again whatever became of the others.
-    for (const { endpoint, p256dh, auth } of ended.phones) {
-      void deps.alerts?.raise({
-        type: ended.role === 'super_admin' ? 'super_login_ended' : 'login_ended',
-        to: { kind: 'phone', locale: ended.uiLocale, subscription: { endpoint, keys: { p256dh, auth } } },
-        key: newToken(), // every change is its own news
-      });
-    }
+    const type = ended.role === 'super_admin' ? 'super_login_ended' : 'login_ended';
+    tellPhones(deps.alerts, ended.news === 'email_added' ? 'email_login_added' : type, ended);
     if (deps.mailer && ended.emailEnc) {
       mail(deps.mailer, ended, ended.emailEnc, at).catch((error: unknown) => {
         deps.logger.warn(

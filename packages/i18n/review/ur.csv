@@ -1797,6 +1797,10 @@ push,alert.login_ended.title,Your phones were logged out,آپ کے فون لاگ
 push,alert.login_ended.body,"A login or a phone was removed from your account. If this wasn’t you, tell the Masjid Connect team now.",آپ کے اکاؤنٹ سے کوئی لاگ اِن یا فون ہٹایا گیا۔ اگر یہ آپ نے نہیں کیا تو ابھی Masjid Connect ٹیم کو بتائیں۔,no
 push,alert.super_login_ended.title,Your Super Admin login ended,آپ کا سپر ایڈمن لاگ اِن بند ہوا,no
 push,alert.super_login_ended.body,"A login or a phone was removed from your account, or you were locked out. If this wasn’t you, act now: another Super Admin can lock the account.",آپ کے اکاؤنٹ سے کوئی لاگ اِن یا فون ہٹایا گیا، یا آپ کا اکاؤنٹ بند کیا گیا۔ اگر یہ آپ نے نہیں کیا تو ابھی قدم اٹھائیں: دوسرا سپر ایڈمن اکاؤنٹ بند کر سکتا ہے۔,no
+push,alert.alerts_moved.title,Alerts are off on this phone,اس فون پر الرٹس بند ہو گئے,no
+push,alert.alerts_moved.body,"Another phone now gets the alerts of your account in its place. If this wasn’t you, open My account and tap “Log out all devices” now.",اب اس کی جگہ آپ کے اکاؤنٹ کے الرٹس کسی دوسرے فون پر آتے ہیں۔ اگر یہ آپ نے نہیں کیا تو ابھی میرا اکاؤنٹ کھولیں اور ”تمام ڈیوائسز سے لاگ آؤٹ کریں“ دبائیں۔,no
+push,alert.email_login_added.title,An e-mail login was added,ای میل سے لاگ اِن شامل کیا گیا,no
+push,alert.email_login_added.body,"Your account can now also be opened with an e-mail address. If you didn’t add it, open My account, remove the e-mail and tap “Log out all devices” now.",اب آپ کا اکاؤنٹ ایک ای میل پتے سے بھی کھل سکتا ہے۔ اگر یہ آپ نے شامل نہیں کیا تو ابھی میرا اکاؤنٹ کھولیں، ای میل ہٹائیں اور ”تمام ڈیوائسز سے لاگ آؤٹ کریں“ دبائیں۔,no
 push,alert.payment_stopped.title,Your UPI ID is switched off,آپ کی UPI ID بند کر دی گئی,no
 push,alert.payment_stopped.body,The app team stopped showing your masjid's UPI ID. Open Masjid Profile to see the reason and to ask for a new one.,ایپ ٹیم نے آپ کی مسجد کی UPI ID دکھانا بند کر دیا ہے۔ وجہ دیکھنے اور نئی ID کی درخواست کے لیے مسجد پروفائل کھولیں۔,no
 push,alert.payment_restored.title,Your UPI ID is shown again,آپ کی UPI ID دوبارہ دکھ رہی ہے,no

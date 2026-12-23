@@ -294,11 +294,25 @@ describe('a masjid admin: every phone that was logged in, and the address from b
     expect([await rang(), mailedTo()]).toEqual([{ 'other-phone': ['login_ended'] }, [admin.address]]);
     expect((await as(admin.cookie, 'delete', '/auth/email')).status).toBe(204);
     expect([await rang(), mailedTo()]).toEqual([{ 'other-phone': ['login_ended'] }, ['thief@example.com']]);
-    // The first address of an account ends nothing.
+    // The first address of an account ends nothing, but it is a new way in: the other phone hears of it (AN4).
     expect((await email('start', { email: 'again@example.com' })).status).toBe(204);
     mails.length = 0;
     expect((await email('verify', { code: codes.last() ?? '' })).status).toBe(204);
-    expect([await rang(), mailedTo()]).toEqual([{}, []]);
+    expect([await rang(), mailedTo()]).toEqual([{ 'other-phone': ['email_login_added'] }, []]);
+  });
+
+  it('AN2: made-up phones from one stolen session silence nobody; a phone that loses its place is told', async () => {
+    const admin = await masjidAdmin('real');
+    await addPhone(admin, 'second');
+    const stolen = await addPhone(admin, 'stolen');
+    for (let n = 0; n < 6; n += 1) await subscribe(stolen.cookie, `made-up-${String(n)}`);
+    const shown = await rang();
+    expect(shown['stolen']).toEqual(['alerts_moved']); // the phone whose session it is
+    expect(shown).not.toHaveProperty('real');
+    expect(options.every((given) => (given as { keepNothing?: boolean }).keepNothing)).toBe(true);
+    // The lock-out that follows still reaches the real phones.
+    expect((await asSuper('post', `/admins/${admin.adminId}/revoke-sessions`)).status).toBe(200);
+    expect(await rang()).toMatchObject({ real: ['login_ended'], second: ['login_ended'] });
   });
 
   it('a refused mail or an unreachable phone changes nothing; no address or push key is logged or kept in Redis', async () => {

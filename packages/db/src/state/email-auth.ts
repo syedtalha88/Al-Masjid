@@ -370,9 +370,10 @@ export async function setSignInEmail(
       { ...session, limit: 1 },
     );
     if (taken > 0) throw new StateError('EMAIL_TAKEN');
-    // A replaced address ends that login: whoever reads the old mailbox hears of it (a thief could set their own first).
+    // A replaced address ends that login: whoever reads the old mailbox hears of it (a thief could set their own first). A
+    // first address ends nothing but is a new way in, which a thief could add as well: the other phones hear of it (AN4).
     const before = await whoToTell(ctx, { adminId: scope.adminId, now: input.now, exceptSessionId: input.sessionId });
-    if (before?.emailEnc) tell(before);
+    if (before) tell(before.emailEnc ? before : { ...before, news: 'email_added' });
     const result = await users.updateOne(
       { _id: scope.adminId, status: 'active', role: 'masjid_admin', removed_at: { $exists: false } },
       {

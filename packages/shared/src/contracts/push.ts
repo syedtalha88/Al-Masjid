@@ -80,6 +80,9 @@ export const ADMIN_ALERT_TYPES = [
   // #232 AM2: to the phones of the person whose login or phones were just ended (they are no longer in the database).
   'login_ended',
   'super_login_ended',
+  // #232 AN2: to a phone that stopped getting alerts because the account saved another one. AN4: a first e-mail login was added.
+  'alerts_moved',
+  'email_login_added',
   'push_job_stuck',
   'test',
   // The UPI change-lock (04 R1, T5.2): Super Admin on every request; every owner of the masjid on the request and each

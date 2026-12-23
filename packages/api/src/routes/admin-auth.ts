@@ -32,7 +32,7 @@ import { hashToken, newToken } from '../crypto/field.ts';
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
 import type { AccessEndedNotice } from '../mail/access-ended.ts';
-import type { AlertService } from '../queue/alerts.ts';
+import { type AlertService, tellPhones } from '../queue/alerts.ts';
 
 export interface AdminAuthDeps {
   readonly db: DbHandle;
@@ -335,7 +335,7 @@ export function adminSessionRoutes(deps: AdminAuthDeps): RouteDefinition[] {
       method: 'put',
       path: '/auth/push',
       summary:
-        "Save this phone's push subscription for the signed-in admin's alerts (an allow-listed push service only)",
+        "Save this phone's push subscription for the signed-in admin's alerts (an allow-listed push service only); one per session, at most five phones — a phone that loses its place is told",
       tags: ['auth'],
       auth: 'session',
       undertaking: 'exempt',
@@ -344,7 +344,7 @@ export function adminSessionRoutes(deps: AdminAuthDeps): RouteDefinition[] {
       request: { body: pushSubscriptionSchema },
       responses: { 204: Empty },
       handler: async ({ auth, body, clock, reply }) => {
-        await saveAdminPushSubscription(
+        const displaced = await saveAdminPushSubscription(
           deps.db,
           auth.scope,
           {
@@ -355,6 +355,7 @@ export function adminSessionRoutes(deps: AdminAuthDeps): RouteDefinition[] {
           },
           clock.now(),
         );
+        if (displaced) tellPhones(deps.alerts, 'alerts_moved', displaced);
         return reply(204, {});
       },
     }),

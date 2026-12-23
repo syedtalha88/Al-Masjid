@@ -10763,7 +10763,7 @@
     },
     "/api/admin/auth/push": {
       "put": {
-        "summary": "Save this phone's push subscription for the signed-in admin's alerts (an allow-listed push service only)",
+        "summary": "Save this phone's push subscription for the signed-in admin's alerts (an allow-listed push service only); one per session, at most five phones — a phone that loses its place is told",
         "tags": [
           "auth"
         ],

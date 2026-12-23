@@ -266,29 +266,23 @@ describe('notification status and history (mc_admin)', () => {
 });
 
 describe('admin push subscriptions (mc_admin) and alert targets (mc_system)', () => {
-  it('saved per admin with its session, the same endpoint replaced, at most five kept (newest), removed idempotently', async () => {
+  const endpoints = async (adminId: UUID) =>
+    (
+      await raw('admin_push_subscriptions')
+        .find({ admin_id: adminId }, { sort: { created_at: 1 } })
+        .toArray()
+    ).map((row) => String(row['endpoint']).replace(endpointOf(''), ''));
+
+  it('saved per admin with its session, the same endpoint replaced and moved, removed idempotently', async () => {
     const adminId = await admin('masjid_admin', 'hi');
     const scope = owner(ALPHA, adminId);
-    const first = await session(adminId);
-    for (let n = 0; n < MAX_ADMIN_PUSH_SUBSCRIPTIONS + 2; n += 1)
-      await saveAdminPushSubscription(
-        adm(),
-        scope,
-        subscription(`${adminId.toHexString()}-${String(n)}`, first),
-        new Date(NOW.getTime() + n * 1000),
-      );
-    const own = await raw('admin_push_subscriptions').find({ admin_id: adminId }).toArray();
-    expect(own).toHaveLength(MAX_ADMIN_PUSH_SUBSCRIPTIONS);
-    expect(own.map((row) => row['endpoint'])).not.toContain(endpointOf(`${adminId.toHexString()}-0`)); // oldest gone
-    expect(own.every((row) => (row['session_id'] as UUID).equals(first))).toBe(true);
-
+    const label = adminId.toHexString();
+    await saveAdminPushSubscription(adm(), scope, subscription(label, await session(adminId)), NOW);
     // The app sends the subscription again after a new sign-in: it moves to the new session.
     const second = await session(adminId);
-    const again = subscription(`${adminId.toHexString()}-6`, second);
-    await saveAdminPushSubscription(adm(), scope, { ...again, auth: 'B'.repeat(22) }, NOW);
-    expect(await raw('admin_push_subscriptions').countDocuments({ admin_id: adminId })).toBe(
-      MAX_ADMIN_PUSH_SUBSCRIPTIONS,
-    );
+    const again = { ...subscription(label, second), auth: 'B'.repeat(22) };
+    expect(await saveAdminPushSubscription(adm(), scope, again, NOW)).toBeNull(); // the same phone: nobody lost alerts
+    expect(await endpoints(adminId)).toEqual([label]);
     expect(await raw('admin_push_subscriptions').findOne({ endpoint: again.endpoint })).toMatchObject({
       auth: 'B'.repeat(22),
       session_id: second,
@@ -297,6 +291,105 @@ describe('admin push subscriptions (mc_admin) and alert targets (mc_system)', ()
     await removeAdminPushSubscription(adm(), scope, again.endpoint);
     await removeAdminPushSubscription(adm(), scope, again.endpoint); // idempotent
     expect(await raw('admin_push_subscriptions').findOne({ endpoint: again.endpoint })).toBeNull();
+  });
+
+  it('AN2: one session holds one phone, so made-up addresses can’t push out the real phones', async () => {
+    const adminId = await admin('masjid_admin', 'hi');
+    const scope = owner(ALPHA, adminId);
+    const label = adminId.toHexString();
+    const save = async (name: string, sessionId: UUID, minute: number) =>
+      saveAdminPushSubscription(
+        adm(),
+        scope,
+        subscription(`${label}-${name}`, sessionId),
+        new Date(NOW.getTime() + minute * 60_000),
+      );
+    expect(await save('real-1', await session(adminId), 0)).toBeNull();
+    expect(await save('real-2', await session(adminId), 1)).toBeNull();
+    const stolen = await session(adminId);
+    expect(await save('own', stolen, 2)).toBeNull();
+    // The phone this session had before is told too: a borrowed session must not silence it quietly.
+    expect(await save('fake-0', stolen, 3)).toMatchObject({
+      uiLocale: 'hi',
+      phones: [{ endpoint: endpointOf(`${label}-own`), p256dh: expect.any(String) as string }],
+    });
+    for (let n = 1; n <= MAX_ADMIN_PUSH_SUBSCRIPTIONS + 1; n += 1) await save(`fake-${String(n)}`, stolen, 3 + n);
+    expect(await endpoints(adminId)).toEqual([
+      `${label}-real-1`,
+      `${label}-real-2`,
+      `${label}-fake-${String(MAX_ADMIN_PUSH_SUBSCRIPTIONS + 1)}`,
+    ]);
+  });
+
+  it('AN2: a sixth phone takes the place of a dead one first, then of the oldest, which is told', async () => {
+    const adminId = await admin('masjid_admin', 'te');
+    const label = adminId.toHexString();
+    const at = (minute: number) => new Date(NOW.getTime() + minute * 60_000);
+    const save = async (name: string, minute: number, given: Record<string, unknown> = {}) => {
+      const sessionId = await session(adminId, given);
+      const told = await saveAdminPushSubscription(
+        adm(),
+        owner(ALPHA, adminId),
+        subscription(`${label}-${name}`, sessionId),
+        at(minute),
+      );
+      return [sessionId, told?.phones.map((phone) => phone.endpoint.split('-').at(-1)) ?? null] as const;
+    };
+    await save('oldest', 0);
+    const [ended] = await save('ended', 1);
+    // A row from before sessions were linked (F65): never a target, so nobody is told when it goes.
+    await raw('admin_push_subscriptions').insertOne({
+      _id: newId(),
+      admin_id: adminId,
+      endpoint: endpointOf(`${label}-unlinked`),
+      p256dh: 'P'.repeat(87),
+      auth: 'A'.repeat(22),
+      created_at: at(2),
+    });
+    for (const minute of [3, 4, 5]) expect((await save(`p${String(minute)}`, minute))[1]).toBeNull();
+    await raw('admin_sessions').updateOne({ _id: ended }, { $set: { revoked_at: NOW, revoked_reason: 'logout' } });
+    expect((await save('sixth', 6))[1]).toBeNull();
+    expect(await endpoints(adminId)).toEqual(['oldest', 'p3', 'p4', 'p5', 'sixth'].map((name) => `${label}-${name}`));
+    expect((await save('seventh', 7))[1]).toEqual(['oldest']);
+    expect(await endpoints(adminId)).toEqual(['p3', 'p4', 'p5', 'sixth', 'seventh'].map((name) => `${label}-${name}`));
+  });
+
+  it('AN2: rows several phones deep in one session (saved before this rule) keep working until it saves again', async () => {
+    const adminId = await admin('masjid_admin', 'en');
+    const label = adminId.toHexString();
+    const old = await session(adminId);
+    for (const name of ['a', 'b'])
+      await raw('admin_push_subscriptions').insertOne({
+        _id: newId(),
+        admin_id: adminId,
+        session_id: old,
+        endpoint: endpointOf(`${label}-${name}`),
+        p256dh: 'P'.repeat(87),
+        auth: 'A'.repeat(22),
+        created_at: NOW,
+      });
+    const targets = () => getAlertTargets(sys(), SYSTEM, { kind: 'admins', adminIds: [adminId] }, NOW);
+    expect(await targets()).toHaveLength(2);
+    const told = await saveAdminPushSubscription(adm(), owner(ALPHA, adminId), subscription(`${label}-a`, old), NOW);
+    expect(told?.phones.map((phone) => phone.endpoint)).toEqual([endpointOf(`${label}-b`)]);
+    expect(await targets()).toHaveLength(1);
+  });
+
+  it('AN2: phones saved at the same moment: never more than five, and every one that lost its place is told', async () => {
+    const adminId = await admin('masjid_admin', 'en');
+    const label = adminId.toHexString();
+    const sessions = await Promise.all(Array.from({ length: 8 }, () => session(adminId)));
+    const results = await Promise.all(
+      sessions.map((id, n) =>
+        saveAdminPushSubscription(adm(), owner(ALPHA, adminId), subscription(`${label}-${String(n)}`, id), NOW),
+      ),
+    );
+    const kept = await endpoints(adminId);
+    const told = results.flatMap(
+      (result) => result?.phones.map((phone) => phone.endpoint.replace(endpointOf(''), '')) ?? [],
+    );
+    expect(kept).toHaveLength(MAX_ADMIN_PUSH_SUBSCRIPTIONS);
+    expect([...kept, ...told].sort()).toEqual(sessions.map((_, n) => `${label}-${String(n)}`));
   });
 
   it('another admin’s endpoint is PUSH_ENDPOINT_IN_USE; only admins may save; only the worker reads targets', async () => {
@@ -368,7 +461,12 @@ describe('admin push subscriptions (mc_admin) and alert targets (mc_system)', ()
     const telugu = await admin('masjid_admin', 'te');
     const urduSession = await session(superUrdu);
     await saveAdminPushSubscription(adm(), superScope(superUrdu), subscription('super-ur-1', urduSession), NOW);
-    await saveAdminPushSubscription(adm(), superScope(superUrdu), subscription('super-ur-2', urduSession), NOW);
+    await saveAdminPushSubscription(
+      adm(),
+      superScope(superUrdu),
+      subscription('super-ur-2', await session(superUrdu)),
+      NOW,
+    );
     await saveAdminPushSubscription(
       adm(),
       superScope(superOff),
