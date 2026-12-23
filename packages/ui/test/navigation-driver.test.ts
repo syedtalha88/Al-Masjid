@@ -59,9 +59,16 @@ describe('navigator driver', () => {
     const element = layer();
     initLayer(element, { x: 0 });
     const first = animateChannel(element, 'x', 100, 'smooth');
-    await new Promise((resolve) => setTimeout(resolve, 80));
-    const reached = getChannel(element, 'x');
-    expect(reached).toBeGreaterThan(0);
+    // Interrupt right after the first frame that moved: after a fixed wait a busy machine can be almost at 100 already, and
+    // the kept velocity then rightly carries the layer a little past it.
+    await new Promise<void>((resolve) => {
+      const moved = new MutationObserver(() => {
+        if (getChannel(element, 'x') <= 0) return;
+        moved.disconnect();
+        resolve();
+      });
+      moved.observe(element, { attributes: true, attributeFilter: ['style'] });
+    });
     const seen: number[] = [];
     const observer = new MutationObserver(() => seen.push(getChannel(element, 'x')));
     observer.observe(element, { attributes: true, attributeFilter: ['style'] });
