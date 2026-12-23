@@ -95,7 +95,7 @@ export function LoginScreen({ methods }: LoginScreenProps) {
             >
               {t('login.button')}
             </Button>
-            <p className="text-center type-footnote text-text-secondary">{t('login.screenLockHint')}</p>
+            <p className="min-h-[2lh] text-center type-footnote text-text-secondary">{t('login.screenLockHint')}</p>
             {methods?.email ? (
               <Button
                 variant="outline"
@@ -151,7 +151,11 @@ export function LoginScreen({ methods }: LoginScreenProps) {
           </div>
         )}
       </div>
-      <p className="text-center type-footnote text-text-tertiary">{t('login.trouble')}</p>
+      {/* Room for two lines here and in the hint above: with the phone's own letters, until ours have loaded, a text can
+          need one line more or less, and everything above it would move (DECISIONS #239). */}
+      <p className="flex min-h-[2lh] items-end justify-center text-center type-footnote text-text-tertiary">
+        {t('login.trouble')}
+      </p>
       {mode === 'passkey' ? (
         <Button
           variant="ghost"
