@@ -3,7 +3,7 @@
 // sensitive action (step-up) with a code when the admin has no passkey. No enumeration: `POST /auth/email/start` answers 204 for every address and
 // looks the address up only after the response (its timing tells nothing). Codes: `auth/email-codes.ts`; the address
 // is kept encrypted with a peppered lookup hash (`@mc/db/state` email-auth). Addresses and codes are never logged.
-import { type DbHandle, idText, parseId, publicScope, StateError } from '@mc/db';
+import { type DbHandle, idText, type newId, parseId, publicScope, StateError } from '@mc/db';
 import {
   acceptInviteWithEmail,
   completeEmailLogin,
@@ -64,6 +64,7 @@ export interface AdminEmailDeps {
 
 /** AES-GCM associated data of `admin_users.email_enc`. */
 export const EMAIL_CONTEXT = 'admin_users.email_enc';
+type Id = ReturnType<typeof newId>;
 const Empty = z.object({}).meta({ id: 'Empty' });
 const LOGIN_LIMITS = [{ bucket: 'adminLoginIp', key: 'ip' }] as const;
 const WRITE_LIMITS = [{ bucket: 'adminWrites', key: 'session' }] as const;
@@ -84,6 +85,19 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
       if (!decision.allowed) return decision.retryAfterSec;
     }
     return 0;
+  };
+  /**
+   * The limits of a code for a signed-in admin: per session, per admin (new sessions bring no new budget) and per address, the
+   * same day's total as its login codes — so one login can't use up the day's mails (review of DECISIONS #232, AP4).
+   *
+   * @throws ApiProblem 429 RATE_LIMITED.
+   */
+  const limitCodes = async (req: Request, session: { sessionId: Id; adminId: Id }, email: string) => {
+    const wait =
+      (await limited(req, ['adminEmailCodeHour', 'adminEmailCodeDay'], session.sessionId.toHexString())) ||
+      (await limited(req, ['adminEmailAddressDay'], `admin:${idText(session.adminId)}`)) ||
+      (await limited(req, ['adminEmailAddressDay'], emailHash(email, pepper).toString('base64url')));
+    if (wait > 0) throw new ApiProblem(429, 'RATE_LIMITED', undefined, undefined, { 'Retry-After': String(wait) });
   };
   /** Mails a code in the background; a failure is logged without the address or the code. */
   const mail = (
@@ -281,10 +295,9 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
         const target = await emailStepUpTarget(db, publicScope(), auth.session.adminId);
         if (!target) throw new ApiProblem(403, 'FORBIDDEN');
         const binding = auth.session.sessionId.toHexString();
-        const wait = await limited(req, ['adminEmailCodeHour', 'adminEmailCodeDay'], binding);
-        if (wait > 0) throw new ApiProblem(429, 'RATE_LIMITED', undefined, undefined, { 'Retry-After': String(wait) });
-        const code = await codes.issue('step_up', binding, { adminId: idText(auth.session.adminId) });
         const to = decryptField(deps.keyRing, target.emailEnc, EMAIL_CONTEXT);
+        await limitCodes(req, auth.session, to);
+        const code = await codes.issue('step_up', binding, { adminId: idText(auth.session.adminId) });
         mail(mailer, to, 'stepUpCode', target.uiLocale, { code, name: target.displayName });
         return reply(204, {});
       },
@@ -356,8 +369,7 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
         const { mailer, codes } = ready();
         if (auth.session.role !== 'masjid_admin') throw new ApiProblem(403, 'FORBIDDEN');
         const binding = auth.session.sessionId.toHexString();
-        const wait = await limited(req, ['adminEmailCodeHour', 'adminEmailCodeDay'], binding);
-        if (wait > 0) throw new ApiProblem(429, 'RATE_LIMITED', undefined, undefined, { 'Retry-After': String(wait) });
+        await limitCodes(req, auth.session, body.email);
         // The address travels inside the claim, encrypted, so the confirm step needs only the code.
         const code = await codes.issue('add_email', binding, {
           adminId: idText(auth.session.adminId),

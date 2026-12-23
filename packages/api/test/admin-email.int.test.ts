@@ -51,7 +51,7 @@ const t = () => {
 type Id = ReturnType<typeof newId>;
 const raw = (name: string) => t().db.collection<{ _id: Id } & Record<string, unknown>>(name);
 
-const build = (withMail: boolean) =>
+const build = (withMail: boolean, limits: Parameters<typeof memoryRateLimiter>[0] = {}) =>
   createAdminApp({
     logger: log.logger,
     release: 't',
@@ -61,6 +61,7 @@ const build = (withMail: boolean) =>
     rateLimiter: memoryRateLimiter({
       adminLoginIp: { points: 10_000, durationSec: 600 },
       adminWrites: { points: 10_000, durationSec: 3600 },
+      ...limits,
     }),
     authenticate: sessionAuthenticator({ db: h(), pepper, clock }),
     routes: [
@@ -526,6 +527,46 @@ describe('sign-in address on the profile', () => {
     expect(res.status).toBe(403);
     expect(res.body).toMatchObject({ code: 'FORBIDDEN' });
     expect(mailer.sent.length).toBe(before);
+  });
+
+  it('codes to a signed-in admin count per admin and per address too, so new sessions bring no new budget (AP4)', async () => {
+    const capped = build(true, { adminEmailAddressDay: { points: 3, durationSec: 86_400 } });
+    const send = async (path: string, cookie: string, body?: object) => {
+      const res = await request(capped)
+        .post(`/api/admin/auth/${path}/start`)
+        .set(CSRF)
+        .set('Cookie', cookie)
+        .send(body);
+      expect(res.headers['retry-after'] !== undefined).toBe(res.status === 429);
+      return res.status;
+    };
+    const sessions = async (email: string) => {
+      const adminId = await adminWithEmail(email);
+      const cookies = [await login(email), await login(email)] as const;
+      await raw('admin_sessions').updateMany({ admin_id: adminId }, { $set: { step_up_at: clock.now() } });
+      return cookies;
+    };
+    // One admin, always another address: the third is the last, from whichever session.
+    const [first, second] = await sessions('many.one@example.com');
+    const add = (cookie: string, email: string) => send('email/add', cookie, { email });
+    expect(await add(first, 'inbox.a@example.com')).toBe(204);
+    expect(await add(first, 'inbox.b@example.com')).toBe(204);
+    expect(await add(second, 'victim@example.com')).toBe(204);
+    const before = mailer.sent.length;
+    expect(await add(second, 'inbox.c@example.com')).toBe(429);
+    expect(await send('step-up/email', first)).toBe(429);
+    expect(mailer.sent.length).toBe(before);
+    // Another admin: the address has a total of its own.
+    const [other] = await sessions('many.two@example.com');
+    expect(await add(other, 'victim@example.com')).toBe(204);
+    expect(await add(other, 'victim@example.com')).toBe(204);
+    expect(await add(other, 'victim@example.com')).toBe(429);
+    // Step-up codes count the same way.
+    const [third, fourth] = await sessions('many.three@example.com');
+    expect(await send('step-up/email', third)).toBe(204);
+    expect(await send('step-up/email', third)).toBe(204);
+    expect(await send('step-up/email', fourth)).toBe(204);
+    expect(await send('step-up/email', fourth)).toBe(429);
   });
 
   it('no address or code ever reaches a log line', () => {

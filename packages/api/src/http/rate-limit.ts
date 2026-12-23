@@ -39,11 +39,12 @@ export const RATE_LIMITS = {
   adminLoginIp: { points: 30, durationSec: 600, wide: true }, // DECISIONS #81 (several admins on one Wi-Fi)
   adminLoginCredential: { points: 20, durationSec: HOUR },
   // E-mail codes (DECISIONS #199, security review D7 M1): sign-in / register codes count per (address hash, client IP),
-  // so a stranger cannot use up an admin's own requests; invite / step-up / add-address codes per invite or session.
+  // so a stranger cannot use up an admin's own requests; invite codes per invite, step-up / add-address codes per session.
   adminEmailCodeHour: { points: 5, durationSec: HOUR },
   adminEmailCodeDay: { points: 10, durationSec: DAY },
   // …and per address from everywhere: ≤ 30 codes a day × 5 tries each (the code store) = ≤ 150 guesses / 10^6 a day,
   // and an inbox gets ≤ 30 mails a day. Wrong codes have no daily budget of their own: it let anyone lock an admin out.
+  // Step-up / add-address codes count here too, per address and per admin (DECISIONS #232, AP4).
   adminEmailAddressDay: { points: 30, durationSec: DAY },
   // Checks of invite / step-up / add-address codes (keys an outsider does not hold).
   adminEmailCheckDay: { points: 20, durationSec: DAY },
