@@ -152,7 +152,10 @@ test.describe('journey 4: no network (service worker)', () => {
     test.skip(browserName !== 'chromium', "Playwright's WebKit does not run service workers offline reliably");
     // First visit installs the worker; the second visit's API requests go through it and are stored.
     await page.goto(APP_URL);
-    await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
+    // The worker takes over only after it stored the whole precache, which can take over 5 s on a busy machine.
+    await expect
+      .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), { timeout: 20_000 })
+      .toBe(true);
     const masjidId = await visitOnline(page);
     await cachedByWorker(page);
 

@@ -68,7 +68,8 @@ test('list: active, then completed, then closed (30 days); a card opens the deta
   await expect(first).toContainText('Active');
   await expect(first).toContainText('₹72,000 raised of ₹1,00,000');
   await expect(first).toContainText('72%');
-  await expect(first).toContainText('21 days left');
+  // Seeded 21 days ahead; one less when midnight (IST) passed between the seed and this test.
+  await expect(first).toContainText(/(?<!\d)2[01] days left/);
   await expect(cards.nth(2)).toContainText('124%'); // completed above its goal: the real percentage
   await expect(cards.nth(3)).toContainText('Closed');
   await expectAxeClean();
