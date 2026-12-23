@@ -4374,6 +4374,23 @@ the lines above where they differ:
   and waited more than 3 days for the worker is dropped unsent; while the worker is down it stays in Redis (the job monitor reports that within minutes).
   **`redis.conf` belongs to the host layer (#61): staging refuses the next release until the owner has run `provision.sh host <commit>` (O83).**
 
+**Note (23 Dec 2026, third and last security review, AP1 to AP7).** AP1 to AP5 and AP7 were first shown by a failing test or, for AP1, by the real Sentry SDK in a process of its
+own; AP6 was read from the code. All were right. It replaces the lines above where they differ:
+- **AP1, refused promises with Sentry on.** Sentry's own handler (`OnUnhandledRejection`, @sentry/node 11.27) printed the raw error to stderr and kept the process alive, so with a DSN set AN1
+  did not hold. That integration is removed: Node makes the refused promise an uncaught exception, which Sentry reports once and our handler logs scrubbed before it ends the process.
+- **AP2, one login on several phones.** Google and Apple copy a passkey to all phones of an account, so the lost and the new phone can share one. Removing it from the new phone counts as "the
+  phone in hand", and the e-mail login stayed without a word about the mailbox. For such a login the dialog now says so and has a switch "Switch off the e-mail login too"
+  (`DELETE /auth/passkeys/:id?email=remove`), off by default because of AN3. The only way in is never ended.
+- **AP3, a new phone.** A passkey added to a masjid admin's account that is in use told nobody. Now the other phones (`phone_added`) and the address hear of it, with every kind of login link. An
+  e-mail login set through such a link counts as replaced or added (AM2, AN4).
+- **AP4, codes to a signed-in admin** (new address, step-up) were limited per session only, so new sessions could use up the day's mails, and with them the login codes of all admins. They
+  now count per admin (30 a day) and per address too, together with that address's login codes (30 a day).
+- **AP5, held mails.** Each kind of news has a hold of its own: phones logged out, a login removed, a phone added, a lock-out. A replaced or removed address is always mailed at once. So "about eight
+  on the first day" (AN5) is per kind.
+- **AP6, held mails when the process ends.** They also go out before a fatal error ends api-admin (at most 10 s). The containers get 30 s for every stop, not only for the one in `deploy.sh`.
+  This changes `docker-compose.vps.yml`, which belongs to the host layer like `redis.conf`: the same O83 step covers both.
+- **AP7.** UPI IDs, and documents that the MongoDB driver quotes in braces, are now cut in Sentry reports as well; the two rules were in the log only.
+
 ### #233 — One UPI ID can be switched off at once; approved changes wait for the emergency switch — ACCEPTED (Claude Code, 23 Dec 2026, F82)
 
 **Problem.** The Super Admin could take a wrong UPI ID away only by suspending the whole masjid. And an approved UPI change went live at the end of its hold even

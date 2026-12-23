@@ -27,7 +27,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 - **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
   the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
 - **NEXT:** the runbook corrections (Round B: the list B1 to B17 under "Runbooks to correct" in the notes below); then T9.2.
-- **Before the next merge to `main`:** `infra/compose/redis.conf` changed (AN6), and it belongs to the host layer (#61). So the deploy to staging refuses the new build until the
+- **Before the next merge to `main`:** `infra/compose/redis.conf` (AN6) and `docker-compose.vps.yml` (AP6, 30 s to stop) changed, and they belong to the host layer (#61). So the deploy to staging refuses the new build until the
   owner has run O83 (`provision.sh host <commit>`); staging keeps the old version until then.
 - **Then:** T9.2, load and resilience tests, at **medium** size (DECISIONS #228; text in `docs/phases/PHASE_09_HARDENING_LAUNCH.md` T9.2). Start by
   reading `scripts/load/push-fanout.ts` + `push-worker.ts` (the push part, d, exists since Phase 4). The k6 scripts go into a new `load/` folder, sizes as
@@ -65,6 +65,10 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   same ID are shown, migration 0036 8000ec9b (U1, U5) · a held-back change gets its real date 5aca8adb (U6) · lost alerts are said and can be sent again 9e6bf3ae (U4) · the versions
   answer is at most 15 s old and can be purged db497fb1 (U3) · only the server's own answer confirms a UPI ID 0c26b539 (U2) · e2e 4fe92b91 · docs 3e2d81ad. U7 needed no code.
   Not yet seen on CI.
+  Third and last security review of the login work (AP1 to AP7, third note in #232; all were right): Sentry printed refused promises raw and kept the process alive 6820324f (AP1) · Sentry
+  loses UPI IDs and quoted MongoDB documents too bf387769 (AP7) · codes to a signed-in admin count per admin and per address 09445e09 (AP4) · a new phone is told, no notice is held back
+  by a harmless one 51ee2558 (AP3, AP5) · ending the e-mail login with a synced phone login d06091e2 (AP2) · held notices on a fatal error, 30 s to stop 864615e0 (AP6).
+  From the last review of F82 (AP8, note in #233): "Allow this UPI ID again" for a person who got the full amount 5fafec91. Follow-ups F90 to F92. Not yet seen on CI.
   Musalli app problems seen on CI, two of them real:
   - **With "reduce motion" on, every bottom sheet stayed below the screen** (only the page went dark), in both apps: fixed 2d18ce8. The tests had not seen it
     because Playwright scrolled the sheet into view. In the code since Phase 0
@@ -88,7 +92,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     `--exclude` in one part, alone in the other), then `node ../../scripts/vitest-int.mjs --coverage --mergeReports=<dir>` in the package folder.
   - The promotion step of `deploy-prod.yml` was tried only on this PC (its script with a stand-in for `docker buildx` and `docker pull`, the real check on real
     images); the first real run is the production release (T9.6).
-  - The local stack runs the build of 0c26b539 (test build, rebuilt 23 Dec), with migration 0036 applied and the new `redis.conf` (AN6).
+  - The local stack runs the build of 864615e0 (test build, rebuilt 23 Dec), with migration 0036 applied and the new `redis.conf` (AN6).
   - A screen that shows a UPI ID, its QR or a pay button must ask `useUpiCheck` (`apps/app/src/lib/upi-check.ts`, #233): never show them from the phone's own copy alone.
     Only an answer from the server itself counts (`confirmed-versions.ts`, filled by `client.versions()`; never by an answer with `X-MC-SW`): a test must serve the versions
     request over the network, not from the worker's cache.
@@ -98,11 +102,13 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   - e2e on this PC can fail at once with `ENOTFOUND admin.localhost`: its DNS server no longer answers `*.localhost` (Node asks it, Chromium does not). Without
     touching the hosts file: a small file that replaces `dns.lookup` for names ending in `.localhost` by `localhost`, loaded with
     `NODE_OPTIONS="--require <file>"` for the Playwright run only.
+  - e2e: `virtualAuthenticator(page, { synced: true })` makes a passkey that is shared by all phones of the account (AP2). The real Sentry SDK is tested in a process of its own:
+    `apps/server/test/sentry-process.test.ts`; `sentry.test.ts` replaces the SDK.
   - A function that ends a login or a session (`packages/db/src/state`) calls `whoToTell` before it changes anything and runs in `withTransactionAndTell`; the
     route passes `onAccessEnded: deps.accessEnded?.(clock.now())`. Who really gets the message is tested in `packages/api/test/access-ended.int.test.ts`.
   - Errors in the log (#232, AN1): `logger.*({ err: error }, …)` is enough everywhere; the logger itself keeps only name, scrubbed message, code and stack
     (`packages/api/src/log-error.ts`). `captureLogger()` in the API tests is now that same logger, so `level` is a word (`'error'`), not a number.
-  - Notice mails (`loginEnded`, `newSignIn`) are merged per address: in a test that expects a second mail, pass a `createMailHold()` and call its `flush()` (see `mailedTo` in
+  - Notice mails (`loginEnded`, `phoneAdded`, `newSignIn`) are merged per address and kind of news (`AccessEnded.news`, AP5): in a test that expects a second mail, pass a `createMailHold()` and call its `flush()` (see `mailedTo` in
     `access-ended.int.test.ts`).
   - `resetRateLimits` clears the public counters of this PC too (F80), so `grievances.spec.ts` can run any number of times.
   - A new colour pair must be added to `packages/ui/src/tokens/contrast.ts`, or a unit test fails (#225). No fixed heights around
@@ -141,6 +147,8 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     New since the review: removing an own login also ends the e-mail login (unless it is the only way in), and the person concerned gets a push on each of their
     phones and a mail to the address from before. So a runbook step "tell the admin" stays, but they may call first. A recovery link survives the admin's own
     "Log out all devices"; only the Super Admin's actions close it.
+    The lost and the new phone can share one synced login (AP2): removing it from the new phone logs that one out as well, and the switch "Switch off the e-mail login too" in the dialog
+    must be turned on if the lost phone can open the mailbox. Whoever gets a new phone added to their account is told (AP3).
     **Round B, the open list** (from the security read of 91c214b and the re-review of cf91382..87b5ec5; H/M/L = severity):
     - B1 H `ADMIN_COMPROMISED`, `SUPER_ADMIN_COMPROMISED`: follow #232, as described above.
     - B2 H `KEY_ROTATION`: "Put the old files back" is wrong for three keys. Database: Atlas has dropped the old passwords, run `atlas-users.sh` again. Redis: the ACL file is not
@@ -184,7 +192,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   pilot masjids when the pilot starts), **O79 (decide: 2-hour clock for urgent complaints in the contact form, OPEN #222,
   before the pilot)**, O80 (large letters on a phone, then decide #226, later pass),
   O81 (screen reader test on two phones, later pass), O82 (optional: new passwords for the local test Redis),
-  T9.5 setup: **O83 (server scripts and Redis settings; needed right after the next merge to `main`, staging waits for it)**, O84 (uptime monitor account), O85 (production backups + Atlas
+  T9.5 setup: **O83 (server scripts, Redis settings and container file; needed right after the next merge to `main`, staging waits for it)**, O84 (uptime monitor account), O85 (production backups + Atlas
   alerts), O86 (Atlas restore drill), O87 (log key test), O88 (rebuild drill on a rented server), **O89 (offline copy of the server's settings: do this early)**,
   O90 (contact card, banner text in four languages), O91 (practise changing keys); full list in `owner/MY_PENDING_TASKS.md`.
 
@@ -710,6 +718,9 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | F87 | T9.5 runbooks | `deploy.sh` never removes old Docker images, so the disk fills up slowly. Remove images older than the last few releases after a good deploy | Phase 9 |
 | F88 | T9.5 runbooks | Database down: the phase file wants a read-only banner for admins; there is none, and banners / switches can't be set because they are stored in the database | Phase 9 (admin app: show a fixed text when `/health` reports the database down) |
 | F89 | T9.5 (04 §13) | Alerts still missing: SSH login, CPU, 5xx rate, push success rate, job failure rate | T9.6 |
+| F90 | #233 (review of F82) | A switched-off UPI ID is refused only as long as the person's record exists: 90 days after closing or removing the person the masjid can type it in again. Recommendation: keep it so (05 §1 promises the deletion), unless misuse is seen; then keep only a hash of the ID | After the pilot |
+| F91 | #233 (AP8, last review) | "Donors also see this UPI ID here" (`usesOf`, `packages/db/src/repos/payments.ts`) misses IDs that differ only by a dot or dash at the end, and there seems to be no index on `vpa` for it. Recommendation: store `vpaKey` in an indexed field of `beneficiaries` and `payment_profiles` (one migration) and search by it | After the pilot, or with the next migration of these collections |
+| F92 | #232 (AP2) | On a 360 px phone the dialog "Remove this login?" for a synced login with an e-mail login is long: in Urdu the switch and both buttons are reached only by scrolling (Telugu: "Cancel" is partly cut). It works. Recommendation: shorter sentences when the owner reviews the new strings, no code change | With the review of the new strings |
 | F75 | Phase 06 verifier (#167) | Admin B10 visual baselines (visual suite is musalli-only; admin screens use per-locale attachments + axe); LOW polish: oEmbed read through Zod, `Intl.ListFormat` for the missing-fields list (Urdu "،"), focus after Play, play-glyph size from tokens, pin the 31st lookup in the 30/hour test | Phase 9 polish |
 | F72 | #165 L12 — `sandbox` on the bayan iframe | Add `allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox` once real-device checks show playback, fullscreen and "Watch on YouTube" still work | Phase 9 hardening — **re-targeted 14 Dec 2026:** enable after the owner's real-device playback check (owner verification pass, #183) |
 | F73 | ~~#165 L13 — removed posts' media deliverable during preservation~~ — **closed 13 Nov 2026 (#171)** | Make removed items' media undeliverable at removal (Cloudinary access control or private type) and purge the CDN then, keeping the copy for 180 days | Phase 8 T8.2 |
