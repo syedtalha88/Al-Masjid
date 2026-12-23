@@ -51,6 +51,9 @@ const screensVpa = (locale: Locale) => `screens.${locale}.${run}@okexample`;
 async function settled(page: Page, path: string): Promise<void> {
   await page.goto(`${ADMIN_URL}${path}`);
   await page.waitForLoadState('networkidle');
+  // The network is also idle between two tries of a failed request. While `/auth/me` is tried again (after 1 s, then 2 s)
+  // the session gate shows its own skeleton, outside the screens: wait for the screen itself.
+  await expect(page.locator('section[data-screen]:not([inert]) h1').first()).toBeAttached({ timeout: 15_000 });
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
   // A screen still showing its skeleton has not loaded (a failing request retries quietly) — never shoot that.
   await expect(page.locator('section[data-screen]:not([inert]) .skeleton')).toHaveCount(0);
@@ -544,10 +547,11 @@ for (const locale of LOCALES) {
 
       // B1 login (signed out).
       await page.request.post(`${ADMIN_URL}/api/admin/auth/logout`, { headers: CSRF });
-      await settled(page, '/');
+      await page.goto(ADMIN_URL);
       await expect(
         page.getByRole('button', { name: label(locale, 'admin', 'login.button'), exact: true }),
       ).toBeVisible();
+      await page.waitForLoadState('networkidle');
       await shot('b1-login');
     });
 
