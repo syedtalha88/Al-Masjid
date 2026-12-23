@@ -146,7 +146,7 @@ host() {
   git clone --quiet --no-checkout "$REPO_URL" "$src"
   git -C "$src" checkout --quiet --detach "$ref"
   install -d -m 755 "$LIB" "$LIB/edge" "$LIB/compose" "$LIB/mongo"
-  install -m 755 "$src"/infra/vps/{provision,deploy,cloudflare-ips,log-archive,check,make-env,atlas-users}.sh "$LIB/"
+  install -m 755 "$src"/infra/vps/{provision,deploy,cloudflare-ips,log-archive,log-search,watch,check,make-env,atlas-users}.sh "$LIB/"
   install -m 644 "$src"/infra/mongo/atlas-roles.json "$LIB/mongo/" # 02 §4.3 roles for atlas-users.sh (PHASE_01 T1.1)
   install -m 644 "$src"/infra/edge/haproxy.cfg "$src"/infra/compose/docker-compose.edge.yml "$LIB/edge/"
   # Each environment's compose file + redis.conf: part of the reviewed host layer, never taken from a release (#61).
@@ -163,11 +163,11 @@ host() {
     echo "removed the old shared checkout /opt/masjid-connect"
   fi
 
-  say "Cloudflare-only 443 (before and after Docker) + timers (Cloudflare refresh, hourly log archive)"
+  say "Cloudflare-only 443 (before and after Docker) + timers (Cloudflare refresh, hourly log archive, watch)"
   "$LIB/cloudflare-ips.sh"
   systemctl daemon-reload
   systemctl enable --now mc-firewall-early.service mc-docker-user-firewall.service mc-cloudflare-ips.timer \
-    mc-log-archive.timer >/dev/null
+    mc-log-archive.timer mc-watch.timer >/dev/null
   echo "Installed $LIB at $ref. Deploy timers are enabled per environment once its env files and signing key exist:"
   echo "  systemctl enable --now mc-deploy@staging.timer"
 }

@@ -33,6 +33,32 @@ expect "only old archives: stale" FAIL "log archive is fresh (an archive from th
 touch /var/log/masjid-connect/archive/2026-10-16/api-public-050000.log.gz.age
 expect "a recent archive: fresh" PASS "log archive is fresh (an archive from the last 2 hours)"
 
+# The server watch (T9.5)
+expect "no watch run: reported" FAIL "the server watch ran in the last 15 minutes"
+mkdir -p /var/lib/masjid-connect/watch && touch /var/lib/masjid-connect/watch/last-run
+expect "a recent watch run" PASS "the server watch ran in the last 15 minutes"
+expect "no problem file" PASS "the server watch sees no problem"
+echo "/ is 91% full" >/var/lib/masjid-connect/watch/disk.problem
+expect "a problem the watch saw is shown" FAIL "watch: / is 91% full"
+rm -f /var/lib/masjid-connect/watch/disk.problem
+
+# Background jobs, answered by a stub in place of the api-admin container
+cat >/usr/local/bin/docker <<'EOF'
+#!/usr/bin/env bash
+case "$*" in
+  *project=mc-staging*service=api-admin*) echo admin1 ;;
+  "exec admin1 /nodejs/bin/node dist/ops.mjs jobs") cat /tmp/jobs ;;
+esac
+EOF
+chmod +x /usr/local/bin/docker
+echo ok >/tmp/jobs
+expect "jobs on time" PASS "staging: background jobs run on time"
+printf 'worker_down\n' >/tmp/jobs
+expect "a dead worker is named" FAIL "staging: background jobs: worker_down"
+: >/tmp/jobs
+expect "a release without the check: a warning, no failure" WARN "staging: background jobs not checked"
+rm -f /usr/local/bin/docker /tmp/jobs
+
 # Host layer
 lib=/usr/local/lib/masjid-connect
 mkdir -p "$lib" && chmod 755 "$lib" && printf '%040d\n' 7 >"$lib/VERSION" && chmod 644 "$lib/VERSION"

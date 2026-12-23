@@ -1,0 +1,10 @@
+[Unit]
+Description=Watch the server every 5 minutes
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=5min
+RandomizedDelaySec=20s
+
+[Install]
+WantedBy=timers.target

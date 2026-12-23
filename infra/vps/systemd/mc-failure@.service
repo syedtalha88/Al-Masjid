@@ -1,5 +1,5 @@
 # Records that a Masjid Connect unit failed (re-review L6): check.sh reports the marker until the unit succeeds again.
-# Instance = the failed unit name (OnFailure=mc-failure@%n.service). Real alerting arrives with monitoring (Phase 9).
+# Instance = the failed unit name (OnFailure=mc-failure@%n.service). watch.sh alerts it (T9.5).
 [Unit]
 Description=Masjid Connect: record failure of %i
 

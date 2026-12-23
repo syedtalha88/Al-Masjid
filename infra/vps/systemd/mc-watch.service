@@ -1,0 +1,12 @@
+# The server's own watch: disk, memory, containers, failed tasks → the app's alert routes (PHASE_09 T9.5).
+[Unit]
+Description=Masjid Connect: watch disk, memory and containers
+After=docker.service
+OnFailure=mc-failure@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/masjid-connect/watch.sh
+TimeoutStartSec=5min
+# A success clears an earlier failure marker (re-review L6).
+ExecStartPost=/bin/rm -f /var/lib/masjid-connect/failures/%n

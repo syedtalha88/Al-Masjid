@@ -211,6 +211,38 @@ for marker in "$FAILURES"/*; do
 done
 [ "$failed_units" -gt 0 ] || ok "no recorded deploy / log-archive failures"
 
+# The watch (T9.5, watch.sh every 5 minutes): it runs, and what it currently sees.
+WATCH=$STATE_ROOT/watch
+if [ -n "$(find "$WATCH/last-run" -mmin -15 -print 2>/dev/null)" ]; then
+  ok "the server watch ran in the last 15 minutes"
+else
+  bad "the server watch ran in the last 15 minutes (systemctl status mc-watch.timer)"
+fi
+watch_problems=0
+for problem in "$WATCH"/*.problem; do
+  [ -e "$problem" ] || continue
+  while read -r line; do
+    watch_problems=$((watch_problems + 1))
+    bad "watch: $line"
+  done <"$problem"
+done
+[ "$watch_problems" -gt 0 ] || ok "the server watch sees no problem"
+
+# Background jobs, asked inside api-admin (the reasons behind GET /api/admin/health/jobs — T9.5).
+if has docker; then
+  for env in staging production; do
+    admin=$(docker ps -q --filter "label=com.docker.compose.project=mc-$env" \
+      --filter "label=com.docker.compose.service=api-admin" 2>/dev/null | head -n 1)
+    [ -n "$admin" ] || continue
+    jobs=$(docker exec "$admin" /nodejs/bin/node dist/ops.mjs jobs 2>/dev/null)
+    case "$jobs" in
+      ok) ok "$env: background jobs run on time" ;;
+      '') note "$env: background jobs not checked (release from before T9.5?)" ;;
+      *) bad "$env: background jobs: $(tr '\n' ' ' <<<"$jobs")" ;;
+    esac
+  done
+fi
+
 HOST_LAYER=${MC_LIB_DIR:-/usr/local/lib/masjid-connect}
 if [ -d "$HOST_LAYER" ]; then
   owner=$(stat -c '%U' "$HOST_LAYER")

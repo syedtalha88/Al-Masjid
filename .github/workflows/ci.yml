@@ -123,9 +123,13 @@ jobs:
         run: docker run --rm -v "$PWD/infra/vps:/vps:ro" "$UBUNTU_IMAGE" bash /vps/test/check-certs.test.sh
       - name: log-archive.sh — one-offs skipped, host journal archived, retention always runs (security review 22 Oct)
         run: docker run --rm -v "$PWD/infra/vps:/vps:ro" "$UBUNTU_IMAGE" bash /vps/test/log-archive.test.sh
+      - name: log-search.sh — archive → pack → find with the real age, India-time days (PHASE_09 T9.5)
+        run: docker run --rm -v "$PWD/infra/vps:/vps:ro" "$UBUNTU_IMAGE" bash /vps/test/log-search.test.sh
+      - name: watch.sh — disk, memory, containers, failed tasks; alerts through api-admin (PHASE_09 T9.5)
+        run: docker run --rm -v "$PWD/infra/vps:/vps:ro" "$UBUNTU_IMAGE" bash /vps/test/watch.test.sh
       - name: cloudflare-ips.sh list validation (re-review L9)
         run: docker run --rm -v "$PWD/infra/vps:/vps:ro" "$UBUNTU_IMAGE" bash /vps/test/cloudflare-ips.test.sh
-      - name: VPS check.sh — failures, log-archive freshness, host layer, live origin lock (re-review L6)
+      - name: VPS check.sh — failures, log-archive freshness, watch, jobs, host layer, live origin lock (re-review L6, T9.5)
         run: docker run --rm -v "$PWD/infra/vps:/vps:ro" "$UBUNTU_IMAGE" bash /vps/test/check-ops.test.sh
       - name: Atlas users script against a mock Atlas API — roles, users, env files, no secrets in output (PHASE_01 T1.1)
         run: docker run --rm -v "$PWD/infra:/infra:ro" "$UBUNTU_IMAGE" bash /infra/vps/test/atlas-users.test.sh
