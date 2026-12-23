@@ -31,6 +31,14 @@ export interface ServerSentry {
 /** 01 §10: errors 100 %, traces 5 %. */
 export const TRACES_SAMPLE_RATE = 0.05;
 
+/**
+ * Sentry's default integrations without `OnUnhandledRejection` (@sentry/node 11.27): it prints the raw error with its stack
+ * to stderr and keeps the process alive (review of DECISIONS #232, AP1). Without it Node turns a promise nobody caught into an
+ * uncaught exception, which `OnUncaughtException` reports and `exitOnUncaughtError` logs scrubbed before it ends the process.
+ */
+const withoutRejectionHandler = <T extends { readonly name: string }>(defaults: T[]): T[] =>
+  defaults.filter(({ name }) => name !== 'OnUnhandledRejection');
+
 /** Exact options passed to `Sentry.init` (exported for the unit test). */
 export function sentryInitOptions({ dsn, release, environment, process }: ServerSentryOptions & { dsn: string }) {
   return {
@@ -43,6 +51,7 @@ export function sentryInitOptions({ dsn, release, environment, process }: Server
     dataCollection: SENTRY_DATA_COLLECTION,
     sampleRate: 1,
     tracesSampleRate: TRACES_SAMPLE_RATE,
+    integrations: withoutRejectionHandler,
     beforeSend: <T extends object>(event: T): T => scrubEvent(event),
     beforeBreadcrumb: <T extends object>(breadcrumb: T): T => scrubEvent(breadcrumb),
     beforeSendSpan: <T extends object>(span: T): T => scrubEvent(span),
