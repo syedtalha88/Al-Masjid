@@ -1,0 +1,47 @@
+{
+  "packageId": "com.almasjids.app",
+  "host": "app.almasjids.com",
+  "name": "Masjid Connect",
+  "launcherName": "Masjid",
+  "display": "standalone",
+  "orientation": "portrait",
+  "themeColor": "#F8F8F5",
+  "themeColorDark": "#F8F8F5",
+  "navigationColor": "#F8F8F5",
+  "navigationColorDark": "#F8F8F5",
+  "navigationDividerColor": "#F8F8F5",
+  "navigationDividerColorDark": "#F8F8F5",
+  "backgroundColor": "#F8F8F5",
+  "startUrl": "/?source=twa",
+  "iconUrl": "https://app.almasjids.com/icons/icon-512.png",
+  "maskableIconUrl": "https://app.almasjids.com/icons/icon-maskable-512.png",
+  "monochromeIconUrl": "https://app.almasjids.com/icons/badge-96.png",
+  "splashScreenFadeOutDuration": 300,
+  "enableNotifications": true,
+  "enableSiteSettingsShortcut": true,
+  "launchHandlerClientMode": "focus-existing",
+  "shortcuts": [
+    {
+      "name": "Updates",
+      "shortName": "Updates",
+      "url": "https://app.almasjids.com/updates?source=shortcut",
+      "chosenIconUrl": "https://app.almasjids.com/icons/icon-192.png"
+    },
+    {
+      "name": "Qibla",
+      "shortName": "Qibla",
+      "url": "https://app.almasjids.com/qibla?source=shortcut",
+      "chosenIconUrl": "https://app.almasjids.com/icons/icon-192.png"
+    }
+  ],
+  "appVersion": "1.0.0",
+  "appVersionCode": 1,
+  "minSdkVersion": 24,
+  "fallbackType": "customtabs",
+  "features": {},
+  "signingKey": {
+    "path": "./not-in-the-repository.keystore",
+    "alias": "upload"
+  },
+  "generatorApp": "bubblewrap-cli"
+}

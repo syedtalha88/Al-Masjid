@@ -21,6 +21,19 @@ coverage/
 id_rsa*
 id_ed25519*
 
+# Android signing keys (T9.7): the upload key stays on the owner's PC, outside this folder
+*.keystore
+*.jks
+*.p12
+*.pfx
+keystore.properties
+key.properties
+
+# built Android app and store pictures (android/README.md)
+android/out/
+*.apk
+*.aab
+
 # test & tool output
 playwright-report/
 test-results/

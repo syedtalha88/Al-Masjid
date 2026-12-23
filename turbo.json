@@ -29,7 +29,7 @@
       "passThroughEnv": ["MONGODB_URI_TEST", "REDIS_URL_TEST", "MC_TEST_KIND"]
     },
     "//#lint:root": {
-      "inputs": ["scripts/**", "load/**", "e2e/**", "eslint.config.js", "playwright.config.ts"],
+      "inputs": ["scripts/**", "android/container/**", "load/**", "e2e/**", "eslint.config.js", "playwright.config.ts"],
       "outputs": []
     },
     "dev": {
