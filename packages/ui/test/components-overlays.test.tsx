@@ -95,6 +95,10 @@ describe('Sheet', () => {
     await renderUi(<SheetDemo />, { reduced: true });
     fireEvent.click(screen.getByRole('button', { name: 'Open' }), { detail: 0 });
     await screen.findByRole('dialog');
+    // It is on the screen: the class alone would keep the panel 100 % below it.
+    await waitFor(() => {
+      expect(document.querySelector<HTMLElement>('[data-sheet]')?.style.transform).toBe('translateY(0%)');
+    }, settle);
     fireEvent.click(screen.getByRole('button', { name: 'Close' }), { detail: 0 });
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();

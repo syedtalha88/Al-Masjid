@@ -150,7 +150,9 @@ export function Sheet({ open, onClose, title, snaps = ['content'], closeButton =
       return;
     }
     rememberOpener(node);
-    if (reduced) initLayer(panel.current, { opacity: 0 });
+    // `y` starts at 100 in both: that is where the class puts the panel. Without it the driver believes it is at 0 already,
+    // writes nothing, and with reduced motion the sheet stays below the screen.
+    if (reduced) initLayer(panel.current, { y: 100, opacity: 0 });
     else initLayer(panel.current, { y: 100, opacity: 1 });
     initLayer(backdrop.current, { opacity: 0 });
     let timer = setTimeout(() => {

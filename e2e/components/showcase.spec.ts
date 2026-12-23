@@ -158,6 +158,16 @@ test('sheet: slides in from below — the browser never scrolls it into view fir
   expect(await scrolls.jsonValue()).toEqual([]);
 });
 
+test('sheet: reduced motion — it fades in where it belongs, on the screen', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openShowcase(page);
+  await page.getByRole('button', { name: 'Open sheet' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  // Asked before any click in it: Playwright scrolls to what it clicks, which used to hide that the sheet was not there.
+  await restingTop(page);
+  await expect(page.locator('[data-sheet]')).toBeInViewport({ ratio: 1 });
+});
+
 test('sheet: a short drag snaps back, a long drag dismisses', async ({ page }) => {
   await openShowcase(page);
   await page.getByRole('button', { name: 'Open sheet' }).click();
