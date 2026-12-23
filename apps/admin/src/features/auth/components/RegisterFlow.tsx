@@ -41,7 +41,8 @@ export function RegisterFlow() {
     verify: authApi.registerEmailVerify,
   });
 
-  if (registration.status.isPending) {
+  // Only the first answer is waited for: a later question (the applicant is back from the mail app) keeps the screen.
+  if (!registration.status.isFetched) {
     return (
       <FlowLayout>
         <SkeletonText lines={4} />

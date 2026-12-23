@@ -44,6 +44,13 @@ async function codeFor(request: APIRequestContext, to: string, notIn: readonly s
   return found ?? '';
 }
 
+/** What the browser tells the page when the person switches to another app and back. */
+const visibility = (page: Page, state: 'hidden' | 'visible') =>
+  page.evaluate((value) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => value });
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+  }, state);
+
 async function adminOn(browser: Browser, inviteUrl: string, name: string): Promise<Page> {
   const phone = await browser.newContext({ ...devices['Pixel 7'], ignoreHTTPSErrors: true });
   const admin = await phone.newPage();
@@ -126,6 +133,20 @@ test.describe('E-mail login (#199)', () => {
     await admin.getByRole('button', { name: 'Send code' }).click();
     await expect(admin.getByText(`If ${ADDRESS} belongs to a masjid admin`)).toBeVisible();
     const loginCode = await codeFor(page.request, ADDRESS, [addCode]);
+    // The code is in the mail app: the page goes to the background, loses the network and comes back. The code step must
+    // still be there (review of T9.3, DECISIONS #236), and nothing asks for the session over and over.
+    let sessionChecks = 0;
+    admin.on('request', (request) => {
+      if (new URL(request.url()).pathname === '/api/admin/auth/me') sessionChecks += 1;
+    });
+    await visibility(admin, 'hidden');
+    await admin.context().setOffline(true);
+    await admin.context().setOffline(false);
+    await visibility(admin, 'visible');
+    await admin.waitForTimeout(1500); // long enough for a wrong question and its answer
+    await expect(admin.getByLabel('6-digit code from the e-mail')).toBeVisible();
+    await expect(admin.getByText(`If ${ADDRESS} belongs to a masjid admin`)).toBeVisible();
+    expect(sessionChecks).toBe(0);
     await admin.getByLabel('6-digit code from the e-mail').fill(loginCode === '000000' ? '111111' : '000000');
     await admin.getByRole('button', { name: 'Log in', exact: true }).click();
     await expect(admin.getByText('That code didn’t work.', { exact: false })).toBeVisible();

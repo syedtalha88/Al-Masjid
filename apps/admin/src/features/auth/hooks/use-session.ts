@@ -20,6 +20,10 @@ export const isReadOnlyRefusal = (error: unknown): boolean =>
 /**
  * `GET /auth/me`; a 401 is an answer (signed out), not something to retry. While admin read-only mode is on (T8.9) it
  * is asked again every minute, so the banner goes away soon after the Super Admin turns the mode off.
+ *
+ * A signed-in admin's session is checked again when the app comes back to the front. After "signed out" nothing is asked
+ * by itself any more: only a login changes that answer, and a new question would take the login screen away from an
+ * admin who comes back from the mail app with the code (review of T9.3, DECISIONS #236).
  */
 export function useMe() {
   return useQuery({
@@ -27,7 +31,9 @@ export function useMe() {
     queryFn: ({ signal }) => authApi.me(signal),
     retry: (count, error) => !isSignedOut(error) && count < 2,
     staleTime: 5 * 60_000,
-    refetchInterval: (query) => (query.state.data?.readOnly ? 60_000 : false),
+    refetchInterval: (query) => (query.state.data?.readOnly && !isSignedOut(query.state.error) ? 60_000 : false),
+    refetchOnWindowFocus: (query) => !isSignedOut(query.state.error),
+    refetchOnReconnect: (query) => !isSignedOut(query.state.error),
   });
 }
 
@@ -46,11 +52,11 @@ export function handleSessionError(client: QueryClient, error: unknown): void {
     return;
   }
   if (!isSignedOut(error)) return;
-  const cached = client.getQueryData(ME_KEY);
-  if (cached !== undefined) {
-    sessionEnded = true;
-    void client.invalidateQueries({ queryKey: ME_KEY });
-  }
+  const me = client.getQueryState(ME_KEY);
+  if (me?.data === undefined) return; // nobody was signed in
+  sessionEnded = true;
+  // When `/auth/me` itself gave this answer there is nothing left to ask: asking again would never end.
+  if (!isSignedOut(me.error)) void client.invalidateQueries({ queryKey: ME_KEY });
 }
 
 /** Reads (and clears) the "your session ended" flag for the login screen. */

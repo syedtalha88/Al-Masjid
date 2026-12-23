@@ -1,15 +1,20 @@
 // @vitest-environment jsdom
 // T9.3: the login screen appears once, with all its buttons (they used to arrive later and push the page up), and a flow
-// whose code did not arrive says so instead of leaving a blank page.
-import { ProblemError } from '@mc/shared/http';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+// whose code did not arrive says so instead of leaving a blank page. Review of T9.3 (DECISIONS #236): coming back from the
+// mail app keeps the code step.
+import type { AdminMe } from '@mc/shared/contracts';
+import { NetworkError, ProblemError } from '@mc/shared/http';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { authApi } from '../api/auth-api.ts';
 import { SessionGate } from '../components/SessionGate.tsx';
+import { handleSessionError, takeSessionEnded } from '../hooks/use-session.ts';
 
-vi.mock('../api/auth-api.ts', () => ({ authApi: { me: vi.fn(), methods: vi.fn() } }));
+vi.mock('../api/auth-api.ts', () => ({
+  authApi: { me: vi.fn(), methods: vi.fn(), emailStart: vi.fn(), emailVerify: vi.fn() },
+}));
 vi.mock('../components/RegisterFlow.tsx', () => {
   throw new Error('the file did not arrive');
 });
@@ -22,10 +27,48 @@ vi.mock('@mc/i18n/react', () => ({
 const signedOut = () =>
   new ProblemError({ type: 'about:blank', title: 'x', status: 401, code: 'UNAUTHENTICATED' }, undefined);
 
+const ME: AdminMe = {
+  admin: { id: 'a1', displayName: 'Test Admin', role: 'masjid_admin', uiLocale: 'en' },
+  masjids: [{ id: 'm1', name: 'Test Masjid Alpha', role: 'owner' }],
+  undertakingRequired: false,
+  readOnly: false,
+};
+const BOTH = { email: true, google: true };
+
+/** A client that behaves like the app's (app/providers.tsx): asks again on focus, a 401 ends the session. */
+const appClient = () => {
+  const client: QueryClient = new QueryClient({
+    queryCache: new QueryCache({
+      onError: (error) => {
+        handleSessionError(client, error);
+      },
+    }),
+    defaultOptions: { queries: { staleTime: 60_000, retry: false, refetchOnWindowFocus: true } },
+  });
+  return client;
+};
+
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+/** The admin looks at the mail app and comes back. */
+const comeBack = async () => {
+  act(() => {
+    window.dispatchEvent(new Event('visibilitychange'));
+  });
+  await settle();
+};
+/** The phone loses the network and finds it again. */
+const reconnect = async () => {
+  act(() => {
+    window.dispatchEvent(new Event('offline'));
+    window.dispatchEvent(new Event('online'));
+  });
+  await settle();
+};
+
 const open = (path = '/') => {
   window.history.replaceState(null, '', path);
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={appClient()}>
       <SessionGate>the app</SessionGate>
     </QueryClientProvider>,
   );
@@ -34,6 +77,7 @@ const open = (path = '/') => {
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  takeSessionEnded();
 });
 
 describe('SessionGate', () => {
@@ -72,5 +116,107 @@ describe('SessionGate', () => {
     await screen.findByText('msg:appError.title');
     expect(screen.getByText('msg:appError.retry')).toBeTruthy();
     quiet.mockRestore();
+  });
+
+  describe('the e-mail code step, while the admin fetches the code from the mail app', () => {
+    const atCodeStep = async () => {
+      vi.mocked(authApi.me).mockRejectedValue(signedOut());
+      vi.mocked(authApi.methods).mockResolvedValue(BOTH);
+      vi.mocked(authApi.emailStart).mockResolvedValue(undefined);
+      open();
+      fireEvent.click(await screen.findByText('msg:login.withEmail'));
+      fireEvent.change(await screen.findByLabelText('msg:login.emailLabel'), { target: { value: 'imam@example.com' } });
+      fireEvent.click(screen.getByText('msg:login.sendCode'));
+      await screen.findByLabelText('msg:login.codeLabel');
+    };
+
+    it.each([
+      ['back from another app', comeBack],
+      ['the network was away', reconnect],
+    ])('stays: %s', async (_name, event) => {
+      await atCodeStep();
+      // The next answers never come: a screen that waits for them would show the start page or a skeleton.
+      vi.mocked(authApi.me).mockReturnValue(new Promise(() => undefined));
+      vi.mocked(authApi.methods).mockReturnValue(new Promise(() => undefined));
+      await event();
+      expect(screen.getByLabelText('msg:login.codeLabel')).toBeTruthy();
+    });
+
+    it('stays when the network is bad at that moment', async () => {
+      await atCodeStep();
+      vi.mocked(authApi.me).mockRejectedValue(new NetworkError('failed'));
+      await comeBack();
+      await reconnect();
+      expect(screen.getByLabelText('msg:login.codeLabel')).toBeTruthy();
+      expect(screen.queryByText('msg:appError.title')).toBeNull();
+    });
+
+    it('the right code still opens the app', async () => {
+      await atCodeStep();
+      await comeBack();
+      vi.mocked(authApi.emailVerify).mockResolvedValue(undefined);
+      vi.mocked(authApi.me).mockResolvedValue(ME);
+      fireEvent.change(screen.getByLabelText('msg:login.codeLabel'), { target: { value: '123456' } });
+      fireEvent.click(screen.getByText('msg:login.logInWithCode'));
+      await screen.findByText('the app');
+    });
+  });
+
+  it('keeps the login screen while it asks once more for the other ways in', async () => {
+    vi.mocked(authApi.me).mockRejectedValue(signedOut());
+    vi.mocked(authApi.methods).mockRejectedValueOnce(new Error('no answer'));
+    open();
+    const button = await screen.findByText('msg:login.button');
+    let answer: (methods: typeof BOTH) => void = () => undefined;
+    vi.mocked(authApi.methods).mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    await comeBack();
+    expect(authApi.methods).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('msg:login.button')).toBe(button); // the same one, never away
+    answer(BOTH);
+    await screen.findByText('msg:login.withEmail');
+  });
+
+  it('checks the session of a signed-in admin when the app comes back, and shows Login once when it ended', async () => {
+    vi.mocked(authApi.me).mockResolvedValue(ME);
+    vi.mocked(authApi.methods).mockResolvedValue(BOTH);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      open();
+      await screen.findByText('the app');
+      vi.setSystemTime(Date.now() + 6 * 60_000); // older than five minutes: ask again
+      vi.mocked(authApi.me).mockRejectedValue(signedOut());
+      await comeBack();
+      await screen.findByText('msg:login.sessionEnded');
+      await settle();
+      const asked = vi.mocked(authApi.me).mock.calls.length;
+      expect(asked).toBeLessThanOrEqual(3);
+      await comeBack();
+      expect(authApi.me).toHaveBeenCalledTimes(asked);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a session check that fails because of the network leaves a signed-in admin in the app', async () => {
+    vi.mocked(authApi.me).mockResolvedValue(ME);
+    vi.mocked(authApi.methods).mockResolvedValue(BOTH);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      open();
+      await screen.findByText('the app');
+      vi.setSystemTime(Date.now() + 6 * 60_000);
+      vi.mocked(authApi.me).mockRejectedValue(new NetworkError('failed'));
+      await comeBack();
+      expect(vi.mocked(authApi.me).mock.calls.length).toBeGreaterThan(1);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 3500))); // two more tries, 1 s and 2 s apart
+      expect(authApi.me).toHaveBeenCalledTimes(4);
+      expect(screen.getByText('the app')).toBeTruthy(); // a half-written post stays
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

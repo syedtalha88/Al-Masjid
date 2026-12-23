@@ -91,8 +91,12 @@ function SignedIn({ children }: { readonly children: ReactNode }) {
   // Asked together with the session, not by the login screen: its optional buttons used to arrive after the first
   // paint and pushed everything up by a button's height (T9.3).
   const methods = useAuthMethods();
-  if (me.isError) {
-    if (isSignedOut(me.error)) return methods.isPending ? <FlowPending /> : <LoginScreen methods={methods.data} />;
+  if (isSignedOut(me.error)) {
+    // Only the first answer is waited for: a later try must not take the screen away from someone who is using it.
+    return methods.isFetched ? <LoginScreen methods={methods.data} /> : <FlowPending />;
+  }
+  if (me.data === undefined) {
+    if (me.isPending) return <FlowPending />;
     return (
       <FlowFailed
         message={errorText(me.error)}
@@ -102,7 +106,7 @@ function SignedIn({ children }: { readonly children: ReactNode }) {
       />
     );
   }
-  if (me.isPending) return <FlowPending />;
+  // Signed in, also when the last check got no answer (bad network): the screen and what was typed on it stay.
   if (me.data.undertakingRequired) {
     return (
       <LazyFlow>
