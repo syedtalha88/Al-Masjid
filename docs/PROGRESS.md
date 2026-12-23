@@ -56,6 +56,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     again alone. Coverage: `npx turbo run test:coverage --concurrency=1` was green when the parallel run crashed twice.
   - The database suites crash the same way (db 1 of 3 full runs, API 2 of 2; other files each time). With two workers all files ran:
     `pnpm --filter @mc/api test:int --maxWorkers=2`, `pnpm --filter @mc/db test:int --maxWorkers=2`.
+    Not always: in the T9.5 fix round two API files still crashed that way; `admin-passkeys.int.test.ts` crashed twice, then passed 5 of 5 alone.
   - The promotion step of `deploy-prod.yml` was tried only on this PC (its script with a stand-in for `docker buildx` and `docker pull`, the real check on real
     images); the first real run is the production release (T9.6).
   - The local stack still runs the api-admin image from before 4a6db3c: rebuild it (`pnpm stack:up:test`) before testing alerts by hand.
