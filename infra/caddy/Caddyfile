@@ -18,6 +18,21 @@
 	# Caddy runs as an unprivileged user, so it listens on high ports; the host maps 443 → 8443, 80 → 8080.
 	https_port 8443
 	http_port 8080
+	# There is no access log, but a warning (an API that breaks off in the middle of an answer) carries the whole request,
+	# and log-archive.sh keeps every line for 200 days. Our logs hold no internet addresses, browsers or queries (the
+	# followed masjids stand in one): only method, host and path stay (DECISIONS #240, infra/caddy/test/log-privacy.test.sh).
+	log {
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>headers delete
+				request>uri regexp "\?.*" ""
+			}
+		}
+	}
 }
 
 # Container healthcheck only: plain HTTP on loopback inside the container, never published.

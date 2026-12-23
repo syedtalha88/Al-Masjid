@@ -139,6 +139,8 @@ jobs:
         run: bash infra/caddy/test/origin-tls.test.sh
       - name: Android link statement — application/json when built, plain 404 when not, never the SPA (PHASE_09 T9.7)
         run: bash infra/caddy/test/assetlinks.test.sh
+      - name: Caddy's own log — failures stay visible, without addresses, headers or queries (DECISIONS #240)
+        run: bash infra/caddy/test/log-privacy.test.sh
       - name: VPS env files — generation, --force keeps values, valid against the env schemas (review S-M2/S-M3)
         run: |
           out="$RUNNER_TEMP/make-env"
