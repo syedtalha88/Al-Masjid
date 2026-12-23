@@ -42,6 +42,8 @@ admin,invite.withScreenLock,Use the screen lock instead,బదులుగా �
 admin,invite.emailLead,We will send a code to your e-mail. After that you log in with this e-mail — no screen lock needed.,మీ ఈ-మెయిల్‌కు ఒక కోడ్ పంపుతాము. ఆ తర్వాత మీరు ఈ ఈ-మెయిల్‌తోనే లాగిన్ అవుతారు — స్క్రీన్ లాక్ అవసరం లేదు.,no
 admin,invite.noMail,"No e-mail? Check your spam folder, or send a new code.","ఈ-మెయిల్ రాలేదా? స్పామ్ ఫోల్డర్ చూడండి, లేదా కొత్త కోడ్ పంపండి.",no
 admin,invite.withGoogle,Use my Google account,నా Google ఖాతా వాడండి,no
+admin,invite.limitTitle,Please wait a moment,దయచేసి కాసేపు ఆగండి,no
+admin,invite.limitBody,"Too many tries from this connection. Your link still works: wait a few minutes, then try again.",ఈ కనెక్షన్ నుండి చాలా ప్రయత్నాలు జరిగాయి. మీ లింక్ ఇంకా పనిచేస్తుంది: కొన్ని నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి.,no
 admin,register.entry,Register your masjid,మీ మస్జిద్‌ను నమోదు చేయండి,no
 admin,register.title,Register your masjid,మీ మస్జిద్‌ను నమోదు చేయండి,no
 admin,register.lead,First confirm your e-mail address — you will log in with it once your masjid is approved.,ముందుగా మీ ఈ-మెయిల్ చిరునామాను నిర్ధారించండి — మస్జిద్ ఆమోదం పొందిన తర్వాత మీరు దీనితోనే లాగిన్ అవుతారు.,no

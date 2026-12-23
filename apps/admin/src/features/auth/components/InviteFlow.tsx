@@ -37,8 +37,8 @@ export interface InviteFlowProps {
 /**
  * B1 Invite landing: greeting with the admin's name, their masjid(s), language picker, one big "Create my login".
  * A masjid admin's new-login / recovery invite can also be accepted with an e-mail code instead of the screen lock
- * (DECISIONS #199 D5b) while the server can send mail. Every invalid link (unknown, used, expired) shows the same friendly
- * message (04 R3).
+ * (DECISIONS #199 D5b) while the server can send mail. Every invalid link (unknown, used, expired, closed) shows the same
+ * friendly message (04 R3); too many tries has its own, with "Try again".
  */
 export function InviteFlow({ onDone }: InviteFlowProps) {
   const { t } = useTranslation('admin');
@@ -100,7 +100,9 @@ export function InviteFlow({ onDone }: InviteFlowProps) {
     );
   }
   if (invite.isError) {
-    const invalid = invite.error instanceof ProblemError;
+    const code = invite.error instanceof ProblemError ? invite.error.problem.code : undefined;
+    const invalid = code === 'INVITE_INVALID';
+    const limited = code === 'RATE_LIMITED'; // the link may be fine: never send the admin off for a new one
     return (
       <FlowLayout
         {...(invalid
@@ -120,8 +122,8 @@ export function InviteFlow({ onDone }: InviteFlowProps) {
             })}
       >
         <EmptyState
-          title={invalid ? t('invite.invalidTitle') : tc('appError.title')}
-          body={invalid ? t('invite.invalidBody') : errorText(invite.error)}
+          title={invalid ? t('invite.invalidTitle') : limited ? t('invite.limitTitle') : tc('appError.title')}
+          body={invalid ? t('invite.invalidBody') : limited ? t('invite.limitBody') : errorText(invite.error)}
           className="my-auto"
         />
       </FlowLayout>

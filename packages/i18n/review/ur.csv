@@ -42,6 +42,8 @@ admin,invite.withScreenLock,Use the screen lock instead,اس کے بجائے ا�
 admin,invite.emailLead,We will send a code to your e-mail. After that you log in with this e-mail — no screen lock needed.,ہم آپ کے ای میل پر ایک کوڈ بھیجیں گے۔ اس کے بعد آپ اسی ای میل سے لاگ اِن کریں گے — اسکرین لاک کی ضرورت نہیں۔,no
 admin,invite.noMail,"No e-mail? Check your spam folder, or send a new code.",ای میل نہیں آیا؟ اسپام فولڈر دیکھیں، یا نیا کوڈ بھیجیں۔,no
 admin,invite.withGoogle,Use my Google account,میرا Google اکاؤنٹ استعمال کریں,no
+admin,invite.limitTitle,Please wait a moment,براہِ کرم تھوڑا انتظار کریں,no
+admin,invite.limitBody,"Too many tries from this connection. Your link still works: wait a few minutes, then try again.",اس کنکشن سے بہت زیادہ کوششیں ہوئیں۔ آپ کا لنک اب بھی کام کرتا ہے: چند منٹ رک کر دوبارہ کوشش کریں۔,no
 admin,register.entry,Register your masjid,اپنی مسجد رجسٹر کریں,no
 admin,register.title,Register your masjid,اپنی مسجد رجسٹر کریں,no
 admin,register.lead,First confirm your e-mail address — you will log in with it once your masjid is approved.,پہلے اپنا ای میل پتہ تصدیق کریں — مسجد منظور ہونے کے بعد آپ اسی سے لاگ اِن کریں گے۔,no

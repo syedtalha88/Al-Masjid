@@ -20,6 +20,8 @@ export function EmailLogin({ login, variant = 'login' }: EmailLoginProps) {
   const invite = variant === 'invite' || variant === 'register';
   const submit = (event: { preventDefault(): void }) => {
     event.preventDefault();
+    // Enter submits the form past the button's own busy state: a second one would mail or check the code twice.
+    if (login.busy) return;
     void (login.step === 'email' ? login.send() : login.verify());
   };
   // The code field replaces the address field: the keyboard is ready for it, and the note above is read out.

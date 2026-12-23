@@ -44,7 +44,9 @@
     "withScreenLock": "Use the screen lock instead",
     "emailLead": "We will send a code to your e-mail. After that you log in with this e-mail — no screen lock needed.",
     "noMail": "No e-mail? Check your spam folder, or send a new code.",
-    "withGoogle": "Use my Google account"
+    "withGoogle": "Use my Google account",
+    "limitTitle": "Please wait a moment",
+    "limitBody": "Too many tries from this connection. Your link still works: wait a few minutes, then try again."
   },
   "register": {
     "entry": "Register your masjid",
