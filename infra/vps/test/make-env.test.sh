@@ -66,6 +66,22 @@ gen staging --force; got=$?
 check "--force keeps the Google sign-in settings (O61), once each" \
   '[ "$got" -eq 0 ] && [ "$(val "$root/staging/api-admin.env" GOOGLE_CLIENT_SECRET)" = fake-google-secret ] && [ "$(grep -c "^GOOGLE_" "$root/staging/api-admin.env")" -eq 2 ] && ! grep -q "^GOOGLE_" "$root/staging/worker.env"'
 
+# Lines the template does not know are kept too (F85), and only their names are printed.
+for file in api-public api-admin worker; do echo 'SENTRY_DSN=https://fake-key@example.invalid/1' >>"$root/staging/$file.env"; done
+printf 'STAGING_SEED=demo\nSTAGING_SEED=demo\n# a note\nEMPTY_ONE=\n' >>"$root/staging/worker.env"
+gen staging --force; got=$?
+check "--force keeps SENTRY_DSN and STAGING_SEED, once each, and names them without the values" \
+  '[ "$got" -eq 0 ] && [ "$(cat "$root"/staging/*.env | grep -c "^SENTRY_DSN=https://fake-key@example.invalid/1$")" -eq 3 ] && [ "$(grep -c "^STAGING_SEED=demo$" "$root/staging/worker.env")" -eq 1 ] && ! grep -q "^EMPTY_ONE" "$root/staging/worker.env" && grep -q "worker.env: SENTRY_DSN STAGING_SEED" "$root/out" && ! grep -q fake-key "$root/out"'
+cp "$root/staging/worker.env" "$root/worker.before"
+gen staging --force; got=$?
+check "and again in the next run" '[ "$got" -eq 0 ] && cmp -s "$root/worker.before" "$root/staging/worker.env"'
+# An emptied password (key rotation) is made new; a file without any value used to end the script without a word.
+health=$(val "$root/staging/redis.env" REDIS_HEALTH_PASSWORD)
+sed -i 's/^REDIS_HEALTH_PASSWORD=.*/REDIS_HEALTH_PASSWORD=/' "$root/staging/redis.env"
+gen staging --force; got=$?
+check "--force makes a new health password when it was emptied, in both files" \
+  '[ "$got" -eq 0 ] && new=$(val "$root/staging/redis.env" REDIS_HEALTH_PASSWORD) && [ -n "$new" ] && [ "$new" != "$health" ] && grep -q "^user health on >$new " "$root/staging/redis-users.acl"'
+
 # The owner appends a value below its empty line (re-review N-L5): --force keeps the value, not the empty line.
 sed -i '/^GRIEVANCE_SEAL_PUBLIC_KEY=/d; /^GRIEVANCE_SEAL_KEY_ID=/d' "$root/staging/api-public.env"
 printf 'GRIEVANCE_SEAL_PUBLIC_KEY=\nGRIEVANCE_SEAL_KEY_ID=\nGRIEVANCE_SEAL_PUBLIC_KEY=%s\nGRIEVANCE_SEAL_KEY_ID=g1\n' \
