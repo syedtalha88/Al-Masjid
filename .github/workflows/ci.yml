@@ -110,7 +110,7 @@ jobs:
           done
       - name: shellcheck + executable bit (VPS scripts)
         run: |
-          docker run --rm -v "$PWD:/mnt" -w /mnt "$SHELLCHECK_IMAGE" infra/vps/*.sh infra/vps/test/*.sh infra/caddy/test/*.sh
+          docker run --rm -v "$PWD:/mnt" -w /mnt "$SHELLCHECK_IMAGE" infra/vps/*.sh infra/vps/test/*.sh infra/caddy/test/*.sh android/container/*.sh
           # systemd runs these directly (infra/vps/systemd) — a missing +x is a 203/EXEC on the server.
           not_exec=$(git ls-files -s -- 'infra/vps/*.sh' 'infra/caddy/test/*.sh' | awk '$1 != "100755" {print $4}')
           if [ -n "$not_exec" ]; then
@@ -137,6 +137,8 @@ jobs:
         env:
           TOOLS_IMAGE: ${{ env.UBUNTU_IMAGE }}
         run: bash infra/caddy/test/origin-tls.test.sh
+      - name: Android link statement — application/json when built, plain 404 when not, never the SPA (PHASE_09 T9.7)
+        run: bash infra/caddy/test/assetlinks.test.sh
       - name: VPS env files — generation, --force keeps values, valid against the env schemas (review S-M2/S-M3)
         run: |
           out="$RUNNER_TEMP/make-env"

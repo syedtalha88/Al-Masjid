@@ -7,6 +7,8 @@ import { bootScript } from './boot.ts';
 import { PRECOMPILED_MARK } from './icu-format.ts';
 import { draftLegalDocs } from './legal-parse.ts';
 
+export { parseLegalDoc } from './legal-parse.ts';
+
 const BOOT_PATH = '/boot.js';
 
 export interface LocaleBootOptions {

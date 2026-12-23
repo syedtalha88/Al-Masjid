@@ -126,7 +126,7 @@ http://:8081 {
 	}
 	header @missingAsset Cache-Control "no-store"
 
-	@entry path / /index.html /boot.js /sw.js /manifest.webmanifest /offline.html
+	@entry path / /index.html /boot.js /sw.js /manifest.webmanifest /offline.html /legal/*
 	header @entry Cache-Control "no-cache"
 
 	# PWA (T0.11): the manifest's registered type; icons and launch screens are not hashed → one day.
@@ -162,6 +162,28 @@ https://{$APP_HOST} {
 	@maps path *.map
 	handle @maps {
 		respond 404
+	}
+	# /.well-known (PHASE_09 T9.7, DECISIONS #237): only the Android app's link statement, exactly as application/json and
+	# without a redirect, and only when the build wrote it (fingerprints set). Everything else here is a plain 404, never
+	# the SPA shell: Android and other checkers would read a 200 with HTML as an answer.
+	@wellKnown path /.well-known /.well-known/*
+	handle @wellKnown {
+		import security-headers
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		root * /srv/app
+		@assetLinks {
+			path /.well-known/assetlinks.json
+			file
+		}
+		handle @assetLinks {
+			header Content-Type "application/json"
+			header Cache-Control "no-cache"
+			file_server
+		}
+		handle {
+			header Cache-Control "no-store"
+			respond 404
+		}
 	}
 	# Link previews (03 §3, DECISIONS #91): the shell with OpenGraph tags from api-public for /m/<code> and
 	# /p/<publicId>. Strict match — the template reads only these two captures. Crawlers get it cached 5 minutes.

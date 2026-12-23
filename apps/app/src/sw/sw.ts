@@ -68,8 +68,13 @@ precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 clientsClaim();
 
-// SPA navigations → the precached shell; `/api/*` never.
-registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), { denylist: [/^\/api\//] }));
+// SPA navigations → the precached shell; never the API, `/.well-known/*` (the Android app's link statement) or the
+// public legal pages (DECISIONS #237), which are files of their own.
+registerRoute(
+  new NavigationRoute(createHandlerBoundToURL('/index.html'), {
+    denylist: [/^\/api\//, /^\/\.well-known(?:\/|$)/, /^\/legal\//],
+  }),
+);
 
 // Hashed build assets that are not precached (locale chunks, script fonts): immutable → cache on first use.
 registerRoute(

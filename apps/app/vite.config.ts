@@ -2,13 +2,14 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { mcIcuPrecompile, mcLegalGate, mcLocaleBoot } from '@mc/i18n/vite';
+import { ASSET_LINKS_FILE, assetLinks } from '@mc/shared/android';
 import { BRAND } from '@mc/shared/brand';
 import { configureZodForCsp } from '@mc/shared/browser';
 import { CLIENT_ENV_PREFIX, parseClientEnv } from '@mc/shared/env';
 import { fontBaseName, LOCALE_PRELOAD_FONTS } from '@mc/ui/fonts';
 import { markLargeText } from '@mc/ui/large-text';
 import { askAgainForLostModules } from '@mc/ui/lost-modules';
-import { CHUNK_GROUPS, mcLicenses, mcPwa } from '@mc/ui/vite';
+import { CHUNK_GROUPS, mcLegalPages, mcLicenses, mcPwa } from '@mc/ui/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
@@ -47,6 +48,20 @@ const ogShell = (): Plugin => ({
   },
 });
 
+/**
+ * `/.well-known/assetlinks.json` (PHASE_09 T9.7, DECISIONS #237): lets the Android app open our links and hide the
+ * address bar. Written only when the fingerprints are set in `packages/shared/src/android.ts`.
+ */
+const androidLinks = (): Plugin => ({
+  name: 'mc-android-links',
+  apply: 'build',
+  generateBundle() {
+    const statement = assetLinks();
+    if (statement === null) return;
+    this.emitFile({ type: 'asset', fileName: ASSET_LINKS_FILE, source: `${JSON.stringify(statement, null, 2)}\n` });
+  },
+});
+
 const PKG_NAME = '@mc/app';
 
 /** Musalli PWA (apps/app). Dev: http://localhost:5173, `/api` proxied to api-public (01 §6). */
@@ -68,6 +83,9 @@ export default defineConfig(({ mode }) => {
       mcLegalGate(),
       // 05 §10 (T8.6): /licenses.json from the production dependency tree.
       mcLicenses(PKG_NAME),
+      // The privacy policy as a plain page, for the Google Play listing (T9.7).
+      mcLegalPages(),
+      androidLinks(),
       // Zod must be jitless before any schema is built, or its eval probe trips Trusted Types (04 §7).
       mcLocaleBoot({ preloadFonts, before: [configureZodForCsp, markLargeText, askAgainForLostModules] }),
       ...mcPwa({ app: 'app' }),

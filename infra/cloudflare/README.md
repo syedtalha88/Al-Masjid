@@ -71,6 +71,8 @@ by URL with a scoped API token (`CF_API_TOKEN_PURGE`, Phase 3/8).
       users behind one IP, so it stays generous.
 - [x] **Bot Fight Mode: off** until tested with the installed PWA and the service worker (04 §9 "evaluated for
       compatibility"); Turnstile protects the sensitive endpoints instead.
+      Before ever turning it on: Google's servers and phones fetch `/.well-known/assetlinks.json` for the Android app
+      (DECISIONS #237); a challenge there brings the address bar back and stops links from opening in the app.
 - [x] **"Under Attack" mode** is the incident switch (DEPLOY runbook §5) — off normally. (Security Level, where the
       dashboard still shows it: default.)
 - [ ] Block AI crawlers / verified bots? The admin origin is `noindex`; the app has no public content worth crawling

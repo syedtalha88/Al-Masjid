@@ -19,6 +19,7 @@ export const PRECACHE = {
   globPatterns: ['**/*.{js,css,html,woff2,png,svg,webmanifest}'],
   globIgnores: [
     '**/*.map',
+    'legal/**', // public pages for people without the app (Google Play's privacy policy link, DECISIONS #237)
     'og.html', // link-preview template shell — served by Caddy for /m/* and /p/* only (DECISIONS #91)
     'assets/common-*.js',
     'assets/errors-*.js',
@@ -154,4 +155,5 @@ export function mcPwa({ app, release = process.env['MC_RELEASE'] ?? 'dev' }: McP
 }
 
 export { CHUNK_GROUPS } from './chunks.ts';
+export { legalPageFile, legalPageHtml, mcLegalPages } from './legal-pages.ts';
 export { EXTRA_LICENSES, type LicenseEntry, licensesFromPnpm, mcLicenses } from './licenses.ts';
