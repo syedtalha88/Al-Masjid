@@ -39,6 +39,7 @@ import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
 import { type BucketName, consumeInHandler, requestIpKey } from '../http/rate-limit.ts';
 import type { createLogger } from '../logger.ts';
+import type { AccessEndedNotice } from '../mail/access-ended.ts';
 import type { Mailer } from '../mail/mailer.ts';
 import type { SignInAlert } from '../mail/sign-in-alert.ts';
 
@@ -57,6 +58,8 @@ export interface AdminEmailDeps {
   readonly signInAlert?: SignInAlert | undefined;
   /** Whether Google sign-in is configured (D5d — only reported by `GET /auth/methods` here). */
   readonly google?: unknown;
+  /** Tells the person whose login or phones a request ends (#232 AM2). */
+  readonly accessEnded?: AccessEndedNotice | undefined;
 }
 
 /** AES-GCM associated data of `admin_users.email_enc`. */
@@ -251,6 +254,7 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
             uaSummary: uaSummary(req.get('user-agent')),
             requestId,
             now: clock.now(),
+            onAccessEnded: deps.accessEnded?.(clock.now()),
           });
           startSession(res, sessionToken, session.role);
         } catch (error) {
@@ -388,6 +392,7 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
             emailEnc: encryptField(deps.keyRing, email, EMAIL_CONTEXT),
             requestId,
             now: clock.now(),
+            onAccessEnded: deps.accessEnded?.(clock.now()),
           });
         } catch (error) {
           if (error instanceof StateError && error.code === 'EMAIL_TAKEN') throw new ApiProblem(409, 'EMAIL_TAKEN');
@@ -411,7 +416,12 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
       responses: { 204: Empty },
       handler: async ({ auth, clock, requestId, reply }) => {
         try {
-          await removeSignInEmail(db, auth.scope, { requestId, now: clock.now() });
+          await removeSignInEmail(db, auth.scope, {
+            sessionId: auth.session.sessionId,
+            requestId,
+            now: clock.now(),
+            onAccessEnded: deps.accessEnded?.(clock.now()),
+          });
         } catch (error) {
           if (error instanceof StateError && error.code === 'LAST_SIGN_IN_METHOD')
             throw new ApiProblem(409, 'LAST_SIGN_IN_METHOD');

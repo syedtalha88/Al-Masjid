@@ -1,6 +1,7 @@
 // The feature routes of each process — one list used by the entrypoints AND the OpenAPI build, so the committed
 // contract always matches what is mounted.
 import type { RouteDefinition } from '../http/define-route.ts';
+import { accessEndedNotifier } from '../mail/access-ended.ts';
 import { type AdminAuthDeps, adminSessionRoutes } from './admin-auth.ts';
 import { adminContactRoutes } from './admin-contacts.ts';
 import { type AdminEmailDeps, adminEmailRoutes } from './admin-email.ts';
@@ -41,7 +42,8 @@ export function apiPublicRoutes(deps: PublicRouteDeps & { readonly appOrigin?: s
 }
 
 /** api-admin feature routes (03 §4) and Super Admin routes (03 §5, mounted under `/api/super`). */
-export function adminRoutes(deps: AdminRouteDeps): { routes: RouteDefinition[]; superRoutes: RouteDefinition[] } {
+export function adminRoutes(given: AdminRouteDeps): { routes: RouteDefinition[]; superRoutes: RouteDefinition[] } {
+  const deps: AdminRouteDeps = { ...given, accessEnded: given.accessEnded ?? accessEndedNotifier(given) };
   return {
     routes: [
       ...adminSessionRoutes(deps),

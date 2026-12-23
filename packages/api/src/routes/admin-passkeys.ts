@@ -37,6 +37,7 @@ import { hashToken, newToken } from '../crypto/field.ts';
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
 import { consumeInHandler, type RateLimitRule } from '../http/rate-limit.ts';
+import type { AccessEndedNotice } from '../mail/access-ended.ts';
 import type { SignInAlert } from '../mail/sign-in-alert.ts';
 import type { AlertService } from '../queue/alerts.ts';
 
@@ -52,6 +53,8 @@ export interface AdminPasskeyDeps {
   readonly alerts?: AlertService | undefined;
   /** D5f: the new-login alert mail to a masjid admin's sign-in address (absent without mail). */
   readonly signInAlert?: SignInAlert | undefined;
+  /** Tells the person whose login or phones a request ends (#232 AM2). */
+  readonly accessEnded?: AccessEndedNotice | undefined;
 }
 
 const Empty = z.object({}).meta({ id: 'Empty' });
@@ -202,6 +205,7 @@ export function adminPasskeyRoutes(deps: AdminPasskeyDeps): RouteDefinition[] {
             uaSummary: uaSummary(req.get('user-agent')),
             requestId,
             now: clock.now(),
+            onAccessEnded: deps.accessEnded?.(clock.now()),
           });
           setSession(res, sessionToken, session.role);
           // 04 R4 (F38 a): a passkey added to a Super Admin account alerts every Super Admin's phones.
@@ -257,6 +261,7 @@ export function adminPasskeyRoutes(deps: AdminPasskeyDeps): RouteDefinition[] {
             uaSummary: device,
             requestId,
             now: clock.now(),
+            onAccessEnded: deps.accessEnded?.(clock.now()),
           });
           setSession(res, sessionToken, session.role);
           deps.signInAlert?.(session.adminId, clock.now(), device);
@@ -314,6 +319,7 @@ export function adminPasskeyRoutes(deps: AdminPasskeyDeps): RouteDefinition[] {
             stepUpSessionId: auth.session.sessionId,
             requestId,
             now: clock.now(),
+            onAccessEnded: deps.accessEnded?.(clock.now()),
           });
           setSession(res, sessionToken, session.role);
         } catch (error) {

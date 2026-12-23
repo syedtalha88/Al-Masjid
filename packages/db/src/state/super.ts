@@ -7,7 +7,14 @@ import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { contentWrite, StateError, writeAudit } from '../effects.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
-import { endAllAccess, endSessionsAndLinks, holdAdmin } from './access.ts';
+import {
+  endAllAccess,
+  endSessionsAndLinks,
+  holdAdmin,
+  type OnAccessEnded,
+  whoToTell,
+  withTransactionAndTell,
+} from './access.ts';
 import { requireSuper } from './guards.ts';
 
 /** Masjid fields the Super Admin edits through `PATCH /masjids/:id` (status/code/counters never — 04 §5). */
@@ -150,12 +157,13 @@ async function holdMasjidAdmin(ctx: TxContext, adminId: UUID, now: Date): Promis
 export async function revokeAdminSessions(
   handle: DbHandle,
   scope: Scope,
-  input: { adminId: UUID; requestId?: string; now?: Date },
+  input: { adminId: UUID; requestId?: string; now?: Date; onAccessEnded?: OnAccessEnded | undefined },
 ): Promise<number> {
   requireSuper(scope, { stepUp: true, ...(input.now ? { now: input.now } : {}) });
-  return withTransaction(handle, scope, async (ctx) => {
+  return withTransactionAndTell(handle, scope, input.onAccessEnded, async (ctx, tell) => {
     const now = input.now ?? new Date();
     await holdMasjidAdmin(ctx, input.adminId, now);
+    tell(await whoToTell(ctx, { adminId: input.adminId, now }));
     const count = await endSessionsAndLinks(ctx, {
       adminId: input.adminId,
       reason: 'revoked_by_super_admin',
@@ -184,12 +192,13 @@ export async function revokeAdminSessions(
 export async function revokeAdminPasskeys(
   handle: DbHandle,
   scope: Scope,
-  input: { adminId: UUID; requestId?: string; now?: Date },
+  input: { adminId: UUID; requestId?: string; now?: Date; onAccessEnded?: OnAccessEnded | undefined },
 ): Promise<number> {
   requireSuper(scope, { stepUp: true, ...(input.now ? { now: input.now } : {}) });
-  return withTransaction(handle, scope, async (ctx) => {
+  return withTransactionAndTell(handle, scope, input.onAccessEnded, async (ctx, tell) => {
     const now = input.now ?? new Date();
     await holdMasjidAdmin(ctx, input.adminId, now);
+    tell(await whoToTell(ctx, { adminId: input.adminId, now }));
     const { passkeys } = await endAllAccess(ctx, {
       adminId: input.adminId,
       reason: 'revoked_by_super_admin',
@@ -222,11 +231,11 @@ export async function revokeAdminPasskeys(
 export async function lockSuperAdmin(
   handle: DbHandle,
   scope: Scope,
-  input: { adminId: UUID; requestId?: string; now?: Date },
+  input: { adminId: UUID; requestId?: string; now?: Date; onAccessEnded?: OnAccessEnded | undefined },
 ): Promise<void> {
   const actor = requireSuper(scope, { stepUp: true, ...(input.now ? { now: input.now } : {}) });
   if (input.adminId.equals(actor.adminId)) throw new StateError('CANNOT_LOCK_SELF');
-  await withTransaction(handle, scope, async (ctx) => {
+  await withTransactionAndTell(handle, scope, input.onAccessEnded, async (ctx, tell) => {
     const now = input.now ?? new Date();
     const caller = await holdAdmin(ctx, actor.adminId, now);
     if (caller?.role !== 'super_admin' || caller.status !== 'active') throw new StateError('FORBIDDEN');
@@ -239,6 +248,7 @@ export async function lockSuperAdmin(
       );
     if (matchedCount !== 1) throw new StateError('ADMIN_NOT_FOUND');
     const requestId = input.requestId ? { requestId: input.requestId } : {};
+    tell(await whoToTell(ctx, { adminId: input.adminId, now }));
     const { sessions } = await endAllAccess(ctx, {
       adminId: input.adminId,
       reason: 'locked_by_super_admin',

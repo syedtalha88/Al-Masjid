@@ -17,6 +17,7 @@ import { type RunningJobWorkers, startJobWorkers } from '../src/jobs/worker.ts';
 import type { CdnPurger } from '../src/media/cdn-purge.ts';
 import { redisSendLedger } from '../src/push/ledger.ts';
 import type { PushSender } from '../src/push/sender.ts';
+import { alertService } from '../src/queue/alerts.ts';
 import { JOB_TIMEOUT_MS, SCHEDULES } from '../src/queue/jobs.ts';
 import { testRedisUrl } from '../src/testing/redis.ts';
 import { useTestRedis } from '../src/testing/vitest.ts';
@@ -46,7 +47,14 @@ const purger: CdnPurger = {
     return Promise.resolve();
   },
 };
-const sender: PushSender = { send: () => Promise.resolve({ kind: 'sent' }) };
+const sentTo: string[] = [];
+const sender: PushSender = {
+  send: (target) => {
+    sentTo.push(target.endpoint);
+    if (target.endpoint.endsWith('/broken')) return Promise.reject(new Error('push service broke'));
+    return Promise.resolve({ kind: 'sent' });
+  },
+};
 
 /** The job's final state (polls; BullMQ needs a QueueEvents connection for `waitUntilFinished`). */
 async function settled(queue: Queue, id: string): Promise<string> {
@@ -75,7 +83,7 @@ beforeAll(async () => {
     cdnPurger: purger,
     retention: { media: undefined, purger, mediaOrigin: undefined, privateFiles: undefined },
     cloudinaryUsage: () => Promise.resolve({ usedPercent: 12 }),
-    jobOptions: { 'cdn-purge': { attempts: 1 }, 'media-access': { attempts: 1 } },
+    jobOptions: { 'cdn-purge': { attempts: 1 }, 'media-access': { attempts: 1 }, 'alert-send': { attempts: 1 } },
   });
 });
 
@@ -84,6 +92,32 @@ afterAll(async () => {
   bull?.disconnect();
   await asSystem?.dispose();
   await test?.dispose();
+});
+
+describe('an alert to a phone that is no longer in the database (#232 AM2)', () => {
+  it('is sent, and its push keys are gone from Redis afterwards — sent or failed', async () => {
+    const alerts = alertService(w().queues, silentLogger());
+    const queue = w().queues.queue('alert-send');
+    for (const label of ['works', 'broken']) {
+      const endpoint = `https://fcm.googleapis.com/fcm/send/${label}`;
+      const keys = { p256dh: 'A'.repeat(87), auth: 'B'.repeat(22) };
+      const to = { kind: 'phone', locale: 'ur', subscription: { endpoint, keys } } as const;
+      expect(await alerts.raise({ type: 'login_ended', to, key: label })).toBe(true);
+      await expect.poll(() => sentTo, { timeout: 10_000 }).toContain(endpoint);
+      await expect.poll(() => queue.getJob(`alert.login_ended.${label}`), { timeout: 10_000 }).toBeUndefined();
+    }
+    expect(await queue.getJobCounts('completed', 'failed', 'waiting', 'delayed')).toEqual({
+      completed: 0,
+      failed: 0,
+      waiting: 0,
+      delayed: 0,
+    });
+    // An endpoint outside the allow-list never becomes a job.
+    const subscription = { endpoint: 'https://example.com/x', keys: { p256dh: 'A'.repeat(87), auth: 'B'.repeat(22) } };
+    expect(
+      await alerts.raise({ type: 'login_ended', to: { kind: 'phone', locale: 'en', subscription }, key: 'evil' }),
+    ).toBe(false);
+  });
 });
 
 describe('the worker runs every job of Phases 05 and 08', () => {

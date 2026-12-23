@@ -126,6 +126,7 @@ import { openSealed, type SealKeys } from '../crypto/seal.ts';
 import { csvCell } from '../http/csv.ts';
 import { defineRoute, fileBodySchema, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
+import type { AccessEndedNotice } from '../mail/access-ended.ts';
 import { type MapLinkFetch, resolveMapShortLink } from '../maps/short-link.ts';
 import { IMAGE_MAX_BYTES, ImageRejected, sanitizeImage } from '../media/image.ts';
 import { newLegalDocumentKey, type PrivateFileStore } from '../media/private-store.ts';
@@ -158,6 +159,8 @@ export interface SuperRouteDeps {
   readonly logger?: { readonly warn: (obj: object, msg: string) => void } | undefined;
   /** Reads map short links' redirects (DECISIONS #211); tests pass a fake Google. Default: the global `fetch`. */
   readonly mapLinkFetch?: MapLinkFetch | undefined;
+  /** Tells the person whose login or phones a request ends (#232 AM2). */
+  readonly accessEnded?: AccessEndedNotice | undefined;
 }
 
 const PHONE_CONTEXT = 'admin_users.phone_enc';
@@ -962,6 +965,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
           adminId: idOr404(params.id, 'ADMIN_NOT_FOUND'),
           now: clock.now(),
           requestId,
+          onAccessEnded: deps.accessEnded?.(clock.now()),
         });
         return reply(200, { count });
       },
@@ -981,6 +985,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
           adminId: idOr404(params.id, 'ADMIN_NOT_FOUND'),
           now: clock.now(),
           requestId,
+          onAccessEnded: deps.accessEnded?.(clock.now()),
         });
         return reply(200, { count });
       },
@@ -1019,7 +1024,12 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
       responses: { 204: Empty },
       handler: async ({ auth, params, clock, requestId, reply }) => {
         const adminId = idOr404(params.id, 'ADMIN_NOT_FOUND');
-        await lockSuperAdmin(db, auth.scope, { adminId, now: clock.now(), requestId });
+        await lockSuperAdmin(db, auth.scope, {
+          adminId,
+          now: clock.now(),
+          requestId,
+          onAccessEnded: deps.accessEnded?.(clock.now()),
+        });
         void deps.alerts?.raise({ type: 'super_admin_locked', to: { kind: 'super' }, key: idText(adminId) });
         return reply(204, {});
       },
@@ -1039,6 +1049,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
           masjidId: idOr404(params.masjidId, 'MASJID_NOT_FOUND'),
           now: clock.now(),
           requestId,
+          onAccessEnded: deps.accessEnded?.(clock.now()),
         });
         return reply(204, {});
       },

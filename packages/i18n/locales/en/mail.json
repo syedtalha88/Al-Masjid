@@ -15,6 +15,10 @@
     "subject": "New login to {app}",
     "body": "Assalamu Alaikum, {name}\n\nSomeone just logged in to your {app} account:\n\n{time} — {device}\n\nIf this was you, there is nothing to do.\n\nIf it was not you: open {app} → My account → \"Log out all devices\", and tell the Masjid Connect team."
   },
+  "loginEnded": {
+    "subject": "A login or phone was removed from your {app} account",
+    "body": "Assalamu Alaikum, {name}\n\nA login of your {app} account was removed or changed, or phones were logged out:\n\n{time}\n\nIf this was you, or the Masjid Connect team told you about it, there is nothing to do.\n\nIf not, someone else may be using your account: tell the Masjid Connect team now. They can lock everyone out and send you a new login link."
+  },
   "registerCode": {
     "subject": "Your code to register a masjid: {code}",
     "body": "Assalamu Alaikum\n\nTo register your masjid on {app}, enter this code:\n\n{code}\n\nIt works for 10 minutes. If you did not ask for this, you can ignore this e-mail."

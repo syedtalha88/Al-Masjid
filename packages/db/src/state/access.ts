@@ -3,8 +3,10 @@
 // exported from the package.
 import type { UUID } from 'mongodb';
 
-import type { TxContext } from '../client.ts';
+import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { writeAudit } from '../effects.ts';
+import type { Scope } from '../scope.ts';
+import { sessionCarriesAlerts } from './admin-push.ts';
 import type { InvitePurpose } from './admins.ts';
 import { closeRequestsOfRemovedAdmin } from './payment.ts';
 
@@ -25,6 +27,111 @@ interface EndInput {
   readonly requestId?: string | undefined;
   /** The audit actor (default: the scope's). */
   readonly actor?: Actor;
+}
+
+/**
+ * Whom to tell that a login or phone of theirs was ended, read BEFORE it is ended: afterwards their alert phones are deleted
+ * and their address may be gone (review of #232, AM2). Holds push keys and an encrypted address: pass it on, never log it.
+ */
+export interface AccessEnded {
+  readonly role: 'super_admin' | 'masjid_admin';
+  readonly displayName: string;
+  readonly uiLocale: 'en' | 'hi' | 'ur' | 'te';
+  /** The sign-in address on file before the change (`admin_users.email_enc`); a Super Admin has none. */
+  readonly emailEnc?: string;
+  /** The phones that would have had an alert until now (their session was still good for it — F65). */
+  readonly phones: readonly { readonly endpoint: string; readonly p256dh: string; readonly auth: string }[];
+}
+/** Called once, after the change is committed, never for a refused or rolled-back one. */
+export type OnAccessEnded = (ended: AccessEnded) => void;
+
+/**
+ * Reads whom to tell (see {@link AccessEnded}). Call it before ending anything.
+ *
+ * @param input.exceptSessionId - the session that asked for the change: the phone in hand needs no message.
+ * @param input.onlySessionId - only the phone of this session (one device logged out).
+ * @returns `null` when there is no such admin.
+ */
+export async function whoToTell(
+  ctx: TxContext,
+  input: {
+    readonly adminId: UUID;
+    readonly now: Date;
+    readonly exceptSessionId?: UUID | undefined;
+    readonly onlySessionId?: UUID | undefined;
+  },
+): Promise<AccessEnded | null> {
+  const session = { session: ctx.session };
+  const admin = await ctx.db
+    .collection<{
+      _id: UUID;
+      role: AccessEnded['role'];
+      display_name: string;
+      ui_locale: AccessEnded['uiLocale'];
+      email_enc?: string;
+    }>('admin_users')
+    .findOne(
+      { _id: input.adminId },
+      { ...session, projection: { role: 1, display_name: 1, ui_locale: 1, email_enc: 1 } },
+    );
+  if (!admin) return null;
+  const subscriptions = await ctx.db
+    .collection<{ admin_id: UUID; session_id?: UUID; endpoint: string; p256dh: string; auth: string }>(
+      'admin_push_subscriptions',
+    )
+    .find({ admin_id: input.adminId, session_id: { $exists: true } }, session)
+    .toArray();
+  const sessions = await ctx.db
+    .collection<{
+      _id: UUID;
+      admin_id: UUID;
+      last_seen_at: Date;
+      idle_expires_at: Date;
+      absolute_expires_at: Date;
+      revoked_at?: Date;
+    }>('admin_sessions')
+    .find({ admin_id: input.adminId, revoked_at: { $exists: false } }, { ...session, projection: { token_hash: 0 } })
+    .toArray();
+  const told = new Set(
+    sessions
+      .filter(
+        (s) =>
+          sessionCarriesAlerts(s, admin.role, input.now) &&
+          !input.exceptSessionId?.equals(s._id) &&
+          (!input.onlySessionId || input.onlySessionId.equals(s._id)),
+      )
+      .map((s) => s._id.toHexString()),
+  );
+  return {
+    role: admin.role,
+    displayName: admin.display_name,
+    uiLocale: admin.ui_locale,
+    ...(admin.email_enc ? { emailEnc: admin.email_enc } : {}),
+    phones: subscriptions
+      .filter((row) => row.session_id && told.has(row.session_id.toHexString()))
+      .map(({ endpoint, p256dh, auth }) => ({ endpoint, p256dh, auth })),
+  };
+}
+
+/**
+ * `withTransaction` for a change that ends somebody's access: what `fn` hands to `tell` goes to `onAccessEnded` once, after
+ * the commit — of the attempt that committed, not of a retried one.
+ */
+export async function withTransactionAndTell<T>(
+  handle: DbHandle,
+  scope: Scope,
+  onAccessEnded: OnAccessEnded | undefined,
+  fn: (ctx: TxContext, tell: (ended: AccessEnded | null) => void) => Promise<T>,
+): Promise<T> {
+  const last: { ended: AccessEnded | null } = { ended: null };
+  const result = await withTransaction(handle, scope, (ctx) => {
+    last.ended = null;
+    return fn(ctx, (value) => {
+      last.ended = value;
+    });
+  });
+  if (last.ended) onAccessEnded?.(last.ended);
+  return result;
 }
 
 const audit = (input: EndInput) => ({

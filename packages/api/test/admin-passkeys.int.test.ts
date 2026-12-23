@@ -46,6 +46,8 @@ const alerts: AlertService = {
     return Promise.resolve(true);
   },
 };
+/** Whom the routes told that their login ended (#232 AM2; the sending: access-ended.int). */
+const told: { at: Date; name: string }[] = [];
 const log = captureLogger();
 
 let test: TestDatabase | undefined;
@@ -92,6 +94,7 @@ const app = () => {
         pepper,
         ...passkeyDeps(ORIGIN, clock, log.logger),
         alerts,
+        accessEnded: (at) => (ended) => told.push({ at, name: ended.displayName }),
         signInAlert: (adminId, at, device) => signInAlerts.push({ adminId: adminId.toHexString(), at, device }),
       }),
       probe,
@@ -555,8 +558,10 @@ describe('login verification (04 §3)', () => {
     credential.counter = 5;
     expect((await login(credential)).res.status).toBe(204);
     credential.counter = 3;
+    expect(told).toEqual([]); // logins and registrations end nobody's access
     const clone = await login(credential);
     expect(clone.res.status).toBe(401);
+    expect(told).toEqual([{ at: clock.now(), name: 'Test Admin' }]); // the admin hears of it too
     expect(await raw('webauthn_credentials').countDocuments({ admin_id: adminId, revoked_at: { $exists: true } })).toBe(
       1,
     );

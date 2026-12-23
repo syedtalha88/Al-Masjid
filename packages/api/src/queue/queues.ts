@@ -19,7 +19,8 @@ export interface JobQueues {
   enqueue<N extends JobName>(
     name: N,
     payload: JobInput<N>,
-    options?: { jobId?: string; delayMs?: number; priority?: number },
+    /** `keepNothing`: Redis drops the job (and its data) as soon as it is done or has failed for good. */
+    options?: { jobId?: string; delayMs?: number; priority?: number; keepNothing?: boolean },
   ): Promise<void>;
   /** The queue of `name` (worker: schedulers, health counts, the sweeper's state checks). */
   queue(name: JobName): Queue;
@@ -57,6 +58,7 @@ export function createJobQueues(
         ...(options?.jobId === undefined ? {} : { jobId: options.jobId }),
         ...(options?.delayMs === undefined ? {} : { delay: options.delayMs }),
         ...(options?.priority === undefined ? {} : { priority: options.priority }),
+        ...(options?.keepNothing === true ? { removeOnComplete: true, removeOnFail: true } : {}),
       });
     },
     queue,

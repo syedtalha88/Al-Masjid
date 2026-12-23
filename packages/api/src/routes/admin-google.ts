@@ -41,6 +41,7 @@ import { encryptField, type FieldKeyRing, hashToken, newToken } from '../crypto/
 import { defineRoute, redirectSchema, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
 import type { createLogger } from '../logger.ts';
+import type { AccessEndedNotice } from '../mail/access-ended.ts';
 import type { SignInAlert } from '../mail/sign-in-alert.ts';
 import { EMAIL_CONTEXT, emailHash } from './admin-email.ts';
 import { openRegistrationTicket } from './admin-registration.ts';
@@ -64,6 +65,8 @@ export interface AdminGoogleDeps {
         readonly fetch: GoogleFetch;
       }
     | undefined;
+  /** Tells the person whose login or phones a request ends (#232 AM2). */
+  readonly accessEnded?: AccessEndedNotice | undefined;
 }
 
 const LOGIN_LIMITS = [{ bucket: 'adminLoginIp', key: 'ip' }] as const;
@@ -206,6 +209,7 @@ export function adminGoogleRoutes(deps: AdminGoogleDeps): RouteDefinition[] {
               uaSummary: ua,
               requestId,
               now: clock.now(),
+              onAccessEnded: deps.accessEnded?.(clock.now()),
             }));
           }
           // The callback is a cross-site navigation: a Strict cookie may be SET here; the app's own requests send it.

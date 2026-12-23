@@ -7,6 +7,7 @@ import { Binary, type UUID } from 'mongodb';
 import { type DbHandle, withTransaction } from '../client.ts';
 import { StateError, writeAudit } from '../effects.ts';
 import type { Scope } from '../scope.ts';
+import { type OnAccessEnded, whoToTell, withTransactionAndTell } from './access.ts';
 import { type AdminRole, endLostPhone, insertSession, SESSION_LIFETIMES } from './auth.ts';
 
 interface EmailAdminDoc {
@@ -126,10 +127,12 @@ export async function acceptInviteWithEmail(
     readonly uaSummary?: string | undefined;
     readonly requestId?: string;
     readonly now: Date;
+    /** Told after the commit whom to tell (their phones and address from before the change). */
+    readonly onAccessEnded?: OnAccessEnded | undefined;
   },
 ): Promise<{ adminId: UUID; sessionId: UUID; role: AdminRole }> {
   requirePublicOrSystem(scope);
-  return withTransaction(handle, scope, async (ctx) => {
+  return withTransactionAndTell(handle, scope, input.onAccessEnded, async (ctx, tell) => {
     const session = { session: ctx.session };
     const { now } = input;
     const invite = await ctx.db
@@ -159,7 +162,10 @@ export async function acceptInviteWithEmail(
     );
     if (taken > 0) throw new StateError('EMAIL_TAKEN');
     const requestId = input.requestId ? { requestId: input.requestId } : {};
-    if (invite.purpose === 'recovery') await endLostPhone(ctx, { adminId: admin._id, now, ...requestId });
+    if (invite.purpose === 'recovery') {
+      tell(await whoToTell(ctx, { adminId: admin._id, now }));
+      await endLostPhone(ctx, { adminId: admin._id, now, ...requestId });
+    }
     await users.updateOne(
       { _id: admin._id },
       {
@@ -347,10 +353,12 @@ export async function setSignInEmail(
     readonly emailEnc: string;
     readonly requestId?: string;
     readonly now: Date;
+    /** Told after the commit whom to tell (their phones and address from before the change). */
+    readonly onAccessEnded?: OnAccessEnded | undefined;
   },
 ): Promise<void> {
   if (scope.kind !== 'admin') throw new StateError('FORBIDDEN');
-  await withTransaction(handle, scope, async (ctx) => {
+  await withTransactionAndTell(handle, scope, input.onAccessEnded, async (ctx, tell) => {
     const session = { session: ctx.session };
     const users = ctx.db.collection<EmailAdminDoc>('admin_users');
     const live = await ctx.db
@@ -362,6 +370,9 @@ export async function setSignInEmail(
       { ...session, limit: 1 },
     );
     if (taken > 0) throw new StateError('EMAIL_TAKEN');
+    // A replaced address ends that login: whoever reads the old mailbox hears of it (a thief could set their own first).
+    const before = await whoToTell(ctx, { adminId: scope.adminId, now: input.now, exceptSessionId: input.sessionId });
+    if (before?.emailEnc) tell(before);
     const result = await users.updateOne(
       { _id: scope.adminId, status: 'active', role: 'masjid_admin', removed_at: { $exists: false } },
       {
@@ -397,10 +408,17 @@ export async function setSignInEmail(
 export async function removeSignInEmail(
   handle: DbHandle,
   scope: Scope,
-  input: { readonly requestId?: string; readonly now: Date },
+  input: {
+    /** The session that asks: its phone is not told. */
+    readonly sessionId?: UUID;
+    readonly requestId?: string;
+    readonly now: Date;
+    /** Told after the commit whom to tell (their phones and address from before the change). */
+    readonly onAccessEnded?: OnAccessEnded | undefined;
+  },
 ): Promise<boolean> {
   if (scope.kind !== 'admin') throw new StateError('FORBIDDEN');
-  return withTransaction(handle, scope, async (ctx) => {
+  return withTransactionAndTell(handle, scope, input.onAccessEnded, async (ctx, tell) => {
     const session = { session: ctx.session };
     const passkeys = await ctx.db
       .collection<{ admin_id: UUID }>('webauthn_credentials')
@@ -409,6 +427,7 @@ export async function removeSignInEmail(
     const admin = await users.findOne({ _id: scope.adminId, email_hash: { $exists: true } }, session);
     if (!admin) return false;
     if (passkeys === 0) throw new StateError('LAST_SIGN_IN_METHOD');
+    tell(await whoToTell(ctx, { adminId: scope.adminId, now: input.now, exceptSessionId: input.sessionId }));
     await users.updateOne(
       { _id: scope.adminId },
       { $unset: { email_enc: '', email_hash: '', email_verified_at: '' }, $set: { updated_at: input.now } },

@@ -1578,6 +1578,24 @@ If it was not you: open {app} → My account → ""Log out all devices"", and te
 اگر یہ آپ تھے تو کچھ کرنے کی ضرورت نہیں۔
 
 اگر یہ آپ نہیں تھے: {app} کھولیں → میرا اکاؤنٹ → ""تمام ڈیوائسز سے لاگ آؤٹ کریں""، اور Masjid Connect ٹیم کو بتائیں۔",no
+mail,loginEnded.subject,A login or phone was removed from your {app} account,آپ کے {app} اکاؤنٹ سے کوئی لاگ اِن یا فون ہٹایا گیا,no
+mail,loginEnded.body,"Assalamu Alaikum, {name}
+
+A login of your {app} account was removed or changed, or phones were logged out:
+
+{time}
+
+If this was you, or the Masjid Connect team told you about it, there is nothing to do.
+
+If not, someone else may be using your account: tell the Masjid Connect team now. They can lock everyone out and send you a new login link.","السلام علیکم، {name}
+
+آپ کے {app} اکاؤنٹ کا کوئی لاگ اِن ہٹایا یا بدلا گیا، یا فون لاگ آؤٹ کیے گئے:
+
+{time}
+
+اگر یہ آپ نے کیا، یا Masjid Connect ٹیم نے آپ کو اس کے بارے میں بتایا تھا، تو کچھ کرنے کی ضرورت نہیں۔
+
+اگر نہیں، تو ہو سکتا ہے کوئی اور آپ کا اکاؤنٹ استعمال کر رہا ہو: ابھی Masjid Connect ٹیم کو بتائیں۔ وہ سب کو لاگ آؤٹ کر کے آپ کو نیا لاگ اِن لنک بھیج سکتے ہیں۔",no
 mail,registerCode.subject,Your code to register a masjid: {code},مسجد رجسٹر کرنے کا آپ کا کوڈ: {code},no
 mail,registerCode.body,"Assalamu Alaikum
 
@@ -1761,6 +1779,10 @@ push,alert.super_passkey_removed.title,Passkey removed from a Super Admin accoun
 push,alert.super_passkey_removed.body,"A passkey was just removed from a Super Admin account. If nobody you know did this, open Settings and check Super Admins now.",ابھی ایک سپر ایڈمن اکاؤنٹ سے پاس کی ہٹائی گئی۔ اگر یہ آپ کے کسی جاننے والے نے نہیں کیا تو ابھی سیٹنگز میں سپر ایڈمن دیکھیں۔,no
 push,alert.super_admin_locked.title,A Super Admin was locked out,ایک سپر ایڈمن کو بند کیا گیا,no
 push,alert.super_admin_locked.body,One Super Admin locked another one out. Check in the Audit log who did it.,ایک سپر ایڈمن نے دوسرے کو بند کر دیا۔ آڈٹ لاگ میں دیکھیں کہ یہ کس نے کیا۔,no
+push,alert.login_ended.title,Your phones were logged out,آپ کے فون لاگ آؤٹ کر دیے گئے,no
+push,alert.login_ended.body,"A login or a phone was removed from your account. If this wasn’t you, tell the Masjid Connect team now.",آپ کے اکاؤنٹ سے کوئی لاگ اِن یا فون ہٹایا گیا۔ اگر یہ آپ نے نہیں کیا تو ابھی Masjid Connect ٹیم کو بتائیں۔,no
+push,alert.super_login_ended.title,Your Super Admin login ended,آپ کا سپر ایڈمن لاگ اِن بند ہوا,no
+push,alert.super_login_ended.body,"A login or a phone was removed from your account, or you were locked out. If this wasn’t you, act now: another Super Admin can lock the account.",آپ کے اکاؤنٹ سے کوئی لاگ اِن یا فون ہٹایا گیا، یا آپ کا اکاؤنٹ بند کیا گیا۔ اگر یہ آپ نے نہیں کیا تو ابھی قدم اٹھائیں: دوسرا سپر ایڈمن اکاؤنٹ بند کر سکتا ہے۔,no
 settings,language,Language,زبان,no
 settings,languageSheet,Choose your language,اپنی زبان منتخب کریں,no
 settings,audience,Brother / Sister,بھائی / بہن,no

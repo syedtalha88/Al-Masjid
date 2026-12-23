@@ -1578,6 +1578,24 @@ If it was not you: open {app} → My account → ""Log out all devices"", and te
 అది మీరే అయితే, ఏమీ చేయనవసరం లేదు.
 
 మీరు కాకపోతే: {app} తెరవండి → నా ఖాతా → ""అన్ని పరికరాల నుండి లాగౌట్"", మరియు Masjid Connect టీమ్‌కు చెప్పండి.",no
+mail,loginEnded.subject,A login or phone was removed from your {app} account,మీ {app} ఖాతా నుండి ఒక లాగిన్ లేదా ఫోన్ తొలగించబడింది,no
+mail,loginEnded.body,"Assalamu Alaikum, {name}
+
+A login of your {app} account was removed or changed, or phones were logged out:
+
+{time}
+
+If this was you, or the Masjid Connect team told you about it, there is nothing to do.
+
+If not, someone else may be using your account: tell the Masjid Connect team now. They can lock everyone out and send you a new login link.","అస్సలాము అలైకుమ్, {name}
+
+మీ {app} ఖాతాలోని ఒక లాగిన్ తొలగించబడింది లేదా మార్చబడింది, లేదా ఫోన్‌లు లాగౌట్ చేయబడ్డాయి:
+
+{time}
+
+ఇది మీరే చేసి ఉంటే, లేదా Masjid Connect బృందం మీకు దీని గురించి చెప్పి ఉంటే, ఏమీ చేయనవసరం లేదు.
+
+లేకపోతే, వేరెవరైనా మీ ఖాతాను వాడుతూ ఉండవచ్చు: ఇప్పుడే Masjid Connect బృందానికి చెప్పండి. వారు అందరినీ లాగౌట్ చేసి మీకు కొత్త లాగిన్ లింక్ పంపగలరు.",no
 mail,registerCode.subject,Your code to register a masjid: {code},మస్జిద్ నమోదు చేయడానికి మీ కోడ్: {code},no
 mail,registerCode.body,"Assalamu Alaikum
 
@@ -1761,6 +1779,10 @@ push,alert.super_passkey_removed.title,Passkey removed from a Super Admin accoun
 push,alert.super_passkey_removed.body,"A passkey was just removed from a Super Admin account. If nobody you know did this, open Settings and check Super Admins now.","ఇప్పుడే ఒక సూపర్ అడ్మిన్ ఖాతా నుండి పాస్‌కీ తొలగించబడింది. మీకు తెలిసినవారు ఇది చేయకపోతే, ఇప్పుడే సెట్టింగ్‌లలో సూపర్ అడ్మిన్‌లను చూడండి.",no
 push,alert.super_admin_locked.title,A Super Admin was locked out,ఒక సూపర్ అడ్మిన్ నిలిపివేయబడ్డారు,no
 push,alert.super_admin_locked.body,One Super Admin locked another one out. Check in the Audit log who did it.,ఒక సూపర్ అడ్మిన్ మరొకరిని నిలిపివేశారు. ఎవరు చేశారో ఆడిట్ లాగ్‌లో చూడండి.,no
+push,alert.login_ended.title,Your phones were logged out,మీ ఫోన్‌లు లాగౌట్ చేయబడ్డాయి,no
+push,alert.login_ended.body,"A login or a phone was removed from your account. If this wasn’t you, tell the Masjid Connect team now.","మీ ఖాతా నుండి ఒక లాగిన్ లేదా ఫోన్ తొలగించబడింది. ఇది మీరు చేయకపోతే, ఇప్పుడే Masjid Connect బృందానికి చెప్పండి.",no
+push,alert.super_login_ended.title,Your Super Admin login ended,మీ సూపర్ అడ్మిన్ లాగిన్ ముగిసింది,no
+push,alert.super_login_ended.body,"A login or a phone was removed from your account, or you were locked out. If this wasn’t you, act now: another Super Admin can lock the account.","మీ ఖాతా నుండి ఒక లాగిన్ లేదా ఫోన్ తొలగించబడింది, లేదా మీ ఖాతా నిలిపివేయబడింది. ఇది మీరు చేయకపోతే, వెంటనే చర్య తీసుకోండి: మరో సూపర్ అడ్మిన్ ఖాతాను నిలిపివేయగలరు.",no
 settings,language,Language,భాష,no
 settings,languageSheet,Choose your language,మీ భాషను ఎంచుకోండి,no
 settings,audience,Brother / Sister,సోదరుడు / సోదరి,no

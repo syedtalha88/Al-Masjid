@@ -16,7 +16,10 @@ import {
   dropSpareSignInEmail,
   endAllAccess,
   holdAdmin,
+  type OnAccessEnded,
   revokeAllSessions,
+  whoToTell,
+  withTransactionAndTell,
 } from './access.ts';
 import { INVITE_TTL_MS, type InvitePurpose } from './admins.ts';
 import { STEP_UP_WINDOW_MS } from './guards.ts';
@@ -231,11 +234,13 @@ export async function registerCredential(
     uaSummary?: string;
     requestId?: string;
     now?: Date;
+    /** Told after the commit whom to tell (their phones and address from before the change). */
+    onAccessEnded?: OnAccessEnded | undefined;
   },
 ): Promise<{ adminId: UUID; sessionId: UUID; role: AdminRole }> {
   requirePublicOrSystem(scope);
   try {
-    return await withTransaction(handle, scope, async (ctx) => {
+    return await withTransactionAndTell(handle, scope, input.onAccessEnded, async (ctx, tell) => {
       const session = { session: ctx.session };
       const now = input.now ?? new Date();
       const invite = await ctx.db
@@ -256,7 +261,11 @@ export async function registerCredential(
       if (!admin) throw new StateError('INVITE_INVALID');
       const actor = { type: 'admin' as const, id: admin._id };
       const requestId = input.requestId ? { requestId: input.requestId } : {};
-      if (invite.purpose === 'recovery') await endLostPhone(ctx, { adminId: admin._id, now, ...requestId });
+      if (invite.purpose === 'recovery') {
+        // Also when the link was intercepted: the real admin's phones and address hear of it.
+        tell(await whoToTell(ctx, { adminId: admin._id, now }));
+        await endLostPhone(ctx, { adminId: admin._id, now, ...requestId });
+      }
       const c = input.credential;
       const credentialDocId = newId();
       await ctx.db.collection<IdDoc>('webauthn_credentials').insertOne(
@@ -410,10 +419,12 @@ export async function completeAssertion(
     uaSummary?: string;
     requestId?: string;
     now?: Date;
+    /** Counter regression only: whom to tell. Called before the refusal is thrown. */
+    onAccessEnded?: OnAccessEnded | undefined;
   },
 ): Promise<{ adminId: UUID; sessionId: UUID; role: AdminRole }> {
   requirePublicOrSystem(scope);
-  const outcome = await withTransaction(handle, scope, async (ctx) => {
+  const outcome = await withTransactionAndTell(handle, scope, input.onAccessEnded, async (ctx, tell) => {
     const session = { session: ctx.session };
     const now = input.now ?? new Date();
     const credentials = ctx.db.collection<CredentialDoc>('webauthn_credentials');
@@ -432,11 +443,12 @@ export async function completeAssertion(
 
     if (!counterAdvances(Long.fromValue(credential.sign_count).toNumber(), input.newCounter)) {
       const held = await holdAdmin(ctx, admin._id, now); // a link made in the same moment is closed below, or refused
+      tell(await whoToTell(ctx, { adminId: admin._id, now }));
       await credentials.updateOne({ _id: credential._id }, { $set: { revoked_at: now } }, session);
       const count = await revokeAllSessions(ctx, admin._id, 'credential_revoked', now);
-      // A cloned passkey's phone may hold this admin's alert subscription. A Super Admin keeps theirs: the
-      // regression alert goes to the Super Admins, and this may be the only one (#144, re-review L-R2).
-      if (admin.role !== 'super_admin') await deleteAlertPhones(ctx, admin._id);
+      // A cloned passkey's phone may hold this admin's alert subscription. A Super Admin's go too: without a session they
+      // get no alert any more (F65), so this admin is told through the phones read just above instead (#232, AM2).
+      await deleteAlertPhones(ctx, admin._id);
       // The copy could have confirmed "Add another phone". A `recovery` link stays: it is the admin's way back.
       await closeInvites(ctx, {
         adminId: admin._id,
@@ -671,12 +683,32 @@ export async function resolveSession(
 export async function revokeSessions(
   handle: DbHandle,
   scope: Scope,
-  input: { sessionId?: UUID; reason: 'logout' | 'revoked_by_admin'; requestId?: string; now?: Date },
+  input: {
+    sessionId?: UUID;
+    reason: 'logout' | 'revoked_by_admin';
+    /** The session that asks: its phone is not told. */
+    bySessionId?: UUID;
+    requestId?: string;
+    now?: Date;
+    /** Told after the commit whom to tell (their phones and address from before the change). */
+    onAccessEnded?: OnAccessEnded | undefined;
+  },
 ): Promise<number> {
   if (scope.kind !== 'admin' && scope.kind !== 'super') throw new StateError('FORBIDDEN');
   const adminId = scope.adminId;
-  return withTransaction(handle, scope, async (ctx) => {
+  return withTransactionAndTell(handle, scope, input.onAccessEnded, async (ctx, tell) => {
     const now = input.now ?? new Date();
+    // A plain logout, or this phone picked from the list, is nobody else's news.
+    const ownPhone = input.sessionId !== undefined && input.bySessionId?.equals(input.sessionId) === true;
+    const told =
+      input.reason === 'logout' || ownPhone
+        ? null
+        : await whoToTell(ctx, {
+            adminId,
+            now,
+            exceptSessionId: input.bySessionId,
+            onlySessionId: input.sessionId,
+          });
     const result = await ctx.db
       .collection<SessionDoc>('admin_sessions')
       .updateMany(
@@ -684,6 +716,7 @@ export async function revokeSessions(
         { $set: { revoked_at: now, revoked_reason: input.reason } },
         { session: ctx.session },
       );
+    if (result.modifiedCount > 0) tell(told);
     // Signing out everywhere stops alerts on every phone; ending one session stops them on the phone that saved its
     // subscription in that session (F65, DECISIONS #159) — also when that phone is not the one asking.
     if (result.modifiedCount > 0)
@@ -864,14 +897,21 @@ export async function renamePasskey(
 export async function removePasskey(
   handle: DbHandle,
   scope: Scope,
-  input: { passkeyId: UUID; sessionId: UUID; requestId?: string; now?: Date },
+  input: {
+    passkeyId: UUID;
+    sessionId: UUID;
+    requestId?: string;
+    now?: Date;
+    /** Told after the commit whom to tell (their phones and address from before the change). */
+    onAccessEnded?: OnAccessEnded | undefined;
+  },
 ): Promise<{
   readonly signedOut: boolean;
   readonly emailLogin: 'none' | 'removed' | 'kept';
   readonly role: AdminRole;
 } | null> {
   const adminId = requireSignedIn(scope);
-  return withTransaction(handle, scope, async (ctx) => {
+  return withTransactionAndTell(handle, scope, input.onAccessEnded, async (ctx, tell) => {
     const session = { session: ctx.session };
     const now = input.now ?? new Date();
     const admin = await holdAdmin(ctx, adminId, now);
@@ -884,6 +924,7 @@ export async function removePasskey(
     const others = await credentials.countDocuments({ ...own, _id: { $ne: passkey._id } }, { ...session, limit: 1 });
     if (others === 0 && !admin.emailSignIn) throw new StateError('LAST_SIGN_IN_METHOD');
 
+    tell(await whoToTell(ctx, { adminId, now, exceptSessionId: current._id }));
     await credentials.updateOne({ _id: passkey._id }, { $set: { revoked_at: now } }, session);
     const signedOut = current.credential_id?.equals(passkey._id) ?? false;
     const keep = signedOut ? undefined : current._id;

@@ -99,6 +99,14 @@
     "super_admin_locked": {
       "title": "A Super Admin was locked out",
       "body": "One Super Admin locked another one out. Check in the Audit log who did it."
+    },
+    "login_ended": {
+      "title": "Your phones were logged out",
+      "body": "A login or a phone was removed from your account. If this wasn’t you, tell the Masjid Connect team now."
+    },
+    "super_login_ended": {
+      "title": "Your Super Admin login ended",
+      "body": "A login or a phone was removed from your account, or you were locked out. If this wasn’t you, act now: another Super Admin can lock the account."
     }
   }
 }

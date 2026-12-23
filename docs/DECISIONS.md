@@ -4324,3 +4324,23 @@ its screen lock could lock out the real one; the others see it, and the server b
 **Not changed.** Creating a masjid admin with the first link (`POST /admins`) needs no step-up, as 03 §5 says. No new database right was needed.
 **Small fixes with it.** Pressing Enter twice no longer sends the e-mail code twice; "too many tries" on an invite link has its own message instead of "already used or
 expired". In Hindi and Urdu "lock out" is "block", because the first draft used the same words as the Close button.
+**Note (23 Dec 2026, security review of this work; each finding first shown by a failing test, AL5 was only a missing test).** It replaces the lines above where they
+differ:
+- **AM1, the sign-in e-mail.** Removing an own passkey, and a counter regression, now also end the sign-in e-mail (and with it Google): a lost phone is
+  often signed in to that mailbox. Exception: when no other passkey is left, the address is the only way in and stays. The dialog says before the removal which
+  of the two will happen, with the address, and in the second case to change the mailbox password or ask for a new login link; the message afterwards
+  says what the server did (`emailLogin: none | removed | kept`). "Log out all devices" leaves every login as it is, the address too.
+- **AM2, the person concerned hears of it.** Until now their alert phones were deleted before the alert went out. Now their phones and address are read
+  in the same transaction *before* the change (`AccessEnded` in `state/access.ts`), and after the commit each phone gets a push (`login_ended`, for a Super Admin
+  `super_login_ended`) and the address from before gets a mail (`loginEnded`; a Super Admin has none). This covers: every ★ lock-out, removal from the last masjid, a recovery
+  link used, a counter regression, an own passkey removed, own devices logged out, and the e-mail login replaced or removed (otherwise a thief could first
+  set their own address and get the mail). The phone in hand is not told, a plain logout tells nobody. So the "Known limit" above is gone: a locked-out Super Admin hears of
+  it on their own phones, also when there are only one or two accounts. Limit that stays: a Super Admin with alerts on no phone can't be reached.
+- **Push keys in Redis.** The deleted subscription travels in the `alert-send` job (one job per phone, tried 5 times, kept 3 days by the push service). Redis drops the
+  job as soon as it is done or has failed for good. No new service, database right or role.
+- **AL1.** "Log out all devices" and removing an own passkey close only "Add another phone" links. A recovery link comes from the Super Admin; a thief with the phone
+  must not be able to cut it off.
+- **AL2, AL3.** Removal from a masjid, adding to one, and a counter regression also write the admin's document first (`holdAdmin`). Found with it: an admin added to a masjid in
+  the same moment as they were removed from their last one stayed marked as removed (no e-mail login, anonymized after a year).
+- **#144 L-R2 changes:** a counter regression deletes a Super Admin's alert phones too. Keeping them had no effect since #159, because their sessions are over; they are told as
+  above.

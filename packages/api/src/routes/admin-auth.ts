@@ -31,6 +31,7 @@ import { clearCookie, SESSION_COOKIE } from '../auth/cookies.ts';
 import { hashToken, newToken } from '../crypto/field.ts';
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
+import type { AccessEndedNotice } from '../mail/access-ended.ts';
 import type { AlertService } from '../queue/alerts.ts';
 
 export interface AdminAuthDeps {
@@ -41,6 +42,8 @@ export interface AdminAuthDeps {
   readonly adminOrigin: string;
   /** Super Admin alerts: a passkey removed from a Super Admin account (F81). */
   readonly alerts?: AlertService | undefined;
+  /** Tells the person whose login or phones a request ends (#232 AM2). */
+  readonly accessEnded?: AccessEndedNotice | undefined;
 }
 
 /** Invite and session tokens: 32 random bytes, base64url (43 characters). */
@@ -154,8 +157,10 @@ export function adminSessionRoutes(deps: AdminAuthDeps): RouteDefinition[] {
           await revokeSessions(deps.db, auth.scope, {
             sessionId: id,
             reason: 'revoked_by_admin',
+            bySessionId: auth.session.sessionId,
             now: clock.now(),
             requestId,
+            onAccessEnded: deps.accessEnded?.(clock.now()),
           });
           if (id.equals(auth.session.sessionId)) clearCookie(res, SESSION_COOKIE);
         }
@@ -194,7 +199,13 @@ export function adminSessionRoutes(deps: AdminAuthDeps): RouteDefinition[] {
       responses: { 204: Empty },
       handler: async ({ auth, clock, requestId, res, reply }) => {
         // A security step, not a plain logout: it also stops a UPI change asked for from any session (#161 L1).
-        await revokeSessions(deps.db, auth.scope, { reason: 'revoked_by_admin', now: clock.now(), requestId });
+        await revokeSessions(deps.db, auth.scope, {
+          reason: 'revoked_by_admin',
+          bySessionId: auth.session.sessionId,
+          now: clock.now(),
+          requestId,
+          onAccessEnded: deps.accessEnded?.(clock.now()),
+        });
         clearCookie(res, SESSION_COOKIE);
         return reply(204, {});
       },
@@ -262,6 +273,7 @@ export function adminSessionRoutes(deps: AdminAuthDeps): RouteDefinition[] {
               sessionId: auth.session.sessionId,
               now: clock.now(),
               requestId,
+              onAccessEnded: deps.accessEnded?.(clock.now()),
             })
           : null;
         if (!id || !removed) throw new ApiProblem(404, 'NOT_FOUND');

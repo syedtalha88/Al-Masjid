@@ -22,6 +22,8 @@ const ALERT_PATH: Readonly<Record<AdminAlertPayload['type'], string>> = {
   super_passkey_added: '/account',
   super_passkey_removed: '/super/settings',
   super_admin_locked: '/super/audit',
+  login_ended: '/',
+  super_login_ended: '/',
   push_job_stuck: '/super',
   test: '/',
   payment_request: '/super/payments',
@@ -46,6 +48,8 @@ const ALERT_PATH: Readonly<Record<AdminAlertPayload['type'], string>> = {
 
 /** Alerts live four hours at the push service and always arrive at once. */
 const ALERT_TTL_S = 4 * 60 * 60;
+/** "Your login was ended" is sent once and is still news on a phone that was off for the weekend. */
+const LOGIN_ENDED_TTL_S = 3 * 24 * 60 * 60;
 
 export interface AlertDeps {
   readonly db: DbHandle;
@@ -54,6 +58,28 @@ export interface AlertDeps {
   readonly logger: Logger;
   /** Aborted when the run's deadline passes (F62): no further phone is sent to; deliveries so far are recorded. */
   readonly signal?: AbortSignal | undefined;
+}
+
+/** The phones of an alert: read from the database, or the one the job carries (no `id`: nothing to note or delete). */
+async function targetsOf(
+  deps: AlertDeps,
+  to: JobPayload<'alert-send'>['to'],
+): Promise<readonly (Omit<AlertTarget, 'id'> & { readonly id?: AlertTarget['id'] })[]> {
+  if (to.kind === 'phone') {
+    const { endpoint, keys } = to.subscription;
+    return [{ endpoint, ...keys, locale: to.locale }];
+  }
+  const recipients =
+    to.kind === 'super'
+      ? ({ kind: 'super' } as const)
+      : {
+          kind: 'admins' as const,
+          adminIds: to.adminIds.flatMap((text) => {
+            const id = parseId(text);
+            return id ? [id] : [];
+          }),
+        };
+  return getAlertTargets(deps.db, systemScope(), recipients, deps.clock.now());
 }
 
 /**
@@ -67,21 +93,12 @@ export async function processAlertSend(
   attempt: { readonly final: boolean },
 ): Promise<{ readonly delivered: number; readonly pruned: number }> {
   const scope = systemScope();
-  const to =
-    payload.to.kind === 'super'
-      ? ({ kind: 'super' } as const)
-      : {
-          kind: 'admins' as const,
-          adminIds: payload.to.adminIds.flatMap((text) => {
-            const id = parseId(text);
-            return id ? [id] : [];
-          }),
-        };
-  const targets = await getAlertTargets(deps.db, scope, to, deps.clock.now());
+  const targets = await targetsOf(deps, payload.to);
   const delivered: AlertTarget['id'][] = [];
   const gone: AlertTarget['id'][] = [];
-  let retry = 0;
+  let [sent, pruned, retry] = [0, 0, 0];
   const retryHints: { retryAfterS?: number | undefined }[] = [];
+  const ttlS = payload.to.kind === 'phone' ? LOGIN_ENDED_TTL_S : ALERT_TTL_S;
   for (const target of targets) {
     if (deps.signal?.aborted === true) break;
     const words = alertText(payload.alert.type, target.locale);
@@ -95,10 +112,16 @@ export async function processAlertSend(
       tag: payload.alertId,
       l: target.locale,
     });
-    const outcome = await deps.sender.send(target, JSON.stringify(message), { ttlS: ALERT_TTL_S, urgency: 'high' });
-    if (outcome.kind === 'sent') delivered.push(target.id);
-    else if (outcome.kind === 'gone') gone.push(target.id);
-    else if (outcome.kind === 'retry') {
+    const outcome = await deps.sender.send(target, JSON.stringify(message), { ttlS, urgency: 'high' });
+    if (outcome.kind === 'sent') {
+      sent += 1;
+      if (target.id) delivered.push(target.id);
+    } else if (outcome.kind === 'gone') {
+      if (target.id) {
+        pruned += 1;
+        gone.push(target.id);
+      }
+    } else if (outcome.kind === 'retry') {
       retry += 1;
       retryHints.push({ retryAfterS: outcome.retryAfterS });
     }
@@ -106,11 +129,11 @@ export async function processAlertSend(
   await recordAlertDelivery(deps.db, scope, { delivered, gone }, deps.clock.now());
   if (deps.signal?.aborted === true) throw abortReason(deps.signal);
   deps.logger.info(
-    { alertId: payload.alertId, type: payload.alert.type, phones: targets.length, delivered: delivered.length },
+    { alertId: payload.alertId, type: payload.alert.type, phones: targets.length, delivered: sent },
     'alert sent',
   );
-  if (retry > 0 && delivered.length === 0 && !attempt.final) {
+  if (retry > 0 && sent === 0 && !attempt.final) {
     throw new PushRetryError(retry, largestRetryAfter(retryHints));
   }
-  return { delivered: delivered.length, pruned: gone.length };
+  return { delivered: sent, pruned };
 }

@@ -14,6 +14,7 @@ import { runMigrations } from '../src/migrate/index.ts';
 import { applyLocalRoles, dropLocalRoles } from '../src/roles-local.ts';
 import { adminScope, publicScope, superScope, systemScope } from '../src/scope.ts';
 import {
+  type AccessEnded,
   addAdminToMasjid,
   completeAssertion,
   counterAdvances,
@@ -359,31 +360,34 @@ describe('login and the sign counter (04 §3)', () => {
     expect(await resolveSession(h(), publicScope(), { tokenHash: r.sessionHash })).toBeNull();
   });
 
-  it('a counter regression stops a masjid admin’s alert phones, keeps a Super Admin’s (DECISIONS #144, L-R2)', async () => {
-    const regress = async (role: 'masjid_admin' | 'super_admin') => {
+  it('a counter regression ends the alert phones of the admin and says whom to tell (#144, #232 AM2)', async () => {
+    for (const role of ['masjid_admin', 'super_admin'] as const) {
       const r = await registeredAdmin();
       await raw('admin_users').updateOne({ _id: r.adminId }, { $set: { role } });
-      await raw('admin_push_subscriptions').insertOne(
-        {
-          _id: newId(),
-          admin_id: r.adminId,
-          endpoint: `https://fcm.googleapis.com/fcm/send/cloned-${r.adminId.toHexString()}`,
-          created_at: new Date(),
-        },
-        { bypassDocumentValidation: true },
-      );
+      const endpoint = `https://fcm.googleapis.com/fcm/send/cloned-${r.adminId.toHexString()}`;
+      const keys = { p256dh: 'A'.repeat(87), auth: 'B'.repeat(22) };
+      await raw('admin_push_subscriptions').insertOne({
+        _id: newId(),
+        admin_id: r.adminId,
+        session_id: r.sessionId,
+        endpoint,
+        ...keys,
+        created_at: new Date(),
+      });
+      const ended: AccessEnded[] = [];
       const assert = (newCounter: number) =>
         completeAssertion(h(), publicScope(), {
           credentialDocId: r.credentialDocId,
           newCounter,
           sessionTokenHash: randomBytes(32),
+          onAccessEnded: (value) => ended.push(value),
         });
       await assert(10);
+      expect(ended).toEqual([]);
       expect(await code(assert(10))).toBe('COUNTER_REGRESSION');
-      return raw('admin_push_subscriptions').countDocuments({ admin_id: r.adminId });
-    };
-    expect(await regress('masjid_admin')).toBe(0); // the clone's phone may hold it; alerts to admins come later
-    expect(await regress('super_admin')).toBe(1); // its alert goes to the Super Admins — maybe only this one
+      expect(await raw('admin_push_subscriptions').countDocuments({ admin_id: r.adminId })).toBe(0);
+      expect(ended).toMatchObject([{ role, phones: [{ endpoint, ...keys }] }]);
+    }
   });
 
   it('disabled admins cannot log in; failures are audited by credential hash only', async () => {

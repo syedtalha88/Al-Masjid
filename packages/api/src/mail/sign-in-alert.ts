@@ -13,6 +13,9 @@ import type { createLogger } from '../logger.ts';
 import { EMAIL_CONTEXT } from '../routes/admin-email.ts';
 import type { Mailer } from './mailer.ts';
 
+/** A mail's date and time in India (`2026-12-23 13:30 IST`). */
+export const istTime = (at: Date): string => `${calendarDateInZone(at)} ${wallClockInZone(at)} IST`;
+
 /** Sends (in the background) the new-login alert for `adminId`'s new session. Never throws. */
 export type SignInAlert = (adminId: ReturnType<typeof newId>, at: Date, device: string) => void;
 
@@ -32,11 +35,10 @@ export function signInAlerter(deps: {
       void (async () => {
         const target = await signInAlertTarget(deps.db, publicScope(), adminId);
         if (!target) return;
-        const time = `${calendarDateInZone(at)} ${wallClockInZone(at)} IST`;
         const words = mailText('newSignIn', target.uiLocale, {
           name: target.displayName,
           app: BRAND.adminName,
-          time,
+          time: istTime(at),
           device,
         });
         const to = decryptField(deps.keyRing, target.emailEnc, EMAIL_CONTEXT);

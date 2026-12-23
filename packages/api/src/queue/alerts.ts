@@ -30,7 +30,12 @@ export function alertService(queues: JobQueues | null, logger: Logger): AlertSer
       if (queues === null) return false;
       const alertId = `${type}.${key}`.slice(0, 120);
       try {
-        await queues.enqueue('alert-send', { alertId, to, alert: { type, params: {} } }, { jobId: `alert.${alertId}` });
+        await queues.enqueue(
+          'alert-send',
+          { alertId, to, alert: { type, params: {} } },
+          // Push keys are in the job itself: nothing of it stays (05 §1 data minimisation).
+          { jobId: `alert.${alertId}`, ...(to.kind === 'phone' ? { keepNothing: true } : {}) },
+        );
         return true;
       } catch (error) {
         logger.error({ err: error, type }, 'alert not enqueued');

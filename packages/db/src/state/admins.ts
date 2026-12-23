@@ -9,7 +9,15 @@ import { type DbHandle, withTransaction } from '../client.ts';
 import { StateError, writeAudit } from '../effects.ts';
 import type { Scope } from '../scope.ts';
 import { newId } from '../values.ts';
-import { closeInvites, deleteAlertPhones, holdAdmin, revokeAllSessions } from './access.ts';
+import {
+  closeInvites,
+  deleteAlertPhones,
+  holdAdmin,
+  type OnAccessEnded,
+  revokeAllSessions,
+  whoToTell,
+  withTransactionAndTell,
+} from './access.ts';
 import { requireSuper } from './guards.ts';
 import { closeRequestsOfRemovedAdmin } from './payment.ts';
 
@@ -131,10 +139,17 @@ export async function addAdminToMasjid(
 export async function removeAdminFromMasjid(
   handle: DbHandle,
   scope: Scope,
-  input: { masjidId: UUID; adminId: UUID; requestId?: string; now?: Date },
+  input: {
+    masjidId: UUID;
+    adminId: UUID;
+    requestId?: string;
+    now?: Date;
+    /** Told after the commit whom to tell (their phones and address from before the change). */
+    onAccessEnded?: OnAccessEnded | undefined;
+  },
 ): Promise<void> {
   requireSuper(scope, { stepUp: true, ...(input.now ? { now: input.now } : {}) });
-  await withTransaction(handle, scope, async (ctx) => {
+  await withTransactionAndTell(handle, scope, input.onAccessEnded, async (ctx, tell) => {
     const session = { session: ctx.session };
     const now = input.now ?? new Date();
     const requestId = input.requestId ? { requestId: input.requestId } : {};
@@ -154,6 +169,7 @@ export async function removeAdminFromMasjid(
         .collection<{ _id: UUID; role: string; removed_at?: Date }>('admin_users')
         .updateOne({ _id: input.adminId, role: 'masjid_admin' }, { $set: { removed_at: now } }, session);
       const end = { adminId: input.adminId, reason: 'removed_from_masjid', now, ...requestId } as const;
+      tell(await whoToTell(ctx, { adminId: input.adminId, now }));
       const count = await revokeAllSessions(ctx, input.adminId, end.reason, now);
       await deleteAlertPhones(ctx, input.adminId);
       await closeInvites(ctx, end);

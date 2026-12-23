@@ -2,7 +2,7 @@
 // (which only enqueues — after a commit) and the worker's processors in `jobs/` (which validate again before doing
 // anything). Lives outside `jobs/` so API code never imports job code (DECISIONS #88, #89). No HTTP route can create a
 // job: the only producers are the publish routes' after-commit hook and the worker itself (04 R7).
-import { ADMIN_ALERT_TYPES } from '@mc/shared/contracts/push';
+import { ADMIN_ALERT_TYPES, pushSubscriptionSchema } from '@mc/shared/contracts/push';
 import type { JobsOptions } from 'bullmq';
 import { z } from 'zod';
 
@@ -31,6 +31,9 @@ export const JOB_SCHEMAS = {
     to: z.discriminatedUnion('kind', [
       z.strictObject({ kind: z.literal('super') }),
       z.strictObject({ kind: z.literal('admins'), adminIds: z.array(uuid).min(1).max(20) }),
+      // A phone whose subscription was deleted with the login it had (#232 AM2): the job is the only copy, and it is
+      // removed as soon as it is done or has failed for good (queue/alerts.ts).
+      z.strictObject({ kind: z.literal('phone'), locale, subscription: pushSubscriptionSchema }),
     ]),
     alert: z.strictObject({
       type: z.enum(ADMIN_ALERT_TYPES),

@@ -13,6 +13,7 @@ import { listSuperAdmins } from '../src/repos/index.ts';
 import { adminScope, publicScope, superScope } from '../src/scope.ts';
 import {
   acceptInviteWithEmail,
+  type AccessEnded,
   addAdminToMasjid,
   completeAssertion,
   completeEmailLogin,
@@ -502,10 +503,19 @@ describe('removePasskey (F81)', () => {
       const admin = await activeAdmin();
       const phone = await secondPhone(admin.adminId);
       await stepUp(phone.sessionId);
+      let told = 0;
+      const onAccessEnded = () => (told += 1);
       const results = await Promise.all([
-        code(removePasskey(h(), admin.me, { passkeyId: phone.passkeyId, sessionId: admin.sessionId })),
-        code(removePasskey(h(), admin.me, { passkeyId: await passkeyOf(admin), sessionId: phone.sessionId })),
+        code(removePasskey(h(), admin.me, { passkeyId: phone.passkeyId, sessionId: admin.sessionId, onAccessEnded })),
+        code(
+          removePasskey(h(), admin.me, {
+            passkeyId: await passkeyOf(admin),
+            sessionId: phone.sessionId,
+            onAccessEnded,
+          }),
+        ),
       ]);
+      expect(told).toBe(1); // once for the one that was committed: not for the refused one, nor for a retry
       expect(results.filter((r) => r === 'ok')).toHaveLength(1);
       expect(await live('webauthn_credentials', admin.adminId)).toBe(1);
 
@@ -641,6 +651,55 @@ describe('at the same moment (review of #232, AL2, AL3)', () => {
       expect(found).toBe('COUNTER_REGRESSION');
       expect(await openLinks(admin.adminId), `round ${String(round)}`).toBe(0);
     }
+  });
+});
+
+describe('whom to tell when access ends (review of #232, AM2)', () => {
+  const phone = (adminId: UUID, sessionId: UUID | null, label: string) =>
+    raw('admin_push_subscriptions').insertOne(
+      {
+        _id: newId(),
+        admin_id: adminId,
+        ...(sessionId ? { session_id: sessionId } : {}),
+        endpoint: `https://fcm.googleapis.com/fcm/send/${label}-${adminId.toHexString()}`,
+        p256dh: 'A'.repeat(87),
+        auth: 'B'.repeat(22),
+        created_at: new Date(),
+      },
+      { bypassDocumentValidation: true },
+    );
+  it('the phones that had alerts until now, and the address from before; not a phone whose session was over', async () => {
+    const admin = await activeAdmin();
+    const [expired, revoked] = [await secondPhone(admin.adminId), await secondPhone(admin.adminId)];
+    await raw('admin_sessions').updateOne({ _id: expired.sessionId }, { $set: { idle_expires_at: new Date(0) } });
+    await raw('admin_sessions').updateOne({ _id: revoked.sessionId }, { $set: { revoked_at: new Date() } });
+    await phone(admin.adminId, admin.sessionId, 'live');
+    await phone(admin.adminId, expired.sessionId, 'expired');
+    await phone(admin.adminId, revoked.sessionId, 'revoked');
+    await phone(admin.adminId, null, 'unlinked');
+    await withEmail(admin);
+    const ended: AccessEnded[] = [];
+    const onAccessEnded = (value: AccessEnded) => ended.push(value);
+    expect(await code(revokeAdminPasskeys(h(), superScope(superId), { adminId: admin.adminId, onAccessEnded }))).toBe(
+      'STEP_UP_REQUIRED',
+    );
+    expect(ended).toEqual([]);
+    await revokeAdminPasskeys(h(), fresh(), { adminId: admin.adminId, onAccessEnded });
+    expect(ended).toEqual([
+      {
+        role: 'masjid_admin',
+        displayName: 'Test Admin',
+        uiLocale: 'en',
+        emailEnc: CIPHER,
+        phones: [
+          {
+            endpoint: `https://fcm.googleapis.com/fcm/send/live-${admin.adminId.toHexString()}`,
+            p256dh: 'A'.repeat(87),
+            auth: 'B'.repeat(22),
+          },
+        ],
+      },
+    ]);
   });
 });
 
