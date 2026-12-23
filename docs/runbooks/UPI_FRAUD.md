@@ -21,16 +21,23 @@
 | **C.** One donation drive is fake | Remove the post: [TAKEDOWN_LEGAL_ORDER.md, part A](TAKEDOWN_LEGAL_ORDER.md#part-a--remove-a-post), reason **Fraud or fake donation** |
 | **D.** A **needy person's** UPI ID is wrong | The same page and list: the person → **Stop showing this UPI ID** ★. The person is hidden with it |
 
-If the page says **the public cache was not cleared**, press **Clear the cache again** until the message is gone.
+**Look at two more things on that page (B and D):**
+
+- **Donors also see this UPI ID here:** the same ID is still shown for these masjids or people. Switch it off there too: each entry has its own button.
+- A message that **the public cache was not cleared**: press **Clear the cache again** until it is gone. A message that **the alerts could not be sent**: press **Try again**, and phone the
+  masjid if it stays. The UPI ID is off in both cases.
 
 **What happens next (B and D):**
 
-- Donors with internet no longer see the UPI ID after about 1 minute. A phone without internet shows no UPI ID at all. A QR picture somebody saved, or a
+- Donors with internet no longer see the UPI ID after about 1 minute, on a bad connection after 5 minutes at most. A phone without internet shows no UPI ID at all. A QR picture somebody saved, or a
   UPI app that remembers the ID, still works: tell the committee to warn people.
 - The masjid's owners and all Super Admins get an alert. Followers are not told by the app: the committee should post a notice.
 - **B:** an owner can ask for a new UPI ID at once (Masjid Profile → UPI payment details). It goes live 24 hours after your approval, as always. A change you had
   already approved goes back to **Waiting for review**: check it again before you approve it.
 - **D:** the masjid corrects the UPI ID under Needy people → **Edit details**. Only you can list the person again: check the new ID by phone, then **Show this UPI ID again** ★.
+- The masjid can't enter the switched-off ID for a needy person again, also not after removing the person. You see such IDs under **Also switched off**. Press **Allow this UPI ID again** ★ only
+  after a phone call. The block ends by itself 90 days after the person was closed or removed, because the record is deleted then: note the ID on paper.
+- In **Payment approvals**, a request with the note "This UPI ID was switched off in this masjid before" needs a good reason. Phone the committee first.
 - Switched off by mistake? **Show this UPI ID again** ★ on the same page. No waiting time, because it is the same ID as before.
 
 **Suspend** ★ the whole masjid only if its admins themselves can't be trusted. Switch the UPI ID off first: then it does not come back when you unsuspend.
@@ -39,7 +46,7 @@ If the page says **the public cache was not cleared**, press **Clear the cache a
 
 3. **Phone the committee** on the number from **your paperwork**. Ask them to read out their UPI ID and payee name.
 4. **Tell the people who paid:** call **1930** (national cybercrime helpline) at once and their bank, and file at <https://cybercrime.gov.in>. The first hours matter most.
-5. **Who did it?** Super Admin → **Audit log**. Actions to look for: `payment.request`, `payment.approve`, `payment.activate`, `payment.stop`, `payment.restore`, `beneficiary.update`, `beneficiary.upi_stop`, `campaign.create`. Open **Details**.
+5. **Who did it?** Super Admin → **Audit log**. Actions to look for: `payment.request`, `payment.approve`, `payment.activate`, `payment.stop`, `payment.restore`, `beneficiary.update`, `beneficiary.upi_stop`, `beneficiary.upi_restore`, `beneficiary.upi_allow`, `campaign.create`. Open **Details**.
    **Download CSV** ★ as evidence.
 6. The admin's login was misused, or the admin did it: [ADMIN_COMPROMISED.md](ADMIN_COMPROMISED.md).
 7. You approved a wrong change yourself? Write it down honestly. The two ticks before **Approve** ("I phoned the committee…", "The payee name matches…") are there for this.

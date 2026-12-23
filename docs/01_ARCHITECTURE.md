@@ -195,7 +195,7 @@ Delivery (DECISIONS #40): `media.<domain>/i/<480|960|1440>/<avif|webp>/<key>` �
 
 ### 5.6 Offline & service worker (apps/app)
 - Precache app shell + locale JSON for the active locale + active locale font subset.
-- Runtime: images CacheFirst; versioned API GETs CacheFirst (they're immutable); versions endpoint NetworkFirst (3s timeout) → cache fallback; everything else NetworkOnly.
+- Runtime: images CacheFirst; versioned API GETs CacheFirst (they're immutable); versions endpoint NetworkFirst (3s timeout) → cache fallback (marked `X-MC-SW`: such an answer never confirms a UPI ID, #233); everything else NetworkOnly.
 - TanStack Query persisted to IndexedDB (max age 30 days) so Home renders instantly offline.
 - Offline banner (subtle, top) when `navigator.onLine === false` or requests fail; writes queued only for Ameen (Background Sync where supported; otherwise retried on next open).
 - Update flow: new SW `waiting` → toast "Update available — Refresh" → `postMessage(SKIP_WAITING)` → reload at a safe moment. Never auto-reload while a sheet/form is open.

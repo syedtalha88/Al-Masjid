@@ -4400,13 +4400,39 @@ while read-only mode was on. Rule for every choice below: in doubt, no donation 
 hold a change back: the notice is in the app and the push follows.
 
 **How long can a phone still show the old ID?**
-- Online: until its next version check, 60 s, plus at most 15 s of CDN cache.
+- Online: until its next version check, 60 s, plus at most 15 s of CDN cache (true since the review below; before it, the phone's own HTTP cache could add one more check). While no answer gets through: at most 5 minutes after the last one.
 - Offline: **before this decision up to 30 days**, the age of the phone's own copy. Now the musalli app shows a UPI ID, QR or pay button only when the server confirmed
   the shown version in the last 5 minutes; as soon as it notices that it is offline they are gone. Paying by UPI needs the internet anyway. An app that has not updated itself
   since this change still follows the old rule until its next start online.
 - Not reachable: a saved QR picture, a screenshot, a payee stored in a UPI app.
 
-**Known limits.** A fulfilled person can't be switched off (nobody sees them); if a corrected amount lists them again, the switch is there again. After the Super Admin has allowed a
-corrected ID, the old one is no longer blocked for that masjid.
+**Known limits.** A fulfilled person can't be switched off (nobody sees them); if a corrected amount lists them again, the switch is there again. The other limits are in the note below.
 
 Migration 0035 adds the two states and changes one view; existing data stays valid, and it must run before the new code (as every deploy does).
+
+**Security review, 23 Dec 2026 (U1 to U7).** Each finding was checked with a failing test or a measurement first. All were right, except for one part of U3.
+- **U1, a masjid could bring a switched-off ID back.** The check looked only at people who were switched off at that moment. Closing or removing the person and adding the ID again was enough.
+  So was typing the old ID again after a corrected one was allowed, listing a fulfilled person again, giving a person the masjid's own switched-off ID, or writing the ID in capitals or with a
+  dot at the end. Now **every** switch-off in that masjid counts, whatever became of the person (`upi_refused` keeps the replaced IDs, migration 0036), and IDs are compared without case
+  and a trailing dot or dash. The newest decision of the Super Admin about an ID wins: showing it again, approving it for the masjid, or the new ★ **Allow this UPI ID again** for an ID that no
+  listed person has. An approved change on hold for the same ID goes back to `pending` as well. A UPI ID is also refused as a person's payee name. If the masjid changes the ID in the moment of
+  the switch-off, both IDs are off. The approval screen warns when the requested ID was switched off in this masjid.
+- **U2, a cached answer counted as a check.** On a slow network the service worker answers the versions request from its cache after 3 seconds. Only an answer that came from the server now
+  confirms a UPI ID, counted from the moment the request was sent. Without one there is no UPI ID, QR or button; the app asks again every 10 seconds while it is open and online.
+- **U3, `stale-while-revalidate` on the versions answer.** Cloudflare's documentation says that `s-maxage` turns it off at the CDN, so that part of the finding was too strict. But the phone's own
+  HTTP cache does use it: measured in Chromium, it gave the old answer once more. The header is now `max-age=0, s-maxage=15`, and the answer carries the cache tag of every masjid
+  asked for, so the purge reaches it too.
+- **U4, lost alerts.** If Redis was down, nobody was told and nothing said so. The answer now has `alertsQueued`; the screen says that the alerts are missing and offers **Try again**. A second try
+  for the same switch-off sends no alert twice.
+- **U5, the same ID elsewhere.** A switch-off covers one entry. The page now lists every other place where donors see the same ID ("Donors also see this UPI ID here"), also in other masjids.
+- **U6, the date of a held-back change.** `effective_at` is now the moment the change really went live, not the end of its hold. The date that followers read is right again.
+- **U7, an admin app that has not updated itself.** Its Needy list can't read the new status `upi_stopped` and shows the error screen with **Retry**. No code change: only a masjid with a switched-off person
+  is affected, nothing is lost or shown to donors, and on opening the app finds the new version and shows "Update available" (`AppSurfaces`, both apps). The status is not on any server yet.
+
+**Limits that stay.**
+- The block lasts as long as the person's record: 90 days after the person is closed or removed it is deleted, and the masjid could type the ID in again. Keeping the ID longer would break the
+  90-day promise (05 §1).
+- The block is per masjid. In another masjid the same ID is only pointed out, never switched off by itself.
+- The masjid's own replaced ID can be allowed again only by approving it for the masjid. If several people's records hold the same ID, each one is allowed separately.
+- Other free texts (a post, the profile) are not searched for UPI IDs.
+- On a network slower than 3 seconds per answer there may be no donation button for a while. That is the rule above: in doubt, no button.

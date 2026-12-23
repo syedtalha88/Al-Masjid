@@ -190,7 +190,8 @@ Language · Brother/Sister · Notifications (status + enable/fix + per-masjid mu
   shows a QR) straight to the person — the app never handles money. A person whose cap is reached disappears
   automatically. Filter: zakat-eligible. Footer: "Verified by <masjid>. Payments go directly to the person."
 - The Super Admin can switch one person's UPI ID off (step-up, reason): the person leaves the public list at once. The
-  masjid can correct the details or end the entry, but only the Super Admin lists the person again (DECISIONS #233).
+  masjid can correct the details or end the entry, but only the Super Admin lists the person again. A switched-off UPI ID
+  can't be entered for any needy person of that masjid until the Super Admin allows it (DECISIONS #233).
 - Personal data is deleted 90 days after a person is fulfilled or removed. ≤ 100 active per masjid (a person whose UPI
   ID is switched off counts).
 
