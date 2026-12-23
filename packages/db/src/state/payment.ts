@@ -578,7 +578,9 @@ async function activateOne(ctx: TxContext, profile: ProfileDoc, now: Date): Prom
   );
   const result = await profiles(ctx).updateOne(
     { _id: profile._id, status: 'approved_on_hold', effective_at: { $lte: now } },
-    { $set: { status: 'active', open: false, masjid_visible: visible, updated_at: now } },
+    // The day it really went live, which can be later than approved (held back while read-only is on or the masjid is
+    // suspended): donors read it as "changed on" and are warned for 30 days from it.
+    { $set: { status: 'active', open: false, effective_at: now, masjid_visible: visible, updated_at: now } },
     session(ctx),
   );
   if (result.matchedCount !== 1) throw new AlreadyActivated();
@@ -590,7 +592,7 @@ async function activateOne(ctx: TxContext, profile: ProfileDoc, now: Date): Prom
         profile_id: profile._id,
         vpa: profile['vpa'],
         payee_name: profile['payee_name'],
-        effective_at: profile['effective_at'] ?? now,
+        effective_at: now,
         updated_at: now,
       },
       $setOnInsert: { _id: newId() },

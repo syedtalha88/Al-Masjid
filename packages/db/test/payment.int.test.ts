@@ -513,7 +513,12 @@ describe('the admin read-only switch covers UPI changes (DECISIONS #233)', () =>
       await setSwitch(false, at(15));
     }
     expect((await run(at(15))).activated.map((entry) => idText(entry.profileId))).toEqual([id]);
-    expect((await raw('payment_live').findOne({ masjid_id: BETA }))?.['vpa']).toBe('readonly.wait@okbank');
+    // Donors are warned for 30 days from the day it really changed, not from the day it was meant to (review U6).
+    expect(await raw('payment_live').findOne({ masjid_id: BETA })).toMatchObject({
+      vpa: 'readonly.wait@okbank',
+      effective_at: at(15),
+    });
+    expect(await profile(id)).toMatchObject({ status: 'active', effective_at: at(15) });
     expect(await notices()).toBe(before.notices + 1);
   });
 
