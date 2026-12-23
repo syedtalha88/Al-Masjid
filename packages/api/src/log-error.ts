@@ -31,16 +31,14 @@ const codeText = (value: unknown): string | undefined => {
 };
 
 /**
- * An error's message as a log may keep it: scrubbed of addresses, numbers, ids and tokens, URLs cut to their host (the
- * path of a push address is the secret), UPI IDs removed, and at most 500 characters.
+ * An error's message as a log may keep it: scrubbed of addresses, UPI IDs, numbers, ids and tokens, URLs cut to their
+ * host (the path of a push address is the secret), and at most 500 characters.
  *
- * @param name - the error's name: the MongoDB driver quotes documents and keys in braces, so its texts end there.
+ * @param name - the error's name, see `scrubString`.
  */
 export function safeErrorText(message: string, name = ''): string {
-  const quoted = name.startsWith('Mongo') ? message.replace(/\{[^]*/, '[redacted]') : message;
-  return scrubString(quoted)
+  return scrubString(message, name)
     .replace(/(\bhttps?:\/\/[^\s/"'`<>]+)\/[^\s"'`<>]+/gi, '$1/[path]')
-    .replace(/[\w.+-]{2,}@[a-z][a-z0-9]+\b/gi, '[address]')
     .slice(0, MAX_MESSAGE);
 }
 

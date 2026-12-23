@@ -28,6 +28,7 @@ const STRING_RULES: readonly (readonly [RegExp, string])[] = [
   // Data quoted by a library in its error text: MongoDB's duplicate key, Redis' unknown command, JSON.parse's snippet.
   [/(\bdup key:)[^]*/g, `$1 ${SCRUBBED.redacted}`],
   [/(\bwith args beginning with:)[^]*/g, `$1 ${SCRUBBED.redacted}`],
+  [/(\bMongo\w*Error: [^{]*)\{[^]*/g, `$1${SCRUBBED.redacted}`],
   [/(?:\.{3})?"[^]*"(?:\.{3})? is not valid JSON/g, `${SCRUBBED.redacted} is not valid JSON`],
   // Credentials and tokens
   [/\b(Bearer|Device|Basic)\s+[A-Za-z0-9._~+/=-]{8,}/g, `$1 ${SCRUBBED.token}`],
@@ -36,6 +37,7 @@ const STRING_RULES: readonly (readonly [RegExp, string])[] = [
   // URLs keep scheme/host/path only (query strings and fragments carry ids, codes and tokens).
   [/(\bhttps?:\/\/[^\s?#"'`<>]+)[?#][^\s"'`<>]*/gi, '$1'],
   [/\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/g, SCRUBBED.email],
+  [/\b[\w.+-]{2,}@[a-z][a-z0-9]+\b/gi, '[address]'], // UPI IDs (no dot after the @)
   [/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, SCRUBBED.id], // UUIDs (device/admin ids)
   [/\b(?:\d{1,3}\.){3}\d{1,3}\b/g, SCRUBBED.ip], // IPv4
   // IPv6: compressed (`::`) forms first, then full forms with ≥ 3 colons — so clock times (12:30:45) stay.
@@ -52,10 +54,11 @@ const STRING_RULES: readonly (readonly [RegExp, string])[] = [
 /**
  * Removes personal data and secrets from one string.
  *
+ * @param errorName - whose message it is: the MongoDB driver quotes documents and keys in braces, so its texts end there.
  * @returns the scrubbed string (unchanged when nothing matched).
  */
-export function scrubString(value: string): string {
-  let result = value;
+export function scrubString(value: string, errorName = ''): string {
+  let result = errorName.startsWith('Mongo') ? value.replace(/\{[^]*/, SCRUBBED.redacted) : value;
   for (const [pattern, replacement] of STRING_RULES) result = result.replace(pattern, replacement);
   return result;
 }
@@ -79,6 +82,9 @@ function scrubValue(value: unknown, depth: number, seen: WeakSet<object>): unkno
   for (const [key, item] of Object.entries(value)) {
     if (SENSITIVE_KEY.test(normaliseKey(key))) out[key] = SCRUBBED.redacted;
     else if (STRUCTURAL_KEY.test(key) && typeof item !== 'object') out[key] = item;
+    // An exception in a Sentry event is `{ type: <error name>, value: <message> }`.
+    else if (key === 'value' && typeof item === 'string')
+      out[key] = scrubString(item, String(Reflect.get(value, 'type')));
     else out[key] = scrubValue(item, depth + 1, seen);
   }
   return out;

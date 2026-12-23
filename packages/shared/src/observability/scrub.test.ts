@@ -40,8 +40,20 @@ describe('scrubString', () => {
       `push https://fcm.googleapis.com/fcm/send/cAbCdEfGhIjKlMnOpQrStU:APA91b${'x'.repeat(40)} refused`,
       `push https://fcm.googleapis.com/fcm/send/${SCRUBBED.token} refused`,
     ],
+    // The next two were removed from the log only, not from Sentry (AP7).
+    ['no payee for test.masjid@okfake here', 'no payee for [address] here'],
+    [
+      `MongoServerError: Cannot create field 'b' in element {a: "secret"}`,
+      `MongoServerError: Cannot create field 'b' in element ${SCRUBBED.redacted}`,
+    ],
   ])('%s', (input, expected) => {
     expect(scrubString(input)).toBe(expected);
+  });
+
+  it('a text of the MongoDB driver ends at the first brace, any other keeps it (AP7)', () => {
+    const text = `Cannot create field 'b' in element {a: "secret"}`;
+    expect(scrubString(text, 'MongoServerError')).toBe(`Cannot create field 'b' in element ${SCRUBBED.redacted}`);
+    expect(scrubString(text, 'TypeError')).toBe(text);
   });
 
   it('keeps scheme, host and path of URLs but drops query strings and fragments', () => {
@@ -71,6 +83,25 @@ describe('scrubString', () => {
 });
 
 describe('scrubEvent', () => {
+  it('knows whose text an exception is: the MongoDB driver quotes documents in braces (AP7)', () => {
+    const value = `Cannot create field 'b' in element {a: "secret"}`;
+    const exception = {
+      values: [
+        { type: 'MongoServerError', value },
+        { type: 'Error', value: 'gave {n: 1}' },
+      ],
+    };
+    expect(scrubEvent({ exception, extra: { value: 'no type {n: 1}' } })).toEqual({
+      exception: {
+        values: [
+          { type: 'MongoServerError', value: `Cannot create field 'b' in element ${SCRUBBED.redacted}` },
+          { type: 'Error', value: 'gave {n: 1}' },
+        ],
+      },
+      extra: { value: 'no type {n: 1}' },
+    });
+  });
+
   const event = {
     event_id: 'a'.repeat(32),
     release: '9fc12f7a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e',
