@@ -26,8 +26,8 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 
 - **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
   the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
-- **NEXT:** F82, a way to switch off only a live UPI ID, with the gap around an already approved UPI change (both described in `docs/runbooks/` and the F82 row
-  below); after it the corrections in the two runbooks (see "Runbooks to correct" in the notes); then T9.2.
+- **NEXT:** the runbook corrections (Round B: the list B1 to B17 under "Runbooks to correct" in the notes below); then T9.2. The coordinator also has a small auth and
+  push round (AN1 to AN6, from the review of 9fad006..aadb53c) in its queue: it has to be done before those commits are merged into `main`.
 - **Then:** T9.2, load and resilience tests, at **medium** size (DECISIONS #228; text in `docs/phases/PHASE_09_HARDENING_LAUNCH.md` T9.2). Start by
   reading `scripts/load/push-fanout.ts` + `push-worker.ts` (the push part, d, exists since Phase 4). The k6 scripts go into a new `load/` folder, sizes as
   parameters. Only against the local stack; nothing against staging. Then, by #184: T9.3 → T9.7 → T9.6 + T9.9.
@@ -54,6 +54,9 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   Security review of the login gaps (note in #232; every finding was right): a lost phone's e-mail login ends, a recovery link can't be cut off, races
   b66f1a1 (AM1, AL1, AL2, AL3) · the missing 401 test 9932da6 (AL5) · the dialog says what happens to the e-mail login d564c87 (AM1) · whoever loses a login or
   phone is told by push and mail aa6065b (AM2) · long dialogs scroll d564c87, 64778f1.
+  F82, one UPI ID can be switched off (#233): Super Admin switch, alerts, migration 0035 7d89294 · an approved change waits while read-only is on 0c96630 · the musalli
+  app shows a UPI ID only after a fresh check 7e40437 · e2e ce9ce6e. Policy layer: the guard refuses filters and sorts it can't read, and a scope that may write but not
+  read d5ed62f · the grievance list says when it is not complete bd7efaf (#221 corrected). O75 is done (GitHub CLI). Not yet seen on CI.
   Musalli app problems seen on CI, two of them real:
   - **With "reduce motion" on, every bottom sheet stayed below the screen** (only the page went dark), in both apps: fixed 2d18ce8. The tests had not seen it
     because Playwright scrolled the sheet into view. In the code since Phase 0
@@ -77,7 +80,9 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     `--exclude` in one part, alone in the other), then `node ../../scripts/vitest-int.mjs --coverage --mergeReports=<dir>` in the package folder.
   - The promotion step of `deploy-prod.yml` was tried only on this PC (its script with a stand-in for `docker buildx` and `docker pull`, the real check on real
     images); the first real run is the production release (T9.6).
-  - The local stack runs the build of aa6065b (test build, rebuilt 23 Dec; no new migration).
+  - The local stack runs the build of ce9ce6e (test build, rebuilt 23 Dec), with migration 0035 applied.
+  - A screen that shows a UPI ID, its QR or a pay button must ask `useUpiCheck` (`apps/app/src/lib/upi-check.ts`, #233): never show them from the phone's own copy alone.
+    A Playwright click on such a button waits for the check: give it a short `timeout` inside `toPass`.
   - e2e on this PC can fail at once with `ENOTFOUND admin.localhost`: its DNS server no longer answers `*.localhost` (Node asks it, Chromium does not). Without
     touching the hosts file: a small file that replaces `dns.lookup` for names ending in `.localhost` by `localhost`, loaded with
     `NODE_OPTIONS="--require <file>"` for the Playwright run only.
@@ -120,6 +125,27 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     New since the review: removing an own login also ends the e-mail login (unless it is the only way in), and the person concerned gets a push on each of their
     phones and a mail to the address from before. So a runbook step "tell the admin" stays, but they may call first. A recovery link survives the admin's own
     "Log out all devices"; only the Super Admin's actions close it.
+    **Round B, the open list** (from the security read of 91c214b and the re-review of cf91382..87b5ec5; H/M/L = severity):
+    - B1 H `ADMIN_COMPROMISED`, `SUPER_ADMIN_COMPROMISED`: follow #232, as described above.
+    - B2 H `KEY_ROTATION`: "Put the old files back" is wrong for three keys. Database: Atlas has dropped the old passwords, run `atlas-users.sh` again. Redis: the ACL file is not
+      in the backup, back it up and restore it too. Field key: never go back, keep the new key as an old key.
+    - B3 H `SERVER_LOST`: after a break-in as root, check in Atlas every Super Admin, `webauthn_credentials`, `masjid_admins`, open invite, `payment_profiles` and `payment_live`
+      before going live; the audit log alone is not enough.
+    - B4 H `SERVER_LOST`: switch off the Cloudinary, Brevo, Google and Cloudflare keys at each provider right after "Stop"; remove the server's IP in both Atlas projects.
+    - B5 M `SERVER_LOST`: "change every key before step 9" can't be followed (`deploy.sh --restart` stops with "nothing deployed yet"): needs its own steps for a rebuild.
+    - B6 M `SERVER_LOST`: evidence first: `log-archive.sh`, then `pack`, then copy to the PC, all before "Stop".
+    - B7 M `SERVER_LOST`: Cloudflare "Purge Everything" after the stop and again after the rebuild.
+    - B8 M `SERVER_LOST` part B, `KEY_ROTATION`: after a break-in as root the VAPID key must be changed too.
+    - B9 M `SERVER_LOST`, `LOG_SEARCH`: the locked settings and `masjid-logs.key` must not lie together: key in the password manager and on a separate USB stick, not on the PC.
+    - B10 M `SUPER_ADMIN_COMPROMISED`: ask first whether the PC, the e-mail or the password manager was taken; secure Atlas, e-mail and Hostinger from a clean device.
+    - B11 M `INCIDENT`: add "Payment approvals → Stop this change" and the new "Stop showing this UPI ID" (`UPI_FRAUD.md` has both; read-only mode now holds approved changes, #233).
+    - B12 L `INCIDENT`: the CERT-In text says 180 days of logs, the server is younger: "since [date]". `KEY_ROTATION`: `sed` shows the new secret in the process list, use `printf >>`.
+    - B13 M `log-search.sh pack`: days missing at the start of a range give no warning.
+    - B14 M `ops.mjs alert`, `watch.sh`, `monitor.ts`: with a dead worker a repeated problem can reach nobody. Check the worker's heartbeat (exit 75), add the day to both
+      fingerprints, update #229.
+    - B15 L `watch.sh`: its marker ignores how bad it is (one copy down, then both; disk 85 %, then 99 %).
+    - B16 L `make-env.sh --force`, `DEPLOY.md`: resets hand-changed template lines although the page says it keeps every value. Print the names or correct the text.
+    - B17 ? restore drill on Windows (not checked by the reviewer): `rmSync` without retries; an error at the start of `finally` would leave the scratch database.
   - Boxes around moving layers: `overflow-clip`, not `overflow-hidden` (a hidden box can still be scrolled by focus or a screen reader).
     `stacked:` is the variant for one switch whose labels do not fit; it covers large text too.
   - `e2e/components/showcase.spec.ts` needs `pnpm --filter @mc/app dev --port 5173 --strictPort` running, else 9 tests fail with
@@ -660,7 +686,7 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | F79 | T9.8b (WebKit start-up probe) | On a first launch `AppGate` preloads the five tab screens (~45 files) before the `onboarding` strings are requested, so on a client that loads files one by one the first screen waits for all of them (~10 of 21.8 s on Windows WebKit; real phones multiplex, so the effect there is smaller and not measured). Start the preload after the first onboarding page has drawn | T9.3 performance pass |
 | ~~F80~~ | T9.8 review fixes (e2e, 23 Dec 2026) | Clear the public rate-limit counters in the test stack, so `grievances.spec.ts` can be re-run | ✅ **Done 23 Dec 2026 (#223)** — `DELETE /api/v1/test/rate-limits` deletes the caller's own IP counters by key name; no Redis right added |
 | ~~F81~~ | T9.5 runbooks (#231) | **Closed 23 Dec 2026 (#232):** own passkeys are removed on My account; Settings → "Super Admins" → "Lock out" for another Super Admin | – |
-| F82 | T9.5 runbooks | No way to switch off only a live UPI ID (masjid or needy person): the Super Admin can only suspend the masjid. A suspended masjid can't request a new UPI ID, and unsuspending shows the wrong one again until the 24 h hold is over | Before the pilot (recommended) |
+| ~~F82~~ | T9.5 runbooks | ✅ **Done 23 Dec 2026 (#233):** Super Admin → the masjid → "UPI IDs shown to donors" → "Stop showing this UPI ID" ★, for the masjid or a needy person; approved changes wait while read-only is on | – |
 | F83 | T9.5 runbooks | The Super Admin can remove a post only from Reports (no search or link field, also not in Legal orders) and can't remove content that is not a post (needy person, contact, Ruqyah entry, masjid name): report it first, or suspend | Phase 9 / after the pilot |
 | F84 | T9.5 runbooks | docs/05 §4 promises admins a "My data" screen and "Request account deletion": not built. A removed admin is anonymised only after 1 year; no earlier way | Before the launch (05 §4) |
 | ~~F85~~ | T9.5 runbooks (tested) | `make-env.sh --force` dropped lines that are not in its template (`SENTRY_DSN`, `STAGING_SEED`) and stopped without a message on an empty `REDIS_HEALTH_PASSWORD` | ✅ **Done 23 Dec 2026** (357e5cc) — on the server with O83 |

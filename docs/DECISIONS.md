@@ -4350,3 +4350,40 @@ differ:
   the same moment as they were removed from their last one stayed marked as removed (no e-mail login, anonymized after a year).
 - **#144 L-R2 changes:** a counter regression deletes a Super Admin's alert phones too. Keeping them had no effect since #159, because their sessions are over; they are told as
   above.
+
+### #233 — One UPI ID can be switched off at once; approved changes wait for the emergency switch — ACCEPTED (Claude Code, 23 Dec 2026, F82)
+
+**Problem.** The Super Admin could take a wrong UPI ID away only by suspending the whole masjid. And an approved UPI change went live at the end of its hold even
+while read-only mode was on. Rule for every choice below: in doubt, no donation button.
+
+**Switch off (★ step-up, reason 3 to 300 characters without a UPI ID in it, audited).** On the masjid's page in Super Admin, for the masjid's own ID and for each needy person's.
+- The ID is out of every public answer in the same transaction, without waiting for the worker: `v_pub_payment_profiles` leaves out details whose profile is `stopped`,
+  and a person who is `upi_stopped` is not in `v_pub_beneficiaries`. The version goes up and the masjid's CDN tag is purged with takedown priority. A purge that could not
+  be queued is shown, with a button to try again. Works for a suspended masjid too.
+- `payment_live` stays writable by the worker only: the admin API can hide what the worker put live and show the same thing again, nothing else. No new database role.
+- The masjid's owners and every Super Admin get an alert. The masjid sees the ID, the reason and "Set up UPI". Followers are not told: the committee must decide what to say.
+
+**How it ends.**
+- *Masjid:* by a new approved change (request, approval, full hold, notice: unchanged), or the Super Admin shows **the same** ID again (★, no new hold, because followers
+  knew it already). Nobody in the masjid can lift it.
+- *An approved change waiting at that moment* goes back to `pending`: the approval was given before something turned out to be wrong. It needs a new one and a new hold.
+- *Needy person:* only the Super Admin lists the person again (★), and only with the UPI ID that was on the screen; if the masjid changed it meanwhile, the answer is 409. Without this the
+  masjid could lift it alone, since there is no change-lock on a person's ID (#104). Until then the masjid can correct the details, report amounts, close or remove; the
+  status stays. The ID can't be typed in again for another person of that masjid while it is switched off. The person counts towards the 100.
+- The reason for a person stays on their record (purged with it), never in the 2-year audit log. The reason for a masjid is in the audit log.
+
+**Approved changes and the switches.** `payment-activate` leaves everything on hold while `admin_read_only` is on (or can't be read), and while the masjid is suspended
+(as before). It looks again every 10 minutes, so after the switch goes off the change goes live with its notice; nothing is lost and nothing comes early. "Pause all push" does not
+hold a change back: the notice is in the app and the push follows.
+
+**How long can a phone still show the old ID?**
+- Online: until its next version check, 60 s, plus at most 15 s of CDN cache.
+- Offline: **before this decision up to 30 days**, the age of the phone's own copy. Now the musalli app shows a UPI ID, QR or pay button only when the server confirmed
+  the shown version in the last 5 minutes; as soon as it notices that it is offline they are gone. Paying by UPI needs the internet anyway. An app that has not updated itself
+  since this change still follows the old rule until its next start online.
+- Not reachable: a saved QR picture, a screenshot, a payee stored in a UPI app.
+
+**Known limits.** A fulfilled person can't be switched off (nobody sees them); if a corrected amount lists them again, the switch is there again. After the Super Admin has allowed a
+corrected ID, the old one is no longer blocked for that masjid.
+
+Migration 0035 adds the two states and changes one view; existing data stays valid, and it must run before the new code (as every deploy does).

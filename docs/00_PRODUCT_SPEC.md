@@ -106,6 +106,8 @@ Common rules:
 - States: `active` → `completed` (target reached or admin marks done) → `closed` (end date passed). Closed campaigns stay visible 30 days with a "Closed" tag.
 - Musalli actions: **Donate Now** (opens UPI intent `upi://pay?pa=…&pn=…&tn=<campaign short note>&cu=INR`, no amount), **Show UPI QR Code** (bottom sheet with QR, payee name, VPA with copy button, **Save QR to gallery**, hint "Pay from another phone, or save and scan from gallery in your UPI app").
 - Footer note: "Payments go directly to the masjid's verified UPI account. Masjid Connect does not receive or handle any money."
+- The UPI ID, its QR and the buttons are shown only while the phone is online and the server has just confirmed them (at most 5 minutes ago); offline there is a note instead (DECISIONS #233).
+- The Super Admin can switch the masjid's UPI ID off at once (step-up, reason). It leaves every screen, link and QR; the masjid sees why and can ask for a change as always. It comes back only by a new approved change (full hold) or when the Super Admin shows the same ID again (DECISIONS #233).
 - Max 3 active campaigns per masjid.
 
 #### Weekly chanda
@@ -187,7 +189,10 @@ Language · Brother/Sister · Notifications (status + enable/fix + per-masjid mu
 - Musallis see the list **least-funded first** with a progress bar ("₹1,200 of ₹3,000"); "Pay" opens their UPI app (or
   shows a QR) straight to the person — the app never handles money. A person whose cap is reached disappears
   automatically. Filter: zakat-eligible. Footer: "Verified by <masjid>. Payments go directly to the person."
-- Personal data is deleted 90 days after a person is fulfilled or removed. ≤ 100 active per masjid.
+- The Super Admin can switch one person's UPI ID off (step-up, reason): the person leaves the public list at once. The
+  masjid can correct the details or end the entry, but only the Super Admin lists the person again (DECISIONS #233).
+- Personal data is deleted 90 days after a person is fulfilled or removed. ≤ 100 active per masjid (a person whose UPI
+  ID is switched off counts).
 
 ### 4.15 My zakat — personal tracker (Phase 5)
 - On the phone only (no account, nothing sent to the server): the zakat amount the user owes (entered by them — the

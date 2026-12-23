@@ -16,21 +16,30 @@
 
 | Case | Do now |
 |---|---|
-| **A.** The change is only waiting or on hold | **Payment approvals** → **Reject** or **Stop this change**. It never goes live. Done: go to step 5 |
-| **B.** The wrong UPI ID is **live** for the masjid | **Masjids** → the masjid → **Suspend** ★. The UPI ID disappears with the masjid |
+| **A.** The change is only waiting or on hold | **Payment approvals** → **Reject** or **Stop this change**. It never goes live. Done: go to step 5. (Read-only mode in **Settings** also holds back every approved change while it is on) |
+| **B.** The wrong UPI ID is **live** for the masjid | **Masjids** → the masjid → **UPI IDs shown to donors** → **Stop showing this UPI ID** ★, with a short reason (the masjid reads it) |
 | **C.** One donation drive is fake | Remove the post: [TAKEDOWN_LEGAL_ORDER.md, part A](TAKEDOWN_LEGAL_ORDER.md#part-a--remove-a-post), reason **Fraud or fake donation** |
-| **D.** A **needy person's** UPI ID is wrong | Phone the masjid: Needy people → the person → **Remove**. Nobody answers? **Suspend** ★ the masjid |
+| **D.** A **needy person's** UPI ID is wrong | The same page and list: the person → **Stop showing this UPI ID** ★. The person is hidden with it |
 
-⚠ Case B: **don't unsuspend to "quickly correct" it.** A suspended masjid can't ask for a new UPI ID, and an unsuspended one shows the wrong ID again until
-the new one is live (24 hours after your approval). The app has no switch for "hide only the UPI ID" (follow-up F82). Keep the masjid suspended and ask Claude Code.
+If the page says **the public cache was not cleared**, press **Clear the cache again** until the message is gone.
 
-A phone that is offline can still show old details for a while.
+**What happens next (B and D):**
+
+- Donors with internet no longer see the UPI ID after about 1 minute. A phone without internet shows no UPI ID at all. A QR picture somebody saved, or a
+  UPI app that remembers the ID, still works: tell the committee to warn people.
+- The masjid's owners and all Super Admins get an alert. Followers are not told by the app: the committee should post a notice.
+- **B:** an owner can ask for a new UPI ID at once (Masjid Profile → UPI payment details). It goes live 24 hours after your approval, as always. A change you had
+  already approved goes back to **Waiting for review**: check it again before you approve it.
+- **D:** the masjid corrects the UPI ID under Needy people → **Edit details**. Only you can list the person again: check the new ID by phone, then **Show this UPI ID again** ★.
+- Switched off by mistake? **Show this UPI ID again** ★ on the same page. No waiting time, because it is the same ID as before.
+
+**Suspend** ★ the whole masjid only if its admins themselves can't be trusted. Switch the UPI ID off first: then it does not come back when you unsuspend.
 
 ## Steps
 
 3. **Phone the committee** on the number from **your paperwork**. Ask them to read out their UPI ID and payee name.
 4. **Tell the people who paid:** call **1930** (national cybercrime helpline) at once and their bank, and file at <https://cybercrime.gov.in>. The first hours matter most.
-5. **Who did it?** Super Admin → **Audit log**. Actions to look for: `payment.request`, `payment.approve`, `payment.activate`, `beneficiary.update`, `campaign.create`. Open **Details**.
+5. **Who did it?** Super Admin → **Audit log**. Actions to look for: `payment.request`, `payment.approve`, `payment.activate`, `payment.stop`, `payment.restore`, `beneficiary.update`, `beneficiary.upi_stop`, `campaign.create`. Open **Details**.
    **Download CSV** ★ as evidence.
 6. The admin's login was misused, or the admin did it: [ADMIN_COMPROMISED.md](ADMIN_COMPROMISED.md).
 7. You approved a wrong change yourself? Write it down honestly. The two ticks before **Approve** ("I phoned the committee…", "The payee name matches…") are there for this.

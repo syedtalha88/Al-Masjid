@@ -105,6 +105,7 @@ Device registration failure → retry banner; onboarding continues offline and r
 - Detail: full-bleed hero (16:9) with status pill top-end (Active filled primary / Completed mint / Closed grey); overlapping sheet; title `title1`; description short; **AmountPair**: "₹72,000" `amountLarge` + "Received (reported by masjid)" `caption` · "₹1,00,000" + "Goal"; `ProgressBar` + "72%" end-aligned; small `InfoNote`-style line "Last updated 26 Sep, 8:30 PM by masjid admin" with clock icon; `MetaRow`: Started 10 Sep 2026 · Ends 31 Oct 2026 · Purpose (Renovation); "About this campaign" section with full description; buttons: **Donate Now** (`lg` primary, full width) and **Show UPI QR Code** (`lg` secondary/surface-muted); footer `InfoNote`: "Payments go directly to the masjid's verified UPI account. Masjid Connect does not receive or handle any money."
 - **Donate Now** → `window.location.href = upi://pay?...` built by `packages/domain/upi`. On desktop/no handler → open QR sheet automatically. Show a brief bottom toast "Opening your UPI app…".
 - **UPI QR sheet**: payee name `headline` + VPA (`callout`, copy button) + `QrCodeView` (240px) + "Scan with any UPI app from another phone" + **Save QR to gallery** (downloads PNG; iOS opens share sheet with image) + hint "Or save it and use 'Scan from gallery' in your UPI app." + "Payment details changed on 2 Oct" notice if changed in the last 30 days.
+- Offline, or without a server answer in the last 5 minutes: no buttons, no QR, no UPI ID — "Connect to the internet to see the UPI details" (F82, #233). While the answer is on its way the button shows its loading state.
 - Closed campaign: buttons hidden, banner "This campaign has ended. JazakAllah Khair to everyone who contributed."
 
 ## A11. Weekly Chanda
@@ -186,7 +187,8 @@ Large title "Settings". Grouped list (iOS style, white grouped cards on canvas):
 - Rows least-funded first: category icon + label, display name, reason (2 lines), ProgressBar "₹1,200 of ₹3,000",
   zakat tag. Tap → sheet: details, "Pay with UPI" (UPI deep link to the person, amount left blank), "Show UPI QR",
   payee name + VPA copy, "Amount received is reported by the masjid." After returning from the UPI app: "Log this in
-  My zakat?" (A24).
+  My zakat?" (A24). UPI ID and buttons need a fresh server answer, as in A10; someone who left the list meanwhile:
+  "This person is no longer on the list" (F82, #233).
 
 ## A24. My zakat (Phase 5) — Settings → "My zakat (only on this phone)"
 - Amount owed (NumberPad; label for the year, e.g. "1447 AH"), list of payments (amount, date, note / needy person),
@@ -265,7 +267,7 @@ Success: check animation + "Published. 1,240 people will be notified." + buttons
 - Create: purpose (5 icon cards) → title (template suggestions per purpose) + description → target amount (`NumberPad`) + dates → cover photo (camera/gallery; checkbox ownership) → Preview → Publish. Blocked with explanation if no active payment profile ("Set up your masjid's UPI first").
 - **Update amount**: `NumberPad` with current value; shows new % live; "Save" → toast; optional "Notify followers" (off by default).
 - Mark completed.
-- **UPI setup / change** (in Masjid Profile → Payment): current VPA + payee name; "Change UPI" → scan masjid's existing UPI QR with camera (extracts VPA/payee) or type VPA → payee name → note → submit → status timeline: Requested → Approved (on hold until <time>) → Active. Clear warning: "For safety, changes take 24 hours after approval. Followers will be told the payment details changed."
+- **UPI setup / change** (in Masjid Profile → Payment): current VPA + payee name; "Change UPI" → scan masjid's existing UPI QR with camera (extracts VPA/payee) or type VPA → payee name → note → submit → status timeline: Requested → Approved (on hold until <time>) → Active. Clear warning: "For safety, changes take 24 hours after approval. Followers will be told the payment details changed." Switched off by the Super Admin (F82, #233): "Switched off by the app team", the UPI ID, the reason, "Set up UPI".
 
 ## B9. Chanda
 - Week selector (current week default) → amount `NumberPad` → note → "Show chanda to followers" switch (masjid-level, with explanation) → Save (+ notify toggle default off). History list.
@@ -312,7 +314,8 @@ Success: check animation + "Published. 1,240 people will be notified." + buttons
   initials only"), category cards, reason, UPI ID (+ scan UPI QR) and payee name, cap (NumberPad), zakat-eligible
   switch, private phone/note (encrypted, "only admins of this masjid see this"), required consent checkbox ("The person
   — or a guardian for a child — agreed to be listed with these details"). "Update received" sheet (live %); reaching
-  the cap shows "Fulfilled — hidden from the app". Close / delete with confirm.
+  the cap shows "Fulfilled — hidden from the app". Close / delete with confirm. A person whose UPI ID the Super Admin
+  switched off (F82, #233) stays under Active with the tag "UPI switched off", the reason and what to do next.
 
 ## B20. Quick-start guide (PHASE_09 T9.8, DECISIONS #217)
 - Admin Home → last row "Quick-start guide" (also for an admin without a masjid and for the Super Admin) → `/guide`.
@@ -329,7 +332,7 @@ Success: check animation + "Published. 1,240 people will be notified." + buttons
 Cards: **SLA alerts** (legal orders, urgent reports, reports, grievances — sorted by due time, red when < 20% time left), Pending payment approvals, Pending masjid activations, Stats (masjids active/pending/suspended, devices, follows, push success 24h, storage used, job lag), Recent audit events. A switch "All masjids / Pilot masjids" (T9.8, #220) limits the masjid figures below it; what waits and the deadlines above it always cover everything.
 
 ## C2. Masjids
-Table/list with search & status / pilot filter → Masjid page: profile edit (all fields incl. map pin picker, names in 4 scripts, calc method, madhab, Hijri offset, quotas), the "Pilot masjid" switch (only the Super Admin sees it — #220), status actions (Activate / Suspend with reason / Delete), admins (invite, re-invite, revoke sessions, revoke passkeys, remove, view phone ★), payment history, follower count, removal history count (90 days), **Generate poster**.
+Table/list with search & status / pilot filter → Masjid page: profile edit (all fields incl. map pin picker, names in 4 scripts, calc method, madhab, Hijri offset, quotas), the "Pilot masjid" switch (only the Super Admin sees it — #220), status actions (Activate / Suspend with reason / Delete), admins (invite, re-invite, revoke sessions, revoke passkeys, remove, view phone ★), payment history, **UPI IDs shown to donors** (its own and needy people's: ★ "Stop showing this UPI ID" with a reason, ★ "Show this UPI ID again" — F82, #233), follower count, removal history count (90 days), **Generate poster**.
 
 ## C2b. Registrations (demo plan D5e, DECISIONS #199 / #201)
 Chips Waiting / Approved / Rejected → list (masjid, area · city, applicant · role · date, status tag) → detail: address, applicant, mail language, note, "Open the map link", **Show phone ★** (then "Call"), **Approve… ★** (masjid form pre-filled from the request; the Super Admin sets the exact location; creates a pending masjid with the applicant as owner admin, then opens it), **Reject… ★** (sheet with an optional reason that is mailed). The dashboard's "Needs your attention" shows the waiting count.
