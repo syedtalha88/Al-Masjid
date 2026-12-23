@@ -11,31 +11,44 @@ export interface ConfirmedVersion {
   readonly at: number;
 }
 
-const confirmed = new Map<string, ConfirmedVersion>();
+/** What the last counting answer said. Kept for a masjid that is not active too, so that no older answer can undo that. */
+interface LastAnswer extends ConfirmedVersion {
+  readonly active: boolean;
+}
+
+/**
+ * How much newer an answer with a lower version must be to count. Versions only go up, so a lower one normally comes from
+ * a cache that is behind: at most 15 s (the CDN). Only a number that was never real is followed by lower ones for longer:
+ * sent by somebody who had the server, it would otherwise hide the UPI ID until the app is opened anew.
+ */
+export const LOWER_VERSION_AFTER_MS = 60_000;
+
+const answers = new Map<string, LastAnswer>();
 const listeners = new Set<() => void>();
 
 /**
  * Called by the API client with every answer the server (or the CDN) gave, never with a cached one of the worker.
  *
  * @param asked - the masjids asked for: one that is missing in the answer, or not active, is no longer confirmed.
- * @param at - how old the answer can be at most (ms, phone clock). An answer older than the last one is ignored.
+ * @param at - how old the answer can be at most (ms, phone clock). An answer older than the last one is ignored, and so
+ *   is a lower version that is not clearly newer ({@link LOWER_VERSION_AFTER_MS}).
  */
 export function confirmVersions(asked: readonly string[], versions: MasjidVersions, at: number): void {
   if (!Number.isFinite(at)) return;
   for (const id of asked) {
-    const known = confirmed.get(id);
-    if (known && known.at > at) continue;
+    const known = answers.get(id);
     const answer = versions[id];
-    // Versions only go up: a lower one comes from a cache that is behind, and must not bring old details back.
-    if (answer?.status === 'active') confirmed.set(id, { v: Math.max(answer.v, known?.v ?? 0), at });
-    else confirmed.delete(id);
+    const active = answer?.status === 'active';
+    const v = active ? answer.v : (known?.v ?? 0);
+    if (known && (at < known.at || (v < known.v && at - known.at <= LOWER_VERSION_AFTER_MS))) continue;
+    answers.set(id, { v, at, active });
   }
   for (const listener of listeners) listener();
 }
 
 /** Test helper. */
 export function resetConfirmations(): void {
-  confirmed.clear();
+  answers.clear();
 }
 
 const subscribe = (listener: () => void) => {
@@ -49,7 +62,10 @@ const subscribe = (listener: () => void) => {
 export function useConfirmedVersion(masjidId: string): ConfirmedVersion | undefined {
   return useSyncExternalStore(
     subscribe,
-    () => confirmed.get(masjidId),
+    () => {
+      const last = answers.get(masjidId);
+      return last?.active ? last : undefined;
+    },
     () => undefined,
   );
 }

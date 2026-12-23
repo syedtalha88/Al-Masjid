@@ -4,7 +4,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { confirmVersions, resetConfirmations } from '../confirmed-versions.ts';
+import { confirmVersions, LOWER_VERSION_AFTER_MS, resetConfirmations } from '../confirmed-versions.ts';
 import { reportReachability, resetReachability } from '../reachability.ts';
 import { UPI_ASK_AGAIN_MS, UPI_CHECK_WAIT_MS, UPI_CONFIRMED_MS, upiCheck, useUpiCheck } from '../upi-check.ts';
 
@@ -136,6 +136,51 @@ describe('useUpiCheck', () => {
       reportReachability(false);
     });
     expect(ask).toHaveBeenCalledTimes(4);
+  });
+
+  // Security review of round D (L1): a number a stranger sent during a break-in is on no record of ours, so the repaired
+  // one can be lower. It must count without a restart of the app.
+  it('a faked high version ends with the first clearly newer answer', () => {
+    const { result } = renderHook(() => useUpiCheck('m1', 1_000_000_007));
+    act(() => {
+      confirm(Number.MAX_SAFE_INTEGER, NOW);
+      confirm(1_000_000_007, NOW + LOWER_VERSION_AFTER_MS); // not clearly newer yet: could be a cache that is behind
+    });
+    expect(result.current).toBe('checking');
+    act(() => {
+      vi.setSystemTime(NOW + LOWER_VERSION_AFTER_MS + 1);
+      confirm(1_000_000_007);
+    });
+    expect(result.current).toBe('ready');
+  });
+
+  it('answers that are behind never add up: each is measured against the last answer with the higher version', () => {
+    const { result } = renderHook(() => useUpiCheck('m1', 7));
+    act(() => {
+      confirm(8, NOW);
+      confirm(7, NOW + 40_000);
+      confirm(8, NOW + 50_000); // the server still says 8
+      vi.setSystemTime(NOW + 100_000);
+      confirm(7, NOW + 100_000); // 50 s newer than that, not 100
+    });
+    expect(result.current).toBe('checking');
+    act(() => {
+      confirm(7, NOW + 1000); // an old answer that arrives late
+    });
+    expect(result.current).toBe('checking');
+  });
+
+  it('an old answer that arrives after "suspended" does not bring the UPI ID back', () => {
+    const { result } = renderHook(() => useUpiCheck('m1', 7));
+    act(() => {
+      confirm(7, NOW + 10, 'suspended');
+      confirm(7, NOW + 5);
+    });
+    expect(result.current).toBe('checking');
+    act(() => {
+      confirm(7, NOW + 20); // reactivated
+    });
+    expect(result.current).toBe('ready');
   });
 
   it('only a newer, active answer counts; an answer that is behind never lowers the version', () => {
