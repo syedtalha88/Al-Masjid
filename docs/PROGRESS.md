@@ -51,6 +51,14 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   1b907d9 (M2) · restore drill and counter check limits 473d2ad (L4, L6) · `make-env.sh --force` 357e5cc (F85).
   Login gaps found by the runbooks (#232): open links end with every lock-out 986d006 · no login link for a Super Admin bdddfa4 · own passkeys
   removed and Super Admins locked out (F81) 716abb1 · double Enter and "too many tries" c366277.
+  Musalli app problems seen on CI, two of them real:
+  - **With "reduce motion" on, every bottom sheet stayed below the screen** (only the page went dark), in both apps: fixed 2d18ce8. The tests had not seen it
+    because Playwright scrolled the sheet into view. In the code since Phase 0
+    (cb5f35d), so staging still has it until the next merge to `main`.
+  - A sheet could be scrolled to before it slid in, so the first tap was lost (My zakat on CI: ₹0 instead of ₹5,000): 524b8d9. With a person this needs a
+    tap within that short moment, and the amount on the pad shows it; nothing stored was ever lost.
+  - Focus no longer jumps to "Unfollow" after Move up / down 3bf01ac.
+  - Tests only: first launch 9f34aa2, page loads lost inside WebKit d1b06e0, de9ee7d. Not yet seen green on CI.
 - **Notes for the next helper:**
   - The stack runs the test build (`stack:up:test`) with F80 in it. For UI changes `pnpm --filter @mc/app --filter @mc/admin build` is
     enough: Caddy serves `apps/*/dist` from the disk. The DB was reset with today's seed on 23 Dec, then used by the e2e runs.
@@ -79,6 +87,14 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   - WebKit as in CI, and fast (a page in 1 to 2 s, the whole musalli text walk in 3 min): run `iphone-14` in the Playwright Linux image of
     `scripts/visual.mjs`. Same setup as there: join `container:mc-dev-caddy-1`, copy the sources into the container, install, and
     `pnpm exec playwright test … --project=iphone-14 --workers=1`. Leave out `infra/compose/.local` and `.env*` when copying.
+  - The showcase spec in that container: start Vite there with the public `VITE_PUBLIC_*` values of `scripts/setup-local.mjs` as `-e` variables. Don't export
+    `MSYS_NO_PATHCONV=1` in a shell that then runs `pnpm` or `git commit`: both fail with "Cannot find module … pnpm.js".
+  - In that container use one worker and nothing beside it for a real answer: with 3 workers plus the coverage run, `offline`, `navigation`, `settle` and `focus`
+    failed on their 5 s waits (the service worker alone needed about 5 s); alone all passed, three times each (`focus`: once).
+  - Playwright scrolls to what it clicks, so a click doesn't prove that a person can see the control: ask `toBeInViewport` before the first click.
+  - A race that load and repeats don't bring out (0 of 80, 0 of 200): delay the suspected step in the page with `addInitScript` (a timer, `oncomplete` of
+    IndexedDB) or kill the process. That gave all three CI symptoms at once.
+  - When a page load gets lost in WebKit, the page's IndexedDB can be gone too. `followByCode` and `gotoAfterStart` handle it; a bare `page.reload()` does not.
   - A "Refused to apply a stylesheet … style-src" on WebKit is Playwright's screenshot style: a full walk without pictures has none.
     Take pictures with `capture`, which drops exactly these reports. A failed test shows the line once, from its failure screenshot.
   - OPEN, cause unknown: `e2e/admin/screens.spec.ts` can fail on a page without any screen. Seen once here on 23 Dec (ur,
