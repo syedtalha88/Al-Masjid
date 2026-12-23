@@ -48,6 +48,17 @@
           "redis"
         ]
       },
+      "JobsHealthResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
       "InviteInfo": {
         "type": "object",
         "properties": {
@@ -10215,6 +10226,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/health/jobs": {
+      "get": {
+        "summary": "Whether the background jobs run",
+        "tags": [
+          "system"
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobsHealthResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "HTTP 503",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobsHealthResponse"
                 }
               }
             }

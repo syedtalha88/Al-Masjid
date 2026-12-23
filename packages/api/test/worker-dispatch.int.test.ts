@@ -11,10 +11,12 @@ import { Redis } from 'ioredis';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { runDevSeed } from '../src/jobs/seed.ts';
+import { processCountersReconcile } from '../src/jobs/stats/reconcile.ts';
 import { type RunningJobWorkers, startJobWorkers } from '../src/jobs/worker.ts';
 import type { CdnPurger } from '../src/media/cdn-purge.ts';
 import { redisSendLedger } from '../src/push/ledger.ts';
 import type { PushSender } from '../src/push/sender.ts';
+import { SCHEDULES } from '../src/queue/jobs.ts';
 import { testRedisUrl } from '../src/testing/redis.ts';
 import { useTestRedis } from '../src/testing/vitest.ts';
 import { silentLogger } from './helpers.ts';
@@ -101,6 +103,7 @@ describe('the worker runs every job of Phases 05 and 08', () => {
       ['campaign-close', {}],
       ['retention', { dryRun: true }],
       ['stats-snapshot', {}],
+      ['counters-reconcile', {}],
     ] as const;
     for (const [name, payload] of jobs) {
       await w().queues.enqueue(name, payload, { jobId: `dispatch.${name}` });
@@ -111,6 +114,39 @@ describe('the worker runs every job of Phases 05 and 08', () => {
     expect(purgedTags).toContainEqual(['m-test']);
     expect(await t().db.collection('stats_snapshots').countDocuments()).toBe(1);
     expect(await t().db.collection('audit_log').countDocuments({ action: 'retention.run' })).toBeGreaterThan(0);
+  });
+
+  it('leaves the traces the job monitor reads: every scheduled job from the start, then each scheduled success (T9.5)', async () => {
+    const key = `${testRedis().prefix}bull:mc:job-runs`;
+    const client = new Redis(testRedisUrl());
+    try {
+      const started = await client.hgetall(key);
+      expect(Object.keys(started)).toEqual(expect.arrayContaining(SCHEDULES.map(({ job }) => job)));
+      // The run asked for by hand above does not count (a retention dry run is no retention)…
+      const queue = w().queues.queue('retention');
+      expect(await settled(queue, 'dispatch.retention')).toBe('completed');
+      expect(await client.hget(key, 'retention')).toBe(started['retention']);
+      // …a scheduled one does.
+      await queue.upsertJobScheduler('now', { every: 60_000, limit: 1 }, { name: 'retention', data: { dryRun: true } });
+      await expect.poll(() => client.hget(key, 'retention'), { timeout: 10_000 }).not.toBe(started['retention']);
+      await queue.removeJobScheduler('now');
+    } finally {
+      client.disconnect();
+    }
+  });
+
+  it('counters-reconcile reports a wrong counter and changes nothing (T9.5)', async () => {
+    if (!asSystem) throw new Error('no mc_system handle');
+    const reported: unknown[] = [];
+    const deps = { db: asSystem.handle, logger: silentLogger(), report: (error: unknown) => reported.push(error) };
+    expect((await processCountersReconcile(deps)).total).toBe(0);
+    expect(reported).toEqual([]);
+    const stats = t().db.collection('masjid_stats');
+    const row = await stats.findOneAndUpdate({}, { $inc: { followers: 3 } }, { returnDocument: 'after' });
+    expect((await processCountersReconcile(deps)).drift.followers).toBe(1);
+    expect(reported).toMatchObject([{ name: 'CounterDriftError', total: 1 }]);
+    expect((await stats.findOne({}))?.['followers']).toBe(row?.['followers']);
+    await stats.updateOne({}, { $inc: { followers: -3 } });
   });
 
   it('a forged payload (written around the producer’s schema check) fails and runs nothing', async () => {

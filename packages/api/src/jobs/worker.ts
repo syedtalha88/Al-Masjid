@@ -21,7 +21,9 @@ import {
   parseJobPayload,
   PUSH_BACKOFF,
   QUEUE_PREFIX,
+  SCHEDULES,
 } from '../queue/jobs.ts';
+import { recordJobRun, startJobRuns } from '../queue/monitor.ts';
 import { createJobQueues, type JobQueues } from '../queue/queues.ts';
 import { processAlertSend } from './alerts/send.ts';
 import { processCampaignClose } from './campaigns/close.ts';
@@ -34,6 +36,7 @@ import { processOutboxSweep } from './push/sweeper.ts';
 import { processSlaAlerts } from './reports/sla-alerts.ts';
 import { processReportTriage } from './reports/triage.ts';
 import { processRetention, type RetentionDeps } from './retention/run.ts';
+import { processCountersReconcile } from './stats/reconcile.ts';
 import { processStatsSnapshot } from './stats/snapshot.ts';
 
 type Logger = ReturnType<typeof createLogger>;
@@ -54,6 +57,7 @@ export const DEFAULT_CONCURRENCY: Readonly<Record<JobName, number>> = {
   'campaign-close': 1,
   retention: 1,
   'stats-snapshot': 1,
+  'counters-reconcile': 1,
 };
 /**
  * Queue-wide rate limits (BullMQ `limiter`). `cdn-purge`: Cloudflare Free allows 5 tag-purge requests a minute (bucket
@@ -64,16 +68,6 @@ export const DEFAULT_LIMITERS: Readonly<Partial<Record<JobName, { readonly max: 
   {
     'cdn-purge': { max: 4, duration: 60_000 },
   };
-/** Schedulers (01 §5.8), cron in India time. */
-export const SCHEDULES: readonly { readonly job: JobName; readonly pattern: string }[] = [
-  { job: 'outbox-sweeper', pattern: '* * * * *' },
-  { job: 'report-triage', pattern: '* * * * *' },
-  { job: 'sla-alerts', pattern: '*/15 * * * *' },
-  { job: 'payment-activate', pattern: '*/10 * * * *' },
-  { job: 'campaign-close', pattern: '10 0 * * *' },
-  { job: 'retention', pattern: '0 3 * * *' },
-  { job: 'stats-snapshot', pattern: '5 * * * *' },
-];
 export const SCHEDULE_TIME_ZONE = 'Asia/Kolkata';
 
 export interface JobWorkerDeps {
@@ -231,6 +225,9 @@ export async function startJobWorkers(deps: JobWorkerDeps): Promise<RunningJobWo
           alerts: alertService(queues, deps.logger),
           cloudinaryUsage: deps.cloudinaryUsage,
         });
+      case 'counters-reconcile':
+        parseJobPayload(name, data);
+        return processCountersReconcile({ db: deps.db, logger: deps.logger, report: deps.report });
     }
   };
 
@@ -282,6 +279,14 @@ export async function startJobWorkers(deps: JobWorkerDeps): Promise<RunningJobWo
         deps.report?.(error);
       } else deps.logger.warn(entry, 'job failed; will retry');
     });
+    // T9.5: api-admin's monitor reads when each scheduled job last succeeded. Only scheduled runs count (a Super Admin's
+    // retention dry run is no retention), on the real clock.
+    worker.on('completed', (job, result: unknown) => {
+      if (job.repeatJobKey === undefined) return;
+      recordJobRun(deps.connection, prefix, name, new Date(), result).catch((error: unknown) => {
+        deps.logger.warn({ err: error, job: name }, 'job run not recorded');
+      });
+    });
     worker.on('error', (error) => {
       deps.logger.error({ job: name, err: { name: error.name, message: error.message } }, 'job worker error');
     });
@@ -298,6 +303,7 @@ export async function startJobWorkers(deps: JobWorkerDeps): Promise<RunningJobWo
           { name: schedule.job, data: {} },
         );
     }
+    await startJobRuns(deps.connection, prefix, new Date());
   }
 
   return {

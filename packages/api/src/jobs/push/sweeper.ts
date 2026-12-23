@@ -15,6 +15,8 @@ type Logger = ReturnType<typeof createLogger>;
 
 export const OUTBOX_STALE_MS = 2 * 60_000;
 export const STUCK_AFTER_MS = 10 * 60_000;
+/** A job still pending after this long (push not paused) means re-enqueueing does not help (T9.5). */
+export const OUTBOX_OVERDUE_MS = 15 * 60_000;
 const SWEEP_LIMIT = 200;
 
 export interface SweeperDeps {
@@ -27,6 +29,8 @@ export interface SweeperDeps {
 export interface SweepResult {
   readonly requeued: number;
   readonly failedStuck: number;
+  /** A push job has waited longer than {@link OUTBOX_OVERDUE_MS} although push is on (queue/monitor.ts alerts). */
+  readonly outboxOverdue: boolean;
 }
 
 /** One sweep. */
@@ -57,7 +61,10 @@ export async function processOutboxSweep(deps: SweeperDeps): Promise<SweepResult
   // whose work still waits in the queues (resumed after a pause, the worker back after a stop / reboot) is on its way
   // and is only noted as such — only a job with nothing left anywhere is failed (DECISIONS #142).
   let failedStuck = 0;
+  let outboxOverdue = false;
   if (!(await isPushPaused(deps.db, scope))) {
+    const overdueSince = new Date(now.getTime() - OUTBOX_OVERDUE_MS);
+    outboxOverdue = (await listStalledPendingJobs(deps.db, scope, overdueSince, 1)).length > 0;
     for (const candidate of await listStuckCandidates(deps.db, scope, new Date(now.getTime() - STUCK_AFTER_MS))) {
       const jobId = candidate.jobId.toHexString(true);
       if (await hasQueuedWork(deps.queues, jobId, candidate.fanoutPages)) {
@@ -75,7 +82,7 @@ export async function processOutboxSweep(deps: SweeperDeps): Promise<SweepResult
     }
   }
   if (requeued > 0) deps.logger.warn({ requeued }, 'outbox sweeper re-enqueued pending push jobs');
-  return { requeued, failedStuck };
+  return { requeued, failedStuck, outboxOverdue };
 }
 
 /** BullMQ states in which a job will still run. */

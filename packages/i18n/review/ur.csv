@@ -1738,6 +1738,14 @@ push,alert.cloudinary_70.title,Media storage 70% used,میڈیا اسٹوریج 
 push,alert.cloudinary_70.body,This month's Cloudinary credits are 70% used. Check Stats.,اس مہینے کے Cloudinary کریڈٹ 70% استعمال ہو چکے ہیں۔ اعداد و شمار دیکھیں۔,no
 push,alert.cloudinary_90.title,Media storage 90% used,میڈیا اسٹوریج 90% استعمال,no
 push,alert.cloudinary_90.body,This month's Cloudinary credits are 90% used. Photos and voice notes may stop soon. Check Stats now.,اس مہینے کے Cloudinary کریڈٹ 90% استعمال ہو چکے ہیں۔ تصاویر اور وائس نوٹ جلد رک سکتے ہیں۔ ابھی اعداد و شمار دیکھیں۔,no
+push,alert.jobs_late.title,Background work is late,پس منظر کا کام دیر سے چل رہا ہے,no
+push,alert.jobs_late.body,"Notifications or scheduled work are running late. Open Stats; if it stays, see the runbook.",اطلاعات یا طے شدہ کام دیر سے چل رہے ہیں۔ اعداد و شمار کھولیں؛ ٹھیک نہ ہو تو رن بک دیکھیں۔,no
+push,alert.server_disk.title,Server disk almost full,سرور کی ڈسک تقریباً بھر گئی,no
+push,alert.server_disk.body,"The server is running out of disk space. Follow the runbook ""Disk full"" today.",سرور میں جگہ ختم ہو رہی ہے۔ آج ہی رن بک “Disk full” کے مطابق کام کریں۔,no
+push,alert.server_memory.title,Server memory almost full,سرور کی میموری تقریباً بھر گئی,no
+push,alert.server_memory.body,The server is running out of memory. The app may become slow. Follow the runbook.,سرور کی میموری ختم ہو رہی ہے۔ ایپ سست ہو سکتی ہے۔ رن بک کے مطابق کام کریں۔,no
+push,alert.server_service.title,A server part keeps failing,سرور کا ایک حصہ بار بار رک رہا ہے,no
+push,alert.server_service.body,"A part of the server keeps stopping, or a server task failed. Follow the runbook.",سرور کا کوئی حصہ بار بار بند ہو رہا ہے یا سرور کا کوئی کام ناکام ہوا۔ رن بک کے مطابق کام کریں۔,no
 settings,language,Language,زبان,no
 settings,languageSheet,Choose your language,اپنی زبان منتخب کریں,no
 settings,audience,Brother / Sister,بھائی / بہن,no

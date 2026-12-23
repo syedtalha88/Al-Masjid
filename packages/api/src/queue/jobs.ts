@@ -62,6 +62,8 @@ export const JOB_SCHEMAS = {
   retention: z.strictObject({ dryRun: z.boolean().optional() }),
   /** Scheduled hourly: platform stats, Ameens of 7 days, queue lag, Cloudinary usage + 70 / 90 % alerts (T8.10). */
   'stats-snapshot': z.strictObject({}),
+  /** Scheduled weekly (Sunday 04:00 IST): counters compared with the documents they count (02 §5, T9.5) — reads only. */
+  'counters-reconcile': z.strictObject({}),
 } as const;
 
 export type JobName = keyof typeof JOB_SCHEMAS;
@@ -104,7 +106,30 @@ export const JOB_DEFAULTS: Readonly<Record<JobName, JobsOptions>> = {
   retention: { attempts: 3, backoff: { type: 'exponential', delay: 60_000 }, ...REMOVAL },
   // Idempotent per hour: a failed run is the next hour's work.
   'stats-snapshot': { attempts: 1, removeOnComplete: { count: 10 }, removeOnFail: { count: 100 } },
+  'counters-reconcile': { attempts: 3, backoff: { type: 'exponential', delay: 60_000 }, ...REMOVAL },
 };
+
+const MINUTE_MS = 60_000;
+const HOUR_MS = 60 * MINUTE_MS;
+
+/**
+ * Schedulers (01 §5.8), cron in India time. `lateAfterMs`: how long after its last success a job counts as late
+ * (queue/monitor.ts) — its interval plus room for retries, a deploy and the nightly reboot (04 §12.2).
+ */
+export const SCHEDULES: readonly {
+  readonly job: JobName;
+  readonly pattern: string;
+  readonly lateAfterMs: number;
+}[] = [
+  { job: 'outbox-sweeper', pattern: '* * * * *', lateAfterMs: 10 * MINUTE_MS },
+  { job: 'report-triage', pattern: '* * * * *', lateAfterMs: 10 * MINUTE_MS },
+  { job: 'sla-alerts', pattern: '*/15 * * * *', lateAfterMs: 50 * MINUTE_MS },
+  { job: 'payment-activate', pattern: '*/10 * * * *', lateAfterMs: 35 * MINUTE_MS },
+  { job: 'campaign-close', pattern: '10 0 * * *', lateAfterMs: 26 * HOUR_MS },
+  { job: 'retention', pattern: '0 3 * * *', lateAfterMs: 26 * HOUR_MS },
+  { job: 'stats-snapshot', pattern: '5 * * * *', lateAfterMs: 3 * HOUR_MS },
+  { job: 'counters-reconcile', pattern: '0 4 * * 0', lateAfterMs: 8 * 24 * HOUR_MS },
+];
 
 /** The longest one run of a job may take before it counts as failed (BullMQ has no job timeout of its own). */
 export const JOB_TIMEOUT_MS: Readonly<Record<JobName, number>> = {
@@ -121,6 +146,7 @@ export const JOB_TIMEOUT_MS: Readonly<Record<JobName, number>> = {
   'campaign-close': 120_000,
   retention: 600_000,
   'stats-snapshot': 300_000,
+  'counters-reconcile': 300_000,
 };
 
 /** The BullMQ job id of a send batch — dedups a duplicated fan-out (01 §5.8; "." instead of ":", which BullMQ refuses). */

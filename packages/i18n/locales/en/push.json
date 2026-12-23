@@ -75,6 +75,22 @@
     "cloudinary_90": {
       "title": "Media storage 90% used",
       "body": "This month's Cloudinary credits are 90% used. Photos and voice notes may stop soon. Check Stats now."
+    },
+    "jobs_late": {
+      "title": "Background work is late",
+      "body": "Notifications or scheduled work are running late. Open Stats; if it stays, see the runbook."
+    },
+    "server_disk": {
+      "title": "Server disk almost full",
+      "body": "The server is running out of disk space. Follow the runbook \"Disk full\" today."
+    },
+    "server_memory": {
+      "title": "Server memory almost full",
+      "body": "The server is running out of memory. The app may become slow. Follow the runbook."
+    },
+    "server_service": {
+      "title": "A server part keeps failing",
+      "body": "A part of the server keeps stopping, or a server task failed. Follow the runbook."
     }
   }
 }

@@ -97,6 +97,12 @@ export const ADMIN_ALERT_TYPES = [
   // Cloudinary usage (T8.10): the month's credits passed 70 % / 90 % — Super Admin, once a month each.
   'cloudinary_70',
   'cloudinary_90',
+  // Monitoring (PHASE_09 T9.5) — Super Admin: background jobs late or piling up; from the server's own watch (infra/vps/
+  // watch.sh): disk nearly full, memory nearly full, a container or a server task that keeps failing.
+  'jobs_late',
+  'server_disk',
+  'server_memory',
+  'server_service',
 ] as const;
 
 /**

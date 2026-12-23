@@ -7,11 +7,13 @@ import {
   createAdminApp,
   createJobQueues,
   createLogger,
+  jobMonitor,
   keyRingFromEnv,
   mailerFromEnv,
   mediaStoreFromEnv,
   privateStoreFromEnv,
   pushNotifier,
+  QUEUE_PREFIX,
   redisChallengeStore,
   redisEmailCodeStore,
   redisGoogleFlowStore,
@@ -28,6 +30,7 @@ import { BRAND } from '@mc/shared/brand';
 import { systemClock } from '@mc/shared/clock';
 
 import { openApiConnections } from './connections.ts';
+import { WORKER_HEARTBEAT_KEY } from './heartbeat.ts';
 import { bootEnv, onShutdownSignal } from './lifecycle.ts';
 import { startServerSentry } from './sentry.ts';
 import { loadTestHooks } from './test-hooks-loader.ts';
@@ -52,6 +55,17 @@ const connections = openApiConnections(
 );
 // The API only enqueues (after a publish commits); the worker sends (T4.4, 04 R7).
 const queues = createJobQueues(connections.redis);
+const alerts = alertService(queues, logger);
+// T9.5: a dead worker cannot report itself, so this process watches it (logs, Sentry, Super Admin push).
+const monitor = jobMonitor({
+  redis: connections.redis,
+  queues,
+  prefix: QUEUE_PREFIX,
+  heartbeatKey: WORKER_HEARTBEAT_KEY,
+  logger,
+  alerts,
+  report: sentry?.report,
+});
 const pepper = Buffer.from(env.SESSION_PEPPER, 'base64'); // validated: ≥ 32 bytes (env.ts)
 const mailer = mailerFromEnv(env);
 // e2e hooks only for APP_ENV=local + NODE_ENV=test AND a runtime-test build (10 §3, DECISIONS #31).
@@ -119,7 +133,7 @@ const { app } = createAdminApp({
     video: await videoLookupFromEnv(env),
     notifier: pushNotifier(queues, logger),
     // T4.6: alerts are enqueued here, sent by the worker; the Super Admin's test alert exists outside production only.
-    alerts: alertService(queues, logger),
+    alerts,
     // T8.2: takedowns purge the post's cached responses (enqueued here, purged by the worker).
     cdn: cdnPurgeService(queues, logger),
     testAlerts: env.APP_ENV !== 'production',
@@ -128,17 +142,20 @@ const { app } = createAdminApp({
   }),
   rateLimiter: connections.rateLimiter,
   health: connections.health,
+  jobsHealth: () => monitor.ok(),
   logger,
   release: env.RELEASE,
   trustedProxyMode: env.TRUSTED_PROXY_MODE,
   ...(sentry ? { reportError: sentry.report } : {}),
   ...(hooks ? { clock: hooks.clock, testRoutes: hooks.routes } : {}),
 });
+const stopMonitor = monitor.start();
 const server = await startHttpServer(app, env.PORT, '0.0.0.0', logger);
 logger.info({ port: server.port, appEnv: env.APP_ENV }, 'api-admin listening');
 
 onShutdownSignal(async (signal) => {
   logger.info({ signal }, 'shutting down: draining in-flight requests');
+  stopMonitor();
   await server.shutdown();
   await queues.close();
   await connections.close();

@@ -36,6 +36,10 @@ const ALERT_PATH: Readonly<Record<AdminAlertPayload['type'], string>> = {
   retention_failed: '/super/audit',
   cloudinary_70: '/super/stats',
   cloudinary_90: '/super/stats',
+  jobs_late: '/super/stats',
+  server_disk: '/super',
+  server_memory: '/super',
+  server_service: '/super',
 };
 
 /** Alerts live four hours at the push service and always arrive at once. */

@@ -67,6 +67,29 @@ describe('health (03 §3, 01 §10)', () => {
       redis: 'unchecked',
     });
   });
+
+  it('GET /api/admin/health/jobs: yes or no only — 503 when a problem, an error or no monitor (T9.5)', async () => {
+    const ask = (jobsHealth?: () => Promise<boolean>) =>
+      request(
+        createAdminApp({
+          logger: silentLogger(),
+          release: 'test-sha',
+          trustedProxyMode: 'none',
+          ...(jobsHealth ? { jobsHealth } : {}),
+        }).app,
+      ).get('/api/admin/health/jobs');
+    const fine = await ask(up);
+    expect(fine.status).toBe(200);
+    expect(fine.body).toEqual({ ok: true });
+    expect(fine.headers['cache-control']).toBe('no-store');
+    for (const bad of [() => Promise.resolve(false), () => Promise.reject(new Error('boom')), undefined]) {
+      const response = await ask(bad);
+      expect(response.status).toBe(503);
+      expect(response.body).toEqual({ ok: false });
+    }
+    // Only api-admin can see the worker's traces; the public API has no such route.
+    expect((await request(publicApp()).get('/api/v1/health/jobs')).status).toBe(404);
+  });
 });
 
 describe('security headers (04 §7 — API JSON responses)', () => {

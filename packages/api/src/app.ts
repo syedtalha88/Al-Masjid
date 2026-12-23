@@ -15,7 +15,7 @@ import { installRateLimiter, type RateLimiter } from './http/rate-limit.ts';
 import { requestId } from './http/request-id.ts';
 import { requestLogger } from './http/request-logger.ts';
 import { securityHeaders } from './http/security-headers.ts';
-import { type HealthProbes, healthRoute } from './routes/health.ts';
+import { type HealthProbes, healthRoute, jobsHealthRoute } from './routes/health.ts';
 
 export interface AppDependencies {
   readonly logger: Logger;
@@ -39,6 +39,8 @@ export interface AppDependencies {
   readonly rateLimiter?: RateLimiter;
   /** MongoDB + Redis pings for `/health` (the entrypoints always pass both). */
   readonly health?: Partial<HealthProbes>;
+  /** api-admin: the job monitor's answer for `/health/jobs` (T9.5). */
+  readonly jobsHealth?: () => Promise<boolean>;
   /** Session authentication (api-admin); routes with `auth` other than `none` need it (T1.8). */
   readonly authenticate?: Authenticate;
   /** Device authentication (api-public); routes with `device` / `device_optional` need it (PHASE_02 T2.2). */
@@ -86,6 +88,7 @@ function assemble(
     reportError,
     rateLimiter,
     health,
+    jobsHealth,
     authenticate,
     authenticateDevice,
     adminOrigin,
@@ -104,7 +107,9 @@ function assemble(
   installDeviceAuthenticator(app.locals, authenticateDevice);
   const registry = new OpenAPIRegistry();
   const router = newRouter();
-  mountRoutes(router, prefix, [healthRoute(service, release, health), ...routes], registry);
+  const system = [healthRoute(service, release, health)];
+  if (service === 'api-admin') system.push(jobsHealthRoute(jobsHealth));
+  mountRoutes(router, prefix, [...system, ...routes], registry);
   if (testRoutes.length > 0) {
     mountRoutes(router, prefix, testRoutes); // no registry: never in openapi.json
     logger.warn({ service, routes: testRoutes.length }, 'TEST HOOKS ENABLED (APP_ENV=local, NODE_ENV=test)');

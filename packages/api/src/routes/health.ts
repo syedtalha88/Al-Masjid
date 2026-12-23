@@ -63,3 +63,25 @@ export function healthRoute(
     },
   });
 }
+
+export const JobsHealthResponse = z.object({ ok: z.boolean() }).meta({ id: 'JobsHealthResponse' });
+
+/**
+ * `GET /health/jobs` (api-admin only, PHASE_09 T9.5): 200 while the background jobs run, 503 when the worker is down,
+ * scheduled work is late or a queue piles up — for the outside uptime monitor. Says nothing but yes or no; the reasons
+ * are in the logs and `check.sh`. Apart from `/health`, because a dead worker must not make the API containers unhealthy.
+ *
+ * @param check - the job monitor's cached answer; without one the route answers 503 (never a false "all is well").
+ */
+export function jobsHealthRoute(check: (() => Promise<boolean>) | undefined): RouteDefinition {
+  return defineRoute({
+    method: 'get',
+    path: '/health/jobs',
+    summary: 'Whether the background jobs run',
+    tags: ['system'],
+    auth: 'none',
+    responses: { 200: JobsHealthResponse, 503: JobsHealthResponse },
+    handler: async ({ reply }) =>
+      (await probe(check)) === 'ok' ? reply(200, { ok: true }) : reply(503, { ok: false }),
+  });
+}

@@ -383,6 +383,9 @@ describe('push pipeline', () => {
     await enqueue(waitingId);
     await sweep(3);
     expect(await (await fanout.getJob(waitingId))?.getState()).toBe('waiting');
+    // Still pending after 15 minutes: overdue — the job monitor raises the alarm (T9.5).
+    expect((await sweep(14)).outboxOverdue).toBe(false);
+    expect((await sweep(16)).outboxOverdue).toBe(true);
     await fanout.resume();
     expect(await finished(finishedId)).toMatchObject({ status: 'completed', sent: 1 });
     expect(await finished(waitingId)).toMatchObject({ status: 'completed', sent: 1 });

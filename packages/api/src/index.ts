@@ -75,6 +75,7 @@ export { createPushSender, type PushSender, type PushTransport, type VapidKeys }
 export { type AlertService, alertService } from './queue/alerts.ts';
 export { type CdnPurgeService, cdnPurgeService } from './queue/cdn.ts';
 export { QUEUE_PREFIX } from './queue/jobs.ts';
+export { type JobMonitor, jobMonitor, type JobProblem, readJobProblems } from './queue/monitor.ts';
 export { createJobQueues, type JobQueues, type PushNotifier, pushNotifier } from './queue/queues.ts';
 export { adminSessionRoutes } from './routes/admin-auth.ts';
 export { type AdminPasskeyDeps, adminPasskeyRoutes } from './routes/admin-passkeys.ts';

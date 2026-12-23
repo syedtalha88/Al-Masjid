@@ -1738,6 +1738,14 @@ push,alert.cloudinary_70.title,Media storage 70% used,మీడియా స్�
 push,alert.cloudinary_70.body,This month's Cloudinary credits are 70% used. Check Stats.,ఈ నెల Cloudinary క్రెడిట్లు 70% వాడబడ్డాయి. గణాంకాలు చూడండి.,no
 push,alert.cloudinary_90.title,Media storage 90% used,మీడియా స్టోరేజ్ 90% వాడబడింది,no
 push,alert.cloudinary_90.body,This month's Cloudinary credits are 90% used. Photos and voice notes may stop soon. Check Stats now.,"ఈ నెల Cloudinary క్రెడిట్లు 90% వాడబడ్డాయి. ఫోటోలు, వాయిస్ నోట్లు త్వరలో ఆగిపోవచ్చు. ఇప్పుడే గణాంకాలు చూడండి.",no
+push,alert.jobs_late.title,Background work is late,నేపథ్య పనులు ఆలస్యంగా నడుస్తున్నాయి,no
+push,alert.jobs_late.body,"Notifications or scheduled work are running late. Open Stats; if it stays, see the runbook.",నోటిఫికేషన్లు లేదా షెడ్యూల్ పనులు ఆలస్యం అవుతున్నాయి. గణాంకాలు తెరవండి; సరికాకపోతే రన్‌బుక్ చూడండి.,no
+push,alert.server_disk.title,Server disk almost full,సర్వర్ డిస్క్ దాదాపు నిండింది,no
+push,alert.server_disk.body,"The server is running out of disk space. Follow the runbook ""Disk full"" today.",సర్వర్‌లో స్థలం అయిపోతోంది. ఈరోజే రన్‌బుక్ “Disk full” ప్రకారం చేయండి.,no
+push,alert.server_memory.title,Server memory almost full,సర్వర్ మెమరీ దాదాపు నిండింది,no
+push,alert.server_memory.body,The server is running out of memory. The app may become slow. Follow the runbook.,సర్వర్ మెమరీ అయిపోతోంది. యాప్ నెమ్మదించవచ్చు. రన్‌బుక్ ప్రకారం చేయండి.,no
+push,alert.server_service.title,A server part keeps failing,సర్వర్‌లో ఒక భాగం పదే పదే ఆగుతోంది,no
+push,alert.server_service.body,"A part of the server keeps stopping, or a server task failed. Follow the runbook.",సర్వర్‌లో ఒక భాగం పదే పదే ఆగుతోంది లేదా ఒక సర్వర్ పని విఫలమైంది. రన్‌బుక్ ప్రకారం చేయండి.,no
 settings,language,Language,భాష,no
 settings,languageSheet,Choose your language,మీ భాషను ఎంచుకోండి,no
 settings,audience,Brother / Sister,సోదరుడు / సోదరి,no

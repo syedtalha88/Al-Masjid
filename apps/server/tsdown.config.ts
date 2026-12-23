@@ -16,6 +16,7 @@ export default defineConfig({
     'src/verify-roles.ts',
     'src/bootstrap-super-admin.ts',
     'src/healthcheck.ts',
+    'src/ops.ts',
     'src/test-hooks.ts',
   ],
   format: ['esm'],
