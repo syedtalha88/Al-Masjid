@@ -7,12 +7,13 @@ const init = vi.fn();
 const captureException = vi.fn();
 const close = vi.fn(() => Promise.resolve(true));
 const setTag = vi.fn();
+const setFingerprint = vi.fn();
 vi.mock('@sentry/node', () => ({
   init,
   captureException,
   close,
-  withScope: (callback: (scope: { setTag: typeof setTag }) => void) => {
-    callback({ setTag });
+  withScope: (callback: (scope: { setTag: typeof setTag; setFingerprint: typeof setFingerprint }) => void) => {
+    callback({ setTag, setFingerprint });
   },
 }));
 
@@ -25,6 +26,7 @@ beforeEach(() => {
   captureException.mockClear();
   close.mockClear();
   setTag.mockClear();
+  setFingerprint.mockClear();
 });
 
 describe('startServerSentry', () => {
@@ -58,6 +60,9 @@ describe('startServerSentry', () => {
     sentry?.report(error);
     expect(setTag).toHaveBeenCalledExactlyOnceWith('request_id', 'req-1');
     expect(captureException).toHaveBeenCalledTimes(2);
+    expect(setFingerprint).not.toHaveBeenCalled();
+    sentry?.report(error, { group: ['jobs', 'worker_down'] });
+    expect(setFingerprint).toHaveBeenCalledExactlyOnceWith(['jobs', 'worker_down']);
     await sentry?.flush();
     expect(close).toHaveBeenCalledWith(2000);
   });

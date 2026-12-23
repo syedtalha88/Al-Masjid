@@ -23,11 +23,30 @@ export const WATCH_INTERVAL_MS = 60_000;
 export const ALERT_AFTER_CHECKS = 5;
 /** A problem that stays is alerted again after this long. */
 export const REALERT_AFTER_S = 6 * 60 * 60;
+/** A problem that went away is new again this long after its first good check: one that comes and goes stays quiet. */
+export const RECOVERED_AFTER_S = 60 * 60;
+
+/**
+ * Alerted, but not part of the public yes/no: the weekly counter check only reads, so nobody misses anything while it is
+ * late — and a monitor that is red for days would hide a dead worker.
+ */
+const NOT_PUBLIC: ReadonlySet<JobProblem> = new Set<JobProblem>([
+  'late:counters-reconcile',
+  'backlog:counters-reconcile',
+]);
+/** Every code there is. */
+export const JOB_PROBLEMS: readonly JobProblem[] = [
+  'worker_down',
+  'outbox_overdue',
+  ...SCHEDULES.map(({ job }): JobProblem => `late:${job}`),
+  ...JOB_NAMES.map((job): JobProblem => `backlog:${job}`),
+];
 
 /** Hash field next to the jobs' own: '1' while the sweeper sees overdue outbox jobs. */
 const OUTBOX_FIELD = 'outbox-overdue';
 const runsKey = (prefix: string): string => `${prefix}:mc:job-runs`;
-const alertedKey = (prefix: string): string => `${prefix}:mc:jobs-alerted`;
+/** One marker per problem, so a lasting small one never hides a new one. */
+const alertedKey = (prefix: string, problem: JobProblem): string => `${prefix}:mc:jobs-alerted:${problem}`;
 
 /**
  * Worker start: every scheduled job without a recorded success counts from now, so a new installation is not "late".
@@ -78,17 +97,22 @@ export async function readJobProblems(deps: JobMonitorDeps, now: Date): Promise<
   }
   if (runs[OUTBOX_FIELD] === '1') problems.push('outbox_overdue');
   for (const name of JOB_NAMES) {
-    // Ascending = oldest first (pinned by stats-snapshot.int). Paused push jobs are `delayed`, so they never count.
-    const [oldest] = await deps.queues.queue(name).getJobs(['waiting'], 0, 0, true);
-    if (oldest && now.getTime() - oldest.timestamp > BACKLOG_AFTER_MS) problems.push(`backlog:${name}`);
+    // Ascending = the oldest of each state (pinned by stats-snapshot.int). Jobs with a priority wait in a state of their
+    // own (routine CDN purges, queue/cdn.ts). Paused push jobs are `delayed`, so they never count.
+    const oldest = await deps.queues.queue(name).getJobs(['waiting', 'prioritized'], 0, 0, true);
+    if (oldest.some((job) => now.getTime() - job.timestamp > BACKLOG_AFTER_MS)) problems.push(`backlog:${name}`);
   }
   return problems;
 }
 
-/** Sentry groups by name and message: one issue for a dead worker, one for late jobs. */
+/** What Sentry shows (and mails): the new problems, in fixed codes. */
 export class JobMonitorError extends Error {
   constructor(problems: readonly JobProblem[]) {
-    super(problems.includes('worker_down') ? 'the worker is not running' : 'background jobs are late or piling up');
+    super(
+      problems.includes('worker_down')
+        ? 'the worker is not running'
+        : `background jobs are late or piling up: ${problems.join(', ')}`,
+    );
     this.name = 'JobMonitorError';
   }
 }
@@ -104,7 +128,7 @@ export interface JobMonitor {
 
 /**
  * api-admin's monitor. Alerts go to the log, to Sentry (e-mail) and — while the worker that sends pushes is alive — to
- * the Super Admin's phones; once per {@link REALERT_AFTER_S} however many api-admin containers run.
+ * the Super Admin's phones: once per problem and {@link REALERT_AFTER_S}, however many api-admin containers run.
  *
  * @param now - injectable clock (tests).
  */
@@ -112,29 +136,48 @@ export function jobMonitor(
   deps: JobMonitorDeps & {
     readonly logger: Logger;
     readonly alerts: AlertService;
-    readonly report?: ((error: unknown) => void) | undefined;
+    /** Sentry; `group` makes each set of problems an issue of its own. */
+    readonly report?: ((error: unknown, context: { readonly group: readonly string[] }) => void) | undefined;
   },
   now: () => Date = () => new Date(),
 ): JobMonitor {
   let cached: { readonly at: number; readonly problems: Promise<readonly JobProblem[]> } | undefined;
-  let badChecks = 0;
+  const badChecks = new Map<JobProblem, number>();
+
+  /** Takes the markers of `problems`, all in one step: two containers never share one round's alert. @returns the new ones. */
+  const claim = async (problems: readonly JobProblem[], at: Date): Promise<readonly JobProblem[]> => {
+    if (problems.length === 0) return [];
+    const transaction = deps.redis.multi();
+    for (const problem of problems) {
+      transaction.set(alertedKey(deps.prefix, problem), at.toISOString(), 'EX', REALERT_AFTER_S, 'NX');
+    }
+    const replies = await transaction.exec();
+    return problems.filter((_, i) => replies?.[i]?.[1] === 'OK');
+  };
+
+  /** The problems that are gone may be alerted again from {@link RECOVERED_AFTER_S} on (`LT`: never later than that). */
+  const release = async (problems: readonly JobProblem[]): Promise<void> => {
+    const pipeline = deps.redis.pipeline();
+    for (const problem of problems) pipeline.expire(alertedKey(deps.prefix, problem), RECOVERED_AFTER_S, 'LT');
+    await pipeline.exec();
+  };
 
   const watch = async (): Promise<void> => {
     try {
       const at = now();
       const problems = await readJobProblems(deps, at);
-      if (problems.length === 0) {
-        badChecks = 0;
-        await deps.redis.del(alertedKey(deps.prefix));
-        return;
-      }
-      badChecks += 1;
-      if (badChecks < ALERT_AFTER_CHECKS) return;
-      const first = await deps.redis.set(alertedKey(deps.prefix), at.toISOString(), 'EX', REALERT_AFTER_S, 'NX');
-      if (first !== 'OK') return;
-      deps.logger.error({ problems }, 'background jobs need attention');
-      deps.report?.(new JobMonitorError(problems));
-      if (!problems.includes('worker_down')) {
+      const gone = JOB_PROBLEMS.filter((problem) => !problems.includes(problem));
+      for (const problem of gone) badChecks.delete(problem);
+      for (const problem of problems) badChecks.set(problem, (badChecks.get(problem) ?? 0) + 1);
+      // Behind a dead worker the other problems are unknown, not gone: their markers stay.
+      if (!problems.includes('worker_down')) await release(gone);
+
+      const lasting = problems.filter((problem) => (badChecks.get(problem) ?? 0) >= ALERT_AFTER_CHECKS);
+      const fresh = await claim(lasting, at);
+      if (fresh.length === 0) return;
+      deps.logger.error({ problems, new: fresh }, 'background jobs need attention');
+      deps.report?.(new JobMonitorError(fresh), { group: ['jobs', ...fresh] });
+      if (!fresh.includes('worker_down')) {
         const key = at.toISOString().slice(0, 16).replace(':', '-');
         await deps.alerts.raise({ type: 'jobs_late', to: { kind: 'super' }, key });
       }
@@ -147,7 +190,7 @@ export function jobMonitor(
     async ok() {
       const at = now().getTime();
       if (!cached || at - cached.at >= MONITOR_CACHE_MS) cached = { at, problems: readJobProblems(deps, now()) };
-      return (await cached.problems).length === 0;
+      return (await cached.problems).every((problem) => NOT_PUBLIC.has(problem));
     },
     watch,
     start() {

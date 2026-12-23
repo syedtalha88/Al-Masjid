@@ -1,20 +1,24 @@
 // PHASE_09 T9.5 — is the worker alive, are its scheduled jobs on time, does a queue pile up? Read by api-admin from
 // Redis: a dead worker, a job that stops succeeding, a waiting backlog and an overdue outbox are each found; alerts
-// start after five bad checks in a row, go out once however many api-admin containers watch, and again after recovery.
+// start after five bad checks in a row, go out once per problem however many api-admin containers watch, and again when
+// the problem returns more than an hour after its recovery. A lasting problem never hides a new one.
 import { Redis } from 'ioredis';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import type { AlertService } from '../src/queue/alerts.ts';
+import { ROUTINE_PURGE_PRIORITY } from '../src/queue/cdn.ts';
 import { SCHEDULES } from '../src/queue/jobs.ts';
 import {
   ALERT_AFTER_CHECKS,
   BACKLOG_AFTER_MS,
+  JOB_PROBLEMS,
   jobMonitor,
   JobMonitorError,
   type JobProblem,
   MONITOR_CACHE_MS,
   readJobProblems,
   recordJobRun,
+  RECOVERED_AFTER_S,
   startJobRuns,
 } from '../src/queue/monitor.ts';
 import { createJobQueues, type JobQueues } from '../src/queue/queues.ts';
@@ -40,6 +44,7 @@ const deps = () => {
   return { redis: r(), queues, prefix, heartbeatKey };
 };
 const problems = (now: Date) => readJobProblems(deps(), now);
+const marker = (problem: JobProblem) => `${prefix}:mc:jobs-alerted:${problem}`;
 const beat = () => r().set(heartbeatKey, 'x');
 
 beforeAll(() => {
@@ -50,7 +55,7 @@ beforeAll(() => {
 });
 
 beforeEach(async () => {
-  await r().del(`${prefix}:mc:job-runs`, `${prefix}:mc:jobs-alerted`, heartbeatKey);
+  await r().del(`${prefix}:mc:job-runs`, heartbeatKey, ...JOB_PROBLEMS.map(marker));
 });
 
 afterAll(async () => {
@@ -99,6 +104,19 @@ describe('readJobProblems', () => {
     expect(await problems(NOW)).toEqual([]);
     await recent.remove();
   });
+
+  it('a prioritized job (routine CDN purge) counts as waiting too, next to a recent takedown purge', async () => {
+    await beat();
+    await startJobRuns(r(), prefix, NOW);
+    const queue = deps().queues.queue('cdn-purge');
+    const urgent = await queue.add('cdn-purge', {}, { timestamp: NOW.getTime() });
+    const old = { timestamp: NOW.getTime() - BACKLOG_AFTER_MS - 1, priority: ROUTINE_PURGE_PRIORITY };
+    const routine = await queue.add('cdn-purge', {}, old);
+    expect(await problems(NOW)).toEqual(['backlog:cdn-purge']);
+    await routine.remove();
+    expect(await problems(NOW)).toEqual([]);
+    await urgent.remove();
+  });
 });
 
 describe('jobMonitor', () => {
@@ -106,6 +124,7 @@ describe('jobMonitor', () => {
     let now = NOW;
     const raised: string[] = [];
     const reported: unknown[] = [];
+    const groups: unknown[] = [];
     const alerts: AlertService = {
       raise: ({ type, to }) => {
         raised.push(`${type}:${to.kind}`);
@@ -113,10 +132,22 @@ describe('jobMonitor', () => {
       },
     };
     const make = () =>
-      jobMonitor({ ...deps(), logger: silentLogger(), alerts, report: (error) => reported.push(error) }, () => now);
+      jobMonitor(
+        {
+          ...deps(),
+          logger: silentLogger(),
+          alerts,
+          report: (error, context) => {
+            reported.push(error);
+            groups.push(context.group);
+          },
+        },
+        () => now,
+      );
     return {
       raised,
       reported,
+      groups,
       make,
       set: (value: Date) => {
         now = value;
@@ -146,7 +177,72 @@ describe('jobMonitor', () => {
     await one.watch(); // recovered
     set(at(11));
     await times(ALERT_AFTER_CHECKS, () => one.watch());
+    expect(raised).toHaveLength(1); // back within the hour: the same trouble, no new alert (L3)
+    for (const { job } of SCHEDULES) {
+      const key = marker(`late:${job}`);
+      const ttl = await r().ttl(key);
+      expect(ttl).toBeGreaterThan(0);
+      expect(ttl).toBeLessThanOrEqual(RECOVERED_AFTER_S);
+      await r().del(key); // the hour is over
+    }
+    await one.watch();
     expect(raised).toHaveLength(2);
+  });
+
+  it('good checks do not extend the quiet hour: a problem that comes and goes is alerted again after it', async () => {
+    await beat();
+    const { make } = setup();
+    const monitor = make();
+    await times(ALERT_AFTER_CHECKS, () => monitor.watch());
+    await startJobRuns(r(), prefix, NOW);
+    await monitor.watch();
+    const key = marker('late:retention');
+    await r().expire(key, 100);
+    await monitor.watch();
+    expect(await r().ttl(key)).toBeLessThanOrEqual(100);
+  });
+
+  it('an old small problem does not hide a new serious one (M1)', async () => {
+    await beat();
+    await startJobRuns(r(), prefix, NOW);
+    await r().hset(`${prefix}:mc:job-runs`, 'counters-reconcile', at(-9 * 24 * 60).toISOString());
+    const { raised, reported, groups, make, set } = setup();
+    const monitor = make();
+    await times(ALERT_AFTER_CHECKS, () => monitor.watch());
+    expect(raised).toHaveLength(1);
+
+    set(at(11)); // two more jobs are late now
+    await times(ALERT_AFTER_CHECKS - 1, () => monitor.watch());
+    expect(raised).toHaveLength(1);
+    await monitor.watch();
+    expect(raised).toHaveLength(2);
+
+    await r().del(heartbeatKey);
+    await times(ALERT_AFTER_CHECKS, () => monitor.watch());
+    expect(raised).toHaveLength(2);
+    expect(reported.at(-1)).toMatchObject({ message: 'the worker is not running' });
+    // One Sentry issue (and mail) each.
+    expect(groups).toEqual([
+      ['jobs', 'late:counters-reconcile'],
+      ['jobs', 'late:outbox-sweeper', 'late:report-triage'],
+      ['jobs', 'worker_down'],
+    ]);
+
+    await beat(); // the worker is back; what was alerted before stays alerted
+    await times(ALERT_AFTER_CHECKS, () => monitor.watch());
+    expect(raised).toHaveLength(2);
+  });
+
+  it('the weekly read-only check alerts, but does not turn the public yes/no red', async () => {
+    await beat();
+    await startJobRuns(r(), prefix, NOW);
+    await r().hset(`${prefix}:mc:job-runs`, 'counters-reconcile', at(-9 * 24 * 60).toISOString());
+    const { make, set } = setup();
+    const monitor = make();
+    expect(await problems(NOW)).toEqual(['late:counters-reconcile']);
+    expect(await monitor.ok()).toBe(true);
+    set(at(11));
+    expect(await monitor.ok()).toBe(false);
   });
 
   it('a dead worker is reported to Sentry, but raises no push it could only send after its return', async () => {

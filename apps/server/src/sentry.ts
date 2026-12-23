@@ -12,9 +12,18 @@ export interface ServerSentryOptions {
   readonly process: 'api-public' | 'api-admin' | 'worker' | 'migrate';
 }
 
+export interface ReportContext {
+  readonly requestId?: string | undefined;
+  /**
+   * Makes the reports of one group an issue of their own. Without it Sentry groups by stack trace, so different problems
+   * reported from one line of code would be one issue, and only its first event sends an e-mail. Fixed codes only.
+   */
+  readonly group?: readonly string[] | undefined;
+}
+
 export interface ServerSentry {
   /** Reports an unexpected error (the API's 500s, failed jobs) with non-identifying context. */
-  readonly report: (error: unknown, context?: { readonly requestId?: string | undefined }) => void;
+  readonly report: (error: unknown, context?: ReportContext) => void;
   /** Sends what is queued; call during graceful shutdown. */
   readonly flush: () => Promise<void>;
 }
@@ -52,6 +61,7 @@ export function startServerSentry(options: ServerSentryOptions): ServerSentry | 
     report: (error, context = {}) => {
       Sentry.withScope((scope) => {
         if (context.requestId !== undefined) scope.setTag('request_id', context.requestId);
+        if (context.group !== undefined) scope.setFingerprint([...context.group]);
         Sentry.captureException(error);
       });
     },
