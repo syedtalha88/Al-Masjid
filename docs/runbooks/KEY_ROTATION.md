@@ -2,8 +2,10 @@
 
 > [Index](README.md) · Where every key lives: [DEPLOY.md §4](DEPLOY.md#4-where-configuration-and-secrets-live)
 >
-> Tried on a PC with test files on 23 Dec 2026: Redis, session pepper, field key. The database script ran on staging (O59, O60). **Everything else here is 🧪.** Do the
-> [practice run](#practice-run-on-staging) before you need it.
+> Tried on a PC with test files on 23 Dec 2026: Redis, session pepper, field key, going back, the block for a new server. The database script ran on staging (O59, O60).
+> **Everything else here is 🧪.** Do the [practice run](#practice-run-on-staging) before you need it.
+>
+> You are building a new server after a break-in? Do only [this part](#on-a-new-server-before-the-first-start).
 
 ## When
 
@@ -27,7 +29,7 @@
 | Turnstile secret | [Turnstile](#turnstile-secret) | nothing |
 | Cloudflare purge token | [Cloudflare](#cloudflare-purge-token) | nothing |
 | Mail (Brevo) or Google login secret | [Mail and Google](#mail-and-google-login) | nothing |
-| VAPID private key | [VAPID](#vapid-the-notification-key), only with Claude Code | ⚠ **every phone loses notifications** |
+| VAPID private key | [VAPID](#vapid-the-notification-key), only with Claude Code | ⚠ **no notifications until each person opens the app again** |
 | Release signing key, SSH, WireGuard, log key, certificates | [The others](#the-others) | nothing |
 | All of them (server or PC was taken) | [SERVER_LOST.md, part B](SERVER_LOST.md#part-b--someone-was-inside-the-server) | |
 
@@ -42,7 +44,7 @@
 ```bash
 sudo -i
 E=/etc/masjid-connect/staging
-mkdir -m 700 /root/before-rotation && cp -p $E/*.env /root/before-rotation/
+mkdir -m 700 /root/before-rotation && cp -p $E/*.env $E/redis-users.acl /root/before-rotation/
 ```
 
 The line now ends with `#`. `mkdir` says "File exists"? A copy of last time is still there: look at the end of this section, remove it, and start again.
@@ -54,9 +56,30 @@ The line now ends with `#`. `mkdir` says "File exists"? A copy of last time is s
 ```
 
 - It must end with `deployed <long code>`. Open the [three health pages](README.md#2-first-look-2-minutes-works-on-a-phone).
-- It says `unhealthy`? The old version keeps running. Put the old files back with `cp -p /root/before-rotation/*.env $E/` and send Claude Code the lines
-  (without keys).
+- It ends with `ERROR` or says `unhealthy`? Don't try things out. Look at [Going back](#going-back-if-the-restart-fails).
 - All good? Delete the copy, because old keys are in it: `shred -u /root/before-rotation/* && rmdir /root/before-rotation`, then `exit`.
+
+### Going back, if the restart fails
+
+First run **Finish** once more. Still an error? Until it is solved, logins may fail. What to do depends on the key:
+
+| Key | Put the old files back? |
+|---|---|
+| Redis, session pepper, Cloudinary, mail, Google | **Yes**, as long as the old key still works at that service |
+| Turnstile | Only within 2 hours of the change |
+| **Database** | **Never.** Atlas has already dropped the old passwords, and the files hold the only copy of the new ones. Do the [Database](#database-passwords-atlas) part again from step 1: it makes new ones |
+| **Field key, grievance key** | **Never.** Something may already be locked with the new key, and it could not be read any more. Leave the files as they are and call Claude Code |
+| **Cloudflare purge token** | **Never.** The old one no longer works. Correct the new value |
+| **VAPID** | Ask Claude Code first |
+
+To put the old files back, then restart:
+
+```bash
+cp -p /root/before-rotation/* $E/
+/usr/local/lib/masjid-connect/deploy.sh staging --restart
+```
+
+You should see `deployed <long code>`. The old key works again, **so it still has to be changed**. Send Claude Code the error lines (they hold no keys).
 
 **To write a value into a file:** `nano $E/api-admin.env` → find the line `NAME=` → replace what stands after `=` → `Ctrl+O`, `Enter`, `Ctrl+X`. No spaces, no quotes.
 
@@ -71,7 +94,8 @@ Yearly. All four users get new passwords at once.
    bash /usr/local/lib/masjid-connect/atlas-users.sh staging
    ```
 
-   It asks five things (same as O59, part 5). It must end with `== done — now delete the service account…`.
+   It asks five things (same as O59, part 5). It must end with `== done — now delete the service account…`. It stopped earlier? Run it again until it ends like this: some users may have
+   new passwords already.
 3. **Finish at once.** Until the restart, the running app still has the old passwords and can lose the database.
 4. Check: `/usr/local/lib/masjid-connect/deploy.sh staging --verify-roles` → every line PASS.
 5. Atlas → delete the service account (O59, part 7).
@@ -86,12 +110,15 @@ Yearly. **Start**, then copy the whole block:
 sed -i 's/^REDIS_URL_PUBLIC=.*/REDIS_URL_PUBLIC=/' $E/api-public.env
 sed -i 's/^REDIS_URL_ADMIN=.*/REDIS_URL_ADMIN=/' $E/api-admin.env
 sed -i 's/^REDIS_URL_WORKER=.*/REDIS_URL_WORKER=/' $E/worker.env
-sed -i "s|^REDIS_HEALTH_PASSWORD=.*|REDIS_HEALTH_PASSWORD=$(openssl rand -hex 24)|" $E/redis.env
+sed -i -e '/^REDIS_HEALTH_PASSWORD=/d' -e '$a\' $E/redis.env
+printf 'REDIS_HEALTH_PASSWORD=%s\n' "$(openssl rand -hex 24)" >> $E/redis.env
 bash /usr/local/lib/masjid-connect/make-env.sh staging --force
 diff <(cat /root/before-rotation/*.env | grep -o '^[A-Z0-9_]*=' | sort) <(cat $E/*.env | grep -o '^[A-Z0-9_]*=' | sort)
 ```
 
 - `Kept as they were (not in the template)` with names like `SENTRY_DSN` is fine: these are lines that were added by hand.
+- `Set back to the template` names settings that somebody had changed by hand, for example `LOG_LEVEL`. No key is lost. Ask Claude Code if you don't know why it was changed.
+- `every line must begin with NAME=`? It changed nothing. Open the file, remove the space or the word `export` at the start of the line with that number, and copy the block again.
 - The last line compares only the **names**, not the keys. It should show nothing.
 - It shows lines with `<`, for example `< SENTRY_DSN=`? Then the server still has the scripts from before O83, which lose such lines. Put each one back: find it with
   `grep -l '^SENTRY_DSN=' /root/before-rotation/*.env` (shows the file) and copy it with
@@ -107,7 +134,8 @@ Then **Finish**. During the restart, logins may fail for a minute.
 **Start**, then:
 
 ```bash
-sed -i "s|^SESSION_PEPPER=.*|SESSION_PEPPER=$(openssl rand -base64 32)|" $E/api-admin.env
+sed -i -e '/^SESSION_PEPPER=/d' -e '$a\' $E/api-admin.env
+printf 'SESSION_PEPPER=%s\n' "$(openssl rand -base64 32)" >> $E/api-admin.env
 ```
 
 **Finish**, and log in again.
@@ -153,7 +181,7 @@ Yearly. `api-admin` and `worker` have **separate** keys. Change the one that was
 
 ## Turnstile secret
 
-1. Cloudflare → **Turnstile** → the widget → **Settings** → **Rotate Secret Key**. The old one works for 2 more hours.
+1. Cloudflare → **Turnstile** → the widget → **Settings** → **Rotate Secret Key**. The old one works for about 2 more hours.
 2. **Start** → write `TURNSTILE_SECRET` into `api-public.env` **and** `api-admin.env` → **Finish**, within the 2 hours.
 3. Check: log in to Super Admin on a phone.
 
@@ -164,13 +192,62 @@ Yearly. `api-admin` and `worker` have **separate** keys. Change the one that was
 
 ## Mail and Google login
 
-- **Brevo:** SMTP & API → **Generate a new SMTP key** → **Start** → `SMTP_PASS` in `api-admin.env` → **Finish** → test a login by e-mail → delete the old key at Brevo.
-- **Google:** Google Cloud console → the OAuth client → add a second secret → **Start** → `GOOGLE_CLIENT_SECRET` in `api-admin.env` → **Finish** → test → delete the old secret.
+- **Brevo:** **Settings** (bottom left) → **SMTP & API** → **SMTP** → **Generate a new SMTP key** → **Start** → `SMTP_PASS` in `api-admin.env` → **Finish** → test a login by e-mail → delete the old key at Brevo.
+- **Google:** <https://console.cloud.google.com/auth/clients> → the client → **Add Secret** → **Start** → `GOOGLE_CLIENT_SECRET` in `api-admin.env` → **Finish** → test → the old secret →
+  **Disable**, then delete it.
 
 ## VAPID (the notification key)
 
-**Don't change it as a routine.** Every phone's notifications hang on it. After a change nobody gets notifications until they switch them on again in the app. Was the private key seen? Alone
-it is not enough to send messages: a stranger also needs each phone's address from the database. Decide with Claude Code. It needs a new app version too.
+**Don't change it as a routine.** Every phone's notifications hang on it. After a change nobody gets notifications until they open the app once with the new version; then it repairs itself.
+In the admin app it does **not**: every admin turns My account → **Alerts on this phone** off and on again.
+
+- **Only the key was seen:** alone it is not enough to send messages. A stranger also needs each phone's address from the database. Decide with Claude Code.
+- **Someone was inside the server:** then they had the key **and** the addresses, and could send messages in our name. It **must** be changed.
+
+With Claude Code:
+
+1. **Start**, then make a new pair:
+
+   ```bash
+   sed -i -E 's/^(VAPID_PUBLIC_KEY|VAPID_PRIVATE_KEY)=.*/\1=/' $E/api-admin.env $E/worker.env
+   bash /usr/local/lib/masjid-connect/make-env.sh staging --force
+   ```
+
+   It prints a line `VITE_PUBLIC_VAPID_PUBLIC_KEY=…`. This one is public, you may copy it.
+2. GitHub → the project → **Settings** → **Environments** → `staging` → **Variables** → `VITE_PUBLIC_VAPID_PUBLIC_KEY` → the new value.
+3. **Finish.** Then Claude Code makes a new release, because the key is also part of the app.
+4. Check: open the app, wait a minute, and publish a test post. The notification must arrive.
+
+## On a new server, before the first start
+
+Only for [SERVER_LOST.md, part B](SERVER_LOST.md#part-b--someone-was-inside-the-server): the settings copy is back on the **new** server, and nothing runs there yet. Every key in it counts as seen.
+
+⚠ Here you don't do **Start** and **Finish** of the other parts. `--restart` and `--verify-roles` would only say `nothing deployed yet`. Change everything first, start once at the end.
+
+1. On the new server:
+
+   ```bash
+   sudo -i
+   E=/etc/masjid-connect/staging
+   ```
+
+2. **Redis, session pepper, VAPID**, all in one go:
+
+   ```bash
+   sed -i -E 's/^(REDIS_URL_[A-Z]+|REDIS_HEALTH_PASSWORD|SESSION_PEPPER|VAPID_PUBLIC_KEY|VAPID_PRIVATE_KEY)=.*/\1=/' $E/*.env
+   bash /usr/local/lib/masjid-connect/make-env.sh staging --force
+   ```
+
+   You should see `make-env: wrote …`. All admin sessions, open login links and e-mail / Google logins are dead now.
+3. Copy the printed `VITE_PUBLIC_VAPID_PUBLIC_KEY` to GitHub, as in [VAPID, step 2](#vapid-the-notification-key). Claude Code makes a new release **before** you start the server.
+4. **Field key:** copy the block of [Field key](#field-key).
+5. **Grievance key:** [Grievance key](#grievance-key), with Claude Code.
+6. **The keys of the other companies** (you switched the old ones off): make a new one at each, and write it into the file with `nano`. The file and the names stand in
+   [Cloudinary](#cloudinary-key) (**two** keys), [Turnstile](#turnstile-secret), [Cloudflare](#cloudflare-purge-token), [Mail and Google](#mail-and-google-login).
+7. **Certificates** of the server (`certs`, `aop`), with Claude Code: [DEPLOY.md §5](DEPLOY.md#5-maintenance).
+8. **Database, last:** the new server's address must stand in Atlas first (part A2, step 7). Then steps 1 and 2 of [Database](#database-passwords-atlas), without **Start**, and its step 5.
+9. The live app on the same server: the same again with `E=/etc/masjid-connect/production` and `production` in the commands.
+10. `exit`. Go on in [SERVER_LOST.md, part B](SERVER_LOST.md#part-b--someone-was-inside-the-server).
 
 ## The others
 
@@ -179,7 +256,7 @@ it is not enough to send messages: a stranger also needs each phone's address fr
 | Release signing key | With Claude Code: [staging session plan, step B](T0.14_STAGING_SESSION_PLAN.md) |
 | Sentry upload token | Sentry → new token → GitHub → Settings → Secrets → `SENTRY_AUTH_TOKEN` |
 | SSH key, WireGuard key, server password | With Claude Code. Always keep one open window until the new way in works |
-| Log key (`masjid-logs.key`) | With Claude Code. **Keep the old key for 200 days**, or the old logs can't be opened |
+| Log key (`masjid-logs.key`) | With Claude Code. **Keep the old key for 200 days**, or the old logs can't be opened. The old settings copy opens with it too: make a new copy and delete the old one everywhere |
 | Certificates | [DEPLOY.md §5](DEPLOY.md#5-maintenance) |
 | Logins at Hostinger, Cloudflare, Atlas, GitHub, Cloudinary, Google | In that service: new password, log out all other sessions, two-step login on |
 
