@@ -85,12 +85,13 @@ export interface McFixtures {
 
 /**
  * Waits until nothing moves: the navigator/sheet driver marks moving layers with `data-animating`, and CSS transitions
- * (a sliding thumb, a colour crossfade) are asked for directly. Endless animations (skeletons, pulses) do not count.
+ * (a sliding thumb, a colour crossfade) are asked for directly. A rolling digit (`DigitRoll`: a countdown's minute, a
+ * date) has the old and the new character in one slot until it is done. Endless animations (skeletons, pulses) do not count.
  */
 export async function settle(page: Page): Promise<void> {
   await page.waitForFunction(
     () =>
-      document.querySelector('[data-animating]') === null &&
+      document.querySelector('[data-animating], [data-digits] > * > :nth-child(2)') === null &&
       !document
         .getAnimations()
         .some((animation) => animation instanceof CSSTransition && animation.playState === 'running'),

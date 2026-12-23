@@ -1,4 +1,4 @@
-import { expect, test } from '@mc/config/playwright';
+import { expect, settle, test } from '@mc/config/playwright';
 
 import { APP_URL } from '../../playwright.config.ts';
 import { followByCode } from '../support/device.ts';
@@ -20,4 +20,23 @@ test('axe waits for a sliding control before it measures contrast', async ({ pag
   await quran.click();
   await page.waitForTimeout(400); // into the slide: the colours have begun to change, the thumb is not there yet
   await expectAxeClean();
+});
+
+test('settle waits for rolling digits', async ({ page }) => {
+  await page.goto(APP_URL);
+  const [alpha] = await followByCode(page, APP_URL, ['TESTA001']);
+  await page.goto(`${APP_URL}/masjid/${alpha ?? ''}/adhkar`);
+  const counter = page.locator('[data-dhikr] button').first();
+  await expect(counter).toBeVisible();
+  // While a digit rolls its slot holds the old and the new character, each cut off in part.
+  const rolling = page.locator('[data-digits] > * > :nth-child(2)');
+  await counter.evaluate((button: HTMLElement) => {
+    button.click();
+  });
+  await expect(rolling).not.toHaveCount(0);
+  await counter.evaluate((button: HTMLElement) => {
+    button.click();
+  });
+  await settle(page);
+  expect(await rolling.count()).toBe(0);
 });
