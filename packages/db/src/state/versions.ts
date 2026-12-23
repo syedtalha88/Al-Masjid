@@ -91,7 +91,7 @@ export async function raiseContentVersions(handle: DbHandle, scope: Scope, now: 
   await withTransaction(handle, scope, (ctx) =>
     writeAudit(ctx, {
       action: 'content.versions_raise',
-      meta: { raised, repaired, tooHigh: tooHigh.length, refused: refused.length },
+      meta: { raised, repaired, too_high: tooHigh.length, refused: refused.length },
     }),
   );
   return { masjids: rows.length, raised, repaired, tooHigh, refused };

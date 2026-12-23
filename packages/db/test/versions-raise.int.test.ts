@@ -76,7 +76,7 @@ describe('raiseContentVersions', () => {
     }
     expect(await stored(ALPHA)).toBeInstanceOf(Long); // the validator wants an int64
     const audit = await t().db.collection('audit_log').findOne({ action: 'content.versions_raise' });
-    expect(audit).toMatchObject({ actor_type: 'system', meta: { raised: before.size, repaired: 0, tooHigh: 0 } });
+    expect(audit).toMatchObject({ actor_type: 'system', meta: { raised: before.size, repaired: 0, too_high: 0 } });
   });
 
   it('phones get the new number from the versions answer', async () => {

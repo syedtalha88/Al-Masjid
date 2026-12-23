@@ -100,7 +100,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   // T9.8 (DECISIONS #220): marked as a pilot masjid, or no longer one.
   'masjid.pilot': ['pilot'],
   // Every masjid's content version raised after data was repaired behind the app's back (scripts/raise-versions.ts).
-  'content.versions_raise': ['raised', 'repaired', 'tooHigh', 'refused'],
+  'content.versions_raise': ['raised', 'repaired', 'too_high', 'refused'],
   'admin.create': ['role'],
   'admin.add_to_masjid': ['role'],
   'admin.remove_from_masjid': [],
