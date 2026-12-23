@@ -44,4 +44,17 @@ test.describe('runtime-test image', () => {
       expect(new Date(((await reset.json()) as { now: string }).now).getUTCFullYear()).toBeLessThan(2030);
     }
   });
+
+  test('the rate-limit hook clears what a public call counted for this IP (F80)', async ({ request }) => {
+    const reset = async () => {
+      const response = await request.delete(`${APP_URL}/api/v1/test/rate-limits`);
+      expect(response.status()).toBe(200);
+      return ((await response.json()) as { deleted: number }).deleted;
+    };
+    await reset();
+    // Without a device the lookup counts per IP, whether or not the masjid exists.
+    await request.get(`${APP_URL}/api/v1/masjids/resolve/TESTA001`);
+    // 0 = the hook looks for other keys than the limiter writes, and the specs share one budget again.
+    expect(await reset()).toBeGreaterThanOrEqual(1);
+  });
 });
