@@ -135,6 +135,35 @@ describe('SegmentedControl', () => {
     const thumb = container.querySelector<HTMLElement>('[role="radiogroup"] > span');
     expect(thumb?.style.getPropertyValue('--mc-index')).toBe('1');
   });
+
+  it('a label wider than its share of the row stacks the options, until it fits again', async () => {
+    let measure: (() => void) | undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          measure = callback;
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    const share = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+    const label = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(120);
+    try {
+      await renderUi(<Demo />);
+      const group = screen.getByRole('radiogroup', { name: 'Show' });
+      measure?.();
+      expect(group.hasAttribute('data-stacked')).toBe(true);
+      label.mockReturnValue(100);
+      measure?.();
+      expect(group.hasAttribute('data-stacked')).toBe(false);
+    } finally {
+      share.mockRestore();
+      label.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
 });
 
 describe('ChipGroup', () => {

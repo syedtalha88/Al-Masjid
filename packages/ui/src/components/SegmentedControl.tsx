@@ -1,4 +1,4 @@
-import { type CSSProperties, type KeyboardEvent, useRef } from 'react';
+import { type CSSProperties, type KeyboardEvent, useLayoutEffect, useRef } from 'react';
 
 import { Pressable } from '../motion/Pressable.tsx';
 
@@ -43,7 +43,8 @@ export function arrowTarget(key: string, index: number, count: number, rtl: bool
 /**
  * Two-to-four option switch (06 §6, ref-3 "Hadith | Quran"): surface-muted pill, the active segment filled
  * primary-700 with white text; the thumb slides (`spring.smooth`, transform only), text colors crossfade.
- * A radio group: one tab stop, arrow keys move the selection.
+ * A radio group: one tab stop, arrow keys move the selection. When a word is wider than its share of the row (long
+ * Telugu labels on a narrow phone) the options stand below each other, as they do at large text.
  */
 export function SegmentedControl<Id extends string>({
   segments,
@@ -63,6 +64,24 @@ export function SegmentedControl<Id extends string>({
     width: `calc((100% - 0.5rem) / ${String(segments.length)})`,
   };
 
+  // Measured side by side, in the observer: after layout, before paint. The labels are observed too: they change with the
+  // font and the text size.
+  useLayoutEffect(() => {
+    const node = group.current;
+    if (!node || typeof ResizeObserver === 'undefined') return;
+    const options = [...node.querySelectorAll<HTMLElement>('[role="radio"]')];
+    const text = (option: HTMLElement) => option.firstElementChild as HTMLElement; // the <span> below
+    const observer = new ResizeObserver(() => {
+      node.removeAttribute('data-stacked');
+      const tooWide = options.some((option) => text(option).offsetWidth > option.clientWidth);
+      node.toggleAttribute('data-stacked', tooWide);
+    });
+    for (const target of [node, ...options.map(text)]) observer.observe(target);
+    return () => {
+      observer.disconnect();
+    };
+  }, [segments.length]);
+
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
     const next = arrowTarget(event.key, index, segments.length, rtl);
@@ -78,11 +97,11 @@ export function SegmentedControl<Id extends string>({
       ref={group}
       role="radiogroup"
       aria-label={label}
-      className={`relative flex rounded-full bg-surface-muted p-1 large:flex-col large:rounded-lg ${className ?? ''}`}
+      className={`relative flex rounded-full bg-surface-muted p-1 stacked:flex-col stacked:rounded-lg ${className ?? ''}`}
     >
       <span
         aria-hidden
-        className="absolute inset-y-1 start-1 rounded-full bg-primary-700 transition-thumb large:hidden [transform:translateX(calc(var(--mc-index)*100%))] rtl:[transform:translateX(calc(var(--mc-index)*-100%))]"
+        className="absolute inset-y-1 start-1 rounded-full bg-primary-700 transition-thumb stacked:hidden [transform:translateX(calc(var(--mc-index)*100%))] rtl:[transform:translateX(calc(var(--mc-index)*-100%))]"
         style={thumb}
       />
       {segments.map((segment, index) => {
@@ -99,11 +118,11 @@ export function SegmentedControl<Id extends string>({
             onKeyDown={(event) => {
               onKeyDown(event, index);
             }}
-            className={`relative z-10 min-h-11 flex-1 rounded-full px-3 type-subhead-strong transition-state ${
-              selected ? 'text-on-primary large:bg-primary-700' : 'text-text-secondary'
+            className={`relative z-10 min-h-11 min-w-0 flex-1 rounded-full type-subhead-strong transition-state ${
+              selected ? 'text-on-primary stacked:bg-primary-700' : 'text-text-secondary'
             }`}
           >
-            {segment.label}
+            <span className="inline-block px-1">{segment.label}</span>
           </Pressable>
         );
       })}

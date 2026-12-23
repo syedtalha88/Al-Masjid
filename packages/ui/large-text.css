@@ -6,6 +6,9 @@
  */
 @custom-variant large (:root[data-large-text] &);
 
+/* The same for one control whose labels do not fit side by side: it marks itself `data-stacked` (SegmentedControl). */
+@custom-variant stacked (&:is(:root[data-large-text] *, [data-stacked], [data-stacked] *));
+
 :root[data-large-text] {
   --spacing: max(0.15rem, 4px);
   --mc-gutter: 0.5rem;
