@@ -19,20 +19,56 @@
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
 | 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, T9.4 done (phone run = O81), T9.5 done on Claude Code's side (owner: O83 – O91), next T9.2 | – | – |
 
-## ▶ START HERE (23 Dec 2026)
+## ▶ CHECKPOINT 23 Dec 2026, ~19:20 IST — START HERE (newest; the blocks below are older history)
+
+Closed quickly on the owner's word (usage limit). **Night mode is off**, no timers. T9.2 is **not finished**.
+
+- **State:** branch `feat/phase-09`, pushed. `ab63ac73` = the k6 scripts and the local load stack (`load/`, `scripts/load/`); no full
+  `verify:quick` log was seen for it and it has had no security review. Clean tree except the owner's `.claude/settings.json`.
+- **Unfinished T9.2 work is in a git stash on this PC only:** "night-mode: interrupted T9.2 tuning (#234)" (find it with `git stash list`).
+  It holds: bundle parts read side by side (`packages/db/src/repos/public.ts`), one shared build per bundle / feed answer
+  (`packages/api/src/http/shared-answers.ts`, used in `routes/public.ts`), Caddy memory 128 → 256 MB (`docker-compose.stack.yml`,
+  `docker-compose.vps.yml`), `load/README.md`, `scripts/load/report.ts`. Its comments name DECISIONS #234, which is **not written yet**.
+- **Last checks of the stashed work:** db integration: coverage summary printed, test counts not checked. api integration: 707 passed,
+  1 skipped; `admin-email` and `admin-passkeys` did not run (native worker crash 3221226505, the known PC fault): run those two alone.
+- **T9.2 numbers so far miss the target** (reads p95 < 150 ms), short runs on this PC, no failed requests: version storm p95 2.34 s and
+  2.49 s; read mix p95 563 ms (median 9 ms), about 290 requests/s. The PC was short of memory (about 0.5 GB free) while an earlier run
+  was measured, so part of this may be the PC and not the app: not settled. No report yet (`docs/reports/LOAD_T9.2.md`).
+- **CI:** `10089dec` was still running on `ci/phase-09` (run 51339855096). `ab63ac73` has not been through CI.
+- **Local stack:** Docker is up with the load-test setup (test push service, two copies of each API). Run `pnpm stack:up:test` and
+  `pnpm db:migrate` before other e2e work.
+- **NEXT, in this order:**
+  1. **T9.2:** `git stash pop`, finish and test the tuning, write #234, re-measure with enough free memory, run the resilience parts, write
+     the report, security review of `10089dec..HEAD` (it changes public routes and infra).
+  2. **Round C, emergency guides** (review of `48ca7417..10089dec`, from reading the code; confirm each first):
+     - **HIGH** `docs/runbooks/SERVER_LOST.md:216`: donors read the view `v_pub_payment_profiles`, not `payment_live`. With the stolen
+       `migrate.env` a stranger can change that view (`collMod`), and a rebuild does not undo it. After the new DB passwords and before the
+       start: run the schema check, start only with no drift, then compare the UPI IDs in the public app too.
+     - MEDIUM `SERVER_LOST.md:206-237`: before "All good?" also check timings, posts, needy people's texts and library texts for each masjid;
+       for the live app compare with a point-in-time restore into a new cluster (O86).
+     - MEDIUM `KEY_ROTATION.md:247` → `DEPLOY.md:121`: after a break-in make a new CA as well as a new leaf (the old `ca.key` was on the
+       server), replace `cloudflare-origin-pull-ca.pem` in each environment's `certs/`, revoke the old Origin CA certificate.
+     - MEDIUM `SERVER_LOST.md:67`: a restored server has public port 22 closed: use `talha@10.66.0.1` through the tunnel, or Hostinger's
+       console; say what to do if the DB passwords changed since that backup.
+     - LOW `KEY_ROTATION.md:75`: repeat the `E=` line under "Going back".
+  3. **Merge to `main`** once CI is fully green (the owner agreed on 23 Dec). Staging then needs **O83** first, see below.
+  4. T9.3 → T9.7 → T9.6 + T9.9 (#184).
+- **Needs you:** O83 at the next merge; **O79 / #222** (urgent complaints) before the pilot; the rest is in `owner/MY_PENDING_TASKS.md`.
+
+## ▶ 23 Dec 2026 — NIGHT MODE NOTES (state before the checkpoint above; notes for helpers still apply)
 
 Night mode and new sessions read from here down to `## Older hand-offs`. Helpers keep these fields current
 (`.claude/commands/night-mode.md`, DECISIONS #216).
 
 - **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
   the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
-- **NEXT:** T9.2, see "Then" below.
+- **NEXT:** see the checkpoint above.
 - **Before the next merge to `main`:** `infra/compose/redis.conf` (AN6) and `docker-compose.vps.yml` (AP6, 30 s to stop) changed, and they belong to the host layer (#61). So the deploy to staging refuses the new build until the
   owner has run O83 (`provision.sh host <commit>`); staging keeps the old version until then.
 - **Then:** T9.2, load and resilience tests, at **medium** size (DECISIONS #228; text in `docs/phases/PHASE_09_HARDENING_LAUNCH.md` T9.2). Start by
   reading `scripts/load/push-fanout.ts` + `push-worker.ts` (the push part, d, exists since Phase 4). The k6 scripts go into a new `load/` folder, sizes as
   parameters. Only against the local stack; nothing against staging. Then, by #184: T9.3 → T9.7 → T9.6 + T9.9.
-- **In progress:** nothing.
+- **In progress:** nothing running; T9.2 is half done, see the checkpoint above.
 - **Done tonight:** T9.8a 43db82e (quick-start guide, #217) · T9.8b 05c9af3 ("What's new" sheet, #218) ·
   T9.8c 4f8353f (feedback category: already there, now tested, #219) · T9.8d 89afcec (pilot masjids, #220). T9.8 is done.
   Security review of T9.8 c/d, LOW findings (#221): L1 fdf00b3 (open grievances always in C6) · L3 5f3f021 (inserts refuse
