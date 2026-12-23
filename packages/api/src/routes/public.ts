@@ -84,7 +84,12 @@ const PREFIX = '/api/v1';
 export const CACHE = {
   immutable: 'public, max-age=31536000, immutable',
   redirect: 'public, s-maxage=15',
-  versions: 'public, s-maxage=15, stale-while-revalidate=60',
+  /**
+   * What the app takes as "this is the current version", and shows a UPI ID by (DECISIONS #233, review U3): never an
+   * older answer than the CDN's 15 s. No `stale-while-revalidate`: the phone's own HTTP cache would then hand out the
+   * last answer once more and only ask for the next time.
+   */
+  versions: 'public, max-age=0, s-maxage=15',
   config: 'public, s-maxage=60',
   resolve: 'public, s-maxage=300',
   library: 'public, s-maxage=86400',
@@ -368,11 +373,14 @@ export function publicRoutes(deps: PublicRouteDeps): RouteDefinition[] {
         }),
       },
       responses: { 200: masjidVersionsSchema },
-      handler: async ({ query, reply }) => {
+      handler: async ({ query, res, reply }) => {
         const ids = listParam(query.ids, MAX_VERSION_IDS, (item) => parseId(item) !== undefined).map((item) =>
           idOr404(item, 'NOT_FOUND'),
         );
-        return reply(200, Object.fromEntries(await getMasjidVersions(db, ids)));
+        const versions = await getMasjidVersions(db, ids);
+        // A purge of one masjid (takedown, UPI ID switched off) clears the answers that name it too.
+        if (ids.length > 0) cacheTag(res, ...ids.map((id) => `m-${idText(id)}`));
+        return reply(200, Object.fromEntries(versions));
       },
     }),
     defineRoute({

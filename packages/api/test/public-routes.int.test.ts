@@ -348,12 +348,13 @@ describe('follows', () => {
 });
 
 describe('versions, bundle, feed (01 §5.2 caching)', () => {
-  it('versions: ≤ 20 ids; unknown ids absent; CDN 15 s + swr', async () => {
+  it('versions: ≤ 20 ids; unknown ids absent; at most 15 s old, purged with each masjid (#233, U3)', async () => {
     const response = await request(app()).get(
       `/api/v1/masjids/versions?ids=${ALPHA},${BETA},${idText(seedId('none'))}`,
     );
     expect(response.status).toBe(200);
-    expect(response.headers['cache-control']).toBe(CACHE.versions);
+    expect(response.headers['cache-control']).toBe('public, max-age=0, s-maxage=15');
+    expect(response.headers['cache-tag']).toBe([ALPHA, BETA, idText(seedId('none'))].map((id) => `m-${id}`).join(', '));
     expect(Object.keys(response.body as object).sort()).toEqual([ALPHA, BETA].sort());
     expect((await request(app()).get('/api/v1/masjids/versions')).body).toEqual({});
     const tooMany = Array.from({ length: 21 }, (_, i) => idText(seedId(`v${String(i)}`))).join(',');

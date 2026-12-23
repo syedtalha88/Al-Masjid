@@ -157,7 +157,7 @@ masjid-connect/
 ### 5.2 Caching strategy (DECISIONS #8)
 | Resource | Endpoint | CDN `Cache-Control` | Client |
 |---|---|---|---|
-| Versions of followed masjids | `GET /api/v1/masjids/versions?ids=…` (≤ 20 ids, sorted) | `public, s-maxage=15, stale-while-revalidate=60` | Polled on app focus + every 60s while visible |
+| Versions of followed masjids | `GET /api/v1/masjids/versions?ids=…` (≤ 20 ids, sorted) | `public, max-age=0, s-maxage=15`; `Cache-Tag: m-<id>` for every id asked for. No `stale-while-revalidate`: the phone's own HTTP cache would hand out the previous answer once more (#233) | Polled on app focus + every 60s while visible |
 | Masjid bundle (profile, timings, special dates, ramadan, payment profile, active campaigns, chanda summary) | `GET /api/v1/masjids/:id/bundle?v=` | `public, max-age=31536000, immutable` when `v` matches current; if `v` stale → 302 to current `v` with `s-maxage=15` | TanStack Query, persisted |
 | Feed page | `GET /api/v1/masjids/:id/feed?v=&type=&aud=&cursor=` | immutable when `v` present | Infinite query, persisted first page |
 | Item detail | `GET /api/v1/items/:publicId?v=` | immutable with `v` | |

@@ -50,7 +50,7 @@ Exceeded → 429 with `Retry-After`.
 | `PATCH /devices/me/follows/:masjidId` | Device | `{muted}` | no-store |
 | `DELETE /devices/me/follows/:masjidId` | Device | Unfollow | no-store |
 | `GET /devices/me/follows` | Device | Server copy (used to reconcile local store) | no-store |
-| `GET /masjids/versions?ids=` | – | `{[id]: {v, status}}` for ≤ 20 ids | s-maxage=15, swr=60 |
+| `GET /masjids/versions?ids=` | – | `{[id]: {v, status}}` for ≤ 20 ids | max-age=0, s-maxage=15; tags `m-<id>` of all ids (#233) |
 | `GET /masjids/:id/bundle?v=` | – | Masjid profile, schedules (raw config — client resolves times), jumu'ah, special dates (next 60 days), ramadan, active payment profile `{vpa, payeeName}`, active campaigns summary, chanda (last 8 weeks if shown) | immutable w/ v |
 | `GET /masjids/:id/feed?v=&type=&aud=&cursor=&limit=` | – | Paginated items (limit ≤ 30), `aud` ∈ brothers/sisters → returns everyone + that audience | immutable w/ v |
 | `GET /masjids/:id/ruqyah?v=` | – | `{sections: [{category, entries}]}` — non-empty headings in A19 order, entries in the masjid's order; library content expanded (entries whose library entry is no longer verified left out); recordings as `audio {key, durationS, peaks?}` — the key, like voice notes (#127); a suspended masjid answers `{sections: []}` (DECISIONS #104, #130) | immutable w/ v |
