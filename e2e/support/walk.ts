@@ -48,8 +48,8 @@ export const APP_SCREENS = (masjid: string): readonly Screen[] => [
   { name: 'sheet-donate', path: '/items/seedD0000000', sheet: ['content', 'campaign.donateNow'] },
 ];
 
-export const SUPER_SCREENS = (masjid: string): readonly Screen[] =>
-  screens([
+export const SUPER_SCREENS = (masjid: string): readonly Screen[] => [
+  ...screens([
     ['super-home', '/'],
     ['super-dashboard', '/super'],
     ['super-masjids', '/super/masjids'],
@@ -65,7 +65,9 @@ export const SUPER_SCREENS = (masjid: string): readonly Screen[] =>
     ['super-settings', '/super/settings'],
     ['super-audit', '/super/audit'],
     ['super-stats', '/super/stats'],
-  ]);
+  ]),
+  { name: 'sheet-super-admins', path: '/super/settings', sheet: ['super', 'supers.title'] },
+];
 
 export const ADMIN_SCREENS: readonly Screen[] = [
   ...screens([

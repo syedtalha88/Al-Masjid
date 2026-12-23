@@ -25,6 +25,7 @@ import {
   type RemoveItemRequest,
   type REPORT_STATUS_VALUES,
   starterTemplatesAddedSchema,
+  superAdminAccountsSchema,
   type SuperAdminCreate,
   superAdminCreatedSchema,
   superDashboardSchema,
@@ -139,6 +140,12 @@ export const superApi = {
   removeAdmin: (adminId: string, masjidId: string) =>
     call(`${SUPER_API}/admins/${id(adminId)}/masjids/${id(masjidId)}`, noContentSchema, { method: 'DELETE' }),
   adminPhone: (adminId: string) => call(`${SUPER_API}/admins/${id(adminId)}/phone`, adminPhoneSchema),
+  /** C10 (F81): every Super Admin account. */
+  superAdmins: (signal?: AbortSignal) =>
+    call(`${SUPER_API}/super-admins`, superAdminAccountsSchema, signal ? { signal } : {}),
+  /** ★ */
+  lockSuperAdmin: (adminId: string) =>
+    call(`${SUPER_API}/super-admins/${id(adminId)}/lock`, noContentSchema, { method: 'POST' }),
   // Masjid self-registration queue (DECISIONS #199 D5e, DECISIONS #201).
   registrations: (status: (typeof REGISTRATION_STATUSES)[number], signal?: AbortSignal) =>
     call(`${SUPER_API}/registrations?status=${status}`, superRegistrationListSchema, signal ? { signal } : {}),

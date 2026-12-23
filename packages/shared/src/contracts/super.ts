@@ -178,6 +178,23 @@ export const superAdminCreatedSchema = inviteLinkSchema
   .extend({ adminId: z.string() })
   .meta({ id: 'SuperAdminCreated' });
 export const superAdminListSchema = z.object({ admins: z.array(superAdminRowSchema) }).meta({ id: 'SuperAdminList' });
+/** `GET /super-admins` (C10, F81): every Super Admin account, locked ones included. */
+export const superAdminAccountsSchema = z
+  .object({
+    superAdmins: z.array(
+      z.object({
+        id: z.string(),
+        displayName: z.string(),
+        status: z.enum(['invited', 'active', 'disabled']),
+        createdAt: z.iso.datetime(),
+        lastLoginAt: z.iso.datetime().optional(),
+        /** The signed-in one: they can't lock themselves out. */
+        you: z.boolean(),
+      }),
+    ),
+  })
+  .meta({ id: 'SuperAdminAccounts' });
+export type SuperAdminAccounts = z.infer<typeof superAdminAccountsSchema>;
 export const invitePurposeSchema = z.object({ purpose: z.enum(['register', 'add_device', 'recovery']) });
 export const countSchema = z.object({ count: z.number() }).meta({ id: 'SuperCount' });
 export const adminPhoneSchema = z.object({ phone: z.string().nullable() }).meta({ id: 'SuperAdminPhone' });
@@ -301,6 +318,7 @@ export const AUDIT_ACTION_NAMES = [
   'admin.add_to_masjid',
   'admin.create',
   'admin.invite',
+  'admin.lock',
   'admin.phone_view',
   'admin.remove_from_masjid',
   'admin.undertaking_accept',

@@ -32,7 +32,7 @@
   "REGISTRATION_OPEN": "You have already sent a request with this e-mail. We will e-mail you when it is decided.",
   "REGISTRATIONS_FULL": "We are checking many requests right now. Please try again tomorrow.",
   "REGISTRATION_NOT_FOUND": "This request was not found, or it has already been decided.",
-  "LAST_SIGN_IN_METHOD": "This is your only way to log in. First add your phone’s screen lock (My account → Logins), then you can remove it.",
+  "LAST_SIGN_IN_METHOD": "This is your only way to log in. First add another login (My account → Logins), then you can remove this one.",
   "UNDERTAKING_VERSION_MISMATCH": "The undertaking was updated. Please read the new version and accept it.",
   "READ_ONLY_MODE": "Changes are paused for a short while for maintenance. Your masjid's page still works. Please try again later.",
   "ADMIN_NOT_FOUND": "We couldn’t find this admin.",

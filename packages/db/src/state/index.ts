@@ -40,6 +40,7 @@ export {
   readInvite,
   recordLoginFailure,
   registerCredential,
+  removePasskey,
   renamePasskey,
   type ResolvedSession,
   resolveSession,
@@ -287,6 +288,7 @@ export {
 } from './stats.ts';
 export {
   acceptUndertaking,
+  lockSuperAdmin,
   type MasjidPatch,
   readAdminPhone,
   recordAuditExport,

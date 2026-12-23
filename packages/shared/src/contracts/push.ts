@@ -74,6 +74,9 @@ export type PushPayload = z.infer<typeof pushPayloadSchema>;
 export const ADMIN_ALERT_TYPES = [
   'credential_counter_regression',
   'super_passkey_added',
+  // F81 (DECISIONS #232): to every Super Admin still active — a passkey was removed, or one of them was locked out.
+  'super_passkey_removed',
+  'super_admin_locked',
   'push_job_stuck',
   'test',
   // The UPI change-lock (04 R1, T5.2): Super Admin on every request; every owner of the masjid on the request and each

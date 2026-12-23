@@ -20,6 +20,8 @@ type Logger = ReturnType<typeof createLogger>;
 const ALERT_PATH: Readonly<Record<AdminAlertPayload['type'], string>> = {
   credential_counter_regression: '/account',
   super_passkey_added: '/account',
+  super_passkey_removed: '/super/settings',
+  super_admin_locked: '/super/audit',
   push_job_stuck: '/super',
   test: '/',
   payment_request: '/super/payments',

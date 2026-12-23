@@ -8,6 +8,7 @@ import {
   listSessions,
   readInvite,
   removeAdminPushSubscription,
+  removePasskey,
   renamePasskey,
   revokeSessions,
   saveAdminPushSubscription,
@@ -20,6 +21,7 @@ import {
   inviteInfoSchema,
   inviteLinkSchema,
   passkeyLabelSchema,
+  passkeyRemovedSchema,
   pushSubscriptionSchema,
   undertakingAcceptSchema,
 } from '@mc/shared/contracts';
@@ -29,6 +31,7 @@ import { clearCookie, SESSION_COOKIE } from '../auth/cookies.ts';
 import { hashToken, newToken } from '../crypto/field.ts';
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
+import type { AlertService } from '../queue/alerts.ts';
 
 export interface AdminAuthDeps {
   readonly db: DbHandle;
@@ -36,6 +39,8 @@ export interface AdminAuthDeps {
   readonly pepper: Buffer;
   /** `ADMIN_ORIGIN` — "Add another device" links point there. */
   readonly adminOrigin: string;
+  /** Super Admin alerts: a passkey removed from a Super Admin account (F81). */
+  readonly alerts?: AlertService | undefined;
 }
 
 /** Invite and session tokens: 32 random bytes, base64url (43 characters). */
@@ -234,6 +239,37 @@ export function adminSessionRoutes(deps: AdminAuthDeps): RouteDefinition[] {
           throw new ApiProblem(404, 'NOT_FOUND');
         }
         return reply(204, {});
+      },
+    }),
+    defineRoute({
+      method: 'delete',
+      path: '/auth/passkeys/:id',
+      summary:
+        'Remove one of your passkeys (step-up; never the last way in): every other session and open login link ends, this session too when it used that passkey',
+      tags: ['auth'],
+      auth: 'session_step_up',
+      // A security step, like ending sessions: allowed before the undertaking and in read-only mode.
+      undertaking: 'exempt',
+      readOnly: 'exempt',
+      rateLimit: [{ bucket: 'adminWrites', key: 'session' }],
+      request: { params: z.object({ id: z.string().max(64) }) },
+      responses: { 200: passkeyRemovedSchema },
+      handler: async ({ auth, params, clock, requestId, res, reply }) => {
+        const id = parseId(params.id);
+        const removed = id
+          ? await removePasskey(deps.db, auth.scope, {
+              passkeyId: id,
+              sessionId: auth.session.sessionId,
+              now: clock.now(),
+              requestId,
+            })
+          : null;
+        if (!id || !removed) throw new ApiProblem(404, 'NOT_FOUND');
+        if (removed.signedOut) clearCookie(res, SESSION_COOKIE);
+        if (removed.role === 'super_admin') {
+          void deps.alerts?.raise({ type: 'super_passkey_removed', to: { kind: 'super' }, key: idText(id) });
+        }
+        return reply(200, { signedOut: removed.signedOut });
       },
     }),
     defineRoute({

@@ -128,7 +128,7 @@ export async function setMasjidPilot(
 
 /**
  * Takes a masjid admin for one of the ★ actions on their logins. A Super Admin is never a target here, not even the caller:
- * they use their own "My account", or the server bootstrap (DECISIONS #232).
+ * their account has its own guarded action ({@link lockSuperAdmin}) and their own "My account" (DECISIONS #232).
  *
  * @throws StateError ADMIN_NOT_FOUND, FORBIDDEN (a Super Admin).
  */
@@ -205,6 +205,55 @@ export async function revokeAdminPasskeys(
       ...(input.requestId ? { requestId: input.requestId } : {}),
     });
     return passkeys;
+  });
+}
+
+/**
+ * ★ Locks another Super Admin out for good (F81): the account becomes `disabled` and everything it had ends in the same
+ * transaction — passkeys, sessions with their step-up, alert phones, open links. There is no unlock: a wrongly locked
+ * person gets a new account from the server (bootstrap).
+ *
+ * Never oneself, so at least one active Super Admin always remains: the caller. That also holds when two lock each other at
+ * the same moment — both transactions write both accounts, so one of them runs second and finds its caller locked.
+ *
+ * @throws StateError FORBIDDEN (not super, or locked meanwhile), STEP_UP_REQUIRED, CANNOT_LOCK_SELF, ADMIN_NOT_FOUND
+ *   (unknown, already locked, or a masjid admin).
+ */
+export async function lockSuperAdmin(
+  handle: DbHandle,
+  scope: Scope,
+  input: { adminId: UUID; requestId?: string; now?: Date },
+): Promise<void> {
+  const actor = requireSuper(scope, { stepUp: true, ...(input.now ? { now: input.now } : {}) });
+  if (input.adminId.equals(actor.adminId)) throw new StateError('CANNOT_LOCK_SELF');
+  await withTransaction(handle, scope, async (ctx) => {
+    const now = input.now ?? new Date();
+    const caller = await holdAdmin(ctx, actor.adminId, now);
+    if (caller?.role !== 'super_admin' || caller.status !== 'active') throw new StateError('FORBIDDEN');
+    const { matchedCount } = await ctx.db
+      .collection<{ _id: UUID; role: string; status: string; updated_at: Date }>('admin_users')
+      .updateOne(
+        { _id: input.adminId, role: 'super_admin', status: { $ne: 'disabled' } },
+        { $set: { status: 'disabled', updated_at: now } },
+        { session: ctx.session },
+      );
+    if (matchedCount !== 1) throw new StateError('ADMIN_NOT_FOUND');
+    const requestId = input.requestId ? { requestId: input.requestId } : {};
+    const { sessions } = await endAllAccess(ctx, {
+      adminId: input.adminId,
+      reason: 'locked_by_super_admin',
+      now,
+      ...requestId,
+    });
+    const target = { targetType: 'admin', targetId: input.adminId.toHexString(), ...requestId };
+    await writeAudit(ctx, { action: 'admin.lock', ...target, meta: { role: 'super_admin' } });
+    if (sessions > 0) {
+      await writeAudit(ctx, {
+        action: 'session.revoke',
+        ...target,
+        meta: { reason: 'locked_by_super_admin', count: sessions },
+      });
+    }
   });
 }
 

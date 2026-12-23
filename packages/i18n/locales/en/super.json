@@ -685,5 +685,24 @@
     "rejectSubmit": "Reject request",
     "rejected": "Request rejected.",
     "openMasjid": "Open the masjid"
+  },
+  "supers": {
+    "title": "Super Admins",
+    "row": "See who has full access, or lock someone out",
+    "lead": "These people can do everything in this app. If a login is lost or stolen, lock it out here.",
+    "you": "You",
+    "statuses": {
+      "invited": "Not logged in yet",
+      "active": "Active",
+      "disabled": "Locked out"
+    },
+    "lastLogin": "Last login {date}",
+    "neverLogin": "Never logged in",
+    "lock": "Lock out",
+    "lockLabel": "Lock out {name}",
+    "confirmTitle": "Lock out {name}?",
+    "confirmBody": "All their phones are logged out at once and every login and link stops working. You can’t undo this in the app.",
+    "locked": "{name} is locked out",
+    "onlyYou": "You are the only Super Admin. If your own phone is lost, use “Logins” in My account on another phone."
   }
 }

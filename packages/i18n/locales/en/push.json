@@ -91,6 +91,14 @@
     "server_service": {
       "title": "A server part keeps failing",
       "body": "A part of the server keeps stopping, or a server task failed. Follow the runbook."
+    },
+    "super_passkey_removed": {
+      "title": "Passkey removed from a Super Admin account",
+      "body": "A passkey was just removed from a Super Admin account. If nobody you know did this, open Settings and check Super Admins now."
+    },
+    "super_admin_locked": {
+      "title": "A Super Admin was locked out",
+      "body": "One Super Admin locked another one out. Check in the Audit log who did it."
     }
   }
 }

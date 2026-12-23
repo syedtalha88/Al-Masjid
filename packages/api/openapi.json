@@ -284,6 +284,17 @@
           "passkeys"
         ]
       },
+      "PasskeyRemoved": {
+        "type": "object",
+        "properties": {
+          "signedOut": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "signedOut"
+        ]
+      },
       "InviteLink": {
         "type": "object",
         "properties": {
@@ -4963,6 +4974,54 @@
         },
         "required": [
           "count"
+        ]
+      },
+      "SuperAdminAccounts": {
+        "type": "object",
+        "properties": {
+          "superAdmins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "displayName": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "invited",
+                    "active",
+                    "disabled"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "lastLoginAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "you": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "id",
+                "displayName",
+                "status",
+                "createdAt",
+                "you"
+              ]
+            }
+          }
+        },
+        "required": [
+          "superAdmins"
         ]
       },
       "SuperAdminPhone": {
@@ -10461,6 +10520,35 @@
         "responses": {
           "204": {
             "description": "HTTP 204"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove one of your passkeys (step-up; never the last way in): every other session and open login link ends, this session too when it used that passkey",
+        "tags": [
+          "auth"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyRemoved"
+                }
+              }
+            }
           }
         }
       }
@@ -17381,6 +17469,50 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/super/super-admins": {
+      "get": {
+        "summary": "Every Super Admin account, locked ones included (C10)",
+        "tags": [
+          "super"
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuperAdminAccounts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/super/super-admins/{id}/lock": {
+      "post": {
+        "summary": "★ Lock another Super Admin out for good: every way in ends, every other Super Admin is alerted; 403 for yourself",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
           }
         }
       }

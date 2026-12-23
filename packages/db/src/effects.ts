@@ -103,6 +103,8 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'admin.add_to_masjid': ['role'],
   'admin.remove_from_masjid': [],
   'admin.invite': ['purpose'],
+  // A Super Admin locked another one out for good (F81, DECISIONS #232).
+  'admin.lock': ['role'],
   'admin.phone_view': [],
   // Masjid self-registration (DECISIONS #199 D5e / #201): the ids are the request's; never name, phone or address.
   'registration.phone_view': [],

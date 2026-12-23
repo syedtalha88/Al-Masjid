@@ -92,7 +92,9 @@ export {
   listAudit,
   listMasjids,
   listPilotMasjidIds,
+  listSuperAdmins,
   type MasjidRow,
+  type SuperAdminAccount,
 } from './super.ts';
 export {
   getTemplateForSuper,

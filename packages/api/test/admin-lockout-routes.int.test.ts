@@ -1,7 +1,8 @@
 // DECISIONS #232 — shutting an admin out, over HTTP and as api-admin's own database user: login links end with a lock-out, no login link
 // for a Super Admin, removing one's own passkey, and one Super Admin locking another one out (F81). The data layer's rules
 // and races are in packages/db/test/admin-lockout.int.test.ts.
-import { parseId } from '@mc/db';
+import { idText, parseId } from '@mc/db';
+import { superAdminAccountsSchema } from '@mc/shared/contracts';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -37,6 +38,10 @@ const inviteStatus = async (url: string) =>
   (await request(app()).get(`/api/admin/auth/invite/${new URL(url).hash.slice(1)}`)).status;
 const idOf = async (cookie: string) =>
   ((await as(cookie, 'get', '/api/admin/auth/me')).body as { admin: { id: string } }).admin.id;
+const passkeysOf = async (cookie: string) =>
+  ((await as(cookie, 'get', '/api/admin/auth/passkeys')).body as { passkeys: { id: string }[] }).passkeys.map(
+    (p) => p.id,
+  );
 /** A fresh step-up on every live session of this admin (the real one needs a passkey — admin-passkeys.int). */
 const confirm = async (adminId: string, at: Date | null = clock.now()) => {
   const id = parseId(adminId);
@@ -100,9 +105,13 @@ describe('login links end with the lock-out', () => {
 });
 
 describe('a Super Admin is never the target of the masjid-admin actions', () => {
-  it('403 for a login link, revoke-sessions and revoke-passkeys of another Super Admin', async () => {
+  it('403 for a login link, revoke-sessions and revoke-passkeys — for another one and for oneself', async () => {
     const other = await anotherSuper();
-    for (const id of [other.adminId]) {
+    const mine = superAdminAccountsSchema
+      .parse((await asSuper('get', '/super-admins')).body)
+      .superAdmins.find((row) => row.you);
+    if (!mine) throw new Error('the caller is not listed');
+    for (const id of [other.adminId, mine.id]) {
       for (const purpose of ['register', 'add_device', 'recovery']) {
         const link = await asSuper('post', `/admins/${id}/invites`).send({ purpose });
         expect(link.body, purpose).toMatchObject({ status: 403, code: 'FORBIDDEN' });
@@ -120,5 +129,115 @@ describe('a Super Admin is never the target of the masjid-admin actions', () => 
     expect(
       (await asSuper('post', `/admins/${admin.adminId}/invites`).send({ purpose: 'recovery' })).body,
     ).toMatchObject({ code: 'STEP_UP_REQUIRED' });
+  });
+});
+
+describe('DELETE /auth/passkeys/:id (F81)', () => {
+  it('step-up, own passkeys only, never the last one; the other phone is logged out and its passkey gone', async () => {
+    const admin = await masjidAdmin();
+    const remove = (cookie: string, id: string) => as(cookie, 'delete', `/api/admin/auth/passkeys/${id}`);
+    const [first] = await passkeysOf(admin.cookie);
+    if (!first) throw new Error('no passkey');
+    expect((await request(app()).delete(`/api/admin/auth/passkeys/${first}`).set(CSRF)).status).toBe(401);
+    expect((await remove(admin.cookie, first)).body).toMatchObject({ status: 403, code: 'STEP_UP_REQUIRED' });
+    await confirm(admin.adminId, new Date(clock.now().getTime() - 6 * 60_000));
+    expect((await remove(admin.cookie, first)).body).toMatchObject({ code: 'STEP_UP_REQUIRED' });
+    await confirm(admin.adminId);
+    expect((await remove(admin.cookie, first)).body).toMatchObject({ status: 409, code: 'LAST_SIGN_IN_METHOD' });
+
+    const lost = await register(await addPhone(admin));
+    const lostKey = (await passkeysOf(admin.cookie)).find((id) => id !== first);
+    if (!lostKey) throw new Error('no second passkey');
+    const stranger = await masjidAdmin();
+    await confirm(stranger.adminId);
+    for (const id of [lostKey, 'not-an-id', '8f14e45f-ceea-467a-9a1b-2b3c4d5e6f70']) {
+      expect((await remove(stranger.cookie, id)).body).toMatchObject({ status: 404, code: 'NOT_FOUND' });
+    }
+    const open = await addPhone(admin);
+    const removed = await remove(admin.cookie, lostKey);
+    expect([removed.status, removed.body]).toEqual([200, { signedOut: false }]);
+    expect(removed.headers['set-cookie']).toBeUndefined();
+    expect((await as(lost, 'get', '/api/admin/auth/me')).status).toBe(401);
+    expect((await as(admin.cookie, 'get', '/api/admin/auth/me')).status).toBe(200);
+    expect(await passkeysOf(admin.cookie)).toEqual([first]);
+    expect(await inviteStatus(open)).toBe(404);
+    expect(raised).toEqual([]); // a masjid admin's own business
+  });
+
+  it('works in read-only mode and before the undertaking; removing this phone’s own login logs it out', async () => {
+    const admin = await masjidAdmin(); // has not accepted the undertaking
+    const [own] = await passkeysOf(admin.cookie);
+    await register(await addPhone(admin));
+    await confirm(admin.adminId);
+    expect((await asSuper('post', '/settings/read-only').send({ readOnly: true })).status).toBe(200);
+    try {
+      const removed = await as(admin.cookie, 'delete', `/api/admin/auth/passkeys/${String(own)}`);
+      expect([removed.status, removed.body]).toEqual([200, { signedOut: true }]);
+      expect(String(removed.headers['set-cookie'])).toContain('__Host-mc_sess=; Max-Age=0');
+      expect((await as(admin.cookie, 'get', '/api/admin/auth/me')).status).toBe(401);
+    } finally {
+      await asSuper('post', '/settings/read-only').send({ readOnly: false });
+    }
+  });
+
+  it('a Super Admin removing a passkey alerts every Super Admin', async () => {
+    const other = await anotherSuper();
+    const [first] = await passkeysOf(other.cookie);
+    await register(await addPhone(other));
+    const added = (await passkeysOf(other.cookie)).find((id) => id !== first);
+    await confirm(other.adminId);
+    expect((await as(other.cookie, 'delete', `/api/admin/auth/passkeys/${String(added)}`)).status).toBe(200);
+    expect(raised.filter((alert) => alert.type === 'super_passkey_removed')).toEqual([
+      { type: 'super_passkey_removed', to: { kind: 'super' }, key: added },
+    ]);
+  });
+});
+
+describe('Super Admin accounts (C10, F81)', () => {
+  it('lists every account with “you”; no session → 401, a masjid admin → 403', async () => {
+    const other = await anotherSuper();
+    const admin = await masjidAdmin();
+    const { superAdmins } = superAdminAccountsSchema.parse((await asSuper('get', '/super-admins')).body);
+    expect(superAdmins.filter((row) => row.you)).toHaveLength(1);
+    expect(superAdmins.find((row) => row.id === other.adminId)).toMatchObject({
+      displayName: 'Test Super Two',
+      status: 'active',
+      you: false,
+    });
+    expect(JSON.stringify(superAdmins)).not.toMatch(/user_handle|email|phone/);
+    const lock = `/api/super/super-admins/${other.adminId}/lock`;
+    expect((await request(app()).get('/api/super/super-admins')).status).toBe(401);
+    expect((await request(app()).post(lock).set(CSRF)).status).toBe(401);
+    expect((await as(admin.cookie, 'get', '/api/super/super-admins')).status).toBe(403);
+    await confirm(admin.adminId);
+    expect((await as(admin.cookie, 'post', lock)).body).toMatchObject({ code: 'FORBIDDEN' });
+    expect((await as(other.cookie, 'get', '/api/admin/auth/me')).status).toBe(200);
+  });
+
+  it('locking: ★, never oneself or a masjid admin; the locked one is out at once and the others are alerted', async () => {
+    const other = await anotherSuper();
+    const open = await addPhone(other);
+    const admin = await masjidAdmin();
+    const lock = (id: string) => asSuper('post', `/super-admins/${id}/lock`);
+    await stepUp(false);
+    expect((await lock(other.adminId)).body).toMatchObject({ status: 403, code: 'STEP_UP_REQUIRED' });
+    await stepUp(true);
+    const { superAdmins } = superAdminAccountsSchema.parse((await asSuper('get', '/super-admins')).body);
+    const you = superAdmins.find((row) => row.you);
+    expect((await lock(String(you?.id))).body).toMatchObject({ status: 403, code: 'FORBIDDEN' });
+    for (const id of [admin.adminId, 'not-an-id', '8f14e45f-ceea-467a-9a1b-2b3c4d5e6f70']) {
+      expect((await lock(id)).body).toMatchObject({ status: 404, code: 'ADMIN_NOT_FOUND' });
+    }
+    expect(raised).toEqual([]);
+
+    expect((await lock(other.adminId)).status).toBe(204);
+    expect((await as(other.cookie, 'get', '/api/admin/auth/me')).status).toBe(401);
+    expect(await inviteStatus(open)).toBe(404);
+    expect(raised).toEqual([{ type: 'super_admin_locked', to: { kind: 'super' }, key: other.adminId }]);
+    expect((await lock(other.adminId)).status).toBe(404); // once
+    const id = parseId(other.adminId);
+    const entry = await db().collection('audit_log').findOne({ action: 'admin.lock', target_id: id?.toHexString() });
+    expect(entry).toMatchObject({ actor_type: 'super_admin' });
+    expect(idText(entry?.['actor_id'] as Parameters<typeof idText>[0])).toBe(you?.id);
   });
 });

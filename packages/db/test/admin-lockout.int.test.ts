@@ -9,6 +9,7 @@ import { MIGRATIONS } from '../migrations/index.ts';
 import { createDbHandle, type DbHandle } from '../src/client.ts';
 import { StateError } from '../src/effects.ts';
 import { runMigrations } from '../src/migrate/index.ts';
+import { listSuperAdmins } from '../src/repos/index.ts';
 import { adminScope, publicScope, superScope } from '../src/scope.ts';
 import {
   acceptInviteWithEmail,
@@ -20,10 +21,13 @@ import {
   createMasjid,
   findLoginCredential,
   type InvitePurpose,
+  lockSuperAdmin,
   type NewCredential,
   readInvite,
   registerCredential,
   removeAdminFromMasjid,
+  removePasskey,
+  removeSignInEmail,
   revokeAdminPasskeys,
   revokeAdminSessions,
   revokeSessions,
@@ -361,5 +365,225 @@ describe('the masjid-admin actions never touch a Super Admin', () => {
     }
     expect(await live('webauthn_credentials', other)).toBe(1);
     expect(await live('admin_sessions', other)).toBe(1);
+  });
+});
+
+/** Adds a passkey + session to the admin; returns the session and the credential's document id. */
+async function secondPhone(adminId: UUID) {
+  const cred = credential();
+  const { sessionId } = await register(await link(adminId, 'add_device'), cred);
+  const doc = await raw('webauthn_credentials').findOne({ admin_id: adminId, credential_id: new Binary(cred.id) });
+  if (!doc) throw new Error('credential not stored');
+  return { sessionId, passkeyId: doc._id, cred };
+}
+const passkeyOf = async (admin: { cred: NewCredential }) => {
+  const found = await findLoginCredential(h(), publicScope(), admin.cred.id);
+  if (!found) throw new Error('credential not found');
+  return found.credentialDocId;
+};
+const stepUp = (sessionId: UUID, at = new Date()) =>
+  raw('admin_sessions').updateOne({ _id: sessionId }, { $set: { step_up_at: at } });
+
+describe('removePasskey (F81)', () => {
+  it('removes the lost phone: its passkey, every other session, alert phones and links; this phone stays', async () => {
+    const admin = await activeAdmin(); // this phone
+    const lost = await secondPhone(admin.adminId);
+    for (const [label, session_id] of [
+      ['this', admin.sessionId],
+      ['lost', lost.sessionId],
+    ] as const) {
+      await raw('admin_push_subscriptions').insertOne(
+        {
+          _id: newId(),
+          admin_id: admin.adminId,
+          session_id,
+          endpoint: `https://fcm.googleapis.com/fcm/send/${label}-${admin.adminId.toHexString()}`,
+          created_at: new Date(),
+        },
+        { bypassDocumentValidation: true },
+      );
+    }
+    const open = await link(admin.adminId, 'add_device');
+    const result = await removePasskey(h(), admin.me, {
+      passkeyId: lost.passkeyId,
+      sessionId: admin.sessionId,
+      requestId: 'r-remove',
+    });
+    expect(result).toEqual({ signedOut: false, role: 'masjid_admin' });
+    expect(await findLoginCredential(h(), publicScope(), lost.cred.id)).toBeNull();
+    expect(await findLoginCredential(h(), publicScope(), admin.cred.id)).not.toBeNull();
+    expect(await raw('admin_sessions').findOne({ _id: lost.sessionId })).toMatchObject({
+      revoked_reason: 'credential_revoked',
+    });
+    expect(await raw('admin_sessions').findOne({ _id: admin.sessionId })).not.toHaveProperty('revoked_at');
+    expect(
+      (await raw('admin_push_subscriptions').find({ admin_id: admin.adminId }).toArray()).map((s) => s['session_id']),
+    ).toEqual([admin.sessionId]);
+    expect(await code(register(open))).toBe('INVITE_INVALID');
+    expect(await audits(admin.adminId, 'credential.revoke')).toMatchObject([
+      { actor_type: 'admin', actor_id: admin.adminId, meta: { reason: 'revoked_by_admin' }, request_id: 'r-remove' },
+    ]);
+    expect(await audits(admin.adminId, 'session.revoke')).toMatchObject([
+      { meta: { reason: 'credential_revoked', count: 1 } },
+    ]);
+    // Again, or a made-up id: not there.
+    expect(await removePasskey(h(), admin.me, { passkeyId: lost.passkeyId, sessionId: admin.sessionId })).toBeNull();
+  });
+
+  it('removing the passkey of the phone in hand ends this session too — also when it only confirmed the step-up', async () => {
+    const admin = await activeAdmin();
+    await secondPhone(admin.adminId);
+    expect(
+      await removePasskey(h(), admin.me, { passkeyId: await passkeyOf(admin), sessionId: admin.sessionId }),
+    ).toMatchObject({ signedOut: true });
+    expect(await live('admin_sessions', admin.adminId)).toBe(0);
+
+    const other = await activeAdmin();
+    const phone = await secondPhone(other.adminId);
+    await completeAssertion(h(), publicScope(), {
+      credentialDocId: phone.passkeyId,
+      newCounter: 0,
+      sessionTokenHash: randomBytes(32),
+      stepUpSessionId: other.sessionId,
+    });
+    expect(
+      await removePasskey(h(), other.me, { passkeyId: phone.passkeyId, sessionId: other.sessionId }),
+    ).toMatchObject({ signedOut: true });
+  });
+
+  it('never the last way in; a masjid admin’s e-mail login counts, unless it was removed', async () => {
+    const admin = await activeAdmin();
+    const only = { passkeyId: await passkeyOf(admin), sessionId: admin.sessionId };
+    expect(await code(removePasskey(h(), admin.me, only))).toBe('LAST_SIGN_IN_METHOD');
+    expect(await live('webauthn_credentials', admin.adminId)).toBe(1);
+    await setSignInEmail(h(), admin.me, {
+      sessionId: admin.sessionId,
+      emailHash: randomBytes(32),
+      emailEnc: CIPHER,
+      now: new Date(),
+    });
+    expect(await removePasskey(h(), admin.me, only)).toMatchObject({ signedOut: true });
+
+    const superAdmin = await insertSuper('invited');
+    const { sessionId } = await register(await link(superAdmin, 'register'));
+    await stepUp(sessionId);
+    const [key] = await raw('webauthn_credentials').find({ admin_id: superAdmin }).toArray();
+    if (!key) throw new Error('no passkey');
+    expect(await code(removePasskey(h(), superScope(superAdmin), { passkeyId: key._id, sessionId }))).toBe(
+      'LAST_SIGN_IN_METHOD',
+    );
+  });
+
+  it('needs a fresh step-up on the caller’s own live session; another admin’s passkey is “not there”', async () => {
+    const admin = await activeAdmin();
+    const phone = await secondPhone(admin.adminId);
+    const other = await activeAdmin();
+    await secondPhone(other.adminId);
+    const remove = (sessionId: UUID, passkeyId = phone.passkeyId) =>
+      code(removePasskey(h(), admin.me, { passkeyId, sessionId }));
+    await raw('admin_sessions').updateOne({ _id: admin.sessionId }, { $unset: { step_up_at: '' } });
+    expect(await remove(admin.sessionId)).toBe('STEP_UP_REQUIRED');
+    await stepUp(admin.sessionId, new Date(Date.now() - 6 * 60_000));
+    expect(await remove(admin.sessionId)).toBe('STEP_UP_REQUIRED');
+    expect(await remove(other.sessionId)).toBe('STEP_UP_REQUIRED'); // someone else's stepped-up session
+    await stepUp(admin.sessionId);
+    expect(
+      await removePasskey(h(), admin.me, { passkeyId: await passkeyOf(other), sessionId: admin.sessionId }),
+    ).toBeNull();
+    expect(await live('webauthn_credentials', other.adminId)).toBe(2);
+    expect(await code(removePasskey(h(), publicScope(), { passkeyId: newId(), sessionId: newId() }))).toBe('FORBIDDEN');
+    await raw('admin_users').updateOne({ _id: admin.adminId }, { $set: { status: 'disabled' } });
+    expect(await remove(admin.sessionId)).toBe('FORBIDDEN');
+  });
+
+  it('two removals at once (or one with “Remove e-mail login”) always leave one way in', async () => {
+    for (let round = 0; round < 6; round += 1) {
+      const admin = await activeAdmin();
+      const phone = await secondPhone(admin.adminId);
+      await stepUp(phone.sessionId);
+      const results = await Promise.all([
+        code(removePasskey(h(), admin.me, { passkeyId: phone.passkeyId, sessionId: admin.sessionId })),
+        code(removePasskey(h(), admin.me, { passkeyId: await passkeyOf(admin), sessionId: phone.sessionId })),
+      ]);
+      expect(results.filter((r) => r === 'ok')).toHaveLength(1);
+      expect(await live('webauthn_credentials', admin.adminId)).toBe(1);
+
+      const mailed = await activeAdmin();
+      await setSignInEmail(h(), mailed.me, {
+        sessionId: mailed.sessionId,
+        emailHash: randomBytes(32),
+        emailEnc: CIPHER,
+        now: new Date(),
+      });
+      const passkeyId = await passkeyOf(mailed);
+      await Promise.all([
+        code(removePasskey(h(), mailed.me, { passkeyId, sessionId: mailed.sessionId })),
+        code(removeSignInEmail(h(), mailed.me, { now: new Date() })),
+      ]);
+      const user = await raw('admin_users').findOne({ _id: mailed.adminId });
+      const ways = (await live('webauthn_credentials', mailed.adminId)) + (user?.['email_hash'] ? 1 : 0);
+      expect(ways, `round ${String(round)}`).toBe(1);
+    }
+  });
+});
+
+describe('lockSuperAdmin (F81)', () => {
+  /** An active Super Admin with one passkey and one session. */
+  async function superWithLogin() {
+    const adminId = await insertSuper('invited');
+    const cred = credential();
+    await register(await link(adminId, 'register'), cred);
+    return { adminId, cred };
+  }
+
+  it('ends everything the other Super Admin has, for good; audited; listed as locked', async () => {
+    const other = await superWithLogin();
+    const open = await link(other.adminId, 'add_device');
+    await lockSuperAdmin(h(), fresh(), { adminId: other.adminId, requestId: 'r-lock' });
+    expect(await raw('admin_users').findOne({ _id: other.adminId })).toMatchObject({ status: 'disabled' });
+    expect(await findLoginCredential(h(), publicScope(), other.cred.id)).toBeNull();
+    expect(await live('webauthn_credentials', other.adminId)).toBe(0);
+    expect(await live('admin_sessions', other.adminId)).toBe(0);
+    expect(await code(register(open))).toBe('INVITE_INVALID');
+    expect(await audits(other.adminId, 'admin.lock')).toMatchObject([
+      { actor_type: 'super_admin', actor_id: superId, meta: { role: 'super_admin' }, request_id: 'r-lock' },
+    ]);
+    const listed = await listSuperAdmins(h(), fresh());
+    expect(listed.find((row) => row.id.equals(other.adminId))).toMatchObject({
+      displayName: 'Test Super',
+      status: 'disabled',
+    });
+    expect(await code(lockSuperAdmin(h(), fresh(), { adminId: other.adminId }))).toBe('ADMIN_NOT_FOUND');
+  });
+
+  it('refuses oneself, a masjid admin, no step-up, other scopes, and a caller who is locked already', async () => {
+    const other = await superWithLogin();
+    const admin = await activeAdmin();
+    const lock = (scope: Parameters<typeof lockSuperAdmin>[1], adminId = other.adminId) =>
+      code(lockSuperAdmin(h(), scope, { adminId }));
+    expect(await lock(fresh(), superId)).toBe('CANNOT_LOCK_SELF');
+    expect(await lock(fresh(), admin.adminId)).toBe('ADMIN_NOT_FOUND');
+    expect(await lock(fresh(), newId())).toBe('ADMIN_NOT_FOUND');
+    expect(await lock(superScope(superId))).toBe('STEP_UP_REQUIRED');
+    expect(await lock(superScope(superId, new Date(Date.now() - 6 * 60_000)))).toBe('STEP_UP_REQUIRED');
+    expect(await lock(admin.me)).toBe('FORBIDDEN');
+    expect(await lock(fresh(await insertSuper('disabled')))).toBe('FORBIDDEN');
+    expect(await code(listSuperAdmins(h(), admin.me))).toBe('FORBIDDEN');
+    expect(await raw('admin_users').findOne({ _id: other.adminId })).toMatchObject({ status: 'active' });
+  });
+
+  it('two Super Admins locking each other at once: exactly one stays active', async () => {
+    for (let round = 0; round < 6; round += 1) {
+      const a = await superWithLogin();
+      const b = await superWithLogin();
+      const results = await Promise.all([
+        code(lockSuperAdmin(h(), fresh(a.adminId), { adminId: b.adminId })),
+        code(lockSuperAdmin(h(), fresh(b.adminId), { adminId: a.adminId })),
+      ]);
+      expect(results.slice().sort(), `round ${String(round)}`).toEqual(['FORBIDDEN', 'ok']);
+      expect(await raw('admin_users').countDocuments({ _id: { $in: [a.adminId, b.adminId] }, status: 'active' })).toBe(
+        1,
+      );
+    }
   });
 });

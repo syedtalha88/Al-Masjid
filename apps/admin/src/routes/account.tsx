@@ -3,6 +3,7 @@ import type { InviteLink } from '@mc/shared/contracts';
 import {
   Button,
   Dialog,
+  IconButton,
   InfoNote,
   ListRow,
   SectionHeader,
@@ -12,14 +13,23 @@ import {
   TextField,
   useToast,
 } from '@mc/ui/components';
-import { CopyIcon, DeviceMobileIcon, FingerprintIcon, PlusIcon, ShareIcon, SignOutIcon } from '@mc/ui/icons';
+import {
+  CopyIcon,
+  DeviceMobileIcon,
+  FingerprintIcon,
+  PencilIcon,
+  PlusIcon,
+  ShareIcon,
+  SignOutIcon,
+  TrashIcon,
+} from '@mc/ui/icons';
 import { Screen, useNavigator } from '@mc/ui/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { stopAlertsOnSignOut, useAlerts } from '../features/alerts/use-alerts.ts';
-import { authApi } from '../features/auth/api/auth-api.ts';
+import { authApi, SIGN_IN_METHODS_KEY } from '../features/auth/api/auth-api.ts';
 import { LanguagePicker } from '../features/auth/components/LanguagePicker.tsx';
 import { SignInEmailSection } from '../features/auth/components/SignInEmailSection.tsx';
 import { StepUpCancelled, StepUpProvider, useStepUp } from '../features/auth/components/StepUpProvider.tsx';
@@ -34,7 +44,7 @@ const SESSIONS_KEY = ['auth', 'sessions'] as const;
 const PASSKEYS_KEY = ['auth', 'passkeys'] as const;
 
 /**
- * B13 "My account": language, logins (passkeys: rename, add another phone; e-mail login — DECISIONS #199), logged-in devices (log out one), log out,
+ * B13 "My account": language, logins (passkeys: rename, remove — F81 —, add another phone; e-mail login — DECISIONS #199), logged-in devices (log out one), log out,
  * log out everywhere, and the accepted undertaking version.
  */
 /** Adding a passkey needs the screen lock again (security review H1), so the screen has the step-up dialog. */
@@ -57,6 +67,7 @@ function AccountContent() {
   const sessions = useQuery({ queryKey: SESSIONS_KEY, queryFn: ({ signal }) => authApi.sessions(signal) });
   const passkeys = useQuery({ queryKey: PASSKEYS_KEY, queryFn: ({ signal }) => authApi.passkeys(signal) });
   const [renaming, setRenaming] = useState<{ id: string; label: string } | null>(null);
+  const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null);
   const [link, setLink] = useState<InviteLink | null>(null);
   const [confirmAll, setConfirmAll] = useState(false);
   const [notes, setNotes] = useState(false);
@@ -78,6 +89,32 @@ function AccountContent() {
       await queryClient.invalidateQueries({ queryKey: PASSKEYS_KEY });
     },
     onError,
+  });
+  // F81: a masjid admin's e-mail login counts as another way in; the server decides, this only explains it up front.
+  const methods = useQuery({
+    queryKey: SIGN_IN_METHODS_KEY,
+    queryFn: ({ signal }) => authApi.signInMethods(signal),
+    enabled: me.admin.role === 'masjid_admin',
+  });
+  const onlyWayIn = passkeys.data?.passkeys.length === 1 && !methods.data?.email;
+  const remove = useMutation({
+    mutationFn: (id: string) => runWithStepUp(() => authApi.removePasskey(id)),
+    onSuccess: async ({ signedOut: here }) => {
+      setRemoving(null);
+      toast.show({ message: t('account.passkeyRemoved'), tone: 'success' });
+      if (here) {
+        await signedOut();
+        return;
+      }
+      await Promise.all(
+        [PASSKEYS_KEY, SESSIONS_KEY, SIGN_IN_METHODS_KEY].map((queryKey) =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      );
+    },
+    onError: (error) => {
+      if (!(error instanceof StepUpCancelled)) onError(error);
+    },
   });
   const addDevice = useMutation({
     mutationFn: () => runWithStepUp(authApi.addDeviceLink),
@@ -126,15 +163,23 @@ function AccountContent() {
                     title={p.label}
                     subtitle={t('account.passkeyAdded', { date: format.date(new Date(p.createdAt), 'medium') })}
                     trailing={
-                      <Button
-                        variant="ghost"
-                        size="md"
-                        onPress={() => {
-                          setRenaming({ id: p.id, label: p.label });
-                        }}
-                      >
-                        {t('account.rename')}
-                      </Button>
+                      <>
+                        <IconButton
+                          label={`${t('account.rename')}: ${p.label}`}
+                          icon={<PencilIcon />}
+                          onPress={() => {
+                            setRenaming({ id: p.id, label: p.label });
+                          }}
+                        />
+                        <IconButton
+                          label={`${t('account.passkeyRemove')}: ${p.label}`}
+                          icon={<TrashIcon className="text-danger-700" />}
+                          onPress={() => {
+                            if (onlyWayIn) toast.show({ message: t('account.passkeyOnly') });
+                            else setRemoving({ id: p.id, label: p.label });
+                          }}
+                        />
+                      </>
                     }
                   />
                 </li>
@@ -340,6 +385,21 @@ function AccountContent() {
         open={notes}
         onClose={() => {
           setNotes(false);
+        }}
+      />
+
+      <Dialog
+        open={removing !== null}
+        onClose={() => {
+          setRemoving(null);
+        }}
+        title={t('account.passkeyRemoveTitle', { label: removing?.label ?? '' })}
+        body={t('account.passkeyRemoveBody')}
+        confirmLabel={t('account.passkeyRemove')}
+        destructive
+        loading={remove.isPending}
+        onConfirm={() => {
+          if (removing) remove.mutate(removing.id);
         }}
       />
 

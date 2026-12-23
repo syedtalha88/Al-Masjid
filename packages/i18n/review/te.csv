@@ -174,6 +174,11 @@ admin,account.emailConfirm,Confirm,నిర్ధారించండి,no
 admin,account.emailSaved,E-mail login is ready.,ఈ-మెయిల్ లాగిన్ సిద్ధంగా ఉంది.,no
 admin,account.emailRemoved,E-mail login removed.,ఈ-మెయిల్ లాగిన్ తీసేశాము.,no
 admin,account.emailRemoveConfirm,Remove e-mail login? You will log in with your screen lock only.,ఈ-మెయిల్ లాగిన్ తీసేయాలా? తర్వాత మీరు స్క్రీన్ లాక్‌తో మాత్రమే లాగిన్ అవుతారు.,no
+admin,account.passkeyRemove,Remove,తొలగించండి,no
+admin,account.passkeyRemoveTitle,Remove “{label}”?,“{label}” తొలగించాలా?,no
+admin,account.passkeyRemoveBody,"That phone can’t log in any more. All your other phones are logged out too, and login links you sent stop working.","ఆ ఫోన్ ఇకపై లాగిన్ కాలేదు. మీ మిగతా ఫోన్‌లన్నీ కూడా లాగౌట్ అవుతాయి, మీరు పంపిన లాగిన్ లింక్‌లు పనిచేయవు.",no
+admin,account.passkeyRemoved,Login removed,లాగిన్ తొలగించబడింది,no
+admin,account.passkeyOnly,"This is your only way to log in. Add another phone first, then you can remove it.","లాగిన్ అవ్వడానికి మీకు ఉన్న ఒకే మార్గం ఇది. ముందుగా మరో ఫోన్ జోడించండి, తర్వాత దీన్ని తొలగించవచ్చు.",no
 admin,timings.prevDay,Previous day,ముందు రోజు,no
 admin,timings.nextDay,Next day,తర్వాతి రోజు,no
 admin,timings.pickDay,Choose a day,రోజు ఎంచుకోండి,no
@@ -1362,7 +1367,7 @@ errors,REGISTRATION_EXPIRED,Please confirm your e-mail again — the confirmatio
 errors,REGISTRATION_OPEN,You have already sent a request with this e-mail. We will e-mail you when it is decided.,మీరు ఈ ఈ-మెయిల్‌తో ఇప్పటికే అభ్యర్థన పంపారు. నిర్ణయం తీసుకున్నప్పుడు మీకు ఈ-మెయిల్ చేస్తాము.,no
 errors,REGISTRATIONS_FULL,We are checking many requests right now. Please try again tomorrow.,ప్రస్తుతం మేము చాలా అభ్యర్థనలను తనిఖీ చేస్తున్నాము. దయచేసి రేపు మళ్లీ ప్రయత్నించండి.,no
 errors,REGISTRATION_NOT_FOUND,"This request was not found, or it has already been decided.","ఈ అభ్యర్థన కనబడలేదు, లేదా దీనిపై ఇప్పటికే నిర్ణయం తీసుకున్నారు.",no
-errors,LAST_SIGN_IN_METHOD,"This is your only way to log in. First add your phone’s screen lock (My account → Logins), then you can remove it.","లాగిన్ అవ్వడానికి మీకు ఉన్న ఒకే మార్గం ఇది. ముందుగా మీ ఫోన్ స్క్రీన్ లాక్‌ను జోడించండి (నా ఖాతా → లాగిన్‌లు), తర్వాత దీన్ని తీసేయవచ్చు.",no
+errors,LAST_SIGN_IN_METHOD,"This is your only way to log in. First add another login (My account → Logins), then you can remove this one.","లాగిన్ అవ్వడానికి మీకు ఉన్న ఒకే మార్గం ఇది. ముందుగా మరో లాగిన్ జోడించండి (నా ఖాతా → లాగిన్‌లు), తర్వాత దీన్ని తొలగించవచ్చు.",no
 errors,UNDERTAKING_VERSION_MISMATCH,The undertaking was updated. Please read the new version and accept it.,హామీ పత్రం మారింది. దయచేసి కొత్తదాన్ని చదివి అంగీకరించండి.,no
 errors,READ_ONLY_MODE,Changes are paused for a short while for maintenance. Your masjid's page still works. Please try again later.,నిర్వహణ కోసం మార్పులు కొద్దిసేపు ఆపివేయబడ్డాయి. మీ మసీదు పేజీ పనిచేస్తోంది. దయచేసి కొంతసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.,no
 errors,ADMIN_NOT_FOUND,We couldn’t find this admin.,ఈ అడ్మిన్ కనబడలేదు.,no
@@ -1746,6 +1751,10 @@ push,alert.server_memory.title,Server memory almost full,సర్వర్ మ�
 push,alert.server_memory.body,The server is running out of memory. The app may become slow. Follow the runbook.,సర్వర్ మెమరీ అయిపోతోంది. యాప్ నెమ్మదించవచ్చు. రన్‌బుక్ ప్రకారం చేయండి.,no
 push,alert.server_service.title,A server part keeps failing,సర్వర్‌లో ఒక భాగం పదే పదే ఆగుతోంది,no
 push,alert.server_service.body,"A part of the server keeps stopping, or a server task failed. Follow the runbook.",సర్వర్‌లో ఒక భాగం పదే పదే ఆగుతోంది లేదా ఒక సర్వర్ పని విఫలమైంది. రన్‌బుక్ ప్రకారం చేయండి.,no
+push,alert.super_passkey_removed.title,Passkey removed from a Super Admin account,సూపర్ అడ్మిన్ ఖాతా నుండి పాస్‌కీ తొలగించబడింది,no
+push,alert.super_passkey_removed.body,"A passkey was just removed from a Super Admin account. If nobody you know did this, open Settings and check Super Admins now.","ఇప్పుడే ఒక సూపర్ అడ్మిన్ ఖాతా నుండి పాస్‌కీ తొలగించబడింది. మీకు తెలిసినవారు ఇది చేయకపోతే, ఇప్పుడే సెట్టింగ్‌లలో సూపర్ అడ్మిన్‌లను చూడండి.",no
+push,alert.super_admin_locked.title,A Super Admin was locked out,ఒక సూపర్ అడ్మిన్ నిలిపివేయబడ్డారు,no
+push,alert.super_admin_locked.body,One Super Admin locked another one out. Check in the Audit log who did it.,ఒక సూపర్ అడ్మిన్ మరొకరిని నిలిపివేశారు. ఎవరు చేశారో ఆడిట్ లాగ్‌లో చూడండి.,no
 settings,language,Language,భాష,no
 settings,languageSheet,Choose your language,మీ భాషను ఎంచుకోండి,no
 settings,audience,Brother / Sister,సోదరుడు / సోదరి,no
@@ -2501,6 +2510,21 @@ super,registrations.rejectReason,Reason (sent to the applicant),కారణం 
 super,registrations.rejectSubmit,Reject request,అభ్యర్థనను తిరస్కరించండి,no
 super,registrations.rejected,Request rejected.,అభ్యర్థన తిరస్కరించబడింది.,no
 super,registrations.openMasjid,Open the masjid,మస్జిద్‌ను తెరవండి,no
+super,supers.title,Super Admins,సూపర్ అడ్మిన్‌లు,no
+super,supers.row,"See who has full access, or lock someone out","పూర్తి అధికారం ఎవరికి ఉందో చూడండి, లేదా ఎవరినైనా నిలిపివేయండి",no
+super,supers.lead,"These people can do everything in this app. If a login is lost or stolen, lock it out here.","వీరు ఈ యాప్‌లో అన్నీ చేయగలరు. ఏదైనా లాగిన్ పోయినా, దొంగిలించబడినా, దాన్ని ఇక్కడ నిలిపివేయండి.",no
+super,supers.you,You,మీరు,no
+super,supers.statuses.invited,Not logged in yet,ఇంకా లాగిన్ కాలేదు,no
+super,supers.statuses.active,Active,యాక్టివ్,no
+super,supers.statuses.disabled,Locked out,నిలిపివేయబడింది,no
+super,supers.lastLogin,Last login {date},చివరి లాగిన్ {date},no
+super,supers.neverLogin,Never logged in,ఎప్పుడూ లాగిన్ కాలేదు,no
+super,supers.lock,Lock out,నిలిపివేయండి,no
+super,supers.lockLabel,Lock out {name},{name}ను నిలిపివేయండి,no
+super,supers.confirmTitle,Lock out {name}?,{name}ను నిలిపివేయాలా?,no
+super,supers.confirmBody,All their phones are logged out at once and every login and link stops working. You can’t undo this in the app.,"వారి ఫోన్‌లన్నీ వెంటనే లాగౌట్ అవుతాయి, ప్రతి లాగిన్, లింక్ పనిచేయడం ఆగిపోతుంది. దీన్ని యాప్‌లో వెనక్కి తీసుకోలేరు.",no
+super,supers.locked,{name} is locked out,{name} నిలిపివేయబడ్డారు,no
+super,supers.onlyYou,"You are the only Super Admin. If your own phone is lost, use “Logins” in My account on another phone.","మీరు ఒక్కరే సూపర్ అడ్మిన్. మీ సొంత ఫోన్ పోతే, మరో ఫోన్‌లో నా ఖాతాలోని “లాగిన్‌లు” తెరవండి.",no
 templates,no_water_time_range.title,No water supply,నీటి సరఫరా నిలిపివేత,no
 templates,no_water_time_range.body,Water will not be available from {hours_start} to {hours_end}.,{hours_start} నుండి {hours_end} వరకు నీరు అందుబాటులో ఉండదు.,no
 templates,electricity_cut_time_range.title,Power cut,విద్యుత్ నిలిపివేత,no

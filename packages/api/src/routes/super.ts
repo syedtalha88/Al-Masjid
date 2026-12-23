@@ -16,6 +16,7 @@ import {
   listMasjids,
   listModerationQueue,
   listPilotMasjidIds,
+  listSuperAdmins,
   type MasjidRow,
 } from '@mc/db/repos';
 import {
@@ -31,6 +32,7 @@ import {
   listLegalOrders,
   listSlaTimers,
   listStatsSnapshots,
+  lockSuperAdmin,
   readAdminPhone,
   readGrievanceContact,
   readLegalOrderDocument,
@@ -84,6 +86,7 @@ import {
   removeItemRequestSchema,
   REPORT_STATUS_VALUES,
   retentionQueuedSchema,
+  superAdminAccountsSchema,
   superAdminCreatedSchema,
   superAdminCreateSchema,
   superAdminListSchema,
@@ -980,6 +983,45 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
           requestId,
         });
         return reply(200, { count });
+      },
+    }),
+    // --- Super Admin accounts (07 C10, F81) -----------------------------------------------------------------------
+    defineRoute({
+      method: 'get',
+      path: '/super-admins',
+      summary: 'Every Super Admin account, locked ones included (C10)',
+      tags: ['super'],
+      auth: 'super',
+      responses: { 200: superAdminAccountsSchema },
+      handler: async ({ auth, reply }) => {
+        const accounts = await listSuperAdmins(db, auth.scope);
+        return reply(200, {
+          superAdmins: accounts.map((account) => ({
+            id: idText(account.id),
+            displayName: account.displayName,
+            status: account.status,
+            createdAt: account.createdAt.toISOString(),
+            ...(account.lastLoginAt ? { lastLoginAt: account.lastLoginAt.toISOString() } : {}),
+            you: account.id.equals(auth.session.adminId),
+          })),
+        });
+      },
+    }),
+    defineRoute({
+      method: 'post',
+      path: '/super-admins/:id/lock',
+      summary:
+        '★ Lock another Super Admin out for good: every way in ends, every other Super Admin is alerted; 403 for yourself',
+      tags: ['super'],
+      auth: 'super_step_up',
+      rateLimit: writes,
+      request: { params: z.object({ id: Id }) },
+      responses: { 204: Empty },
+      handler: async ({ auth, params, clock, requestId, reply }) => {
+        const adminId = idOr404(params.id, 'ADMIN_NOT_FOUND');
+        await lockSuperAdmin(db, auth.scope, { adminId, now: clock.now(), requestId });
+        void deps.alerts?.raise({ type: 'super_admin_locked', to: { kind: 'super' }, key: idText(adminId) });
+        return reply(204, {});
       },
     }),
     defineRoute({

@@ -20,6 +20,7 @@ import { StepUpCancelled, useStepUp } from '../features/auth/components/StepUpPr
 import { ME_KEY, useErrorText } from '../features/auth/hooks/use-session.ts';
 import { superApi } from '../features/super/api/super-api.ts';
 import { BannerEditor } from '../features/super/components/BannerEditor.tsx';
+import { SuperAdminsSection } from '../features/super/components/SuperAdminsSection.tsx';
 import { SuperFrame } from '../features/super/components/SuperFrame.tsx';
 
 export const Route = createFileRoute('/super/settings')({
@@ -29,7 +30,7 @@ export const Route = createFileRoute('/super/settings')({
 const SETTINGS_KEY = ['super', 'settings'] as const;
 
 /**
- * C10 Settings: the ★ kill switches (pause all push — T4.7; admin read-only mode — T8.9), the incident and maintenance
+ * C10 Settings: the ★ kill switches (pause all push — T4.7; admin read-only mode — T8.9), the Super Admins (F81), the incident and maintenance
  * banners (T8.9), then Hijri adjustment, default quota, support WhatsApp, grievance officer, document versions.
  */
 function Settings() {
@@ -40,6 +41,7 @@ function Settings() {
       <div className="flex max-w-xl flex-col gap-8">
         {settings.data ? <PushSwitches paused={settings.data.pushPaused} /> : null}
         {settings.data ? <ReadOnlySwitch readOnly={settings.data.adminReadOnly} /> : null}
+        <SuperAdminsSection />
         {settings.data ? (
           <>
             <SectionHeader title={t('banners.title')} />

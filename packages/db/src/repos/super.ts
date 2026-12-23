@@ -215,6 +215,34 @@ export async function getMasjidDetail(
   };
 }
 
+export interface SuperAdminAccount {
+  readonly id: UUID;
+  readonly displayName: string;
+  readonly status: 'invited' | 'active' | 'disabled';
+  readonly createdAt: Date;
+  readonly lastLoginAt: Date | undefined;
+}
+
+/**
+ * C10 "Super Admins" (F81): every Super Admin account, oldest first, locked ones included.
+ *
+ * @throws StateError FORBIDDEN (not super).
+ */
+export async function listSuperAdmins(handle: DbHandle, scope: Scope): Promise<SuperAdminAccount[]> {
+  requireSuperScope(scope);
+  const docs = await scoped({ scope, db: await handle.db() }, 'admin_users').find(
+    { role: 'super_admin' },
+    { sort: { created_at: 1 } },
+  );
+  return docs.map((doc) => ({
+    id: doc['_id'] as UUID, // validator-enforced types
+    displayName: String(doc['display_name']),
+    status: doc['status'] as SuperAdminAccount['status'],
+    createdAt: doc['created_at'] as Date,
+    lastLoginAt: doc['last_login_at'] instanceof Date ? doc['last_login_at'] : undefined,
+  }));
+}
+
 export interface AuditRow {
   readonly id: string;
   readonly at: Date;

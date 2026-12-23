@@ -216,6 +216,8 @@ describe('/api/super role guard (04 §5)', () => {
       ['post', `/admins/${id}/invites`],
       ['post', `/admins/${id}/revoke-sessions`],
       ['post', `/admins/${id}/revoke-passkeys`],
+      ['get', '/super-admins'],
+      ['post', `/super-admins/${id}/lock`],
       ['delete', `/admins/${id}/masjids/${id}`],
       ['get', `/admins/${id}/phone`],
       ['get', '/settings'],

@@ -57,6 +57,7 @@ export { ShareIcon } from './glyph/ShareIcon.tsx';
 export { ShareIosIcon } from './glyph/ShareIosIcon.tsx';
 export { ShieldCheckIcon } from './glyph/ShieldCheckIcon.tsx';
 export { SignOutIcon } from './glyph/SignOutIcon.tsx';
+export { TrashIcon } from './glyph/TrashIcon.tsx';
 export { UserCircleIcon } from './glyph/UserCircleIcon.tsx';
 export { UsersIcon } from './glyph/UsersIcon.tsx';
 export { WarningIcon } from './glyph/WarningIcon.tsx';

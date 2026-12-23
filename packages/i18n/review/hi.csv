@@ -174,6 +174,11 @@ admin,account.emailConfirm,Confirm,पक्का करें,no
 admin,account.emailSaved,E-mail login is ready.,ई-मेल लॉग इन तैयार है।,no
 admin,account.emailRemoved,E-mail login removed.,ई-मेल लॉग इन हटा दिया गया।,no
 admin,account.emailRemoveConfirm,Remove e-mail login? You will log in with your screen lock only.,ई-मेल लॉग इन हटाएं? फिर आप सिर्फ़ स्क्रीन लॉक से लॉग इन करेंगे।,no
+admin,account.passkeyRemove,Remove,हटाएँ,no
+admin,account.passkeyRemoveTitle,Remove “{label}”?,“{label}” हटाएँ?,no
+admin,account.passkeyRemoveBody,"That phone can’t log in any more. All your other phones are logged out too, and login links you sent stop working.",वह फ़ोन अब लॉग इन नहीं कर सकेगा। आपके बाकी सभी फ़ोन भी लॉग आउट हो जाएँगे और आपके भेजे हुए लॉग इन लिंक काम करना बंद कर देंगे।,no
+admin,account.passkeyRemoved,Login removed,लॉग इन हटा दिया गया,no
+admin,account.passkeyOnly,"This is your only way to log in. Add another phone first, then you can remove it.","लॉग इन का यही आपका अकेला तरीका है। पहले दूसरा फ़ोन जोड़ें, फिर इसे हटा सकते हैं।",no
 admin,timings.prevDay,Previous day,पिछला दिन,no
 admin,timings.nextDay,Next day,अगला दिन,no
 admin,timings.pickDay,Choose a day,दिन चुनें,no
@@ -1362,7 +1367,7 @@ errors,REGISTRATION_EXPIRED,Please confirm your e-mail again — the confirmatio
 errors,REGISTRATION_OPEN,You have already sent a request with this e-mail. We will e-mail you when it is decided.,आप इस ई-मेल से पहले ही अनुरोध भेज चुके हैं। फ़ैसला होने पर हम आपको ई-मेल करेंगे।,no
 errors,REGISTRATIONS_FULL,We are checking many requests right now. Please try again tomorrow.,अभी हम बहुत सारे अनुरोध जाँच रहे हैं। कृपया कल फिर कोशिश करें।,no
 errors,REGISTRATION_NOT_FOUND,"This request was not found, or it has already been decided.","यह अनुरोध नहीं मिला, या इस पर पहले ही फ़ैसला हो चुका है।",no
-errors,LAST_SIGN_IN_METHOD,"This is your only way to log in. First add your phone’s screen lock (My account → Logins), then you can remove it.","लॉग इन का यही आपका अकेला तरीका है। पहले अपने फ़ोन का स्क्रीन लॉक जोड़ें (मेरा खाता → लॉग इन), फिर इसे हटा सकते हैं।",no
+errors,LAST_SIGN_IN_METHOD,"This is your only way to log in. First add another login (My account → Logins), then you can remove this one.","लॉग इन का यही आपका अकेला तरीका है। पहले दूसरा लॉग इन जोड़ें (मेरा खाता → लॉग इन), फिर इसे हटा सकते हैं।",no
 errors,UNDERTAKING_VERSION_MISMATCH,The undertaking was updated. Please read the new version and accept it.,वचन-पत्र बदल गया है। कृपया नया वचन-पत्र पढ़कर स्वीकार करें।,no
 errors,READ_ONLY_MODE,Changes are paused for a short while for maintenance. Your masjid's page still works. Please try again later.,रखरखाव के लिए बदलाव कुछ समय के लिए रोके गए हैं। आपकी मस्जिद का पेज चालू है। कृपया थोड़ी देर बाद फिर कोशिश करें।,no
 errors,ADMIN_NOT_FOUND,We couldn’t find this admin.,यह एडमिन नहीं मिला।,no
@@ -1746,6 +1751,10 @@ push,alert.server_memory.title,Server memory almost full,सर्वर की 
 push,alert.server_memory.body,The server is running out of memory. The app may become slow. Follow the runbook.,सर्वर की मेमोरी ख़त्म हो रही है। ऐप धीमा हो सकता है। रनबुक के अनुसार काम करें।,no
 push,alert.server_service.title,A server part keeps failing,सर्वर का एक हिस्सा बार-बार रुक रहा है,no
 push,alert.server_service.body,"A part of the server keeps stopping, or a server task failed. Follow the runbook.",सर्वर का कोई हिस्सा बार-बार बंद हो रहा है या कोई सर्वर काम विफल हुआ। रनबुक के अनुसार काम करें।,no
+push,alert.super_passkey_removed.title,Passkey removed from a Super Admin account,सुपर एडमिन खाते से पासकी हटाई गई,no
+push,alert.super_passkey_removed.body,"A passkey was just removed from a Super Admin account. If nobody you know did this, open Settings and check Super Admins now.","अभी एक सुपर एडमिन खाते से पासकी हटाई गई। अगर यह आपके किसी जानने वाले ने नहीं किया, तो अभी सेटिंग्स में सुपर एडमिन देखें।",no
+push,alert.super_admin_locked.title,A Super Admin was locked out,एक सुपर एडमिन को बंद किया गया,no
+push,alert.super_admin_locked.body,One Super Admin locked another one out. Check in the Audit log who did it.,एक सुपर एडमिन ने दूसरे को बंद कर दिया। ऑडिट लॉग में देखें कि यह किसने किया।,no
 settings,language,Language,भाषा,no
 settings,languageSheet,Choose your language,अपनी भाषा चुनें,no
 settings,audience,Brother / Sister,भाई / बहन,no
@@ -2501,6 +2510,21 @@ super,registrations.rejectReason,Reason (sent to the applicant),कारण (�
 super,registrations.rejectSubmit,Reject request,अनुरोध नामंज़ूर करें,no
 super,registrations.rejected,Request rejected.,अनुरोध नामंज़ूर किया गया।,no
 super,registrations.openMasjid,Open the masjid,मस्जिद खोलें,no
+super,supers.title,Super Admins,सुपर एडमिन,no
+super,supers.row,"See who has full access, or lock someone out","देखें किसके पास पूरा अधिकार है, या किसी को बाहर करें",no
+super,supers.lead,"These people can do everything in this app. If a login is lost or stolen, lock it out here.","ये लोग इस ऐप में सब कुछ कर सकते हैं। अगर कोई लॉग इन खो जाए या चोरी हो जाए, तो उसे यहाँ ब्लॉक करें।",no
+super,supers.you,You,आप,no
+super,supers.statuses.invited,Not logged in yet,अभी तक लॉग इन नहीं किया,no
+super,supers.statuses.active,Active,सक्रिय,no
+super,supers.statuses.disabled,Locked out,ब्लॉक किया गया,no
+super,supers.lastLogin,Last login {date},आख़िरी लॉग इन {date},no
+super,supers.neverLogin,Never logged in,कभी लॉग इन नहीं किया,no
+super,supers.lock,Lock out,ब्लॉक करें,no
+super,supers.lockLabel,Lock out {name},{name} को ब्लॉक करें,no
+super,supers.confirmTitle,Lock out {name}?,{name} को ब्लॉक करें?,no
+super,supers.confirmBody,All their phones are logged out at once and every login and link stops working. You can’t undo this in the app.,उनके सभी फ़ोन तुरंत लॉग आउट हो जाएँगे और हर लॉग इन और लिंक काम करना बंद कर देगा। इसे ऐप में वापस नहीं किया जा सकता।,no
+super,supers.locked,{name} is locked out,{name} को ब्लॉक कर दिया गया,no
+super,supers.onlyYou,"You are the only Super Admin. If your own phone is lost, use “Logins” in My account on another phone.","आप अकेले सुपर एडमिन हैं। अगर आपका अपना फ़ोन खो जाए, तो दूसरे फ़ोन पर मेरा खाता में “लॉग इन” खोलें।",no
 templates,no_water_time_range.title,No water supply,पानी की आपूर्ति बंद,no
 templates,no_water_time_range.body,Water will not be available from {hours_start} to {hours_end}.,{hours_start} से {hours_end} तक पानी उपलब्ध नहीं रहेगा।,no
 templates,electricity_cut_time_range.title,Power cut,बिजली कटौती,no

@@ -76,6 +76,9 @@ export const adminPasskeyListSchema = z
   .meta({ id: 'AdminPasskeyList' });
 export type AdminPasskeyList = z.infer<typeof adminPasskeyListSchema>;
 
+/** `DELETE /auth/passkeys/:id` (F81): whether this phone was logged out too (it used the removed passkey). */
+export const passkeyRemovedSchema = z.object({ signedOut: z.boolean() }).meta({ id: 'PasskeyRemoved' });
+
 /** `POST /auth/passkeys/invite` (and the Super Admin's invite responses). */
 export const inviteLinkSchema = z
   .object({ inviteUrl: z.url(), expiresAt: z.iso.datetime() })

@@ -824,6 +824,59 @@ export async function renamePasskey(
 }
 
 /**
+ * Removes one of the scope admin's own passkeys (B13, F81): a lost or unknown phone can't log in or confirm anything any
+ * more. Every other session of the admin ends with it (04 §4: "revoke all on passkey revocation"), with their alert phones
+ * and UPI requests, and so does every open login link. The calling session stays, unless it was opened or last confirmed
+ * with the removed passkey — then the phone in hand is the one being removed.
+ *
+ * Needs a fresh step-up on the calling session (checked against the session document), and never removes the last way in: another passkey,
+ * or a masjid admin's e-mail login, must be left. Two removals at once run one after the other, so they can't take both.
+ *
+ * @returns whether the calling session ended too and the admin's role, or `null` when the passkey is not theirs (or already
+ *   removed) — callers answer 404, never revealing other admins' ids.
+ * @throws StateError FORBIDDEN (not an admin/super scope), STEP_UP_REQUIRED, LAST_SIGN_IN_METHOD.
+ */
+export async function removePasskey(
+  handle: DbHandle,
+  scope: Scope,
+  input: { passkeyId: UUID; sessionId: UUID; requestId?: string; now?: Date },
+): Promise<{ readonly signedOut: boolean; readonly role: AdminRole } | null> {
+  const adminId = requireSignedIn(scope);
+  return withTransaction(handle, scope, async (ctx) => {
+    const session = { session: ctx.session };
+    const now = input.now ?? new Date();
+    const admin = await holdAdmin(ctx, adminId, now);
+    if (admin?.status !== 'active') throw new StateError('FORBIDDEN');
+    const current = await requireSteppedUpSession(ctx, adminId, input.sessionId, now);
+    const credentials = ctx.db.collection<CredentialDoc>('webauthn_credentials');
+    const own = { admin_id: adminId, revoked_at: { $exists: false } };
+    const passkey = await credentials.findOne({ _id: input.passkeyId, ...own }, session);
+    if (!passkey) return null;
+    const others = await credentials.countDocuments({ ...own, _id: { $ne: passkey._id } }, { ...session, limit: 1 });
+    if (others === 0 && !admin.emailSignIn) throw new StateError('LAST_SIGN_IN_METHOD');
+
+    await credentials.updateOne({ _id: passkey._id }, { $set: { revoked_at: now } }, session);
+    const signedOut = current.credential_id?.equals(passkey._id) ?? false;
+    const keep = signedOut ? undefined : current._id;
+    const count = await revokeAllSessions(ctx, adminId, 'credential_revoked', now, keep);
+    await deleteAlertPhones(ctx, adminId, keep);
+    const requestId = input.requestId ? { requestId: input.requestId } : {};
+    await closeRequestsOfRemovedAdmin(ctx, { adminId, exceptSessionId: keep, now, ...requestId });
+    await closeInvites(ctx, { adminId, reason: 'credential_revoked', now, ...requestId });
+    const target = { targetType: 'admin', targetId: adminId.toHexString(), ...requestId };
+    await writeAudit(ctx, {
+      action: 'credential.revoke',
+      ...target,
+      meta: { reason: 'revoked_by_admin', credential: credentialLabel(bytesOf(passkey.credential_id)) },
+    });
+    if (count > 0) {
+      await writeAudit(ctx, { action: 'session.revoke', ...target, meta: { reason: 'credential_revoked', count } });
+    }
+    return { signedOut, role: admin.role };
+  });
+}
+
+/**
  * "Add another device" (B13, T1.9): the signed-in admin opens an `add_device` invite for themselves — the link is
  * opened on the new device, which registers a second passkey. Closes their previous open `add_device` invite.
  * A new passkey outlives every session revocation, so it needs a fresh step-up on the calling session (security

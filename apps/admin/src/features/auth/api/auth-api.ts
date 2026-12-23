@@ -18,6 +18,7 @@ import {
   type InviteLink,
   inviteLinkSchema,
   noContentSchema,
+  passkeyRemovedSchema,
   type RegisterRequest,
   registerResponseSchema,
   type RegisterStatus,
@@ -81,6 +82,9 @@ export const authApi = {
     call(`${ADMIN_API}/auth/passkeys`, adminPasskeyListSchema, signal ? { signal } : {}),
   renamePasskey: (id: string, label: string): Promise<undefined> =>
     call(`${ADMIN_API}/auth/passkeys/${encodeURIComponent(id)}`, noContent, { method: 'PATCH', body: { label } }),
+  /** ★ F81: `signedOut` when this phone used the removed login. */
+  removePasskey: (id: string): Promise<{ signedOut: boolean }> =>
+    call(`${ADMIN_API}/auth/passkeys/${encodeURIComponent(id)}`, passkeyRemovedSchema, { method: 'DELETE' }),
   addDeviceLink: (): Promise<InviteLink> =>
     call(`${ADMIN_API}/auth/passkeys/invite`, inviteLinkSchema, { method: 'POST' }),
   registerOptions: (inviteToken: string) =>
