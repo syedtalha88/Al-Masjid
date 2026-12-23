@@ -6,8 +6,10 @@ import { superAdminAccountsSchema } from '@mc/shared/contracts';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { encryptField, hashToken } from '../src/crypto/field.ts';
 import { bootstrapSuperAdminInvite } from '../src/jobs/bootstrap-super-admin.ts';
 import type { AlertService } from '../src/queue/alerts.ts';
+import { EMAIL_CONTEXT } from '../src/routes/admin-email.ts';
 import { CSRF, ORIGIN, superHarness } from './super-harness.ts';
 
 type Raised = Parameters<AlertService['raise']>[0];
@@ -155,7 +157,7 @@ describe('DELETE /auth/passkeys/:id (F81)', () => {
     }
     const open = await addPhone(admin);
     const removed = await remove(admin.cookie, lostKey);
-    expect([removed.status, removed.body]).toEqual([200, { signedOut: false }]);
+    expect([removed.status, removed.body]).toEqual([200, { signedOut: false, emailLogin: 'none' }]);
     expect(removed.headers['set-cookie']).toBeUndefined();
     expect((await as(lost, 'get', '/api/admin/auth/me')).status).toBe(401);
     expect((await as(admin.cookie, 'get', '/api/admin/auth/me')).status).toBe(200);
@@ -172,12 +174,50 @@ describe('DELETE /auth/passkeys/:id (F81)', () => {
     expect((await asSuper('post', '/settings/read-only').send({ readOnly: true })).status).toBe(200);
     try {
       const removed = await as(admin.cookie, 'delete', `/api/admin/auth/passkeys/${String(own)}`);
-      expect([removed.status, removed.body]).toEqual([200, { signedOut: true }]);
+      expect([removed.status, removed.body]).toEqual([200, { signedOut: true, emailLogin: 'none' }]);
       expect(String(removed.headers['set-cookie'])).toContain('__Host-mc_sess=; Max-Age=0');
       expect((await as(admin.cookie, 'get', '/api/admin/auth/me')).status).toBe(401);
     } finally {
       await asSuper('post', '/settings/read-only').send({ readOnly: false });
     }
+  });
+
+  it('the e-mail login ends with it while another passkey is left; as the only way in it stays (AM1)', async () => {
+    const admin = await masjidAdmin();
+    const [first] = await passkeysOf(admin.cookie);
+    await register(await addPhone(admin));
+    const lost = (await passkeysOf(admin.cookie)).find((id) => id !== first);
+    const setEmail = async () => {
+      const id = parseId(admin.adminId);
+      if (!id) throw new Error('bad id');
+      await db()
+        .collection<{ _id: typeof id }>('admin_users')
+        .updateOne(
+          { _id: id },
+          {
+            $set: {
+              email_enc: encryptField(harness.keyRing, 'imam.lost@example.com', EMAIL_CONTEXT),
+              email_hash: hashToken('email:imam.lost@example.com', harness.pepper),
+              email_verified_at: clock.now(),
+            },
+          },
+        );
+    };
+    const email = async () =>
+      ((await as(admin.cookie, 'get', '/api/admin/auth/sign-in-methods')).body as { email: string | null }).email;
+    await setEmail();
+    await confirm(admin.adminId);
+    expect(await email()).toBe('imam.lost@example.com');
+    expect((await as(admin.cookie, 'delete', `/api/admin/auth/passkeys/${String(lost)}`)).body).toEqual({
+      signedOut: false,
+      emailLogin: 'removed',
+    });
+    expect(await email()).toBeNull();
+    await setEmail();
+    expect((await as(admin.cookie, 'delete', `/api/admin/auth/passkeys/${String(first)}`)).body).toEqual({
+      signedOut: true,
+      emailLogin: 'kept',
+    });
   });
 
   it('a Super Admin removing a passkey alerts every Super Admin', async () => {

@@ -42,6 +42,12 @@ export const Route = createFileRoute('/account')({
 
 const SESSIONS_KEY = ['auth', 'sessions'] as const;
 const PASSKEYS_KEY = ['auth', 'passkeys'] as const;
+/** What the removal did to the e-mail login (the server's answer). */
+const PASSKEY_REMOVED = {
+  none: 'account.passkeyRemoved',
+  removed: 'account.passkeyRemovedEmailOff',
+  kept: 'account.passkeyRemovedEmailStays',
+} as const;
 
 /**
  * B13 "My account": language, logins (passkeys: rename, remove — F81 —, add another phone; e-mail login — DECISIONS #199), logged-in devices (log out one), log out,
@@ -96,12 +102,13 @@ function AccountContent() {
     queryFn: ({ signal }) => authApi.signInMethods(signal),
     enabled: me.admin.role === 'masjid_admin',
   });
-  const onlyWayIn = passkeys.data?.passkeys.length === 1 && !methods.data?.email;
+  const lastPasskey = passkeys.data?.passkeys.length === 1;
+  const onlyWayIn = lastPasskey && !methods.data?.email;
   const remove = useMutation({
     mutationFn: (id: string) => runWithStepUp(() => authApi.removePasskey(id)),
-    onSuccess: async ({ signedOut: here }) => {
+    onSuccess: async ({ signedOut: here, emailLogin }) => {
       setRemoving(null);
-      toast.show({ message: t('account.passkeyRemoved'), tone: 'success' });
+      toast.show({ message: t(PASSKEY_REMOVED[emailLogin]), tone: 'success' });
       if (here) {
         await signedOut();
         return;
@@ -394,7 +401,18 @@ function AccountContent() {
           setRemoving(null);
         }}
         title={t('account.passkeyRemoveTitle', { label: removing?.label ?? '' })}
-        body={t('account.passkeyRemoveBody')}
+        body={
+          <span className="flex flex-col gap-2">
+            <span>{t('account.passkeyRemoveBody')}</span>
+            {methods.data?.email ? (
+              <span className="break-words">
+                {t(lastPasskey ? 'account.passkeyEmailStays' : 'account.passkeyEmailEnds', {
+                  email: methods.data.email,
+                })}
+              </span>
+            ) : null}
+          </span>
+        }
         confirmLabel={t('account.passkeyRemove')}
         destructive
         loading={remove.isPending}

@@ -245,7 +245,7 @@ export function adminSessionRoutes(deps: AdminAuthDeps): RouteDefinition[] {
       method: 'delete',
       path: '/auth/passkeys/:id',
       summary:
-        'Remove one of your passkeys (step-up; never the last way in): every other session and open login link ends, this session too when it used that passkey',
+        'Remove one of your passkeys (step-up; never the last way in): every other session and “add another phone” link ends, this session too when it used that passkey, and the e-mail login while another passkey is left',
       tags: ['auth'],
       auth: 'session_step_up',
       // A security step, like ending sessions: allowed before the undertaking and in read-only mode.
@@ -269,7 +269,7 @@ export function adminSessionRoutes(deps: AdminAuthDeps): RouteDefinition[] {
         if (removed.role === 'super_admin') {
           void deps.alerts?.raise({ type: 'super_passkey_removed', to: { kind: 'super' }, key: idText(id) });
         }
-        return reply(200, { signedOut: removed.signedOut });
+        return reply(200, { signedOut: removed.signedOut, emailLogin: removed.emailLogin });
       },
     }),
     defineRoute({

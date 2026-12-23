@@ -117,7 +117,10 @@ export function Dialog({
         className="absolute inset-0 bg-overlay opacity-0"
       />
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
-        <div ref={card} className="pointer-events-auto w-full max-w-sm rounded-lg bg-surface p-6 shadow-e2 opacity-0">
+        <div
+          ref={card}
+          className="pointer-events-auto max-h-full w-full max-w-sm overflow-y-auto rounded-lg bg-surface p-6 shadow-e2 opacity-0"
+        >
           <h2 id={titleId} className="type-headline text-text">
             {title}
           </h2>

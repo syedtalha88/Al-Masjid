@@ -289,10 +289,19 @@
         "properties": {
           "signedOut": {
             "type": "boolean"
+          },
+          "emailLogin": {
+            "type": "string",
+            "enum": [
+              "none",
+              "removed",
+              "kept"
+            ]
           }
         },
         "required": [
-          "signedOut"
+          "signedOut",
+          "emailLogin"
         ]
       },
       "InviteLink": {
@@ -10524,7 +10533,7 @@
         }
       },
       "delete": {
-        "summary": "Remove one of your passkeys (step-up; never the last way in): every other session and open login link ends, this session too when it used that passkey",
+        "summary": "Remove one of your passkeys (step-up; never the last way in): every other session and “add another phone” link ends, this session too when it used that passkey, and the e-mail login while another passkey is left",
         "tags": [
           "auth"
         ],

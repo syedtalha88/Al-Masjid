@@ -11,6 +11,7 @@ import {
   registerWithInvite,
   resetRateLimits,
   seedSuperAdminInvite,
+  stepUp as confirmed,
   virtualAuthenticator,
 } from './helpers.ts';
 
@@ -134,6 +135,35 @@ test.describe('E-mail login (#199)', () => {
     await expect(admin.getByRole('heading', { name: 'My account' })).toBeVisible();
     await expect(admin.getByText(ADDRESS, { exact: true })).toBeVisible();
     expect((await admin.request.get(`${ADMIN_URL}/api/admin/auth/me`)).status()).toBe(200);
+
+    // Removing a lost phone's login (#232, AM1): with one passkey the e-mail login would be the only way in and stays …
+    const removeLogin = admin.getByRole('button', { name: /^Remove: / });
+    const dialog = admin.getByRole('alertdialog');
+    const says = (key: string) => dialog.getByText(label('en', 'admin', key).replace('{email}', ADDRESS));
+    await removeLogin.click();
+    await expect(says('account.passkeyEmailStays')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toHaveCount(0);
+    // … with another one it ends together with the passkey, and the screen says so.
+    await confirmed(admin);
+    const link = await admin.request.post(`${ADMIN_URL}/api/admin/auth/passkeys/invite`, { headers: CSRF });
+    expect(link.status()).toBe(201);
+    const lostPhone = await browser.newContext({ ...devices['Pixel 7'], ignoreHTTPSErrors: true });
+    const lost = await lostPhone.newPage();
+    await virtualAuthenticator(lost);
+    await lost.goto(((await link.json()) as { inviteUrl: string }).inviteUrl);
+    await lost.getByRole('button', { name: label('en', 'admin', 'invite.addDevice') }).click();
+    await expect(lost.getByText(label('en', 'admin', 'invite.done')).first()).toBeVisible();
+    await admin.reload();
+    await expect(removeLogin).toHaveCount(2);
+    await removeLogin.last().click(); // oldest first, so the new one is last
+    await expect(says('account.passkeyEmailEnds')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(admin.getByText(label('en', 'admin', 'account.passkeyRemovedEmailOff')).first()).toBeVisible();
+    await expect(admin.getByText(label('en', 'admin', 'account.emailNone'))).toBeVisible();
+    await expect(removeLogin).toHaveCount(1);
+    expect((await lost.request.get(`${ADMIN_URL}/api/admin/auth/me`)).status()).toBe(401);
+    await lostPhone.close();
     await admin.context().close();
   });
 

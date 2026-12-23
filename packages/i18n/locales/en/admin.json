@@ -199,8 +199,12 @@
     "emailRemoveConfirm": "Remove e-mail login? You will log in with your screen lock only.",
     "passkeyRemove": "Remove",
     "passkeyRemoveTitle": "Remove “{label}”?",
-    "passkeyRemoveBody": "That phone can’t log in any more. All your other phones are logged out too, and login links you sent stop working.",
+    "passkeyRemoveBody": "That phone’s screen lock can’t log in any more. All your other phones are logged out too, and “Add another phone” links stop working.",
+    "passkeyEmailEnds": "The e-mail login ({email}) is switched off too, because that phone may be able to open this mailbox. You can add an e-mail again afterwards.",
+    "passkeyEmailStays": "After this, you can log in only by e-mail ({email}). If that phone can open this mailbox, change the mailbox password now, or ask the Masjid Connect team for a new login link.",
     "passkeyRemoved": "Login removed",
+    "passkeyRemovedEmailOff": "Login removed. The e-mail login is off too.",
+    "passkeyRemovedEmailStays": "Login removed. You can still log in by e-mail.",
     "passkeyOnly": "This is your only way to log in. Add another phone first, then you can remove it."
   },
   "timings": {
