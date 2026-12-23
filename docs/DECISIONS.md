@@ -4631,3 +4631,39 @@ The package name is the app's permanent id on Google Play. After the first uploa
 - **A (recommended): `com.almasjids.app`.** The owner's own domain backwards, as is usual. It contains neither "Masjid Connect" (a working name) nor a person's name, so it stays right after a change of name.
 - **B: `com.almasjids.masjidconnect`.** Says more, but is wrong for ever if the name changes.
 - **C: the owner's own wish**, small letters, digits and dots only.
+
+### #239 — After a break-in no phone keeps the stranger's answers or files; one admin never sees another's screens — ACCEPTED (Claude Code, 24 Dec 2026, security review of round D)
+
+All three findings were confirmed first, H1 and M1 with failing tests.
+
+- **H1, an answer "good for a year".** The app asked for the versions with the browser's normal HTTP cache. Somebody who had the server could send that answer with `max-age=31536000`: after the repair the phone never asked again,
+  took the kept answer for a new one and showed the stranger's UPI ID. Shown in Chromium against the local stack (`e2e/app/http-cache.spec.ts`, a small server in between, because `page.route` switches the cache off; WebKit asks again on
+  a reload, so there the test passes with the old code too).
+  - **Rule now:** the musalli app sends every GET **without** a content version (`?v=`) with `cache: 'no-store'`: versions, settings and incident banner, codes, opened posts, library, templates, Ameens, device calls. An answer already
+    kept is not used either. Addresses with a version may come from the cache, because a repair gives every masjid a new version (#231). So the needy people's and the masjid's UPI details are covered by both. The service worker asks for the
+    versions the same way. Price: these small answers are sent in full instead of "not changed" (304).
+  - **The files of the app had the same hole.** Measured: a new build leaves the libraries (`vendor-…js`) and the fonts under their old names, so a changed file from a stranger would have stayed. `ASSET_ROUND`
+    (`packages/ui/src/vite/asset-names.ts`) is part of every name; plus 1 renames all files of both apps (tried: every file had a new name). `SERVER_LOST.md` step 21 makes it a must, before the switches go off.
+  - **Limit:** a phone needs one start of the new version. Until then an open app can still be the stranger's; nothing on our side can change that.
+- **M1, the admin before.** After a 401 the app kept the last admin's data. If somebody else logged in on the same open page and `/auth/me` then got no answer, the app showed the first admin's name, masjids and screens. Now the end of a
+  session (401, or logging out) drops everything that was loaded, and another admin always gets fresh screens, also after a login in another tab. The sign-in ways stay (they are the server's), so the code step still survives the mail app; a
+  network failure alone still leaves an open form as it is.
+  - Found with it: a screen lock that was not accepted in a step-up (`PASSKEY_FAILED`, also a 401) counted as the end of the session. It no longer does, or it would now have cost the open form.
+- **L1, a faked high version number** hid the UPI ID until the app was opened anew. A lower version now counts when its answer is more than 60 s newer than the last one that counted. A cache that is behind is at most 15 s old, and an answer
+  marked by the worker never counts. An old answer that arrives late can no longer undo "suspended" either.
+
+**The red CI test** (Telugu login, layout shift 0.012 of 0.01) was real, though small: until our letters load, the line "Having trouble?" needs two lines in a wide fallback font and one afterwards, and everything above it moved by 11 px. In
+Hindi the hint under "Log in" did the same when the Latin letters came first: 0.017, over the limit too, only not seen on CI. Both texts now keep room for two lines (`min-h-[2lh]`). In CI's image: Telugu 0.012 → 0.005, Hindi 0.017 → 0.002,
+in all three orders of loading. The limit stays 0.01.
+
+### #240 — No personal data in Caddy's own log; three texts corrected — ACCEPTED (Claude Code, 24 Dec 2026, security review of T9.7)
+
+- **M1 (older gap), confirmed with the real Caddyfile.** There is no access log, but when an API breaks off in the middle of an answer Caddy writes a warning with the whole request: `Cf-Connecting-Ip`, `User-Agent`, page before, and the full
+  address with its query (the versions request lists the followed masjids there). `log-archive.sh` keeps that for 200 days, against our own promise. Now the default logger (all lines, whichever part of Caddy writes them) drops
+  `remote_ip`, `remote_port`, `client_ip`, **all** headers and the query (`format filter`, Caddy 2.11). Method, host, path and the reason stay; the API's own line has the request id. All headers and not a list of some: a new header would
+  otherwise be logged until somebody notices. Test in CI: `infra/caddy/test/log-privacy.test.sh`.
+  - The Caddyfile is inside the release image: it reaches staging with the next normal deploy, no host-layer step (#61). Lines already in the archive of staging stay until their 200 days are over (encrypted, not touched).
+- **L1:** the store texts said that we do not ask for a phone number or e-mail address, but the complaint form has an optional contact field. They now say: not needed; only if you want a reply to a complaint.
+- **L2:** the privacy notice left out the admins' encrypted sign-in e-mail (#199) and the requests to add a masjid (#201; until decided, then 30 days if accepted, 90 if refused, as `RETENTION` does it). Added in all four languages. Like earlier
+  changes of the draft the version stays `draft-1`: the app asks again only when the version changes, so nobody is asked anew. It is still a draft for the lawyer (O55), and the production build still refuses it.
+- **L3:** `owner/GOOGLE_PLAY.md` names Cloudinary and the push services as service providers, and no longer says that names are filtered out of error reports: `scrub.ts` has no rule for names. The app does not know a musalli's name.
