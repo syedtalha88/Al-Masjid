@@ -6,8 +6,10 @@
 #                                               already set (keys, passwords, real service credentials); only
 #                                               missing values are generated (review S-M3). A line the template
 #                                               does not know (SENTRY_DSN, STAGING_SEED, …) is kept as it is and
-#                                               named at the end. Key rotation is a manual runbook step
-#                                               (KEY_ROTATION.md), never this script on its own.
+#                                               named at the end. A line whose value the template fixes (LOG_LEVEL,
+#                                               PAYMENT_HOLD_MINUTES, …) goes back to it, and is named if it was
+#                                               changed. Key rotation is a manual runbook step (KEY_ROTATION.md),
+#                                               never this script on its own.
 # Writes /etc/masjid-connect/<env>/{api-public,api-admin,worker,web,redis}.env (root 600) and redis-users.acl
 # (Redis' uid 999, 400). Generated: Redis passwords, SESSION_PEPPER, FIELD_ENCRYPTION_KEY, VAPID key pair.
 # Services a phase does not use yet (PROGRESS F31): on staging clearly marked placeholders that pass validation
@@ -49,6 +51,12 @@ old() { # <file> <NAME> — the value already set in an existing file: the last 
 # anything is rewritten — which one is meant is the owner's call. Same value twice, or an empty line and a value, is fine.
 for file in api-public.env api-admin.env worker.env web.env redis.env; do
   [ -f "$DIR/$file" ] || continue
+  # Docker also reads " NAME=value" and "export NAME=value"; this script would lose them, and make a new key instead.
+  odd=$(grep -nvE '^[[:space:]]*(#|$)|^[A-Z0-9_]+=' "$DIR/$file" | cut -d: -f1 | tr '\n' ' ' || true)
+  if [ -n "$odd" ]; then
+    echo "$DIR/$file: line(s) $odd— every line must begin with NAME= (no space, no 'export'); correct them and run again. Nothing was changed" >&2
+    exit 1
+  fi
   # Distinct non-empty NAME=value lines -> names that still occur twice have two different values.
   twice=$({ grep -E '^[A-Z0-9_]+=.' "$DIR/$file" || true; } | LC_ALL=C sort -u | cut -d= -f1 | LC_ALL=C sort | uniq -d | tr '\n' ' ')
   if [ -n "$twice" ]; then
@@ -181,8 +189,17 @@ unknown_lines() { # <file> <body> — "NAME=value" lines, each name once (two va
     BEGIN { n = split(ENVIRON["BODY"], lines, "\n"); for (i = 1; i <= n; i++) known[substr(lines[i], 1, index(lines[i], "="))] = 1 }
     /^[A-Z0-9_]+=./ { name = substr($0, 1, index($0, "=")); if (!(name in known)) { known[name] = 1; print } }' "$DIR/$1"
 }
+reset_names=''
+changed_names() { # <file> <body> — names whose value in the old file (not empty) is not the one in the new body
+  [ -f "$DIR/$1" ] || return 0
+  BODY=$2 awk '
+    BEGIN { n = split(ENVIRON["BODY"], lines, "\n"); for (i = 1; i <= n; i++) { at = index(lines[i], "="); new[substr(lines[i], 1, at)] = lines[i] } }
+    /^[A-Z0-9_]+=./ { name = substr($0, 1, index($0, "=")); if (name in new && new[name] != $0) { new[name] = $0; printf "%s ", substr(name, 1, length(name) - 1) } }' "$DIR/$1"
+}
 write() { # <file> <header> <body>
-  local extra body=$3
+  local extra changed body=$3
+  changed=$(changed_names "$1" "$body")
+  if [ -n "$changed" ]; then reset_names+="  $1: $changed"$'\n'; fi
   extra=$(unknown_lines "$1" "$body")
   if [ -n "$extra" ]; then
     body+=$'\n'$extra
@@ -217,6 +234,9 @@ mv -f "$DIR/redis-users.acl.new" "$DIR/redis-users.acl"
 
 echo "make-env: wrote ${FILES[*]} in $DIR"
 if [ -n "$kept_names" ]; then printf 'Kept as they were (not in the template):\n%s' "$kept_names"; fi
+if [ -n "$reset_names" ]; then
+  printf 'Set back to the template (had another value; change them again if that was meant):\n%s' "$reset_names"
+fi
 echo "Public values for GitHub → Settings → Environments → $ENVIRONMENT → Variables (not secrets):"
 echo "  VITE_PUBLIC_VAPID_PUBLIC_KEY=$vapid_public"
 echo "  VITE_PUBLIC_APP_ORIGIN=$app_origin"

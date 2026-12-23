@@ -97,6 +97,26 @@ check "two different values for one name: refused, the file is left as it was" \
   '[ "$got" -eq 1 ] && grep -q "more than once" "$root/out" && [ "$(tail -n 1 "$root/staging/api-public.env")" = GRIEVANCE_SEAL_KEY_ID=g2 ]'
 cp "$root/public.before" "$root/staging/api-public.env"
 
+# Lines of the template that were changed by hand go back to the template, and are named (security re-review, B16).
+sed -i 's/^LOG_LEVEL=.*/LOG_LEVEL=debug/; s/^PAYMENT_HOLD_MINUTES=.*/PAYMENT_HOLD_MINUTES=77/' "$root/staging/worker.env"
+sed -i 's/^MEDIA_BACKEND=.*/MEDIA_BACKEND=other-value/' "$root/staging/web.env"
+gen staging --force; got=$?
+check "--force names the hand-changed lines it set back to the template, without the values" \
+  '[ "$got" -eq 0 ] && [ "$(val "$root/staging/worker.env" LOG_LEVEL)" = info ] && [ "$(val "$root/staging/web.env" MEDIA_BACKEND)" = cloudinary ] && grep -q "worker.env: LOG_LEVEL PAYMENT_HOLD_MINUTES *$" "$root/out" && grep -q "web.env: MEDIA_BACKEND *$" "$root/out" && ! grep -q "other-value\|=77" "$root/out"'
+gen staging --force; got=$?
+check "and says nothing when there are none" '[ "$got" -eq 0 ] && ! grep -q "back to the template" "$root/out"'
+# A line that Docker would read but this script would not (a space or "export" before the name): stop, or its key is lost.
+cp "$root/staging/api-admin.env" "$root/admin.before"
+for change in 's/^SESSION_PEPPER=/ SESSION_PEPPER=/' 's/^FIELD_ENCRYPTION_KEY=/export FIELD_ENCRYPTION_KEY=/' 's/^SMTP_PASS=/SMTP_PASS =/'; do
+  sed "$change" "$root/admin.before" >"$root/staging/api-admin.env"
+  cp "$root/staging/api-admin.env" "$root/admin.odd"
+  number=$(grep -nvE '^#|^$|^[A-Z0-9_]+=' "$root/admin.odd" | cut -d: -f1)
+  gen staging --force; got=$?
+  check "a line with a space or 'export' ($change): refused with its number, not its value; nothing rewritten" \
+    '[ "$got" -eq 1 ] && grep -q "api-admin.env.*line.* $number" "$root/out" && cmp -s "$root/admin.odd" "$root/staging/api-admin.env" && ! grep -qF -- "$(val "$root/admin.before" SESSION_PEPPER)" "$root/out" && ! grep -q fake-smtp "$root/out"'
+done
+cp "$root/admin.before" "$root/staging/api-admin.env"
+
 gen production; got=$?
 check "production: written; external services EMPTY (no placeholders, no test secret)" \
   '[ "$got" -eq 0 ] && [ -z "$(val "$root/production/api-public.env" TURNSTILE_SECRET)" ] && [ -z "$(val "$root/production/api-admin.env" MONGODB_URI_ADMIN)" ] && [ -z "$(val "$root/production/worker.env" CF_ZONE_ID)" ] && ! grep -rq "not-set\|NOT-SET" "$root/production"'
