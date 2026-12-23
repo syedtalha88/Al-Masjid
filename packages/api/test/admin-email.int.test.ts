@@ -8,11 +8,11 @@ import { randomBytes } from 'node:crypto';
 import { type DbHandle, newId, superScope } from '@mc/db';
 import { runMigrations } from '@mc/db/migrate';
 import { MIGRATIONS } from '@mc/db/migrations';
-import { createAdmin, createInvite } from '@mc/db/state';
+import { createAdmin, createInvite, revokeAdminSessions } from '@mc/db/state';
 import { createTestDatabase, processUserHandle, type TestDatabase } from '@mc/db/testing';
 import { ManualClock } from '@mc/shared/clock';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createAdminApp } from '../src/app.ts';
 import { SESSION_COOKIE } from '../src/auth/cookies.ts';
@@ -407,6 +407,24 @@ describe('sign-in address on the profile', () => {
     expect(await raw('audit_log').countDocuments({ action: 'auth.email_set', target_id: adminId.toHexString() })).toBe(
       1,
     );
+  });
+
+  it('a session that ends while the code is checked cannot set the address: 401 (review of #232, AL5)', async () => {
+    const adminId = await adminWithEmail('imam.nine@example.com');
+    const cookie = await login('imam.nine@example.com');
+    await raw('admin_sessions').updateMany({ admin_id: adminId }, { $set: { step_up_at: clock.now() } });
+    const call = (path: string, body: object) =>
+      request(app()).post(`/api/admin/auth/email/add/${path}`).set(CSRF).set('Cookie', cookie).send(body);
+    expect((await call('start', { email: 'thief.nine@example.com' })).status).toBe(204);
+    // The lock-out commits after the session check of this request and before the address is written.
+    const take = vi.spyOn(codes, 'take').mockImplementationOnce(async (...args) => {
+      await revokeAdminSessions(h(), superScope(newId(), clock.now()), { adminId, now: clock.now() });
+      return codes.take(...args); // the real one (`Once`)
+    });
+    const res = await call('verify', { code: codes.last() ?? '' });
+    take.mockRestore();
+    expect(res.body).toMatchObject({ status: 401, code: 'SESSION_REQUIRED' });
+    expect(await raw('admin_users').findOne({ _id: adminId })).not.toHaveProperty('email_hash');
   });
 
   it('the only way in cannot be removed', async () => {
