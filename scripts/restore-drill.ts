@@ -15,6 +15,7 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
@@ -68,10 +69,32 @@ const say = (line: string) => {
   process.stdout.write(`${line}\n`);
 };
 // The dump holds the whole database: it goes whatever ends this process — an error, Ctrl+C, a clean-up that fails.
-const deleteDump = () => {
-  rmSync(dumpDir, { recursive: true, force: true });
-};
-process.on('exit', deleteDump);
+process.on('exit', () => {
+  try {
+    rmSync(dumpDir, { recursive: true, force: true });
+  } catch {
+    process.stderr.write(`the dump could not be deleted — delete this folder by hand: ${dumpDir}\n`);
+    process.exitCode = 1;
+  }
+});
+/**
+ * Deletes the dump. On Windows another program (a virus scanner, for example) may hold the file for a moment: tried again
+ * for about ten seconds.
+ *
+ * @throws when it is still held then.
+ */
+async function deleteDump(): Promise<void> {
+  for (let tries = 1; ; tries += 1) {
+    try {
+      // The pauses of `maxRetries` grow at every level of the folder: minutes, not seconds.
+      await rm(dumpDir, { recursive: true, force: true });
+      return;
+    } catch (error) {
+      if (tries === 10) throw error;
+      await sleep(1000);
+    }
+  }
+}
 const interrupted = new AbortController();
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK'] as const) {
   process.on(signal, () => {
@@ -164,12 +187,17 @@ try {
   if (counters.copy.total !== counters.source.total) problems.push('counters: the copy differs from the source');
 } finally {
   const cleaning = performance.now();
-  deleteDump();
+  // Each part on its own: a dump that is held must not keep the scratch database alive, nor the other way round.
+  const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+  await deleteDump().catch((error: unknown) => {
+    problems.push('clean-up: the dump is still there, delete its folder by hand');
+    say(`  the dump in ${dumpDir} could not be deleted: ${reasonOf(error)}`);
+  });
   if (interrupted.signal.aborted) await sleep(1000); // a restore that was cut off lets go of the scratch database first
   try {
     await dropDrillDatabase(rootUri, scratch);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = reasonOf(error);
     problems.push(`clean-up: ${scratch} is still there, drop it by hand (${reason})`);
     say(`  the scratch database ${scratch} could not be deleted: ${reason}`);
   }
@@ -187,7 +215,7 @@ const report = [
   ...timings.map(({ step, seconds }) => `| ${step} | ${seconds.toFixed(1)} |`),
   `| **all** | **${total.toFixed(1)}** |`,
   ``,
-  `- Started: ${started.toISOString()}. Source \`${source}\`, scratch copy \`${scratch}\` (${problems.some((p) => p.startsWith('clean-up:')) ? 'NOT deleted' : 'deleted'}), dump ${(dumpBytes / 1024).toFixed(0)} KiB (deleted).`,
+  `- Started: ${started.toISOString()}. Source \`${source}\`, scratch copy \`${scratch}\` (${problems.some((p) => p.startsWith(`clean-up: ${scratch}`)) ? 'NOT deleted' : 'deleted'}), dump ${(dumpBytes / 1024).toFixed(0)} KiB (${problems.some((p) => p.startsWith('clean-up: the dump')) ? 'NOT deleted' : 'deleted'}).`,
   `- Collections: ${String(collections.length)}, documents: ${String(documents)}, views: ${String(Object.keys(restored.views).length)}.`,
   `- Same content (MongoDB \`dbHash\`): ${String(comparison.equal.length)} collections. Written to by the running app during the dump, so not comparable: ${comparison.changedMeanwhile.join(', ') || 'none'}. Missing or different: ${comparison.different.join(', ') || 'none'}.`,
   `- Migrations: ${String(migrated.applied.length)} applied, ${String(migrated.skipped.length)} already in the copy. Schema check: ${problems.some((p) => p.startsWith('schema:')) ? 'DRIFT' : 'no drift'}.`,
