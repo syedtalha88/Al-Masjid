@@ -121,7 +121,7 @@ export function Dialog({
           ref={card}
           className="pointer-events-auto max-h-full w-full max-w-sm overflow-y-auto rounded-lg bg-surface p-6 shadow-e2 opacity-0"
         >
-          <h2 id={titleId} className="type-headline text-text">
+          <h2 id={titleId} className="type-headline break-words text-text">
             {title}
           </h2>
           <div id={bodyId} className="mt-2 type-callout text-text-secondary">
