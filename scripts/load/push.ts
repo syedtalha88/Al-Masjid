@@ -1,6 +1,7 @@
 // The push side of the load tests (PHASE_09 T9.2): publishes as a masjid admin through the real API, follows the outbox
 // job in MongoDB, and compares what the stand-in push service counted with who should have got the notification.
 import { readFileSync } from 'node:fs';
+import { request as httpRequest } from 'node:http';
 import { request } from 'node:https';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -10,7 +11,31 @@ import type { TestDatabase } from '@mc/db/testing';
 
 import type { LoadTargets } from './seed.ts';
 
-const CONTROL = 'http://127.0.0.1:9475'; // load/stack/docker-compose.load.yml, this machine only
+/** Our own stand-in (load/stack/docker-compose.load.yml). It listens on this machine only, so it has no TLS. */
+const CONTROL = { host: '127.0.0.1', port: 9475 };
+
+/**
+ * One question to the stand-in.
+ *
+ * @returns the body.
+ * @throws when it can't be reached or does not answer 2xx.
+ */
+const control = (method: 'GET' | 'POST', path: string) =>
+  new Promise<string>((resolve, reject) => {
+    httpRequest({ ...CONTROL, method, path }, (response) => {
+      let text = '';
+      response.setEncoding('utf8');
+      response.on('data', (chunk: string) => (text += chunk));
+      response.on('error', reject);
+      response.on('end', () => {
+        const status = response.statusCode ?? 0;
+        if (status >= 200 && status < 300) resolve(text);
+        else reject(new Error(`push stand-in: ${method} ${path} answered ${String(status)}`));
+      });
+    })
+      .on('error', reject)
+      .end();
+  });
 
 /** What load/stack/push-service.mjs answers. */
 interface PushCounts {
@@ -20,11 +45,11 @@ interface PushCounts {
   readonly perSecond: Readonly<Record<string, number>>;
 }
 
-const pushCounts = async () => (await (await fetch(`${CONTROL}/counts`)).json()) as PushCounts; // our own stand-in
+const pushCounts = async () => JSON.parse(await control('GET', '/counts')) as PushCounts; // our own stand-in
 
 /** Forgets what the push service counted and sets how long it takes to answer. */
 export async function resetPushes(delay: { readonly min: number; readonly max: number }): Promise<void> {
-  await fetch(`${CONTROL}/reset?min=${String(delay.min)}&max=${String(delay.max)}`, { method: 'POST' });
+  await control('POST', `/reset?min=${String(delay.min)}&max=${String(delay.max)}`);
 }
 
 /**
