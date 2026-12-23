@@ -240,7 +240,8 @@ S = find, I = insert, U = update, D = delete. "own" = scope's device / scope's m
 `hookScope(name)` has no cells in v1 — there are no inbound webhooks since Bunny was dropped (DECISIONS #39); a future webhook adds its own narrow cells + tests. `systemScope()` (worker/scripts) has all cells.
 
 A field a scope never sees is refused in its filters and sorts too, also for updates and deletes: which documents match would
-reveal it. The one exception is the admin library search on `search_text` (DECISIONS #221).
+reveal it. The one exception is the admin library search on `search_text` (DECISIONS #221). A scope that may write a collection but not read it
+(no S in its column) may name only `_id` and the fields of its own tenant filter. A filter, sort or update that is not a plain object is refused.
 
 Every cell (allowed **and** denied) has a test (10 §1, "Policy matrix"). A generated checklist test asserts the number of (collection × scope × operation) cells equals the number of tests.
 

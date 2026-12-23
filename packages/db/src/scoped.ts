@@ -2,24 +2,38 @@
 // ANDs the tenant filter into the query (a caller's filter can never widen it), requires inserted documents to lie
 // inside the tenant, restricts updates to the cell's writable fields, hides fields (from results, filters and sorts),
 // and rejects operator-shaped keys (`$…`, dotted) in data — the NoSQL-injection guard of 02 §0.
-import { Binary, type CollationOptions, type Document, type Filter, Long, ObjectId, type UpdateFilter } from 'mongodb';
+import { Binary, type CollationOptions, type Document, type Filter, type UpdateFilter } from 'mongodb';
 
 import { CONTENT_COLLECTIONS, type Namespace } from './collections.ts';
 import { type Cell, cellFor, type Operation, type PolicyContext, PolicyDeniedError, readCellOf } from './policy.ts';
 
 const ALLOWED_UPDATE_OPERATORS = new Set(['$set', '$unset', '$inc', '$push', '$pull', '$setOnInsert', '$addToSet']);
 
-const isPlain = (value: unknown): value is Record<string, unknown> =>
+/**
+ * An ordinary object: its keys are what the driver sends. A `Map`, or an object with its own `toBSON`, is sent as a
+ * document too, but its content is not in `Object.entries`, so nothing here could check it.
+ */
+const isPlain = (value: unknown): value is Record<string, unknown> => {
+  if (typeof value !== 'object' || value === null) return false;
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return (
+    (prototype === Object.prototype || prototype === null) &&
+    typeof (value as { toBSON?: unknown }).toBSON !== 'function'
+  );
+};
+/** A value the driver would send as a document although {@link isPlain} cannot read it (Map, class instance, …). */
+const isOpaque = (value: unknown): boolean =>
   typeof value === 'object' &&
   value !== null &&
-  !(value instanceof Binary) &&
+  !isPlain(value) &&
+  !Array.isArray(value) &&
   !(value instanceof Date) &&
-  !(value instanceof Long) &&
-  !(value instanceof ObjectId) &&
-  !Array.isArray(value);
+  !(value instanceof RegExp) &&
+  !(value instanceof Uint8Array) &&
+  !('_bsontype' in value); // ids, int64, binary
 
 /**
- * Throws when any key inside `value` starts with `$` or contains `.` (02 §0 injection guard).
+ * Throws when any key inside `value` starts with `$` or contains `.` (02 §0 injection guard), or cannot be read.
  *
  * @throws PolicyDeniedError naming the namespace and the offending key path.
  */
@@ -30,6 +44,8 @@ export function assertSafeKeys(value: unknown, namespace: string, path = ''): vo
     });
     return;
   }
+  if (isOpaque(value))
+    throw new PolicyDeniedError(namespace, 'write', 'any', `not a plain object at ${path || 'root'}`);
   if (!isPlain(value)) return;
   for (const [key, inner] of Object.entries(value)) {
     if (key.startsWith('$') || key.includes('.')) {
@@ -73,35 +89,45 @@ const hiddenProjection = (cell: Cell) =>
   cell.hidden && cell.hidden.length > 0 ? { projection: Object.fromEntries(cell.hidden.map((f) => [f, 0])) } : {};
 const present = (cell: Cell, doc: Document): Document => (cell.redact ? cell.redact(doc) : doc);
 
+/** What a filter or sort may name: everything but the hidden fields, or (`only`) nothing but the listed ones. */
+interface AskRule {
+  readonly hidden?: readonly string[] | undefined;
+  readonly queryable?: readonly string[] | undefined;
+  readonly only?: readonly string[] | undefined;
+}
+
 /**
  * Refuses a filter or sort that names a field the scope may not read: which documents match, how many, or their order
- * would reveal it. Only `$and` / `$or` / `$nor` are looked into; where fields are hidden, every other top-level operator
- * (`$expr`, `$where`, `$text`, …) is refused unless the cell lists it, because it can reach a field without naming it.
+ * would reveal it. Only `$and` / `$or` / `$nor` are looked into; where a field may not be asked about, every other
+ * top-level operator (`$expr`, `$where`, `$text`, …) is refused unless the cell lists it, because it can reach a field
+ * without naming it. A filter, sort or part of one that is not a plain object cannot be checked: always refused.
  *
  * @throws PolicyDeniedError naming the namespace and the field or operator.
  */
-function assertNotHidden(
-  cell: Cell | undefined,
-  namespace: string,
-  operation: Operation,
-  scope: string,
-  keys: QueryFilter,
-): void {
-  const hidden = cell?.hidden ?? [];
-  if (hidden.length === 0) return;
+function assertMayAsk(rule: AskRule, namespace: string, operation: Operation, scope: string, keys: unknown): void {
+  const deny = (reason: string) => new PolicyDeniedError(namespace, operation, scope, reason);
+  if (!isPlain(keys)) throw deny('filter or sort is not a plain object');
+  const { hidden = [], queryable = [], only } = rule;
   for (const [key, condition] of Object.entries(keys)) {
-    if (['$and', '$or', '$nor'].includes(key) && Array.isArray(condition)) {
-      for (const part of condition) if (isPlain(part)) assertNotHidden(cell, namespace, operation, scope, part);
+    if (['$and', '$or', '$nor'].includes(key)) {
+      if (!Array.isArray(condition)) throw deny(`${key} is not a list`);
+      for (const part of condition) assertMayAsk(rule, namespace, operation, scope, part);
       continue;
     }
     const field = key.split('.')[0] ?? key;
-    if ((key.startsWith('$') || hidden.includes(field)) && !cell?.queryable?.includes(field)) {
-      throw new PolicyDeniedError(namespace, operation, scope, `filter or sort on ${field}`);
-    }
+    const refused = only ? !only.includes(field) : hidden.includes(field) || (key.startsWith('$') && hidden.length > 0);
+    if (refused && !queryable.includes(field)) throw deny(`filter or sort on ${field}`);
   }
 }
 
+/** The fields a tenant filter names (cells produce equality, `$in` and `$and` only). */
+const fieldsOf = (filter: Filter<Document>): string[] =>
+  Object.entries(filter).flatMap(([field, condition]) =>
+    field === '$and' && Array.isArray(condition) ? (condition as Filter<Document>[]).flatMap(fieldsOf) : [field],
+  );
+
 function assertWritable(cell: Cell, namespace: string, scope: string, update: UpdateFilter<Document>) {
+  if (!isPlain(update)) throw new PolicyDeniedError(namespace, 'update', scope, 'update is not a plain object');
   const writable = new Set([...(cell.writable ?? []), 'updated_at']);
   for (const [operator, fields] of Object.entries(update)) {
     if (!ALLOWED_UPDATE_OPERATORS.has(operator) || !isPlain(fields)) {
@@ -205,8 +231,14 @@ export function scoped(ctx: PolicyContext, namespace: Namespace): ScopedCollecti
   const collection = ctx.db.collection(namespace);
   const cell = (operation: Operation) => cellFor(namespace, ctx.scope, operation);
   /** Writes too: how many documents an update or delete matched answers the same question as a count. */
-  const guard = (operation: Operation, keys: QueryFilter) => {
-    assertNotHidden(readCellOf(namespace, ctx.scope), namespace, operation, ctx.scope.kind, keys);
+  const guard = async (operation: Operation, keys: unknown) => {
+    const read = readCellOf(namespace, ctx.scope);
+    const mayAskAnything = read !== undefined || ctx.scope.kind === 'system';
+    // A scope that may write but not read: only the document's id and what its own tenant filter says already.
+    const rule = mayAskAnything
+      ? { hidden: read?.hidden, queryable: read?.queryable }
+      : { only: ['_id', ...fieldsOf(await tenantOf(cell(operation), ctx))] };
+    assertMayAsk(rule, namespace, operation, ctx.scope.kind, keys);
   };
   /** Tenant filter plus, for content writes, the contentWrite() masjid. */
   // Combined with $and, never merged: both may constrain the same field (masjid_id), and a merge would let the
@@ -221,8 +253,8 @@ export function scoped(ctx: PolicyContext, namespace: Namespace): ScopedCollecti
   return {
     async find(filter, options = {}) {
       const c = cell('find');
-      guard('find', filter);
-      if (options.sort) guard('find', options.sort);
+      await guard('find', filter);
+      if (options.sort !== undefined) await guard('find', options.sort);
       const cursor = collection.find(withTenant(filter, await tenantOf(c, ctx)), {
         ...hiddenProjection(c),
         ...sessionOf(ctx),
@@ -235,7 +267,7 @@ export function scoped(ctx: PolicyContext, namespace: Namespace): ScopedCollecti
     },
     async findOne(filter) {
       const c = cell('find');
-      guard('find', filter);
+      await guard('find', filter);
       const doc = await collection.findOne(withTenant(filter, await tenantOf(c, ctx)), {
         ...hiddenProjection(c),
         ...sessionOf(ctx),
@@ -244,7 +276,7 @@ export function scoped(ctx: PolicyContext, namespace: Namespace): ScopedCollecti
     },
     async count(filter) {
       const c = cell('find');
-      guard('find', filter);
+      await guard('find', filter);
       return collection.countDocuments(withTenant(filter, await tenantOf(c, ctx)), sessionOf(ctx));
     },
     async insertOne(doc) {
@@ -272,7 +304,7 @@ export function scoped(ctx: PolicyContext, namespace: Namespace): ScopedCollecti
     },
     async updateOne(filter, update, options = {}) {
       const c = cell('update');
-      guard('update', filter);
+      await guard('update', filter);
       assertWritable(c, namespace, ctx.scope.kind, update);
       if (options.upsert) {
         // An upsert may INSERT: the new document must pass the insert cell too — tenant and value rules (review M-B).
@@ -292,14 +324,14 @@ export function scoped(ctx: PolicyContext, namespace: Namespace): ScopedCollecti
     },
     async updateMany(filter, update) {
       const c = cell('update');
-      guard('update', filter);
+      await guard('update', filter);
       assertWritable(c, namespace, ctx.scope.kind, update);
       const result = await collection.updateMany(withTenant(filter, await fence(c, 'update')), update, sessionOf(ctx));
       return result.matchedCount;
     },
     async deleteOne(filter) {
       const c = cell('delete');
-      guard('delete', filter);
+      await guard('delete', filter);
       const result = await collection.deleteOne(withTenant(filter, await fence(c, 'delete')), sessionOf(ctx));
       return result.deletedCount;
     },

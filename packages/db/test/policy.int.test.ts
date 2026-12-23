@@ -518,6 +518,72 @@ describe('fields', () => {
     await expect(library.count({ import_batch_id: new UUID() })).rejects.toBeInstanceOf(PolicyDeniedError);
   });
 
+  it('a filter, sort, update or document in a shape the checks cannot read is refused', async () => {
+    const masjids = scoped({ scope: adminOfA, db: db(), contentMasjidId: masjidA }, 'masjids');
+    // The driver sends a Map (or what `toBSON` returns) as an ordinary document, but it has no keys to look at.
+    const map = new Map([['pilot', true]]);
+    const custom = { toBSON: () => ({ pilot: true }) };
+    const set = { $set: { show_chanda: true } };
+    const shapes: readonly [string, unknown][] = [
+      ['a Map', map],
+      ['toBSON', custom],
+      ['a Map in $and', { $and: [{ _id: masjidA }, map] }],
+      ['a Map deeper', { $or: [{ $nor: [map] }] }],
+      ['toBSON in $or', { $or: [custom] }],
+      ['$and without a list', { $and: { pilot: true } }],
+      ['a list', [{ pilot: true }]],
+    ];
+    for (const [label, shape] of shapes) {
+      const filter = shape as Record<string, unknown>;
+      await expect(masjids.find(filter), label).rejects.toBeInstanceOf(PolicyDeniedError);
+      await expect(masjids.findOne(filter), label).rejects.toBeInstanceOf(PolicyDeniedError);
+      await expect(masjids.count(filter), label).rejects.toBeInstanceOf(PolicyDeniedError);
+      await expect(masjids.updateOne(filter, set), label).rejects.toBeInstanceOf(PolicyDeniedError);
+      await expect(masjids.updateMany(filter, set), label).rejects.toBeInstanceOf(PolicyDeniedError);
+    }
+    for (const sort of [[['pilot', 1]], ['pilot'], new Map([['pilot', 1]]), 'pilot']) {
+      await expect(masjids.find({}, { sort: sort as never })).rejects.toBeInstanceOf(PolicyDeniedError);
+    }
+    // Writes: neither a field outside the allow-list nor a `$` key gets through inside a Map.
+    for (const update of [
+      { $set: new Map([['pilot', true]]) },
+      new Map([['$set', { pilot: true }]]),
+      { $set: custom },
+    ]) {
+      await expect(masjids.updateOne({ _id: masjidA }, update as never)).rejects.toBeInstanceOf(PolicyDeniedError);
+    }
+    const templates = scoped({ scope: superScope(new UUID()), db: db() }, 'notice_templates');
+    class Shape {
+      $gt = 1;
+    }
+    for (const title of [new Map([['$gt', 1]]), new Shape(), { toBSON: () => ({ $gt: 1 }) }])
+      await expect(templates.insertOne({ _id: new UUID(), title })).rejects.toBeInstanceOf(PolicyDeniedError);
+  });
+
+  it('a scope that may write but not read may filter only by id and its own tenant fields (02 §4.1)', async () => {
+    const [ameen, other] = [new UUID(), new UUID()];
+    await raw('ameens').insertMany([
+      { _id: ameen, device_id: device.deviceId, dua_item_id: new UUID(), masjid_id: masjidA },
+      { _id: other, device_id: new UUID(), dua_item_id: new UUID(), masjid_id: masjidA },
+    ]);
+    await raw('masjid_stats').updateOne({ _id: masjidA }, { $set: { followers: 7 } }, { upsert: true });
+    const ameens = scoped({ scope: device, db: db() }, 'ameens');
+    const stats = scoped({ scope: device, db: db() }, 'masjid_stats');
+    for (const filter of [
+      { masjid_id: masjidA },
+      { $and: [{ _id: ameen }, { created_at: { $exists: true } }] },
+      { $expr: true },
+    ])
+      await expect(ameens.deleteOne(filter), JSON.stringify(filter)).rejects.toBeInstanceOf(PolicyDeniedError);
+    // Otherwise the matched count tells a device how many followers a masjid has.
+    await expect(
+      stats.updateOne({ _id: masjidA, followers: { $gte: 5 } }, { $inc: { followers: 0 } }),
+    ).rejects.toBeInstanceOf(PolicyDeniedError);
+    expect(await stats.updateOne({ _id: masjidA }, { $inc: { followers: 1 } })).toBe(1);
+    expect(await ameens.deleteOne({ _id: other })).toBe(0); // another device's
+    expect(await ameens.deleteOne({ _id: ameen, device_id: device.deviceId })).toBe(1);
+  });
+
   it('only the listed update operators are allowed', async () => {
     const masjids = scoped({ scope: superScope(new UUID()), db: db() }, 'masjids');
     await expect(masjids.updateOne({ _id: masjidA }, { $rename: { name: 'x' } })).rejects.toBeInstanceOf(
