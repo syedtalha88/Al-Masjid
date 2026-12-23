@@ -20,6 +20,7 @@
     "bootstrap:super-admin": "node scripts/bootstrap-super-admin.ts",
     "db:test": "pnpm --filter @mc/db test:int",
     "load:push": "node scripts/load/push-fanout.ts",
+    "drill:restore": "node scripts/restore-drill.ts",
     "db:schema:check": "node scripts/db-migrate.ts --check",
     "db:verify-roles": "node -e \"console.log('The read-only privilege check of a remote environment runs ON the VPS: sudo /usr/local/lib/masjid-connect/deploy.sh <staging|production> --verify-roles (docs/runbooks/DEPLOY.md). Locally, pnpm db:test covers the same checks.')\"",
     "test": "turbo run test",

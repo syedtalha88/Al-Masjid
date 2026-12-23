@@ -89,6 +89,7 @@ checks the output.
 | `pnpm check:dist` / `pnpm scan:bundles`     | no dev-only code / no secrets in the production builds                                                                                            |
 | `pnpm check:image <image> [--expect-hooks]` | the shipped server image has no e2e test hooks                                                                                                    |
 | `pnpm db:reset` / `pnpm db:migrate`         | local database: drop + users + all migrations / pending migrations only                                                                           |
+| `pnpm drill:restore`                        | restore drill: dump the local database, restore it into a scratch copy, check it, delete it (`--report <file>` writes the evidence)               |
 | `pnpm bootstrap:super-admin --name "…"`     | local only: first Super Admin + one-time invite link (`--locale`, `--force-additional`); servers: `docs/runbooks/DEPLOY.md` §7                    |
 | `pnpm verify`                               | everything CI runs except the Docker-image security scans — needs Docker, `pnpm stack:up` and `pnpm dev:app` (the dev-only showcase spec) running |
 

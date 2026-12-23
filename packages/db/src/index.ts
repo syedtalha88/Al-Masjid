@@ -22,6 +22,15 @@ export {
   withFollowCode,
 } from './effects.ts';
 export { cellFor, type Operation, POLICY, type PolicyContext, PolicyDeniedError } from './policy.ts';
+export {
+  assertLocalMongo,
+  compareRestore,
+  type DatabasePrint,
+  drillDatabaseName,
+  dropDrillDatabase,
+  fingerprintDatabase,
+  type RestoreComparison,
+} from './restore-drill.ts';
 export * from './roles.ts';
 export { ATLAS_ACTION, type AtlasCustomRole, atlasRole, atlasRolesFile } from './roles-atlas.ts';
 export {
