@@ -83,6 +83,8 @@ export const ADMIN_ALERT_TYPES = [
   // #232 AN2: to a phone that stopped getting alerts because the account saved another one. AN4: a first e-mail login was added.
   'alerts_moved',
   'email_login_added',
+  // #232 AP3: a passkey was added to a masjid admin's account that is in use ("Add another phone").
+  'phone_added',
   'push_job_stuck',
   'test',
   // The UPI change-lock (04 R1, T5.2): Super Admin on every request; every owner of the masjid on the request and each

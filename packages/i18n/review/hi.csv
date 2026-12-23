@@ -1612,6 +1612,24 @@ If not, someone else may be using your account: tell the Masjid Connect team now
 अगर यह आपने किया, या Masjid Connect टीम ने आपको इसके बारे में बताया था, तो कुछ करने की ज़रूरत नहीं।
 
 अगर नहीं, तो हो सकता है कोई और आपका खाता इस्तेमाल कर रहा हो: अभी Masjid Connect टीम को बताएँ। वे सबको लॉग आउट करके आपको नया लॉग इन लिंक भेज सकते हैं।",no
+mail,phoneAdded.subject,A new phone was added to your {app} account,आपके {app} खाते में नया फ़ोन जोड़ा गया,no
+mail,phoneAdded.body,"Assalamu Alaikum, {name}
+
+Another phone can now open your {app} account:
+
+{time}
+
+If you added it, there is nothing to do.
+
+If not: open {app} → My account, remove that login and tap ""Log out all devices"". Then tell the Masjid Connect team.","अस्सलामु अलैकुम, {name}
+
+अब एक और फ़ोन आपका {app} खाता खोल सकता है:
+
+{time}
+
+अगर यह आपने जोड़ा, तो कुछ करने की ज़रूरत नहीं।
+
+अगर नहीं: {app} खोलें → मेरा खाता, वह लॉग इन हटाएँ और ""सभी डिवाइस से लॉग आउट करें"" दबाएँ। फिर Masjid Connect टीम को बताएँ।",no
 mail,registerCode.subject,Your code to register a masjid: {code},मस्जिद रजिस्टर करने का आपका कोड: {code},no
 mail,registerCode.body,"Assalamu Alaikum
 
@@ -1803,6 +1821,8 @@ push,alert.alerts_moved.title,Alerts are off on this phone,इस फ़ोन �
 push,alert.alerts_moved.body,"Another phone now gets the alerts of your account in its place. If this wasn’t you, open My account and tap “Log out all devices” now.","अब इसकी जगह आपके खाते के अलर्ट किसी दूसरे फ़ोन पर आते हैं। अगर यह आपने नहीं किया, तो अभी मेरा खाता खोलें और “सभी डिवाइस से लॉग आउट करें” दबाएँ।",no
 push,alert.email_login_added.title,An e-mail login was added,ई-मेल से लॉग इन जोड़ा गया,no
 push,alert.email_login_added.body,"Your account can now also be opened with an e-mail address. If you didn’t add it, open My account, remove the e-mail and tap “Log out all devices” now.","अब आपका खाता एक ई-मेल पते से भी खुल सकता है। अगर यह आपने नहीं जोड़ा, तो अभी मेरा खाता खोलें, ई-मेल हटाएँ और “सभी डिवाइस से लॉग आउट करें” दबाएँ।",no
+push,alert.phone_added.title,A new phone was added,नया फ़ोन जोड़ा गया,no
+push,alert.phone_added.body,"Another phone can now open your account. If you didn’t add it, open My account, remove that login and tap “Log out all devices” now.","अब एक और फ़ोन आपका खाता खोल सकता है। अगर यह आपने नहीं जोड़ा, तो अभी मेरा खाता खोलें, वह लॉग इन हटाएँ और “सभी डिवाइस से लॉग आउट करें” दबाएँ।",no
 push,alert.payment_stopped.title,Your UPI ID is switched off,आपकी UPI ID बंद कर दी गई,no
 push,alert.payment_stopped.body,The app team stopped showing your masjid's UPI ID. Open Masjid Profile to see the reason and to ask for a new one.,ऐप टीम ने आपकी मस्जिद की UPI ID दिखाना बंद कर दिया है। कारण देखने और नई ID का अनुरोध करने के लिए मस्जिद प्रोफ़ाइल खोलें।,no
 push,alert.payment_restored.title,Your UPI ID is shown again,आपकी UPI ID फिर से दिख रही है,no

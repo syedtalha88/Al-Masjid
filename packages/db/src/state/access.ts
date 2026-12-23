@@ -34,8 +34,11 @@ interface EndInput {
  * and their address may be gone (review of #232, AM2). Holds push keys and an encrypted address: pass it on, never log it.
  */
 export interface AccessEnded {
-  /** Nothing ended: a first e-mail login was added, which is a new way in (AN4). Absent for everything else. */
-  readonly news?: 'email_added';
+  /**
+   * What happened: a phone (AP3) or a first e-mail login (AN4) was added, which is a new way in and ends nothing; the e-mail login was
+   * replaced or removed, an own passkey removed, or phones only logged out. Absent: any lock-out, or a used recovery link.
+   */
+  readonly news?: 'phone_added' | 'email_added' | 'email_ended' | 'passkey_removed' | 'logged_out';
   readonly role: 'super_admin' | 'masjid_admin';
   readonly displayName: string;
   readonly uiLocale: 'en' | 'hi' | 'ur' | 'te';

@@ -50,6 +50,7 @@ export function superHarness(
       | 'mailHold'
       | 'registrationTickets'
       | 'mapLinkFetch'
+      | 'challenges'
     >
   > = {},
   /**

@@ -6,11 +6,13 @@ import { createECDH, randomBytes } from 'node:crypto';
 import { parseId } from '@mc/db';
 import { processUserHandle } from '@mc/db/testing';
 import { ManualClock } from '@mc/shared/clock';
+import { creationOptionsSchema } from '@mc/shared/contracts';
 import { adminAlertPayloadSchema } from '@mc/shared/contracts/push';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { generateVAPIDKeys } from 'web-push';
 
+import { memoryChallengeStore } from '../src/auth/challenges.ts';
 import { memoryEmailCodeStore } from '../src/auth/email-codes.ts';
 import { encryptField, hashToken } from '../src/crypto/field.ts';
 import { processAlertSend } from '../src/jobs/alerts/send.ts';
@@ -24,6 +26,7 @@ import type { JobQueues } from '../src/queue/queues.ts';
 import { EMAIL_CONTEXT } from '../src/routes/admin-email.ts';
 import { createMockPushService } from '../src/testing/mock-push.ts';
 import { captureLogger } from './helpers.ts';
+import { SoftAuthenticator } from './soft-authenticator.ts';
 import { CSRF, ORIGIN, superHarness } from './super-harness.ts';
 
 const NOW = new Date('2026-12-23T08:00:00Z');
@@ -60,7 +63,13 @@ const codes = memoryEmailCodeStore(new ManualClock(NOW), randomBytes(32));
 const harness = superHarness(
   'access-ended',
   NOW,
-  { alerts: alertService(queues, log.logger), mailer, mailHold, emailCodes: codes },
+  {
+    alerts: alertService(queues, log.logger),
+    mailer,
+    mailHold,
+    emailCodes: codes,
+    challenges: memoryChallengeStore(new ManualClock(NOW)),
+  },
   { logger: log.logger },
 );
 const { app, asSuper, asSuperOnAdmin, clock, db, register, stepUp } = harness;
@@ -129,6 +138,18 @@ async function addPhone(owner: { cookie: string; adminId: string }, label: strin
   const passkey = (await passkeysOf(owner.cookie)).find((id) => !before.includes(id));
   if (!passkey) throw new Error('no new passkey');
   return { cookie, passkey };
+}
+
+const authenticator = new SoftAuthenticator(ORIGIN);
+/** Uses a login link as the app does, through both requests; returns the new phone's cookie. */
+async function openLink(inviteUrl: string): Promise<string> {
+  const inviteToken = new URL(inviteUrl).hash.slice(1);
+  const post = (path: string, body: object) =>
+    request(app()).post(`/api/admin/auth/register/${path}`).set(CSRF).send(body);
+  const { response } = authenticator.create(creationOptionsSchema.parse((await post('options', { inviteToken })).body));
+  const res = await post('verify', { inviteToken, response, label: 'Test phone' });
+  expect(res.status).toBe(204);
+  return String((res.headers['set-cookie'] as unknown as string[])[0]).split(';')[0] ?? '';
 }
 
 /** A Super Admin with alerts on one phone. */
@@ -307,6 +328,76 @@ describe('a masjid admin: every phone that was logged in, and the address from b
     mails.length = 0;
     expect((await email('verify', { code: codes.last() ?? '' })).status).toBe(204);
     expect([await rang(), mailedTo()]).toEqual([{ 'other-phone': ['email_login_added'] }, []]);
+  });
+
+  it('AP3: "Add another phone" is a new way in: the other phones and the address hear of it', async () => {
+    const admin = await masjidAdmin('has-login');
+    await confirm(admin.adminId);
+    const { inviteUrl } = (await as(admin.cookie, 'post', '/auth/passkeys/invite')).body as { inviteUrl: string };
+    const added = await openLink(inviteUrl);
+    expect(await rang()).toEqual({ 'has-login': ['phone_added'] });
+    expect(mails).toHaveLength(1);
+    expect(mails[0]?.to).toBe(admin.address);
+    expect(mails[0]?.text).toContain('2026-12-23 13:30 IST');
+    mailedTo();
+    // The same with any other login link for an account that is in use; the first link of a new account is nobody's news.
+    await subscribe(added, 'added');
+    const link = async (adminId: string) =>
+      (
+        (await asSuper('post', `/admins/${adminId}/invites`).send({ purpose: 'register' })).body as {
+          inviteUrl: string;
+        }
+      ).inviteUrl;
+    await openLink(await link(admin.adminId));
+    expect([await rang(), mailedTo()]).toEqual([
+      { 'has-login': ['phone_added'], added: ['phone_added'] },
+      [admin.address],
+    ]);
+    const created = await asSuper('post', '/admins').send({
+      displayName: 'Test New',
+      uiLocale: 'te',
+      masjidId: admin.masjidId,
+      role: 'editor',
+    });
+    await openLink((created.body as { inviteUrl: string }).inviteUrl);
+    expect([await rang(), mailedTo()]).toEqual([{}, []]);
+    // An e-mail login proved through such a link replaces the address: the old one hears of it.
+    const inviteToken = new URL(await link(admin.adminId)).hash.slice(1);
+    const post = (path: string, body: object) =>
+      request(app()).post(`/api/admin/auth/invite/email/${path}`).set(CSRF).send(body);
+    expect((await post('start', { inviteToken, email: 'other.mail@example.com' })).status).toBe(204);
+    mails.length = 0; // the code
+    expect((await post('verify', { inviteToken, code: codes.last() ?? '' })).status).toBe(204);
+    expect([await rang(), mailedTo()]).toEqual([
+      { 'has-login': ['login_ended'], added: ['login_ended'] },
+      [admin.address],
+    ]);
+  });
+
+  it.each([
+    ['the address replaced', 'thief@example.com'],
+    ['the address removed', null],
+    ['a login removed', 'passkey'],
+  ])('AP5: a harmless mail just before does not hold back: %s', async (_name, change) => {
+    const admin = await masjidAdmin(`held-${String(change).slice(0, 5)}`);
+    const other = await addPhone(admin, 'other');
+    const { sessions } = (await as(other.cookie, 'get', '/auth/sessions')).body as {
+      sessions: { id: string; current: boolean }[];
+    };
+    const otherId = sessions.find((s) => s.current)?.id ?? '';
+    expect((await as(admin.cookie, 'delete', `/auth/sessions/${otherId}`)).status).toBe(204);
+    expect(mails.splice(0)).toHaveLength(1); // the harmless one: its hold runs now
+    await confirm(admin.adminId);
+    if (change === null) expect((await as(admin.cookie, 'delete', '/auth/email')).status).toBe(204);
+    else if (change === 'passkey')
+      expect((await as(admin.cookie, 'delete', `/auth/passkeys/${other.passkey}`)).status).toBe(200);
+    else {
+      expect((await as(admin.cookie, 'post', '/auth/email/add/start').send({ email: change })).status).toBe(204);
+      mails.length = 0; // the code
+      const code = codes.last() ?? '';
+      expect((await as(admin.cookie, 'post', '/auth/email/add/verify').send({ code })).status).toBe(204);
+    }
+    expect(mails.map((mail) => mail.to)).toEqual([admin.address]);
   });
 
   it('AN2: made-up phones from one stolen session silence nobody; a phone that loses its place is told', async () => {

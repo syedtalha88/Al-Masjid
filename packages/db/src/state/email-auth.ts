@@ -7,7 +7,7 @@ import { Binary, type UUID } from 'mongodb';
 import { type DbHandle, withTransaction } from '../client.ts';
 import { StateError, writeAudit } from '../effects.ts';
 import type { Scope } from '../scope.ts';
-import { type OnAccessEnded, whoToTell, withTransactionAndTell } from './access.ts';
+import { type AccessEnded, type OnAccessEnded, whoToTell, withTransactionAndTell } from './access.ts';
 import { type AdminRole, endLostPhone, insertSession, SESSION_LIFETIMES } from './auth.ts';
 
 interface EmailAdminDoc {
@@ -33,6 +33,10 @@ const signInFilter = (emailHash: Buffer) => ({
   role: 'masjid_admin' as const,
   removed_at: { $exists: false },
 });
+
+/** The news of a changed sign-in address, from before the change: the old one ended, or a first one was added. */
+const emailNews = (before: AccessEnded | null): AccessEnded | null =>
+  before && { ...before, news: before.emailEnc ? 'email_ended' : 'email_added' };
 
 function requirePublicOrSystem(scope: Scope): void {
   if (scope.kind !== 'public' && scope.kind !== 'system') throw new StateError('FORBIDDEN');
@@ -165,6 +169,8 @@ export async function acceptInviteWithEmail(
     if (invite.purpose === 'recovery') {
       tell(await whoToTell(ctx, { adminId: admin._id, now }));
       await endLostPhone(ctx, { adminId: admin._id, now, ...requestId });
+    } else if (admin.status === 'active') {
+      tell(emailNews(await whoToTell(ctx, { adminId: admin._id, now }))); // any other link for an account in use
     }
     await users.updateOne(
       { _id: admin._id },
@@ -372,8 +378,7 @@ export async function setSignInEmail(
     if (taken > 0) throw new StateError('EMAIL_TAKEN');
     // A replaced address ends that login: whoever reads the old mailbox hears of it (a thief could set their own first). A
     // first address ends nothing but is a new way in, which a thief could add as well: the other phones hear of it (AN4).
-    const before = await whoToTell(ctx, { adminId: scope.adminId, now: input.now, exceptSessionId: input.sessionId });
-    if (before) tell(before.emailEnc ? before : { ...before, news: 'email_added' });
+    tell(emailNews(await whoToTell(ctx, { adminId: scope.adminId, now: input.now, exceptSessionId: input.sessionId })));
     const result = await users.updateOne(
       { _id: scope.adminId, status: 'active', role: 'masjid_admin', removed_at: { $exists: false } },
       {
@@ -428,7 +433,7 @@ export async function removeSignInEmail(
     const admin = await users.findOne({ _id: scope.adminId, email_hash: { $exists: true } }, session);
     if (!admin) return false;
     if (passkeys === 0) throw new StateError('LAST_SIGN_IN_METHOD');
-    tell(await whoToTell(ctx, { adminId: scope.adminId, now: input.now, exceptSessionId: input.sessionId }));
+    tell(emailNews(await whoToTell(ctx, { adminId: scope.adminId, now: input.now, exceptSessionId: input.sessionId })));
     await users.updateOne(
       { _id: scope.adminId },
       { $unset: { email_enc: '', email_hash: '', email_verified_at: '' }, $set: { updated_at: input.now } },

@@ -265,6 +265,11 @@ export async function registerCredential(
         // Also when the link was intercepted: the real admin's phones and address hear of it.
         tell(await whoToTell(ctx, { adminId: admin._id, now }));
         await endLostPhone(ctx, { adminId: admin._id, now, ...requestId });
+      } else if (admin.role === 'masjid_admin' && admin.status === 'active') {
+        // A new way into an account in use, perhaps a thief's: the other phones and the address hear of it (AP3). For a Super
+        // Admin every Super Admin's phone does (`super_passkey_added`).
+        const others = await whoToTell(ctx, { adminId: admin._id, now });
+        if (others) tell({ ...others, news: 'phone_added' });
       }
       const c = input.credential;
       const credentialDocId = newId();
@@ -716,7 +721,7 @@ export async function revokeSessions(
         { $set: { revoked_at: now, revoked_reason: input.reason } },
         { session: ctx.session },
       );
-    if (result.modifiedCount > 0) tell(told);
+    if (result.modifiedCount > 0 && told) tell({ ...told, news: 'logged_out' });
     // Signing out everywhere stops alerts on every phone; ending one session stops them on the phone that saved its
     // subscription in that session (F65, DECISIONS #159) — also when that phone is not the one asking.
     if (result.modifiedCount > 0)
@@ -934,7 +939,8 @@ export async function removePasskey(
     const others = await credentials.countDocuments({ ...own, _id: { $ne: passkey._id } }, { ...session, limit: 1 });
     if (others === 0 && !admin.emailSignIn) throw new StateError('LAST_SIGN_IN_METHOD');
 
-    tell(await whoToTell(ctx, { adminId, now, exceptSessionId: current._id }));
+    const told = await whoToTell(ctx, { adminId, now, exceptSessionId: current._id });
+    if (told) tell({ ...told, news: 'passkey_removed' });
     await credentials.updateOne({ _id: passkey._id }, { $set: { revoked_at: now } }, session);
     const signedOut = current.credential_id?.equals(passkey._id) ?? false;
     const keep = signedOut ? undefined : current._id;
