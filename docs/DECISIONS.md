@@ -4173,6 +4173,9 @@ native tab bars do.
 **What the check measures:** `e2e/a11y/text-scaling.spec.ts` doubles the root font size. That equals the browser's own font-size
 setting. Page zoom to 200 % turns the same mode on (in rem the screen is equally wide), but was not walked. Not covered: a placeholder in a search field cannot wrap, and a long word can break
 in the middle of a line.
+**Added later the same day (CI on `iphone-14`):** the musalli walk uses a 360 px screen, because 412 px hid a timings table that
+was too wide for smaller phones. `SegmentedControl` measures its labels and stacks its options when one does not fit, also at
+normal text size (the `stacked:` variant); before, the options got unequal widths and the highlight stood beside its option.
 
 ### #225 — Contrast: a register of every colour pair in use, and a darker edge for fields — ACCEPTED (Claude Code, 23 Dec 2026, T9.4)
 **Decision:** `packages/ui/src/tokens/contrast.ts` lists every text pair (≥ 4.5:1 at any size), every part that carries meaning

@@ -31,7 +31,6 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   `docs/runbooks/` (today only `DEPLOY.md` and a Phase 0 session plan), in steps the owner can follow, built from what
   `infra/vps/*.sh` really does. Then the worker heartbeat alert and a restore drill on the local database. Atlas PITR, the VPS rebuild
   drill and the uptime monitor need the owner: park them. Then, by #184: T9.2 → T9.3 → T9.7 → T9.6 + T9.9.
-  Before that, a separate helper fixes the CI failures of `31411ed` on `iphone-14` (T9.4 part 1; see the notes).
 - **Done tonight:** T9.8a 43db82e (quick-start guide, #217) · T9.8b 05c9af3 ("What's new" sheet, #218) ·
   T9.8c 4f8353f (feedback category: already there, now tested, #219) · T9.8d 89afcec (pilot masjids, #220). T9.8 is done.
   Security review of T9.8 c/d, LOW findings (#221): L1 fdf00b3 (open grievances always in C6) · L3 5f3f021 (inserts refuse
@@ -40,6 +39,9 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   78682b9 (#224), axe waits for transitions 658ed2d, baselines 983df9c, video buttons eef0274.
   T9.4 part 2 (#227): reduced motion 8424225, focus and spoken toasts 035b589, admin login and forms 3166391, specs d3a4654.
   T9.4 is done; the owner's phone run is O81.
+  CI failures of T9.4 on `iphone-14`: sideways shift during a push 0d52d4e, timings table 289fe09, switches 27db75e, text walk at
+  360 px 7172eab, rolling digits 9581981, admin screens' wait 7a8153f, rate-limit check 09d62ae, second goto b0a41a4, small
+  switches 1f2811e, visual baseline 1948787. Not yet seen green on CI.
 - **Notes for the next helper:**
   - The stack runs the test build (`stack:up:test`) with F80 in it. For UI changes `pnpm --filter @mc/app --filter @mc/admin build` is
     enough: Caddy serves `apps/*/dist` from the disk. The DB was reset with today's seed on 23 Dec, then used by the e2e runs.
@@ -61,10 +63,19 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     (`e2e/support/walk.ts`) are checked by `e2e/a11y/focus.spec.ts`. Changed labels on the 10 flows: change
     `e2e/a11y/screen-reader-flows.spec.ts` and `owner/SCREEN_READER_TEST.md` together. While a sheet closes there are two open dialogs:
     select `dialog[open]:not([data-closing])`. A toast shown over a sheet is inside that dialog.
-  - CI on `31411ed`, `iphone-14`: the "Refused to apply a stylesheet … style-src" lines are most likely Playwright's own screenshot
-    style. WebKit reports it on every `page.screenshot()`; the `capture` fixture drops these reports, but `audit()` in
-    `e2e/a11y/text-scaling.spec.ts` takes plain screenshots. A failing test also shows the line, from its failure screenshot, so in
-    `content.spec.ts:104` it is probably not the cause. The 28 px step and the te/timings overflow were not looked into.
+  - WebKit as in CI, and fast (a page in 1 to 2 s, the whole musalli text walk in 3 min): run `iphone-14` in the Playwright Linux image of
+    `scripts/visual.mjs`. Same setup as there: join `container:mc-dev-caddy-1`, copy the sources into the container, install, and
+    `pnpm exec playwright test … --project=iphone-14 --workers=1`. Leave out `infra/compose/.local` and `.env*` when copying.
+  - A "Refused to apply a stylesheet … style-src" on WebKit is Playwright's screenshot style: a full walk without pictures has none.
+    Take pictures with `capture`, which drops exactly these reports. A failed test shows the line once, from its failure screenshot.
+  - OPEN, cause unknown: `e2e/admin/screens.spec.ts` can fail on a page without any screen. Seen once here on 23 Dec (ur,
+    `/contacts/<id>`, right after `/profile`): no heading for 15 s and no `/auth/me` in the api-admin log, as if the app never started.
+    CI's hi failure on `/contacts/new` may be the same. 7a8153f only covers a retried `/auth/me`. Not seen again in about 750 page loads
+    and 18 full runs. If it comes back, open the trace (`trace: 'retain-on-failure'`) and look for a script that did not load.
+  - Found, not fixed: the admin invite screen says "already used or expired" for every refusal, also for a 429 (too many tries).
+    `InviteFlow.tsx`, `const invalid = invite.error instanceof ProblemError`.
+  - Boxes around moving layers: `overflow-clip`, not `overflow-hidden` (a hidden box can still be scrolled by focus or a screen reader).
+    `stacked:` is the variant for one switch whose labels do not fit; it covers large text too.
   - `e2e/components/showcase.spec.ts` needs `pnpm --filter @mc/app dev --port 5173 --strictPort` running, else 9 tests fail with
     ERR_CONNECTION_REFUSED.
   - "What's new": e2e phones have `whatsNewSeen: 9999` (config fixture), so the sheet never opens over another spec.
