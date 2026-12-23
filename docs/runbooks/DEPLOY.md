@@ -138,7 +138,7 @@ commit — a staging release always follows a green CI run on `main`).
 ## 7. First Super Admin (once per environment)
 
 The first Super Admin is created by a one-off command that prints a **one-time invite link** (72 h). Open it on your
-phone and create the passkey there; then add a **second passkey** on another device (Account → Add device) so losing
+phone and create the passkey there; then add a **second passkey** on another device (**My account** → **Add another phone**) so losing
 one phone never locks you out (04 §3).
 
 - **Local:** `pnpm bootstrap:super-admin --name "Your Name"` (refuses when one exists; `--force-additional` adds
@@ -151,8 +151,8 @@ one phone never locks you out (04 §3).
   ```
 
   The link is printed once in your SSH session — never paste it into chat, e-mail or a ticket (Claude Code does not
-  need it); if it leaks or expires, run the command again with `--force-additional` and disable the unused admin
-  later ([break-glass, steps 2 to 4](SUPER_ADMIN_COMPROMISED.md#part-b--break-glass)). "A Super Admin already exists" = it ran before; nothing was changed.
+  need it); if it leaks or expires, run the command again with `--force-additional`, then lock the unused admin out:
+  Super Admin → **Settings** → **Super Admins** → **Lock out** ★. "A Super Admin already exists" = it ran before; nothing was changed.
 
 ## 8. One-time: internal edge networks (re-review S-L9, after the host-layer update of Oct 2026)
 

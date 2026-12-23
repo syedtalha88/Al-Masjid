@@ -95,6 +95,9 @@ Rules for commands:
 | Pause all notifications ★ | Super Admin → **Settings** → **Pause all notifications** | Nothing is sent. Posts still appear. Waiting ones go out when you resume |
 | Admin read-only mode ★ | Super Admin → **Settings** → **Admin read-only mode** | Masjid admins can look but not change. You can still work |
 | Banner ★ | Super Admin → **Settings** → **Incident banner** (every musalli) or **Maintenance banner** (both apps) | Shown on Home within a minute. **All four languages must be filled** |
+| Stop a UPI ID ★ | Super Admin → **Masjids** → the masjid → **UPI IDs shown to donors** → **Stop showing this UPI ID** | Donors no longer see it after about a minute ([UPI_FRAUD.md](UPI_FRAUD.md)) |
+| Lock out an admin ★ | Super Admin → **Masjids** → the masjid → **Admins** → the admin → **Remove all logins** | Every phone, login and link of this admin is dead |
+| Lock out a Super Admin ★ | Super Admin → **Settings** → **Super Admins** → **Lock out** | The same for another Super Admin. Can't be undone in the app |
 | Suspend a masjid ★ | Super Admin → **Masjids** → the masjid → **Suspend** | The masjid with its posts and UPI ID disappears from the app |
 | Under Attack Mode | Cloudflare → `almasjids.com` → Overview → **Quick Actions** | See [ATTACK_DDOS.md](ATTACK_DDOS.md) before you use it |
 
@@ -127,8 +130,8 @@ The first command must end with a line `… deployed <long code>`. If it stops w
 Keep this list on paper and in your phone. This page is in a public repository, so don't write the answers here.
 
 Lawyer · backup person for complaints · Hostinger login and support · Cloudflare, Atlas, Cloudinary, GitHub, Sentry
-logins (all in the password manager) · CERT-In (address in [INCIDENT.md](INCIDENT.md)) · where the settings copy and
-`masjid-logs.key` are.
+logins (all in the password manager) · CERT-In (address in [INCIDENT.md](INCIDENT.md)) · where the settings copy is, and where
+the USB stick with `masjid-logs.key` is (never in the same place).
 
 ## 7. After every problem
 

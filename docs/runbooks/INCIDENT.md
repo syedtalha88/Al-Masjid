@@ -5,7 +5,7 @@
 
 ## How you notice it
 
-- The alert "New passkey on a Super Admin account" and it was not you.
+- The alert "New passkey on a Super Admin account" or "A Super Admin was locked out", and it was not you.
 - The dashboard says logins were blocked "because a phone may have been copied".
 - Posts, UPI changes or admins that nobody knows about.
 - Hostinger, GitHub, MongoDB, Cloudflare or a stranger writes that something is wrong or a key is public.
@@ -25,7 +25,11 @@
    | A UPI ID | [UPI_FRAUD.md](UPI_FRAUD.md) |
 
 3. You don't know yet? Super Admin → **Settings** → turn on **Pause all notifications** ★ and **Admin read-only mode** ★.
-   You should see "Notifications paused" and "Admin read-only mode is on".
+   You should see "Notifications paused" and "Admin read-only mode is on". While read-only mode is on, UPI changes you already approved wait as well.
+
+   **Could money go to the wrong person?** Then also:
+   - **Payment approvals:** a change you don't trust → **Reject** or **Stop this change**.
+   - A wrong UPI ID is already shown: **Masjids** → the masjid → **UPI IDs shown to donors** → **Stop showing this UPI ID** ★. More in [UPI_FRAUD.md](UPI_FRAUD.md).
 4. **Delete nothing.** No logs, no posts, no accounts. They are evidence.
 
 ## Steps
@@ -53,7 +57,10 @@
   > 4. Systems: web application on a virtual server in Mumbai (Hostinger); database MongoDB Atlas, Mumbai
   > 5. Effect: [what does not work, whose data, how many people, or "being checked"]
   > 6. Done so far: [for example: logins blocked, notifications paused, keys changed]
-  > 7. Logs of the last 180 days are kept and can be given on request. Server clocks are set by NTP.
+  > 7. Server logs are kept since [oldest day] and can be given on request. Server clocks are set by NTP.
+
+- `[oldest day]`: the server shows it with `sudo /usr/local/lib/masjid-connect/log-search.sh days` ([how](LOG_SEARCH.md)). Don't write "180 days" before the server is that old: it started in October 2026.
+  Write missing days down too.
 
 - Keep their answer and the reference number.
 
