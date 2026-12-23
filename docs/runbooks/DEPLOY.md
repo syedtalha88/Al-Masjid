@@ -4,9 +4,10 @@
 > Background: DECISIONS #21, #27, #42, #49, #55, #57, #59. **Status (16 Oct 2026): staging is live** —
 > https://app-staging.almasjids.com and https://admin-staging.almasjids.com, deployed automatically from `main`.
 > Production goes live in Phase 9.
+> **Something is wrong right now?** Start with the [runbook index](README.md): what is wrong → which page.
 
 **Reaching the server:** WireGuard app → activate `masjid-server` → `ssh talha@10.66.0.1`. Public SSH is closed. If
-the tunnel ever fails, the Hostinger panel's browser terminal (VNC console) always works.
+the tunnel ever fails, the Hostinger panel's browser terminal (VNC console) always works. More: [README §4](README.md#4-reaching-the-server).
 
 ## 1. How a release happens
 
@@ -55,7 +56,8 @@ container's last log lines (F33). To pause the retries while you look: `sudo sys
 
 Every deployed (signed) manifest is kept on the server and recorded in
 `/var/lib/masjid-connect/<environment>/releases.log`. Rolling back = deploying an earlier manifest's digests again;
-no rebuild:
+no rebuild. **When to do it:** the app worked before the last release and is broken now. First note the time and what is
+broken (screenshot):
 
 ```
 sudo /usr/local/lib/masjid-connect/deploy.sh staging --rollback
@@ -66,6 +68,13 @@ until a **newer** release is published (fix → merge → CI). To return to the 
 `sudo rm /var/lib/masjid-connect/staging/rolled-back` (the timer redeploys it within a minute). Demonstrated on
 staging on 16 Oct 2026 (owner check 0.14): `6bde56e` → `eae9d1c` in about a minute with the site up throughout, then
 forward again automatically with the next release.
+
+- **What you should see:** the last line ends with `deployed <long code>`, and the health page shows this code as `version`.
+- **It is over when** the broken thing works again and `check.sh` shows `0 FAIL`. Tell Claude Code which release was bad.
+- **Rollback does not undo database changes.** The old version runs on the newer database. If it fails too, don't roll back
+  further: call Claude Code.
+- **Write down:** both codes, the time, what was broken. Nobody to tell by law, unless data was leaked or changed
+  ([INCIDENT.md](INCIDENT.md)).
 
 ## 4. Where configuration and secrets live
 
@@ -93,8 +102,8 @@ Never put a secret on a `sudo` command line: the host journal (with sudo's comma
 Containers read their env file only when they are created, so `--restart` re-deploys the current release with a
 rolling replacement (no downtime). The same applies after replacing a certificate in `certs/`. Never regenerate
 existing keys with `make-env.sh` — `--force` keeps every value; rotating a key is a deliberate step (Claude Code
-prepares it with you; FIELD_ENCRYPTION_KEY moves to FIELD_ENCRYPTION_OLD_KEYS with a new id, the VAPID key never
-changes after Phase 4).
+prepares it with you): the steps are in [KEY_ROTATION.md](KEY_ROTATION.md). After every change of a secret, make a new
+[offline copy of the settings](SERVER_LOST.md#preparation-today-15-minutes).
 
 ### Add or change a public build value
 
@@ -118,9 +127,9 @@ commit — a staging release always follows a green CI run on `main`).
 | Staging broken after a release | Roll back (section 3) |
 | A deploy keeps failing ("Failed to start mc-deploy@…") | `sudo journalctl -u mc-deploy@staging -n 60 --no-pager` — the error and the failing container's log lines are there; the old version keeps running |
 | Cloudflare injects scripts again (console shows `cloudflareinsights` blocked by CSP) | Cloudflare → Web analytics → the site → **Disable** automatic setup (it was found re-enabled on 16 Oct 2026) |
-| Attack / traffic spike | Cloudflare → *Under Attack* mode (04 §13) |
-| Suspected leaked secret | Rotate it at the source (Atlas user, Redis ACL, Cloudinary key, …), update the env file, restart — then tell Claude Code to review logs |
-| Notifications must stop now | Stop the `worker` container (Phase 4 adds the "pause all push" switch) |
+| Attack / traffic spike | [ATTACK_DDOS.md](ATTACK_DDOS.md) (*Under Attack* mode is the last resort: it stops our apps' background requests) |
+| Suspected leaked secret | [KEY_ROTATION.md](KEY_ROTATION.md), and [INCIDENT.md](INCIDENT.md) if a stranger may have used it (6-hour clock) |
+| Notifications must stop now | Super Admin → **Settings** → **Pause all notifications** ★. If Super Admin does not work: stop the `worker` ([README §5](README.md#5-the-emergency-switches)) |
 | An admin suddenly cannot log in and the dashboard shows a blocked login ("a phone may have been copied") | Usually a real clone warning: send them a **Lost phone: new login** link (C2 → admin). Rare harmless cause (security review L8): two logins at the same moment with a security key that counts its uses (double tap, two tabs) can look like a counter going backwards. Phone passkeys (synced) never trigger it. The fix is the same new login link |
 
 ## 7. First Super Admin (once per environment)
@@ -140,7 +149,7 @@ one phone never locks you out (04 §3).
 
   The link is printed once in your SSH session — never paste it into chat, e-mail or a ticket (Claude Code does not
   need it); if it leaks or expires, run the command again with `--force-additional` and disable the unused admin
-  later. "A Super Admin already exists" = it ran before; nothing was changed.
+  later ([break-glass, steps 2 to 4](SUPER_ADMIN_COMPROMISED.md#part-b--break-glass)). "A Super Admin already exists" = it ran before; nothing was changed.
 
 ## 8. One-time: internal edge networks (re-review S-L9, after the host-layer update of Oct 2026)
 
