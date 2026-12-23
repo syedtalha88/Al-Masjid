@@ -55,7 +55,7 @@ export function CampaignDetail({ item, masjidName, share, more, footer }: Campai
 
   const campaign = item.campaign;
   const bundle = masjid.state === 'active' ? masjid.bundle : null;
-  // F82 (#233): never a UPI ID from the phone's own copy that the server has not just confirmed.
+  // F82 (DECISIONS #233): never a UPI ID from the phone's own copy that the server has not just confirmed.
   const check = useUpiCheck(item.masjidId, bundle?.v);
   const payment = check === 'ready' ? (bundle?.payment ?? null) : null;
   const title = item.title ?? t('campaign.detailTitle');

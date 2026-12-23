@@ -117,7 +117,7 @@ function NeedyList({ masjidId }: { readonly masjidId: string }) {
   const all = useMemo(() => list.data?.people ?? [], [list.data]);
   const people = useMemo(() => peopleToShow(all, filter === 'zakat'), [all, filter]);
   const name = bundle ? masjidName(bundle.masjid, locale) : '';
-  // F82 (#233): pay buttons and UPI IDs only for a list the server has just confirmed, and only for someone on it now —
+  // F82 (DECISIONS #233): pay buttons and UPI IDs only for a list the server has just confirmed, and only for someone on it now —
   // with the UPI ID of now, not the one from when the card was tapped.
   const check = useUpiCheck(masjidId, list.isPlaceholderData ? undefined : bundle?.v);
   const listed = selected ? all.find((person) => person.publicId === selected.publicId) : undefined;
