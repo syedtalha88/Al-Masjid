@@ -2,7 +2,7 @@ import { useTranslation } from '@mc/i18n/react';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import { Pressable } from '../motion/Pressable.tsx';
-import { useNavigator, useScreen } from './context.ts';
+import { MODAL_TITLE_ID, useNavigator, useScreen } from './context.ts';
 import { BackIcon, CloseIcon } from './icons.tsx';
 import { largeTitleCollapse, NavBar, type NavBarVariant } from './NavBar.tsx';
 
@@ -99,6 +99,7 @@ export function Screen({ title, variant = 'inline', subtitle, lead, actions, chi
         barRef={bar}
         inlineTitleRef={inlineTitle}
         {...(subtitle ? { subtitle } : {})}
+        {...(isModal ? { titleId: MODAL_TITLE_ID } : {})}
       />
       <div ref={scroller} data-screen-scroll className="scroller min-h-0 flex-1 pb-[var(--mc-tabbar-h,0px)] px-screen">
         {large ? (

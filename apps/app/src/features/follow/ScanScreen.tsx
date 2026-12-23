@@ -9,7 +9,7 @@ import type { MasjidSummary } from '@mc/shared/contracts/public';
 import { Button, IconButton } from '@mc/ui/components';
 import { CameraIcon, FlashlightIcon, KeyboardIcon, WarningIcon } from '@mc/ui/icons';
 import { breathe, haptic, shake, snapTo, sweep, useMotionPrefs } from '@mc/ui/motion';
-import { CloseIcon, useNavigator, useScreen } from '@mc/ui/navigation';
+import { CloseIcon, MODAL_TITLE_ID, useNavigator, useScreen } from '@mc/ui/navigation';
 import { useScanner } from '@mc/ui/scanner';
 import { loadQrDetector } from '@mc/ui/scanner/fallback';
 import { useQueryClient } from '@tanstack/react-query';
@@ -157,7 +157,7 @@ function Scanner() {
             navigator.back();
           }}
         />
-        <h1 data-screen-title tabIndex={-1} className="type-headline outline-none">
+        <h1 id={MODAL_TITLE_ID} data-screen-title tabIndex={-1} className="type-headline outline-none">
           {t('scan.title')}
         </h1>
         {scanner.torchAvailable ? (

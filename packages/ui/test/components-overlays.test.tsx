@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -189,6 +189,53 @@ describe('Toast', () => {
     }, settle);
   });
 
+  it('over an open sheet it shows and speaks inside the sheet; back on the page once that closes', async () => {
+    function InSheet() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+            }}
+          >
+            Open
+          </button>
+          <Sheet
+            open={open}
+            onClose={() => {
+              setOpen(false);
+            }}
+            title="Test sheet"
+          >
+            <Demo duration={null} />
+          </Sheet>
+        </>
+      );
+    }
+    await renderUi(
+      <ToastProvider>
+        <InSheet />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Test sheet' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Show' }), { detail: 0 });
+    expect(within(sheet).getByText('Opening your UPI app…', { selector: 'p' })).toBeTruthy();
+    const region = within(sheet).getByRole('status');
+    expect(region.textContent).toBe(''); // new regions are silent: the text must be a change
+    await waitFor(() => {
+      expect(region.textContent).toBe('Opening your UPI app…');
+    });
+    fireEvent(sheet, new Event('cancel', { cancelable: true }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    }, settle);
+    expect(screen.getByText('Opening your UPI app…', { selector: 'p' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }), { detail: 0 });
+  });
+
   it('useToast outside the provider fails loudly', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await expect(renderUi(<Demo />)).rejects.toThrow(/ToastProvider/);
@@ -289,11 +336,11 @@ describe('TimeWheel', () => {
     expect(hour.getAttribute('aria-valuetext')).toBe('8');
     expect(minute.getAttribute('aria-valuetext')).toBe('15');
     expect(period.getAttribute('aria-valuetext')).toBe('PM');
-    fireEvent.keyDown(minute, { key: 'ArrowDown' });
+    fireEvent.keyDown(minute, { key: 'ArrowUp' }); // up = later (spinbutton pattern)
     expect(onChange).toHaveBeenLastCalledWith('20:20');
     fireEvent.keyDown(hour, { key: 'Home' });
     expect(onChange).toHaveBeenLastCalledWith('13:15');
-    fireEvent.keyDown(period, { key: 'ArrowUp' });
+    fireEvent.keyDown(period, { key: 'ArrowDown' });
     expect(onChange).toHaveBeenLastCalledWith('08:15');
   });
 });

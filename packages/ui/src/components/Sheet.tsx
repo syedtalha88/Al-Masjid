@@ -14,7 +14,7 @@ import { XIcon } from '../icons/glyphs.tsx';
 import { useMotionPrefs } from '../motion/MotionProvider.tsx';
 import { animateChannel, getChannel, holdLayer, initLayer, setChannel } from '../navigation/driver.ts';
 import { IconButton } from './Button.tsx';
-import { wrapTab } from './focus.ts';
+import { rememberOpener, useReturnFocus, wrapTab } from './focus.ts';
 
 export type SheetSnap = 'content' | 'full';
 
@@ -86,7 +86,6 @@ export function Sheet({ open, onClose, title, snaps = ['content'], closeButton =
   const backdrop = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
   const snapOffsets = useRef<number[]>([0]);
   const drag = useRef<DragState | null>(null);
   const closing = useRef(false);
@@ -96,6 +95,7 @@ export function Sheet({ open, onClose, title, snaps = ['content'], closeButton =
   });
 
   if (open && !mounted) setMounted(true);
+  useReturnFocus(dialog, mounted);
 
   // The panel's height, measured with the snaps (on open and at drag start) — never read during a drag: a layout
   // read right after the drag's transform write forced a layout on every move (perf trace, F46). Never 0.
@@ -150,7 +150,7 @@ export function Sheet({ open, onClose, title, snaps = ['content'], closeButton =
       spring();
       return;
     }
-    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    rememberOpener(node);
     if (reduced) initLayer(panel.current, { opacity: 0 });
     else initLayer(panel.current, { y: 100, opacity: 1 });
     initLayer(backdrop.current, { opacity: 0 });
@@ -180,8 +180,6 @@ export function Sheet({ open, onClose, title, snaps = ['content'], closeButton =
       if (!done.every(Boolean) || !closing.current) return;
       dialog.current?.close();
       setMounted(false);
-      const target = opener.current;
-      if (target?.isConnected && document.activeElement === document.body) target.focus({ preventScroll: true });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the sheet is asked to close
   }, [open]);
@@ -305,6 +303,7 @@ export function Sheet({ open, onClose, title, snaps = ['content'], closeButton =
     // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- the modal manages Tab for its focus trap (APG dialog pattern)
     <dialog
       ref={dialog}
+      data-closing={open ? undefined : ''}
       aria-labelledby={titleId}
       onKeyDown={(event) => {
         wrapTab(event, dialog.current);

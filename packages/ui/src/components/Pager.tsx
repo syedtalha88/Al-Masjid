@@ -22,7 +22,8 @@ const COMMIT_FRACTION = 0.25;
  * Full-width horizontal pages (07 A1 onboarding, 08 §5.11): the track follows the finger 1:1 (resisting where there is
  * no allowed neighbour), commits on 25 % or a flick and springs with the release velocity; elements marked
  * `data-parallax` travel at half speed. RTL mirrors the direction. Reduced motion: pages switch with a crossfade.
- * Only the current page is interactive; the others are `inert` and hidden from assistive tech.
+ * Only the current page is interactive; the others are `inert` and hidden from assistive tech. The `<h1>` of a page
+ * (focusable, `tabIndex={-1}`) gets the focus when the page comes up.
  */
 export function Pager({ pageCount, index, onIndexChange, canAdvance, children, className }: PagerProps) {
   const { reduced } = useMotionPrefs();
@@ -73,6 +74,14 @@ export function Pager({ pageCount, index, onIndexChange, canAdvance, children, c
       observer.disconnect();
     };
   }, []);
+
+  // A new page takes the focus (its heading): the button that led here is now on a covered page.
+  const shown = useRef(index);
+  useEffect(() => {
+    if (shown.current === index) return;
+    shown.current = index;
+    track.current?.querySelector<HTMLElement>(`[data-page="${String(index)}"] h1`)?.focus({ preventScroll: true });
+  }, [index]);
 
   // Move to the current index (after a swipe, a button press or a language change that flips RTL).
   useEffect(() => {

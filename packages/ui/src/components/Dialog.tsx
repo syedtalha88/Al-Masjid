@@ -4,7 +4,7 @@ import { type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } f
 import { useMotionPrefs } from '../motion/MotionProvider.tsx';
 import { animateChannel, initLayer } from '../navigation/driver.ts';
 import { Button } from './Button.tsx';
-import { wrapTab } from './focus.ts';
+import { rememberOpener, useReturnFocus, wrapTab } from './focus.ts';
 
 export interface DialogProps {
   readonly open: boolean;
@@ -48,17 +48,17 @@ export function Dialog({
   const backdrop = useRef<HTMLDivElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const confirm = useRef<HTMLButtonElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
   const closing = useRef(false);
 
   if (open && !mounted) setMounted(true);
+  useReturnFocus(dialog, mounted);
 
   useLayoutEffect(() => {
     const node = dialog.current;
     if (!open || !node) return;
     closing.current = false;
     if (!node.open) {
-      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      rememberOpener(node);
       node.showModal();
       (destructive ? cancel.current : confirm.current)?.focus({ preventScroll: true });
       initLayer(card.current, { opacity: 0, scale: reduced ? 1 : 0.96 });
@@ -80,8 +80,6 @@ export function Dialog({
       if (!done.every(Boolean) || !closing.current) return;
       dialog.current?.close();
       setMounted(false);
-      const target = opener.current;
-      if (target?.isConnected && document.activeElement === document.body) target.focus({ preventScroll: true });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when asked to close
   }, [open]);
@@ -91,6 +89,7 @@ export function Dialog({
     // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- the modal manages Tab for its focus trap (APG dialog pattern)
     <dialog
       ref={dialog}
+      data-closing={open ? undefined : ''}
       role={destructive ? 'alertdialog' : undefined}
       aria-labelledby={titleId}
       aria-describedby={bodyId}

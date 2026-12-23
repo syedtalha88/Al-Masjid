@@ -18,7 +18,7 @@ export interface SwitchProps {
  * iOS-style switch row (06 §6): label (+ description) at the start, 51×31 track at the end — primary-700
  * when on; the thumb slides on the compositor. `role="switch"`; the label toggles it too. Haptic selection
  * tick on Android (08 §7). Disabled: only the track dims — the label and description stay readable (WCAG 1.4.3;
- * the row usually says why it is off).
+ * the row usually says why it is off). `aria-disabled`, so that a switch that is off while it saves keeps the focus.
  */
 export function Switch({ checked, onChange, label, description, disabled = false, className }: SwitchProps) {
   const id = useId();
@@ -45,9 +45,9 @@ export function Switch({ checked, onChange, label, description, disabled = false
         role="switch"
         aria-checked={checked}
         aria-describedby={description ? `${id}-description` : undefined}
-        disabled={disabled}
+        aria-disabled={disabled || undefined}
         onClick={toggle}
-        className={`relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full p-0.5 transition-state disabled:opacity-40 ${
+        className={`relative inline-flex h-[31px] w-[51px] shrink-0 items-center rounded-full p-0.5 transition-state aria-disabled:opacity-40 ${
           checked ? 'bg-primary-700' : 'bg-text-tertiary/80'
         }`}
       >

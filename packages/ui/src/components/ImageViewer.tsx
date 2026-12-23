@@ -15,7 +15,7 @@ import { useMotionPrefs } from '../motion/MotionProvider.tsx';
 import { gesture } from '../motion/tokens.ts';
 import { animateChannel, initLayer, setChannel } from '../navigation/driver.ts';
 import { IconButton } from './Button.tsx';
-import { wrapTab } from './focus.ts';
+import { rememberOpener, useReturnFocus, wrapTab } from './focus.ts';
 import {
   clampPan,
   doubleTap,
@@ -76,7 +76,6 @@ export function ImageViewer({ open, onClose, src, thumbhash, alt, closeLabel }: 
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const close = useRef<HTMLButtonElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
   const [mounted, setMounted] = useState(open);
   const [ratio, setRatio] = useState(16 / 10);
   const [stageSize, setStageSize] = useState<Size>({ width: 0, height: 0 });
@@ -86,6 +85,7 @@ export function ImageViewer({ open, onClose, src, thumbhash, alt, closeLabel }: 
   const lastTap = useRef<{ time: number; x: number; y: number } | null>(null);
 
   if (open && !mounted) setMounted(true);
+  useReturnFocus(dialog, mounted);
 
   const content = fitInside({ width: ratio, height: 1 }, stageSize);
 
@@ -114,7 +114,7 @@ export function ImageViewer({ open, onClose, src, thumbhash, alt, closeLabel }: 
     const node = dialog.current;
     if (!open || !node) return;
     if (!node.open) {
-      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      rememberOpener(node);
       node.showModal();
       close.current?.focus({ preventScroll: true });
       initLayer(backdrop.current, { opacity: 0 });
@@ -134,8 +134,6 @@ export function ImageViewer({ open, onClose, src, thumbhash, alt, closeLabel }: 
       if (!done.every(Boolean)) return;
       dialog.current?.close();
       setMounted(false);
-      const target = opener.current;
-      if (target?.isConnected) target.focus({ preventScroll: true });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when asked to close
   }, [open]);

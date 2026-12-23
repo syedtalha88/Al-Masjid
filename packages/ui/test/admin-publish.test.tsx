@@ -140,7 +140,7 @@ describe('PublishSuccess', () => {
       { reduced: true },
     );
     const dialog = screen.getByRole('dialog', { name: 'Published' });
-    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.tagName).toBe('DIALOG'); // shown with showModal(): the flow behind it is inert
     expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Published' }));
     expect(screen.getByRole('img', { name: 'Published' })).toBeTruthy();
     expect(dialog.textContent).toContain('1,240 people will be notified.');

@@ -1,11 +1,15 @@
 import type { ReactNode, Ref } from 'react';
 
+import { prefersReducedMotion } from '../motion/reduced.ts';
+
 export type NavBarVariant = 'large' | 'inline';
 
 export interface NavBarProps {
   readonly title: string;
   /** Inline variant: a caption under the title (masjid name — ref-2). */
   readonly subtitle?: string;
+  /** Inline variant: `id` of the `<h1>` (a modal screen is named by it). */
+  readonly titleId?: string;
   readonly variant: NavBarVariant;
   /** Back / close control at the leading edge. */
   readonly leading?: ReactNode;
@@ -21,7 +25,7 @@ const progress = (value: number, from: number, to: number) => Math.min(Math.max(
 
 /**
  * Collapse of a `large` nav bar (08 §4), written to the DOM from a passive scroll listener (no React renders):
- * the large title scales to 0.85 and fades over 0–44 px; the inline title fades in over 30–56 px, and the
+ * the large title scales to 0.85 (not with reduced motion) and fades over 0–44 px; the inline title fades in over 30–56 px, and the
  * bar gains its surface, hairline and `e2` shadow (`--mc-bar-progress`).
  *
  * @returns a scroll handler for the screen's scroll container.
@@ -39,7 +43,7 @@ export function largeTitleCollapse(
   const shown = progress(y, 30, 56);
   return () => {
     if (parts.largeTitle) {
-      parts.largeTitle.style.transform = `scale(${String(1 - collapse * 0.15)})`;
+      if (!prefersReducedMotion()) parts.largeTitle.style.transform = `scale(${String(1 - collapse * 0.15)})`;
       parts.largeTitle.style.opacity = String(1 - collapse);
     }
     if (parts.inlineTitle) parts.inlineTitle.style.opacity = String(shown);
@@ -52,7 +56,7 @@ export function largeTitleCollapse(
  * screen's `<h1>`. `large`: the large title (the `<h1>`) lives at the top of the scrolling content and this
  * bar shows a centered inline copy only once it scrolls away (see {@link largeTitleCollapse}).
  */
-export function NavBar({ title, subtitle, variant, leading, actions, barRef, inlineTitleRef }: NavBarProps) {
+export function NavBar({ title, titleId, subtitle, variant, leading, actions, barRef, inlineTitleRef }: NavBarProps) {
   const large = variant === 'large';
   return (
     <header
@@ -70,7 +74,12 @@ export function NavBar({ title, subtitle, variant, leading, actions, barRef, inl
         {large ? (
           <span className="truncate type-headline text-text">{title}</span>
         ) : (
-          <h1 data-screen-title tabIndex={-1} className="max-w-full truncate type-headline text-text outline-none">
+          <h1
+            id={titleId}
+            data-screen-title
+            tabIndex={-1}
+            className="max-w-full truncate type-headline text-text outline-none"
+          >
             {title}
           </h1>
         )}

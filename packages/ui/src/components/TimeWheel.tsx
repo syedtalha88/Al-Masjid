@@ -4,6 +4,7 @@ import { type KeyboardEvent, useEffect, useLayoutEffect, useRef } from 'react';
 
 import { haptic } from '../motion/haptics.ts';
 import { useMotionPrefs } from '../motion/MotionProvider.tsx';
+import { prefersReducedMotion } from '../motion/reduced.ts';
 
 /** Rows visible in a wheel; the middle one is selected. */
 const VISIBLE_ROWS = 5;
@@ -27,7 +28,8 @@ interface WheelColumnProps {
 /**
  * One wheel column (08 §5.12): native momentum + scroll-snap; the row nearest the middle is selected and
  * scales 1.0 while the others shrink to 0.92 and fade — written to the DOM from scroll position, no React
- * renders per frame. A focusable `spinbutton`: ArrowUp/Down, PageUp/Down (±5), Home/End.
+ * renders per frame. A focusable `spinbutton`: ArrowUp/Down, PageUp/Down (±5), Home/End. Up means later: that is the
+ * spinbutton pattern (APG), and the key a screen reader's "increase" gesture stands for.
  */
 function WheelColumn({ items, index, onIndexChange, label, className }: WheelColumnProps) {
   const { reduced } = useMotionPrefs();
@@ -45,7 +47,7 @@ function WheelColumn({ items, index, onIndexChange, label, className }: WheelCol
     const center = node.scrollTop / height;
     node.querySelectorAll<HTMLElement>('[data-row]').forEach((row, rowIndex) => {
       const distance = Math.min(Math.abs(rowIndex - center), 2.5);
-      row.style.transform = `scale(${String(1 - Math.min(distance, 1) * 0.08)})`;
+      row.style.transform = prefersReducedMotion() ? '' : `scale(${String(1 - Math.min(distance, 1) * 0.08)})`;
       row.style.opacity = String(Math.max(1 - distance * 0.35, 0.25));
     });
   };
@@ -99,10 +101,10 @@ function WheelColumn({ items, index, onIndexChange, label, className }: WheelCol
   const onKeyDown = (event: KeyboardEvent) => {
     const last = items.length - 1;
     const keys: Record<string, number> = {
-      ArrowUp: index - 1,
-      ArrowDown: index + 1,
-      PageUp: index - 5,
-      PageDown: index + 5,
+      ArrowUp: index + 1,
+      ArrowDown: index - 1,
+      PageUp: index + 5,
+      PageDown: index - 5,
       Home: 0,
       End: last,
     };

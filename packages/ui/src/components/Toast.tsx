@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 import { CheckCircleIcon, WarningIcon, XIcon } from '../icons/glyphs.tsx';
 import { useMotionPrefs } from '../motion/MotionProvider.tsx';
@@ -52,7 +53,8 @@ export function useToast(): ToastApi {
 /**
  * Hosts toasts at the top of the screen (06 §6, 08 §5.10): one at a time, a pill that springs in from above
  * (`spring.snappy` feel via the shared driver), auto-dismisses after 3 s, can be swiped up, and is announced
- * politely (errors assertively) through a live region that exists before any toast appears.
+ * politely (errors assertively) through a live region that exists before any toast appears. While a sheet or dialog is
+ * open the toast shows and speaks inside it: the page behind a modal is covered and silent.
  */
 export function ToastProvider({ children }: { readonly children: ReactNode }) {
   const [current, setCurrent] = useState<ToastEntry | null>(null);
@@ -89,28 +91,67 @@ function ToastHost({
   // The shown toast lingers while it animates out.
   const [shown, setShown] = useState<ToastEntry | null>(entry);
   if (entry && entry.id !== shown?.id) setShown(entry);
-  const polite = shown && shown.tone !== 'error' ? shown.message : '';
-  const assertive = shown?.tone === 'error' ? shown.message : '';
+  const [modal, setModal] = useState<Element | null>(null);
+  useLayoutEffect(() => {
+    if (!entry) return;
+    const open = [...document.querySelectorAll('dialog[open]:not([data-closing])')].at(-1) ?? null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- known only once this commit marked closing sheets
+    setModal(open);
+    const leave = () => {
+      setModal(null);
+    };
+    open?.addEventListener('close', leave);
+    return () => open?.removeEventListener('close', leave);
+  }, [entry]);
+
+  const view = shown ? (
+    <ToastView
+      key={shown.id}
+      entry={shown}
+      visible={entry?.id === shown.id}
+      onDismiss={onDismiss}
+      onGone={() => {
+        setShown((value) => (value?.id === shown.id ? null : value));
+      }}
+    />
+  ) : null;
   return (
     <>
       {/* Live regions exist up front so the first toast is announced (08 §5.10). */}
+      <LiveRegions entry={modal ? null : entry} />
+      {modal
+        ? createPortal(
+            <>
+              <LiveRegions entry={entry} late />
+              {view}
+            </>,
+            modal,
+          )
+        : view}
+    </>
+  );
+}
+
+/** What a screen reader says for a toast. `late`: regions that just came with it get the text a moment later. */
+function LiveRegions({ entry, late = false }: { readonly entry: ToastEntry | null; readonly late?: boolean }) {
+  const [ready, setReady] = useState(!late);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setReady(true);
+    }, feedback.announceDelayMs);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, []);
+  const text = (error: boolean) => (ready && entry && (entry.tone === 'error') === error ? entry.message : '');
+  return (
+    <>
       <div className="sr-only" role="status" aria-live="polite">
-        {entry ? polite : ''}
+        {text(false)}
       </div>
       <div className="sr-only" role="alert" aria-live="assertive">
-        {entry ? assertive : ''}
+        {text(true)}
       </div>
-      {shown ? (
-        <ToastView
-          key={shown.id}
-          entry={shown}
-          visible={entry?.id === shown.id}
-          onDismiss={onDismiss}
-          onGone={() => {
-            setShown((value) => (value?.id === shown.id ? null : value));
-          }}
-        />
-      ) : null}
     </>
   );
 }

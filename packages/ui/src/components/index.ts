@@ -48,6 +48,7 @@ export {
   TextField,
   type TextFieldProps,
 } from './Fields.tsx';
+export { wasPressed } from './focus.ts';
 export { HadithCard, type HadithCardProps } from './HadithCard.tsx';
 export { IconCircle, type IconCircleProps, type IconCircleSize } from './IconCircle.tsx';
 export { Image, type ImageProps, type ImageRatio } from './Image.tsx';

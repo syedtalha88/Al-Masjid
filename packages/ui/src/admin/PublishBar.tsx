@@ -27,7 +27,10 @@ export interface PublishBarProps {
  */
 export function PublishBar({ notify, actionLabel, onAction, busy = false, disabled = false }: PublishBarProps) {
   return (
-    <div className="sticky bottom-0 z-10 mx-bleed flex flex-col gap-3 bg-surface px-screen pt-3 pb-safe shadow-e2">
+    <div
+      data-publish-bar
+      className="sticky bottom-0 z-10 mx-bleed flex flex-col gap-3 bg-surface px-screen pt-3 pb-safe shadow-e2"
+    >
       {notify ? (
         <Switch
           checked={notify.checked}

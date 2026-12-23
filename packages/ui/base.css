@@ -58,6 +58,18 @@
   -webkit-overflow-scrolling: touch;
 }
 
+/*
+ * A control reached with the keyboard is scrolled clear of the bars drawn over the scroller: the tab bar, and the
+ * sticky publish bar of the admin flows (WCAG 2.2 2.4.11 Focus Not Obscured, DECISIONS #227).
+ */
+[data-screen-scroll] {
+  scroll-padding-block: 0.5rem calc(var(--mc-tabbar-h, 0px) + 0.5rem);
+}
+
+[data-screen-scroll]:has([data-publish-bar]) {
+  scroll-padding-bottom: 12rem;
+}
+
 /* A horizontal scroller (chip rows, carousels). */
 @utility scroller-x {
   overflow-x: auto;

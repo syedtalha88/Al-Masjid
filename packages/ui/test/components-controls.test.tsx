@@ -174,7 +174,10 @@ describe('Switch / Checkbox', () => {
     expect(onChange).toHaveBeenCalledWith(true);
     rerender(<Switch checked onChange={onChange} label="Notify followers" disabled />);
     expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByRole('switch')).toHaveProperty('disabled', true);
+    // aria-disabled: it keeps the focus while it saves, and does nothing.
+    expect(screen.getByRole('switch').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(screen.getByRole('switch'));
+    expect(onChange).toHaveBeenCalledOnce();
   });
 
   it('checkbox: native input labelled by its row', async () => {

@@ -69,6 +69,11 @@ export function VideoCard({ item, thumbSrc, onPress }: VideoCardProps) {
   );
 }
 
+/** The player replaces the Play button that had the focus. */
+const focusPlayer = (player: HTMLIFrameElement | null) => {
+  player?.focus({ preventScroll: true });
+};
+
 export interface YouTubeFacadeProps {
   /** The bayan's title: the Play button's name and the iframe's title. */
   readonly title: string;
@@ -92,6 +97,7 @@ export function YouTubeFacade({ title, thumbSrc, thumbhash, embedSrc, offline }:
     return (
       <div className="relative aspect-video w-full overflow-hidden rounded-md bg-surface-muted" data-video-player>
         <iframe
+          ref={focusPlayer}
           src={embedSrc}
           title={title}
           className="absolute inset-0 size-full border-0"

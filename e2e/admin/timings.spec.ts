@@ -209,7 +209,7 @@ test.describe('B4 prayer timings editor (T3.2)', () => {
       await adhan.getByRole('radio', { name: 'Set time' }).click();
       const hour = adhan.getByRole('spinbutton', { name: 'Hour' });
       await hour.focus();
-      for (let i = 0; i < 4; i += 1) await hour.press('ArrowUp');
+      for (let i = 0; i < 4; i += 1) await hour.press('ArrowDown');
       await adhan.getByRole('button', { name: 'Done' }).click();
       await expect(card(admin, 'isha').getByText('Isha is before Maghrib')).toBeVisible();
       await expect(admin.getByRole('button', { name: 'Save timings' })).toBeDisabled();

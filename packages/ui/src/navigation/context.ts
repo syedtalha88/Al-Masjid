@@ -33,6 +33,9 @@ export interface NavigatorApi {
   preload(href: string): void;
 }
 
+/** The `id` of the title of the screen shown as a full-screen modal: the dialog's accessible name. */
+export const MODAL_TITLE_ID = 'mc-modal-title';
+
 export const ScreenContext = createContext<ScreenInfo | null>(null);
 export const NavigatorContext = createContext<NavigatorApi | null>(null);
 

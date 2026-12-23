@@ -260,7 +260,9 @@ function Page({
             {illustration}
           </div>
         ) : null}
-        <h1 className="pt-4 text-center type-large-title text-text">{title}</h1>
+        <h1 tabIndex={-1} className="pt-4 text-center type-large-title text-text outline-none">
+          {title}
+        </h1>
         {children}
       </div>
       <div className="flex flex-col gap-2 px-screen pt-3 pb-safe">

@@ -86,6 +86,8 @@ export const feedback = {
   shakePx: [0, -6, 6, -3, 0],
   /** Toasts auto-dismiss after this (08 §5.10); persistent toasts (update available) wait for an action. */
   toastMs: 3000,
+  /** A live region that was just added gets its text this much later: screen readers only speak changes. */
+  announceDelayMs: 100,
   /** Tap ripple (Ameen 08 §5.6, NumberPad keys §5.12): scale 0 → 2.4, opacity 0.35 → 0. */
   rippleMs: 500,
 } as const;

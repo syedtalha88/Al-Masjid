@@ -15,12 +15,14 @@ import {
   useState,
 } from 'react';
 
+import { focusLost, focusTitle, focusTrail, restoreFocus, wasPressed } from '../components/focus.ts';
 import { trackMotion } from '../motion/lite.ts';
 import { useMotionPrefs } from '../motion/MotionProvider.tsx';
+import { prefersReducedMotion } from '../motion/reduced.ts';
 import { navigation } from '../motion/tokens.ts';
 import { reportError } from '../observability/errors.ts';
 import type { AdapterLocation, NavAdapter, ResolvedScreen } from './adapter.ts';
-import { type NavigatorApi, NavigatorContext, ScreenContext, type ScreenInfo } from './context.ts';
+import { MODAL_TITLE_ID, type NavigatorApi, NavigatorContext, ScreenContext, type ScreenInfo } from './context.ts';
 import { animateChannel, getChannel, holdLayer, initLayer, setChannel, translateX } from './driver.ts';
 import { type Sample, swipeRelease } from './gesture.ts';
 import {
@@ -54,15 +56,10 @@ export interface StackNavigatorProps {
 }
 
 const direction = (): 1 | -1 => (document.documentElement.dir === 'rtl' ? -1 : 1);
-const coveredX = () => -navigation.coveredOffsetPct * direction();
+/** Where a covered screen waits; with reduced motion it stays in place (moving it would show during the fade). */
+const coveredX = () => (prefersReducedMotion() ? 0 : -navigation.coveredOffsetPct * direction());
 const offscreenX = () => 100 * direction();
 const clamp01 = (value: number) => Math.min(Math.max(value, 0), 1);
-
-function focusTitle(element: HTMLElement | undefined | null) {
-  if (!element) return;
-  const title = element.querySelector<HTMLElement>('[data-screen-title]');
-  (title ?? element).focus({ preventScroll: true });
-}
 
 const scrollerOf = (element: HTMLElement | undefined | null) =>
   element?.querySelector<HTMLElement>('[data-screen-scroll]') ?? undefined;
@@ -91,7 +88,8 @@ export function StackNavigator({
   const [screens] = useState(() => new Map<string, Registered>());
   const [scrollCache] = useState(() => new Map<string, number>());
   const [resolvedCache] = useState(() => new Map<string, ResolvedScreen | null>());
-  const returnFocus = useRef(new Map<string, HTMLElement>());
+  /** Screen → the control that opened what covers it (a pushed screen, another tab, a modal). */
+  const returnFocus = useRef(new Map<string, readonly HTMLElement[]>());
   const appLayer = useRef<HTMLDivElement>(null);
   const modalDim = useRef<HTMLDivElement>(null);
   const modalLayer = useRef<HTMLDivElement>(null);
@@ -145,9 +143,8 @@ export function StackNavigator({
       push: (href) => {
         adapter.preload(pathOf(href));
         const top = activeStack.at(-1);
-        if (top && document.activeElement instanceof HTMLElement) {
-          returnFocus.current.set(top.key, document.activeElement);
-        }
+        // From a modal (Scan → Masjid Detail) the way back is the control that opened the modal, remembered already.
+        if (top && !state.modal) returnFocus.current.set(top.key, focusTrail());
         if (state.modal) adapter.replace(href);
         else adapter.push(href);
       },
@@ -168,7 +165,8 @@ export function StackNavigator({
         else if (below) adapter.back();
       },
       presentModal: (href) => {
-        if (document.activeElement instanceof HTMLElement) returnFocus.current.set('modal', document.activeElement);
+        const top = activeStack.at(-1);
+        if (top) returnFocus.current.set(top.key, focusTrail());
         adapter.push(href);
       },
       preload: (href) => {
@@ -188,6 +186,9 @@ export function StackNavigator({
           }
           return;
         }
+        // "See all" in a screen opens another tab: back returns to it.
+        const from = activeStack.at(-1);
+        if (from) returnFocus.current.set(from.key, focusTrail());
         const top = stack?.at(-1);
         if (top) adapter.push(top.href, { mcKey: top.key });
         else adapter.push(config.tabs.find((candidate) => candidate.id === tab)?.path ?? '/');
@@ -229,6 +230,11 @@ export function StackNavigator({
     [],
   );
 
+  // Shown after onboarding or the login, not by opening the page: the first screen takes the focus.
+  useEffect(() => {
+    if (wasPressed() && focusLost()) restoreFocus([]);
+  }, []);
+
   // The modal backdrop starts transparent (the driver's default opacity is 1).
   useLayoutEffect(() => {
     initLayer(modalDim.current, { opacity: 0 });
@@ -239,7 +245,18 @@ export function StackNavigator({
   // and velocity; a swipe release hands the finger's velocity to the spring.
   useLayoutEffect(() => {
     const transition = state.transition;
-    if (transition.type === 'none' || transition.type === 'replace') return;
+    if (transition.type === 'none') return;
+    /** The screen that is on top now takes the focus: where it was left, else its title. */
+    const focusTop = () => {
+      const key = state.stacks[state.activeTab]?.at(-1)?.key ?? '';
+      const trail = returnFocus.current.get(key);
+      returnFocus.current.delete(key);
+      restoreFocus(trail, screens.get(key)?.element);
+    };
+    if (transition.type === 'replace') {
+      if (wasPressed() && focusLost()) restoreFocus([]);
+      return;
+    }
     const run = (generation.current += 1);
     const current = () => run === generation.current;
     const nodes = (key: string) => screens.get(key);
@@ -333,11 +350,7 @@ export function StackNavigator({
           stopTracking();
           setState((latest) => finishLeaving(latest, transition.from));
           if (!current()) return;
-          const restore = returnFocus.current.get(transition.to);
-          returnFocus.current.delete(transition.to);
-          if (restore?.isConnected && restore !== target?.element && target?.element.contains(restore)) {
-            restore.focus({ preventScroll: true });
-          } else focusTitle(target?.element);
+          focusTop();
           if (scrollTopAfterPop.current) {
             scrollTopAfterPop.current = false;
             scrollerOf(target?.element)?.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
@@ -353,6 +366,8 @@ export function StackNavigator({
         } else {
           stopTracking();
         }
+        // A tap on the tab bar keeps the focus there; a link in a screen ("See all") was covered with its screen.
+        if (focusLost()) focusTop();
         break;
       }
       case 'modal-present': {
@@ -395,9 +410,7 @@ export function StackNavigator({
           stopTracking();
           setState((latest) => finishModalLeaving(latest, transition.key));
           if (!current()) return;
-          const restore = returnFocus.current.get('modal');
-          returnFocus.current.delete('modal');
-          if (restore?.isConnected) restore.focus({ preventScroll: true });
+          focusTop();
         });
         break;
       }
@@ -794,6 +807,7 @@ function ModalHost({ layerRef, startHidden, reduced, open, children }: ModalHost
       ref={layerRef}
       role="dialog"
       aria-modal="true"
+      aria-labelledby={MODAL_TITLE_ID}
       className="absolute inset-0 z-30 overflow-hidden bg-bg"
       style={initialStyle}
       inert={!open}

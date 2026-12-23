@@ -1,6 +1,7 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 
 import { Button } from '../components/Button.tsx';
+import { rememberOpener, useReturnFocus, wrapTab } from '../components/focus.ts';
 import { crossfadeIn } from '../motion/effects.ts';
 import { haptic } from '../motion/haptics.ts';
 import { SuccessCheck } from '../motion/SuccessCheck.tsx';
@@ -19,29 +20,39 @@ export interface PublishSuccessProps {
 /**
  * The publish moment (08 §5.12, 07 B5): a full-screen `SuccessCheck` with "Published" and who will be told, then
  * "Done" / "View". Fades in over the flow, success haptic on Android; with reduced motion the check appears drawn.
- * Focus moves to the title so screen readers announce it.
+ * A native modal `<dialog>` like the sheets (the flow behind it is inert, Tab stays inside); Esc is "Done". Focus moves
+ * to the title so screen readers announce it.
  */
 export function PublishSuccess({ title, message, doneLabel, onDone, view }: PublishSuccessProps) {
   const titleId = useId();
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
+  useReturnFocus(root, true);
+  useLayoutEffect(() => {
     haptic('success');
-    heading.current?.focus();
     const element = root.current;
     if (!element) return;
+    rememberOpener(element);
+    if (!element.open) element.showModal();
+    heading.current?.focus();
     const effect = crossfadeIn(element);
     return () => {
       effect.stop();
     };
   }, []);
   return (
-    <div
+    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- the modal manages Tab for its focus trap (APG dialog pattern)
+    <dialog
       ref={root}
-      role="dialog"
-      aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-6 bg-bg px-screen pt-safe pb-safe text-center"
+      onKeyDown={(event) => {
+        wrapTab(event, root.current);
+      }}
+      onCancel={(event) => {
+        event.preventDefault();
+        onDone();
+      }}
+      className="m-0 flex h-dvh max-h-none w-full max-w-none flex-col items-center justify-center gap-6 bg-bg px-screen pt-safe pb-safe text-center"
     >
       <SuccessCheck size={96} title={title} />
       <div className="flex flex-col gap-2">
@@ -60,6 +71,6 @@ export function PublishSuccess({ title, message, doneLabel, onDone, view }: Publ
           </Button>
         ) : null}
       </div>
-    </div>
+    </dialog>
   );
 }

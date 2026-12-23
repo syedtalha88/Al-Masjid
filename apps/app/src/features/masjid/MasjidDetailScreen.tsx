@@ -235,7 +235,7 @@ function Detail({ masjidId }: { readonly masjidId: string }) {
         </div>
       </header>
 
-      <div ref={scroller} data-screen-scroll className="scroller h-full pb-[var(--mc-tabbar-h,0px)]">
+      <div ref={scroller} data-screen-scroll className="scroller h-full scroll-pt-16 pb-[var(--mc-tabbar-h,0px)]">
         <div className="relative overflow-hidden">
           <div ref={hero} className="origin-bottom">
             {photo && bundle?.masjid.photo ? (

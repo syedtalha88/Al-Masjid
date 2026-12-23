@@ -4,10 +4,11 @@ import {
   type PointerEvent,
   type Ref,
   useCallback,
-  useEffect,
+  useLayoutEffect,
   useRef,
 } from 'react';
 
+import { pressFocus, recoverFocus } from '../components/focus.ts';
 import { gesture, type PressKind } from './tokens.ts';
 
 export interface PressableProps extends Omit<ComponentPropsWithoutRef<'button'>, 'onClick'> {
@@ -63,7 +64,23 @@ export function Pressable({
     ref.current?.removeAttribute('data-pressed');
   };
 
-  useEffect(() => release, []);
+  // A layout effect: it still sees the button in the page. A focused button that takes itself away ("Remove", "Allow
+  // camera") must not leave a keyboard or screen-reader user with the focus on nothing.
+  useLayoutEffect(
+    () => () => {
+      release();
+      if (ref.current && ref.current === document.activeElement) recoverFocus(ref.current);
+    },
+    [],
+  );
+  // Disabled by its own press (a stepper at its end) the button would drop the focus too: its neighbour takes it.
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!rest.disabled || !node || node !== document.activeElement) return;
+    const neighbour = node.parentElement?.querySelector<HTMLElement>('button:not([disabled])');
+    if (neighbour) neighbour.focus({ preventScroll: true });
+    else recoverFocus(node);
+  }, [rest.disabled]);
 
   return (
     <button
@@ -117,6 +134,7 @@ export function Pressable({
           press.current.suppress = false;
           return;
         }
+        pressFocus(event.currentTarget);
         onPress?.(event);
       }}
       {...rest}
