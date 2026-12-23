@@ -17,24 +17,30 @@
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
-| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, T9.4 done (phone run = O81), T9.5 done on Claude Code's side (owner: O83 – O91), next T9.2 | – | – |
+| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, T9.4 done (phone run = O81), T9.5 done on Claude Code's side (owner: O83 – O91), T9.2 and T9.3 measured (open: #235, F98, O96), next T9.7 | – | – |
 
-## ▶ CHECKPOINT 23 Dec 2026, ~19:20 IST — START HERE (newest; the blocks below are older history)
+## ▶ CHECKPOINT 24 Dec 2026, ~01:50 IST — START HERE (newest; the blocks below are older history)
 
 Night mode is on again. T9.2 and T9.3 are measured and reported; each has something open (#235; F98 and O96).
 
-- **State:** branch `feat/phase-09`. Clean tree except the owner's `.claude/settings.json`. The commits of T9.3 (after `a650054c`) are not pushed yet.
+- **Round D, done (24 Dec):** the findings of the round C review and of the T9.3 review, then the checks of a CI run done here.
+  - After a break-in, a repaired UPI ID did not reach phones that had stored a higher version: `scripts/raise-versions.ts`, runbooks 146bc933, 0edbc8d2 (H1, #231). Not tried against Atlas.
+  - The schema check compares every index and view option 3e37a6b4 (M1) · every old certificate, more ways into Atlas 24675c02 (L1, L2) · Semgrep's finding in `scripts/load/push.ts` 3adcdb38.
+  - Admin login: back from the mail app the code step is still there 49a189d7 (T9.3 M1); an invite token leaves the address bar at once 28985d23 (T9.3 L1). Two more bugs found on the way, see #236.
+  - **Found by the iPhone run:** "Try again" never brought back a lost file on iPhones 0ce76c14 (#236). Two specs made independent of midnight and of a slow PC 8593c31f.
+- **State:** branch `feat/phase-09`. Clean tree except the owner's `.claude/settings.json`. The commits after `a650054c` (T9.3, round D) are not pushed yet.
 - **T9.3** ([report](reports/PERF_T9.3.md), #236): both apps start with three files instead of 14 and 23 (188.1 and 201.4 kB); F79, the late incident banner and the late login buttons are fixed; lite motion is tested in the browser.
-  **Open:** opening a masjid is at the 50 ms limit, on a busy PC over it, as before (F98); the trace of a cheap Android phone (O96). The visual baselines (`pnpm test:visual`) and the full e2e run were not done: CI shows them.
+  **Open:** opening a masjid is at the 50 ms limit, on a busy PC over it, as before (F98); the trace of a cheap Android phone (O96).
 - **T9.2** ([report](reports/LOAD_T9.2.md), #234): at the agreed sizes reads p95 39 ms (read mix), 7 ms (version storm), 9 ms (origin misses), 0 failed requests, no lost notification in 5
   disturbances. Earlier p95 of 2.3 s came from the app: every request built its own bundle, and 0.75 CPU per API copy was too little. Fixed. **Open:** the API's 20 database connections are all used at
   peaks of 300 requests/s, and the acceptance says "below the pool limit" (#235, O95; recommended: keep). Not shown here: the real server, Cloudflare (O94).
-- **CI:** `10089dec` is green on `ci/phase-09` (run 51339855096). `ab63ac73` and later have not been through CI.
+- **CI:** `10089dec` is green on `ci/phase-09` (run 51339855096). `ab63ac73` and later have not been green on CI. Done here instead: every step of "Security scans", coverage gates, visual baselines (none changed), all of e2e on
+  Pixel 7 (before 0ce76c14; after it the first-launch, offline and smoke specs), the API and DB integration suites, and on iPhone 14 only the specs that T9.3 and round D touched. Not done here: Lighthouse, `test:perf`, the rest of iPhone 14.
 - **Local stack:** back to the normal test setup (`pnpm stack:up:test`, `pnpm db:migrate`: 36 migrations applied), built with the new code; MongoDB's cache size is back too.
 - **Security review of T9.2:** no HIGH or MEDIUM; its four LOW findings are done (d2a30dec, note in #234). One stays open as **F94**: busy staging can slow the live app; decide before any load on staging (O94).
 - **Round C, emergency guides:** all five findings confirmed and fixed (note in #231). The HIGH one was real: a changed database view shows donors another UPI ID, and a rebuild does not repair it. New: F95, F96.
 - **NEXT, in this order:**
-  1. **CI run** of `feat/phase-09` on `ci/phase-09` (coordinator pushes; T9.3 is not pushed).
+  1. **CI run** of `feat/phase-09` on `ci/phase-09` (coordinator pushes; T9.3 and round D are not pushed).
   2. **Merge to `main`** (coordinator) once CI is fully green (the owner agreed on 23 Dec). Staging then needs **O83** first, see below.
   3. **T9.7** → T9.6 + T9.9 (#184).
 - **Needs you:** O83 at the next merge; O96 (speed trace on a cheap phone, later pass); O94 (load test on staging: yes or no) and O95 (#235, one word); **O79 / #222** (urgent complaints) before the pilot; the rest is in `owner/MY_PENDING_TASKS.md`.
@@ -99,8 +105,14 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   - Focus no longer jumps to "Unfollow" after Move up / down 3bf01ac.
   - Tests only: first launch 9f34aa2, page loads lost inside WebKit d1b06e0, de9ee7d. Not yet seen green on CI.
 - **Notes for the next helper:**
+  - iPhone specs run here in Playwright's Linux image, inside the network of the local Caddy container (`docker run --network container:mc-dev-caddy-1`, image from `scripts/visual.mjs`, a copy of the repo without `.env*`). WebKit on Windows is not the same.
+  - The e2e data counts from the day of the seed: a run that passes midnight (IST, 18:30 UTC) sees "20 days left" instead of 21.
+  - After any change of masjid data past the app (a script, `mongosh`, a restore) run `node scripts/raise-versions.ts` (#231). The local database was reset on 24 Dec, after all runs. `upiCheck` wants exactly the confirmed version.
+  - `/auth/me` is not asked again by itself after "signed out" (`useMe`, #236): a flow that signs somebody in must call `invalidateQueries({ queryKey: ME_KEY })`, as all do. Lazy flows of `SessionGate` go through `LazyFlow` with a `load` function.
+  - The "Security scans" job can be run here in a clean clone, step by step from `ci.yml` (images pinned there); shellcheck's image has no shell, so let the host fill in the `*`. `infra/caddy/test/origin-tls.test.sh` needs a repo path under `C:/`, not `/tmp`.
+  - Two throwaway volumes `mc-origin-tls-360-certs` and `mc-origin-tls-410-certs` (test certificates) were left behind, because a helper may not run `docker volume rm`. They can be deleted.
   - The stack runs the test build (`stack:up:test`) with F80 in it. For UI changes `pnpm --filter @mc/app --filter @mc/admin build` is
-    enough: Caddy serves `apps/*/dist` from the disk. The DB was reset with today's seed on 23 Dec, then used by the e2e runs.
+    enough: Caddy serves `apps/*/dist` from the disk. The DB was reset on 24 Dec after the e2e runs.
   - `stack:up:test` does not run migrations: after a new one, run `pnpm db:migrate`, or a write answers 500.
   - Node worker processes sometimes die natively on this PC ("Worker exited unexpectedly", code 3221226505 = 0xC0000409), in a
     different file each time, in Vitest and in Playwright (4 times on 23 Dec; cause unknown). No test fails; run that suite
@@ -113,7 +125,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     `--exclude` in one part, alone in the other), then `node ../../scripts/vitest-int.mjs --coverage --mergeReports=<dir>` in the package folder.
   - The promotion step of `deploy-prod.yml` was tried only on this PC (its script with a stand-in for `docker buildx` and `docker pull`, the real check on real
     images); the first real run is the production release (T9.6).
-  - The local stack runs the test build of T9.3 (rebuilt 23 Dec, 22:19), with migration 0036 applied and the new `redis.conf` (AN6).
+  - The local stack runs the test build of T9.3 (images rebuilt 23 Dec late in the evening, both apps 24 Dec), with migration 0036 applied and the new `redis.conf` (AN6).
   - A screen that shows a UPI ID, its QR or a pay button must ask `useUpiCheck` (`apps/app/src/lib/upi-check.ts`, #233): never show them from the phone's own copy alone.
     Only an answer from the server itself counts (`confirmed-versions.ts`, filled by `client.versions()`; never by an answer with `X-MC-SW`): a test must serve the versions
     request over the network, not from the worker's cache.
