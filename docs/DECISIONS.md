@@ -4316,6 +4316,15 @@ audit log, so the owner writes it down.
 **Known limits, said openly in the runbooks** instead of being worked around: F81 to F89. **Before the pilot:** F81 and F82 are recommended, because in both cases the only way today is
 a heavy one (editing the database, or hiding a whole masjid).
 
+**Changed the same day (Round B, from the security read of the runbooks).**
+- **Super Admin login lost:** the way out is now in the app (F81, #232): own second phone, or another Super Admin's "Lock out". The database step is only for when neither is possible. The page asks
+  first whether the PC, the e-mail or the password manager was taken: then a stranger could undo the lock-out.
+- **Break-in on the server:** the order is cut off from Atlas, website offline, logs to the PC, snapshot, stop, purge Cloudflare, switch off the provider keys. On the new server every key is changed
+  before the first start, also VAPID, because the stranger had the key and the phones' addresses. Then the data is checked in Atlas and all admin logins are renewed: with the server's
+  database passwords, changes leave no line in the audit log.
+- **Going back after a failed key change** is forbidden for the database, field and grievance keys and the purge token: the copy would overwrite the only new passwords, or make values unreadable.
+- **`masjid-logs.key` leaves the owner's PC** (USB stick of its own + password manager). It also opens the offline copy of the settings, so the two must never lie together.
+
 ### #232 — Every lock-out closes every way back in; Super Admins can lock each other out — ACCEPTED (Claude Code, 23 Dec 2026, F81 + gaps found in #231)
 **Problem.** Writing the runbooks showed that "Remove all logins" and a recovery link left other open links alive for up to 72 hours. Somebody with
 the stolen phone could make an "Add another phone" link first and come back with it. Making a link also did not check whose it was, so a Super

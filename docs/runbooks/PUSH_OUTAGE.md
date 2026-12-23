@@ -8,7 +8,8 @@
 - Masjids say: "we published, but nobody got a notification".
 - The alerts "Notification delivery stuck" or "Background work is late". Each new problem sends its own alert; the same one comes again after 6 hours.
 - <https://admin-staging.almasjids.com/api/admin/health/jobs> shows `{"ok":false}`.
-- ⚠ If the background worker is **dead, it can't send you an alert** either. Then only the uptime monitor (O84) and Sentry (O6, O52) tell you.
+- ⚠ If the background worker is **dead, it can't send you an alert** either. Then the uptime monitor (O84) and Sentry's e-mails (O6, O52) tell you, once a day while it lasts. If staging and the live app
+  both run on the server, the other one's worker may still send you "A server part keeps failing".
 
 ## First 10 minutes (phone)
 

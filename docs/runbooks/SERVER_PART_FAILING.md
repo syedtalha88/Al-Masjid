@@ -8,7 +8,7 @@
 - The uptime monitor says "down", or the app shows a Cloudflare error (521, 522, 525).
 
 **Planned?** If you stopped staging yourself, this alert comes once a day. That is normal. **Look anyway when another one comes** (step 6): a new problem,
-for example in the live app, sends its own alert, and the text on the phone is the same.
+for example in the live app, or one that got worse (first one copy of a part, then all of them), sends its own alert, and the text on the phone is the same.
 
 ## First 10 minutes
 

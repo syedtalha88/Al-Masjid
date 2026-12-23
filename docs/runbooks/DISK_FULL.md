@@ -4,11 +4,11 @@
 
 ## How you notice it
 
-The alert "Server disk almost full" (it comes at 85 %), or `check.sh` shows it. At 100 % the app stops saving things and new versions can't be installed.
+The alert "Server disk almost full" (it comes at 85 %, and once more at 95 %), or `check.sh` shows it. At 100 % the app stops saving things and new versions can't be installed.
 
 ## First 10 minutes
 
-1. Write down the time. At 85 % you have time: days, not minutes. **Don't delete anything in a hurry.**
+1. Write down the time. At 85 % you have time: days, not minutes. A second alert may mean 95 %: do it today. **Don't delete anything in a hurry.**
 2. On the server ([how](README.md#4-reaching-the-server)):
 
    ```bash
