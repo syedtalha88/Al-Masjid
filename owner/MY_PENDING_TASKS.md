@@ -152,7 +152,7 @@ client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 
 | # | What |
 |---|---|
-| O55 | Lawyer review of the five drafts in `packages/i18n/legal/en/`, plus human Hindi, Urdu and Telugu translations. **Production can't be built until this is done**. New for the reviewer (DECISIONS #199): masjid admins may now sign in with an e-mail code or Google — the admin privacy notice needs a line on the sign-in e-mail (stored encrypted) and on Google sign-in (we receive only the verified e-mail address) |
+| O55 **Added on 24 Dec 2026** to the privacy notice (#240): the admins' sign-in e-mail, and requests to add a masjid (kept 30 or 90 days after the decision). | Lawyer review of the five drafts in `packages/i18n/legal/en/`, plus human Hindi, Urdu and Telugu translations. **Production can't be built until this is done**. New for the reviewer (DECISIONS #199): masjid admins may now sign in with an e-mail code or Google — the admin privacy notice needs a line on the sign-in e-mail (stored encrypted) and on Google sign-in (we receive only the verified e-mail address) |
 | O34 | Legal checklist `owner/LEGAL_THINGS_I_NEED_TO_DO_MYSELF.md` |
 | O31 | Translators review `packages/i18n/review/{hi,ur,te}.csv` (≈ 1,758 strings each; Claude Code first runs a consistency check at the start of Phase 09 — DECISIONS #150) |
 | O32 | Verified Content Library file (licensed, scholar-checked; `docs/content-library-format.md`) |
