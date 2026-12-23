@@ -51,6 +51,9 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   1b907d9 (M2) · restore drill and counter check limits 473d2ad (L4, L6) · `make-env.sh --force` 357e5cc (F85).
   Login gaps found by the runbooks (#232): open links end with every lock-out 986d006 · no login link for a Super Admin bdddfa4 · own passkeys
   removed and Super Admins locked out (F81) 716abb1 · double Enter and "too many tries" c366277.
+  Security review of the login gaps (note in #232; every finding was right): a lost phone's e-mail login ends, a recovery link can't be cut off, races
+  b66f1a1 (AM1, AL1, AL2, AL3) · the missing 401 test 9932da6 (AL5) · the dialog says what happens to the e-mail login d564c87 (AM1) · whoever loses a login or
+  phone is told by push and mail aa6065b (AM2) · long dialogs scroll d564c87, 64778f1.
   Musalli app problems seen on CI, two of them real:
   - **With "reduce motion" on, every bottom sheet stayed below the screen** (only the page went dark), in both apps: fixed 2d18ce8. The tests had not seen it
     because Playwright scrolled the sheet into view. In the code since Phase 0
@@ -68,10 +71,18 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     again alone. Coverage: `npx turbo run test:coverage --concurrency=1` was green when the parallel run crashed twice.
   - The database suites crash the same way (db 1 of 3 full runs, API 2 of 2; other files each time). With two workers all files ran:
     `pnpm --filter @mc/api test:int --maxWorkers=2`, `pnpm --filter @mc/db test:int --maxWorkers=2`.
-    Not always: in the T9.5 fix round two API files still crashed that way; `admin-passkeys.int.test.ts` crashed twice, then passed 5 of 5 alone.
+    Not always: in the T9.5 fix round two API files still crashed that way; `admin-passkeys.int.test.ts` crashes most often and passes alone after 1 to 3 tries.
+    A crashed file also makes the coverage gate of `test:int` fail. For the true number run the suite in parts and join them: per part
+    `node ../../scripts/vitest-int.mjs --coverage --reporter=default --reporter=blob --outputFile.blob=<dir>/<part>.json …` (the crashing files with
+    `--exclude` in one part, alone in the other), then `node ../../scripts/vitest-int.mjs --coverage --mergeReports=<dir>` in the package folder.
   - The promotion step of `deploy-prod.yml` was tried only on this PC (its script with a stand-in for `docker buildx` and `docker pull`, the real check on real
     images); the first real run is the production release (T9.6).
-  - The local stack still runs the api-admin image from before 4a6db3c: rebuild it (`pnpm stack:up:test`) before testing alerts by hand.
+  - The local stack runs the build of aa6065b (test build, rebuilt 23 Dec; no new migration).
+  - e2e on this PC can fail at once with `ENOTFOUND admin.localhost`: its DNS server no longer answers `*.localhost` (Node asks it, Chromium does not). Without
+    touching the hosts file: a small file that replaces `dns.lookup` for names ending in `.localhost` by `localhost`, loaded with
+    `NODE_OPTIONS="--require <file>"` for the Playwright run only.
+  - A function that ends a login or a session (`packages/db/src/state`) calls `whoToTell` before it changes anything and runs in `withTransactionAndTell`; the
+    route passes `onAccessEnded: deps.accessEnded?.(clock.now())`. Who really gets the message is tested in `packages/api/test/access-ended.int.test.ts`.
   - `resetRateLimits` clears the public counters of this PC too (F80), so `grievances.spec.ts` can run any number of times.
   - A new colour pair must be added to `packages/ui/src/tokens/contrast.ts`, or a unit test fails (#225). No fixed heights around
     text; `large:` is the variant for large letters (#224). `pnpm test:visual:update` rewrites all baselines, also those
@@ -106,6 +117,9 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     passkeys. Removing an admin from their last masjid logs them out. Super Admin: step one is now Settings → "Super Admins" → "Lock out" (from another Super Admin's phone), or
     My account → bin next to the lost phone's login (from the own second phone); Atlas `status: disabled` is only for when no Super Admin can log in.
     ★ revoke in a masjid's admin list no longer works on a Super Admin (403).
+    New since the review: removing an own login also ends the e-mail login (unless it is the only way in), and the person concerned gets a push on each of their
+    phones and a mail to the address from before. So a runbook step "tell the admin" stays, but they may call first. A recovery link survives the admin's own
+    "Log out all devices"; only the Super Admin's actions close it.
   - Boxes around moving layers: `overflow-clip`, not `overflow-hidden` (a hidden box can still be scrolled by focus or a screen reader).
     `stacked:` is the variant for one switch whose labels do not fit; it covers large text too.
   - `e2e/components/showcase.spec.ts` needs `pnpm --filter @mc/app dev --port 5173 --strictPort` running, else 9 tests fail with
