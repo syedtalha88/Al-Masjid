@@ -260,6 +260,7 @@ Staging uses the free cluster. It has **no** such backup. That is accepted for t
    O89 first: without it a lost server means making every password and key again.
 3. Rent a second small server for one day (paid; same provider, Ubuntu version and size as now). Don't touch the current server.
 4. Follow the runbook with a clock. Goal: less than one hour. The live addresses stay on the current server during the drill.
+   Also try **part B, step 12** there (the test of the database's windows). It only reads. It must say `matches the schema`; if not, send Claude Code the lines.
 5. Delete the rented server at the end. The settings files were on it, so choose "delete" and not only "stop".
 
 ## O62 — step by step (e-mail sending with Brevo's free plan, staging, about 20 min)

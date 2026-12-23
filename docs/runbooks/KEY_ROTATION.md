@@ -2,7 +2,7 @@
 
 > [Index](README.md) · Where every key lives: [DEPLOY.md §4](DEPLOY.md#4-where-configuration-and-secrets-live)
 >
-> Tried on a PC with test files on 23 Dec 2026: Redis, session pepper, field key, going back, the block for a new server. The database script ran on staging (O59, O60).
+> Tried on a PC with test files on 23 Dec 2026: Redis, session pepper, field key, going back, the block for a new server, the certificate commands. The database script ran on staging (O59, O60).
 > **Everything else here is 🧪.** Do the [practice run](#practice-run-on-staging) before you need it.
 >
 > You are building a new server after a break-in? Do only [this part](#on-a-new-server-before-the-first-start).
@@ -72,9 +72,10 @@ First run **Finish** once more. Still an error? Until it is solved, logins may f
 | **Cloudflare purge token** | **Never.** The old one no longer works. Correct the new value |
 | **VAPID** | Ask Claude Code first |
 
-To put the old files back, then restart:
+To put the old files back, then restart (as root; the first line is there again because a new window has forgotten it):
 
 ```bash
+E=/etc/masjid-connect/staging
 cp -p /root/before-rotation/* $E/
 /usr/local/lib/masjid-connect/deploy.sh staging --restart
 ```
@@ -99,6 +100,7 @@ Yearly. All four users get new passwords at once.
 3. **Finish at once.** Until the restart, the running app still has the old passwords and can lose the database.
 4. Check: `/usr/local/lib/masjid-connect/deploy.sh staging --verify-roles` → every line PASS.
 5. Atlas → delete the service account (O59, part 7).
+6. **A stranger may have used one of the passwords?** Also do [SERVER_LOST.md, part B, steps 11 and 12](SERVER_LOST.md#part-b--someone-was-inside-the-server): changes in the database stay there after new passwords.
 
 In a hurry, and only one user was seen: Atlas → **Security** → **Database Access** (newer name: **Database & Network Access**) → the user → **Edit** → new password. The app loses the database until you did steps 1 to 4.
 
@@ -244,10 +246,62 @@ Only for [SERVER_LOST.md, part B](SERVER_LOST.md#part-b--someone-was-inside-the-
 5. **Grievance key:** [Grievance key](#grievance-key), with Claude Code.
 6. **The keys of the other companies** (you switched the old ones off): make a new one at each, and write it into the file with `nano`. The file and the names stand in
    [Cloudinary](#cloudinary-key) (**two** keys), [Turnstile](#turnstile-secret), [Cloudflare](#cloudflare-purge-token), [Mail and Google](#mail-and-google-login).
-7. **Certificates** of the server (`certs`, `aop`), with Claude Code: [DEPLOY.md §5](DEPLOY.md#5-maintenance).
+7. **Certificates**, with Claude Code: [all new ones](#certificates-after-a-break-in). Not only the renewal in DEPLOY.md: the stranger had the key that signs them.
 8. **Database, last:** the new server's address must stand in Atlas first (part A2, step 7). Then steps 1 and 2 of [Database](#database-passwords-atlas), without **Start**, and its step 5.
 9. The live app on the same server: the same again with `E=/etc/masjid-connect/production` and `production` in the commands.
 10. `exit`. Go on in [SERVER_LOST.md, part B](SERVER_LOST.md#part-b--someone-was-inside-the-server).
+
+## Certificates after a break-in
+
+With Claude Code. 🧪 The commands were tried on a PC in a test system, the Cloudflare screens never. Two things must be new:
+
+- **The pass that Cloudflare shows our server.** The key that signs these passes (`ca.key`) was on the server. Whoever has it can sign a pass and talk to our server without
+  Cloudflare. A new pass signed with the **old** key does not help: the signing key must be new too.
+- **The server's own certificate** (`origin.pem`) and its key.
+
+Do it on the new server, before the first start. The website must be off: between steps 1 and 3 it does not work.
+
+1. First `sudo -i`. Then copy the whole block:
+
+   ```bash
+   install -d -m 700 /etc/masjid-connect/aop && cd /etc/masjid-connect/aop && rm -f ca.* leaf.*
+   openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj '/CN=masjid-connect origin pull CA' -keyout ca.key -out ca.crt
+   openssl req -newkey rsa:2048 -nodes -subj '/CN=masjid-connect origin pull client' -keyout leaf.key -out leaf.csr
+   openssl x509 -req -in leaf.csr -CA ca.crt -CAkey ca.key -CAcreateserial -days 730 -out leaf.crt -extfile <(printf 'basicConstraints=CA:FALSE\nkeyUsage=digitalSignature\nextendedKeyUsage=clientAuth\n')
+   for env in staging production; do install -m 640 -o root -g 1000 ca.crt /etc/masjid-connect/$env/certs/cloudflare-origin-pull-ca.pem; done
+   openssl verify -purpose sslclient -CAfile ca.crt leaf.crt
+   ```
+
+   The last line must be `leaf.crt: OK`. Staging and the live app share this pass, so both get the new file.
+2. Show the pass and its key: `cat leaf.crt leaf.key`. Cloudflare → `almasjids.com` → **SSL/TLS** → **Origin Server** → **Authenticated Origin Pulls** → **Zone-level** →
+   **Upload certificate**. Paste the first block (`CERTIFICATE`) and the second block (`PRIVATE KEY`), each **with** its `-----BEGIN` and `-----END` lines → **Continue** → **Done**.
+3. In the same list delete the **old** certificate (look at the date). The switch **Zone-level** must stay on.
+4. Delete the pass's key from the server: `shred -u leaf.key leaf.csr`
+5. **The server's own certificate:** Cloudflare → **SSL/TLS** → **Origin Server** → **Origin Certificates** → **Create Certificate** → leave everything as it is → **Create**. You see
+   two texts. Leave this page open: the key is shown only once.
+6. Put them into the files, each time the whole text with its `BEGIN` and `END` lines. In `nano`: paste, `Ctrl+O`, `Enter`, `Ctrl+X`.
+
+   ```bash
+   E=/etc/masjid-connect/staging
+   : > $E/certs/origin.pem && nano $E/certs/origin.pem
+   ```
+
+   ```bash
+   : > $E/certs/origin-key.pem && nano $E/certs/origin-key.pem
+   ```
+
+   Then check that both belong together:
+
+   ```bash
+   diff <(openssl x509 -in $E/certs/origin.pem -noout -pubkey) <(openssl pkey -in $E/certs/origin-key.pem -pubout) && echo "they match"
+   ls -l $E/certs
+   ```
+
+   You must see `they match`, and three files that begin with `-rw-r-----`.
+7. The live app on the same server: steps 5 and 6 again with `E=/etc/masjid-connect/production` and a certificate of its own.
+8. Now switch the **old** one off: **Origin Certificates** → the old certificate (look at the date) → **Revoke**. It can't be undone, so check the date twice.
+9. After the start, open the website. Cloudflare shows an error 520, 525 or 526? Then Cloudflare still shows the old pass, or a file is wrong: look at steps 3 and 6 again, or call Claude Code.
+   `check.sh` tests these files too.
 
 ## The others
 
@@ -257,7 +311,7 @@ Only for [SERVER_LOST.md, part B](SERVER_LOST.md#part-b--someone-was-inside-the-
 | Sentry upload token | Sentry → new token → GitHub → Settings → Secrets → `SENTRY_AUTH_TOKEN` |
 | SSH key, WireGuard key, server password | With Claude Code. Always keep one open window until the new way in works |
 | Log key (`masjid-logs.key`) | With Claude Code. **Keep the old key for 200 days**, or the old logs can't be opened. The old settings copy opens with it too: make a new copy and delete the old one everywhere |
-| Certificates | [DEPLOY.md §5](DEPLOY.md#5-maintenance) |
+| Certificates | They only run out: [DEPLOY.md §5](DEPLOY.md#5-maintenance). A stranger could have seen them: [all new ones](#certificates-after-a-break-in) |
 | Logins at Hostinger, Cloudflare, Atlas, GitHub, Cloudinary, Google | In that service: new password, log out all other sessions, two-step login on |
 
 ## Practice run on staging

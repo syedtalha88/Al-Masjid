@@ -29,21 +29,12 @@ Night mode is on again. T9.2 is measured and reported; one sub-point of its acce
   peaks of 300 requests/s, and the acceptance says "below the pool limit" (#235, O95; recommended: keep). Not shown here: the real server, Cloudflare (O94).
 - **CI:** `10089dec` is green on `ci/phase-09` (run 51339855096). `ab63ac73` and later have not been through CI.
 - **Local stack:** back to the normal test setup (`pnpm stack:up:test`, `pnpm db:migrate`: 36 migrations applied), built with the new code; MongoDB's cache size is back too.
+- **Security review of T9.2:** no HIGH or MEDIUM; its four LOW findings are done (d2a30dec, note in #234). One stays open as **F94**: busy staging can slow the live app; decide before any load on staging (O94).
+- **Round C, emergency guides:** all five findings confirmed and fixed (note in #231). The HIGH one was real: a changed database view shows donors another UPI ID, and a rebuild does not repair it. New: F95, F96.
 - **NEXT, in this order:**
-  1. **T9.2, rest:** security review of `10089dec..HEAD` (it changes public routes and infra).
-  2. **Round C, emergency guides** (review of `48ca7417..10089dec`, from reading the code; confirm each first):
-     - **HIGH** `docs/runbooks/SERVER_LOST.md:216`: donors read the view `v_pub_payment_profiles`, not `payment_live`. With the stolen
-       `migrate.env` a stranger can change that view (`collMod`), and a rebuild does not undo it. After the new DB passwords and before the
-       start: run the schema check, start only with no drift, then compare the UPI IDs in the public app too.
-     - MEDIUM `SERVER_LOST.md:206-237`: before "All good?" also check timings, posts, needy people's texts and library texts for each masjid;
-       for the live app compare with a point-in-time restore into a new cluster (O86).
-     - MEDIUM `KEY_ROTATION.md:247` → `DEPLOY.md:121`: after a break-in make a new CA as well as a new leaf (the old `ca.key` was on the
-       server), replace `cloudflare-origin-pull-ca.pem` in each environment's `certs/`, revoke the old Origin CA certificate.
-     - MEDIUM `SERVER_LOST.md:67`: a restored server has public port 22 closed: use `talha@10.66.0.1` through the tunnel, or Hostinger's
-       console; say what to do if the DB passwords changed since that backup.
-     - LOW `KEY_ROTATION.md:75`: repeat the `E=` line under "Going back".
-  3. **Merge to `main`** once CI is fully green (the owner agreed on 23 Dec). Staging then needs **O83** first, see below.
-  4. T9.3 → T9.7 → T9.6 + T9.9 (#184).
+  1. **CI run** of `feat/phase-09` on `ci/phase-09` (coordinator pushes; nothing since `90c220ab` is pushed).
+  2. **Merge to `main`** (coordinator) once CI is fully green (the owner agreed on 23 Dec). Staging then needs **O83** first, see below.
+  3. T9.3 → T9.7 → T9.6 + T9.9 (#184).
 - **Needs you:** O83 at the next merge; O94 (load test on staging: yes or no) and O95 (#235, one word); **O79 / #222** (urgent complaints) before the pilot; the rest is in `owner/MY_PENDING_TASKS.md`.
 
 ## ▶ 23 Dec 2026 — NIGHT MODE NOTES (state before the checkpoint above; notes for helpers still apply)
@@ -56,8 +47,8 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 - **NEXT:** see the checkpoint above.
 - **Before the next merge to `main`:** `infra/compose/redis.conf` (AN6) and `docker-compose.vps.yml` (AP6, 30 s to stop; #234, CPU and memory limits) changed, and they belong to the host layer (#61). So the deploy to staging refuses the new build until the
   owner has run O83 (`provision.sh host <commit>`); staging keeps the old version until then.
-- **In progress:** Round C emergency guides (`docs/runbooks/SERVER_LOST.md`, `KEY_ROTATION.md`, `DEPLOY.md`).
-- **Done tonight:** T9.2 7c888937 + the commits after it (measured, one sub-point open: #235) · T9.8a 43db82e (quick-start guide, #217) · T9.8b 05c9af3 ("What's new" sheet, #218) ·
+- **In progress:** nothing running.
+- **Done tonight:** T9.2 security review, LOW findings d2a30dec (#234) · Round C, emergency guides: the commit after it (#231) · T9.2 7c888937 + the commits after it (measured, one sub-point open: #235) · T9.8a 43db82e (quick-start guide, #217) · T9.8b 05c9af3 ("What's new" sheet, #218) ·
   T9.8c 4f8353f (feedback category: already there, now tested, #219) · T9.8d 89afcec (pilot masjids, #220). T9.8 is done.
   Security review of T9.8 c/d, LOW findings (#221): L1 fdf00b3 (open grievances always in C6) · L3 5f3f021 (inserts refuse
   `pilot`) · L4 9a5a420 (no filter or sort on hidden fields) · L2 98d02e5 (OPEN #222, for the owner).
@@ -168,7 +159,8 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     `/contacts/<id>`, right after `/profile`): no heading for 15 s and no `/auth/me` in the api-admin log, as if the app never started.
     CI's hi failure on `/contacts/new` may be the same. 7a8153f only covers a retried `/auth/me`. Not seen again in about 750 page loads
     and 18 full runs. If it comes back, open the trace (`trace: 'retain-on-failure'`) and look for a script that did not load.
-  - Runbooks: after a change run the link, path and `bash -n` check and the key blocks in a throwaway container (they are taken from the page itself). `INCIDENT.md`'s step numbers are used by five other pages.
+  - Runbooks: after a change run the link, path and `bash -n` check and the key blocks in a throwaway container (they are taken from the page itself). Placeholders like `<commit>` must be
+    replaced before `bash -n`. The schema check of `SERVER_LOST.md` step 12 runs locally too: network `mc-dev_default`, host `mongo:27017`, an env file with `MONGODB_URI_MIGRATOR` and `MONGODB_DB_NAME`. `INCIDENT.md`'s step numbers are used by five other pages.
   - The infra suites run side by side in about a minute: `docker run --rm -v "C:/AL Masjid/infra/vps:/vps:ro" ubuntu:24.04 bash /vps/test/<name>.test.sh` with `MSYS_NO_PATHCONV=1` (only for that command).
   - One leftover scratch database `mc_restore_drill_20261223083625` of an earlier, cut-off drill is in the local MongoDB. Not deleted; the drill no longer leaves one behind (B17).
   - Boxes around moving layers: `overflow-clip`, not `overflow-hidden` (a hidden box can still be scrolled by focus or a screen reader).
@@ -725,6 +717,8 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | F92 | #232 (AP2) | On a 360 px phone the dialog "Remove this login?" for a synced login with an e-mail login is long: in Urdu the switch and both buttons are reached only by scrolling (Telugu: "Cancel" is partly cut). It works. Recommendation: shorter sentences when the owner reviews the new strings, no code change | With the review of the new strings |
 | F93 | Round B (runbooks) | After a new VAPID key the musalli app repairs its notifications on the next open; the admin app keeps sending the old subscription (`refreshAlertSubscription` and `enable`, `apps/admin/src/features/alerts/use-alerts.ts`), so alerts stay off until each admin turns them off and on. The runbook says so. Recommendation: compare the key as `apps/app/src/lib/push.ts` does | Phase 9 / after the pilot |
 | F94 | #234 (security review of T9.2, L3) | Busy staging can slow production down: the CPU limits of one environment add up to 5.25 on 4 CPUs, of both to 10.5, and a deploy doubles a service's copies for a short time (#42 promises that a load test on staging can't). Recommendation: a CPU weight (`cpu_shares`) that puts production first, set per environment by `deploy.sh`, tested on Linux with both environments busy | Before any load on staging (O94) and before the launch (T9.6) |
+| F95 | Round C (runbooks) | A changed view or validator in the live database is found only by the long test in `SERVER_LOST.md`, part B, step 12: a deploy runs only new migrations and never compares. Recommendation: put `checkSchema` into the server image as a read-only mode of `deploy.sh` (`--check-schema`), try it on staging, then let the first start on a new server refuse on a difference | Before the launch (T9.6), needs the owner's `provision.sh host` |
+| F96 | Round C (runbooks) | After a break-in the live data must be compared with a point-in-time copy (`SERVER_LOST.md`, part B, step 13); there is no command for it. Recommendation: a read-only script that lists the differences of two clusters per collection, tried in the restore drill O86 | With O86 |
 | F75 | Phase 06 verifier (#167) | Admin B10 visual baselines (visual suite is musalli-only; admin screens use per-locale attachments + axe); LOW polish: oEmbed read through Zod, `Intl.ListFormat` for the missing-fields list (Urdu "،"), focus after Play, play-glyph size from tokens, pin the 31st lookup in the 30/hour test | Phase 9 polish |
 | F72 | #165 L12 — `sandbox` on the bayan iframe | Add `allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox` once real-device checks show playback, fullscreen and "Watch on YouTube" still work | Phase 9 hardening — **re-targeted 14 Dec 2026:** enable after the owner's real-device playback check (owner verification pass, #183) |
 | F73 | ~~#165 L13 — removed posts' media deliverable during preservation~~ — **closed 13 Nov 2026 (#171)** | Make removed items' media undeliverable at removal (Cloudinary access control or private type) and purge the CDN then, keeping the copy for 180 days | Phase 8 T8.2 |

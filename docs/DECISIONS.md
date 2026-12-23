@@ -4325,6 +4325,15 @@ a heavy one (editing the database, or hiding a whole masjid).
 - **Going back after a failed key change** is forbidden for the database, field and grievance keys and the purge token: the copy would overwrite the only new passwords, or make values unreadable.
 - **`masjid-logs.key` leaves the owner's PC** (USB stick of its own + password manager). It also opens the offline copy of the settings, so the two must never lie together.
 
+**Review of the pages (Round C, 23 Dec 2026): 1 HIGH, 3 MEDIUM, 1 LOW; all five confirmed from the code first, all fixed in the pages.**
+- **HIGH:** the page told the owner to compare `payment_live`, but donors read the view `v_pub_payment_profiles`. Shown on a throwaway database: the migrator's user changes the view with `collMod`, donors see another
+  UPI ID, `payment_live` stays right, the next deploy's migration run says "36 already applied" and repairs nothing, and `pnpm db:schema:check` finds it. The page now runs that check on the new server before the
+  start (in a Node container with the reviewed commit; the password stays on the server), and compares the UPI IDs in the musalli app afterwards.
+- **MEDIUM:** timings, posts, needy people's texts and library texts are compared too, for the live app also with a point-in-time copy in a new cluster · after a break-in the CA of the origin pulls, its client
+  certificate and the Origin CA certificate are all new, the old ones deleted or revoked · a restored server is reached through the tunnel or the web console, and the page says what to do if passwords changed since.
+- **LOW:** "Going back" sets `E=` again: in a new window it was empty, and the files would have been copied to `/`.
+- Not tried: the check against Atlas, the Cloudflare screens, a point-in-time restore. Follow-ups F95 (check in `deploy.sh`) and F96 (compare two clusters).
+
 ### #232 — Every lock-out closes every way back in; Super Admins can lock each other out — ACCEPTED (Claude Code, 23 Dec 2026, F81 + gaps found in #231)
 **Problem.** Writing the runbooks showed that "Remove all logins" and a recovery link left other open links alive for up to 72 hours. Somebody with
 the stolen phone could make an "Add another phone" link first and come back with it. Making a link also did not check whose it was, so a Super
