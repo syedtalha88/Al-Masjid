@@ -3,15 +3,19 @@
 import { useTranslation } from '@mc/i18n/react';
 import type { AdminMe } from '@mc/shared/contracts';
 import { NetworkError, ProblemError } from '@mc/shared/http';
-import { type QueryClient, useQuery } from '@tanstack/react-query';
+import { hashKey, type QueryClient, useQuery } from '@tanstack/react-query';
 import { createContext, use } from 'react';
 
 import { authApi } from '../api/auth-api.ts';
+import { METHODS_KEY } from './use-auth-methods.ts';
 
 export const ME_KEY = ['auth', 'me'] as const;
 
 /** True for the API's "no valid session" answer. */
 export const isSignedOut = (error: unknown): boolean => error instanceof ProblemError && error.status === 401;
+
+/** 401 answers about something else than the session: the admin is still signed in. */
+const NOT_THE_SESSION: ReadonlySet<string> = new Set(['PASSKEY_FAILED', 'REGISTRATION_EXPIRED']);
 
 /** The Super Admin's read-only mode refused a write (T8.9). */
 export const isReadOnlyRefusal = (error: unknown): boolean =>
@@ -28,7 +32,13 @@ export const isReadOnlyRefusal = (error: unknown): boolean =>
 export function useMe() {
   return useQuery({
     queryKey: ME_KEY,
-    queryFn: ({ signal }) => authApi.me(signal),
+    queryFn: async ({ signal, client }) => {
+      const me = await authApi.me(signal);
+      // Somebody else now, e.g. logged in on another tab (one cookie for all tabs).
+      const before = client.getQueryData<AdminMe>(ME_KEY);
+      if (before !== undefined && before.admin.id !== me.admin.id) forgetScreens(client);
+      return me;
+    },
     retry: (count, error) => !isSignedOut(error) && count < 2,
     staleTime: 5 * 60_000,
     refetchInterval: (query) => (query.state.data?.readOnly && !isSignedOut(query.state.error) ? 60_000 : false),
@@ -37,11 +47,27 @@ export function useMe() {
   });
 }
 
+/** Drops everything that was loaded for the signed-in admin, except who that is ({@link ME_KEY}). */
+function forgetScreens(client: QueryClient): void {
+  const keep = [ME_KEY, METHODS_KEY].map((key) => hashKey(key)); // the sign-in ways are the server's, not the admin's
+  client.removeQueries({ predicate: (query) => !keep.includes(query.queryHash) });
+}
+
+/**
+ * The session is over (logged out here, or a request said so): nothing that was loaded for this admin stays, because the
+ * next one may log in on the same open page (review of round D, M1). Then asks who is signed in now.
+ */
+export async function endSession(client: QueryClient): Promise<void> {
+  const asked = client.resetQueries({ queryKey: ME_KEY, exact: true });
+  forgetScreens(client);
+  await asked;
+}
+
 let sessionEnded = false;
 
 /**
  * Called by the query client for every failed query/mutation: a 401 anywhere means the session ended (expired,
- * revoked on another device, logged out everywhere) — the cached admin is dropped and the login screen says so. A 503
+ * revoked on another device, logged out everywhere) — all cached data is dropped and the login screen says so. A 503
  * `READ_ONLY_MODE` refreshes the admin instead (T8.9).
  */
 export function handleSessionError(client: QueryClient, error: unknown): void {
@@ -51,12 +77,17 @@ export function handleSessionError(client: QueryClient, error: unknown): void {
     void client.invalidateQueries({ queryKey: ME_KEY });
     return;
   }
-  if (!isSignedOut(error)) return;
-  const me = client.getQueryState(ME_KEY);
-  if (me?.data === undefined) return; // nobody was signed in
+  if (!isSignedOut(error) || (error instanceof ProblemError && NOT_THE_SESSION.has(error.problem.code))) return;
+  const me = client.getQueryCache().find<AdminMe>({ queryKey: ME_KEY, exact: true });
+  if (me?.state.data === undefined) return; // nobody was signed in
   sessionEnded = true;
-  // When `/auth/me` itself gave this answer there is nothing left to ask: asking again would never end.
-  if (!isSignedOut(me.error)) void client.invalidateQueries({ queryKey: ME_KEY });
+  if (isSignedOut(me.state.error)) {
+    // `/auth/me` itself gave this answer: there is nothing left to ask, asking again would never end.
+    me.setState({ data: undefined, dataUpdatedAt: 0 });
+    forgetScreens(client);
+  } else {
+    void endSession(client);
+  }
 }
 
 /** Reads (and clears) the "your session ended" flag for the login screen. */

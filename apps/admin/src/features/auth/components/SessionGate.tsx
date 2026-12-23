@@ -123,5 +123,10 @@ function SignedIn({ children }: { readonly children: ReactNode }) {
   if (me.data.undertakingRequired) {
     return <LazyFlow load={loadUndertaking}>{(UndertakingScreen) => <UndertakingScreen />}</LazyFlow>;
   }
-  return <MeContext value={me.data}>{children}</MeContext>;
+  // Another admin starts with fresh screens, never with what the one before had open or typed.
+  return (
+    <MeContext key={me.data.admin.id} value={me.data}>
+      {children}
+    </MeContext>
+  );
 }

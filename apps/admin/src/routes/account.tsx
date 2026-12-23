@@ -33,7 +33,7 @@ import { authApi, SIGN_IN_METHODS_KEY } from '../features/auth/api/auth-api.ts';
 import { LanguagePicker } from '../features/auth/components/LanguagePicker.tsx';
 import { SignInEmailSection } from '../features/auth/components/SignInEmailSection.tsx';
 import { StepUpCancelled, StepUpProvider, useStepUp } from '../features/auth/components/StepUpProvider.tsx';
-import { ME_KEY, useErrorText, useSignedInAdmin } from '../features/auth/hooks/use-session.ts';
+import { endSession, useErrorText, useSignedInAdmin } from '../features/auth/hooks/use-session.ts';
 import WhatsNewSheet from '../features/whats-new/components/WhatsNewSheet.tsx';
 
 export const Route = createFileRoute('/account')({
@@ -105,7 +105,7 @@ function AccountContent() {
   const onError = (error: unknown) => {
     toast.show({ message: errorText(error), tone: 'error' });
   };
-  const signedOut = () => queryClient.resetQueries({ queryKey: ME_KEY });
+  const signedOut = () => endSession(queryClient);
   const revoke = useMutation({
     mutationFn: authApi.revokeSession,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: SESSIONS_KEY }),

@@ -4,13 +4,14 @@
 // mail app keeps the code step, and the token of an invite link leaves the address bar before any code is loaded.
 import type { AdminMe } from '@mc/shared/contracts';
 import { NetworkError, ProblemError } from '@mc/shared/http';
-import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { authApi } from '../api/auth-api.ts';
 import { SessionGate } from '../components/SessionGate.tsx';
-import { handleSessionError, takeSessionEnded } from '../hooks/use-session.ts';
+import { endSession, handleSessionError, takeSessionEnded, useSignedInAdmin } from '../hooks/use-session.ts';
 
 vi.mock('../api/auth-api.ts', () => ({
   authApi: { me: vi.fn(), methods: vi.fn(), emailStart: vi.fn(), emailVerify: vi.fn() },
@@ -34,7 +35,7 @@ vi.mock('@mc/i18n/react', () => ({
 }));
 
 const signedOut = () =>
-  new ProblemError({ type: 'about:blank', title: 'x', status: 401, code: 'UNAUTHENTICATED' }, undefined);
+  new ProblemError({ type: 'about:blank', title: 'x', status: 401, code: 'SESSION_REQUIRED' }, undefined);
 
 const ME: AdminMe = {
   admin: { id: 'a1', displayName: 'Test Admin', role: 'masjid_admin', uiLocale: 'en' },
@@ -74,13 +75,15 @@ const reconnect = async () => {
   await settle();
 };
 
-const open = (path = '/') => {
+const open = (path = '/', app: ReactNode = 'the app') => {
   window.history.replaceState(null, '', path);
+  const client = appClient();
   render(
-    <QueryClientProvider client={appClient()}>
-      <SessionGate>the app</SessionGate>
+    <QueryClientProvider client={client}>
+      <SessionGate>{app}</SessionGate>
     </QueryClientProvider>,
   );
+  return client;
 };
 
 afterEach(() => {
@@ -229,6 +232,131 @@ describe('SessionGate', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  // Review of round D (M1): on a phone that two admins share, the next one must never see the one before.
+  describe('after a session ended, the next admin', () => {
+    const B: AdminMe = {
+      ...ME,
+      admin: { ...ME.admin, id: 'a2', displayName: 'Second Admin' },
+      masjids: [{ id: 'm2', name: 'Test Masjid Beta', role: 'owner' }],
+    };
+    const posts = vi.fn<() => Promise<string>>();
+    /** A screen of the app: the admin's name, something loaded, something typed. */
+    function App() {
+      const me = useSignedInAdmin();
+      const list = useQuery({ queryKey: ['masjid', 'posts'], queryFn: posts });
+      return (
+        <>
+          <p>{me.admin.displayName}</p>
+          <p>{list.data ?? 'loading'}</p>
+          <input aria-label="draft" />
+        </>
+      );
+    }
+    const firstAdminAtWork = async () => {
+      vi.mocked(authApi.me).mockResolvedValue(ME);
+      vi.mocked(authApi.methods).mockResolvedValue(BOTH);
+      vi.mocked(authApi.emailStart).mockResolvedValue(undefined);
+      vi.mocked(authApi.emailVerify).mockResolvedValue(undefined);
+      posts.mockResolvedValue('posts of the first admin');
+      const client = open('/', <App />);
+      await screen.findByText('posts of the first admin');
+      fireEvent.change(screen.getByLabelText('draft'), { target: { value: 'half a post' } });
+      return client;
+    };
+    const secondAdminLogsIn = async () => {
+      fireEvent.click(await screen.findByText('msg:login.withEmail'));
+      fireEvent.change(await screen.findByLabelText('msg:login.emailLabel'), { target: { value: 'b@example.com' } });
+      fireEvent.click(screen.getByText('msg:login.sendCode'));
+      fireEvent.change(await screen.findByLabelText('msg:login.codeLabel'), { target: { value: '123456' } });
+      fireEvent.click(screen.getByText('msg:login.logInWithCode'));
+    };
+    const expectNothingOfTheFirst = () => {
+      expect(screen.queryByText('Test Admin')).toBeNull();
+      expect(screen.queryByText('posts of the first admin')).toBeNull();
+      expect(screen.queryByDisplayValue('half a post')).toBeNull();
+    };
+
+    it.each([
+      [
+        'the session check says so',
+        async () => {
+          vi.setSystemTime(Date.now() + 6 * 60_000);
+          await comeBack();
+        },
+      ],
+      [
+        'another request says so',
+        async (client: QueryClient) => {
+          posts.mockRejectedValue(signedOut());
+          await act(() => client.refetchQueries({ queryKey: ['masjid', 'posts'] }));
+        },
+      ],
+      [
+        'the admin logs out',
+        async (client: QueryClient) => {
+          await act(() => endSession(client));
+        },
+      ],
+    ])(
+      'sees nothing of the one before, also on a bad network: %s',
+      async (_name, end) => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        try {
+          const client = await firstAdminAtWork();
+          vi.mocked(authApi.me).mockRejectedValue(signedOut());
+          await end(client);
+          await screen.findByText('msg:login.button');
+          expect(
+            JSON.stringify(
+              client
+                .getQueryCache()
+                .getAll()
+                .map((query) => query.state.data ?? null),
+            ),
+          ).not.toMatch(/Test Admin|Test Masjid Alpha|first admin/);
+          // The second admin is logged in, but the question "who am I" gets no answer.
+          vi.mocked(authApi.me).mockRejectedValue(new NetworkError('failed'));
+          posts.mockReturnValue(new Promise(() => undefined));
+          await secondAdminLogsIn();
+          await screen.findByText('msg:appError.title', undefined, { timeout: 5000 });
+          expectNothingOfTheFirst();
+          vi.mocked(authApi.me).mockResolvedValue(B);
+          fireEvent.click(screen.getByText('msg:appError.retry'));
+          await screen.findByText('Second Admin');
+          expectNothingOfTheFirst();
+          expect(screen.getByText('loading')).toBeTruthy();
+        } finally {
+          vi.useRealTimers();
+        }
+      },
+      15_000,
+    );
+
+    it('sees nothing of the one before when the login was in another tab', async () => {
+      const client = await firstAdminAtWork();
+      vi.mocked(authApi.me).mockResolvedValue(B); // the cookie is shared: the next check answers for the new admin
+      posts.mockReturnValue(new Promise(() => undefined));
+      await act(() => client.refetchQueries({ queryKey: ['auth', 'me'] }));
+      await screen.findByText('Second Admin');
+      expectNothingOfTheFirst();
+      expect(screen.getByText('loading')).toBeTruthy();
+    });
+
+    it('a screen lock that was not accepted is not the end of the session: the draft stays', async () => {
+      const client = await firstAdminAtWork();
+      const refused = new ProblemError(
+        { type: 'about:blank', title: 'x', status: 401, code: 'PASSKEY_FAILED' },
+        undefined,
+      );
+      act(() => {
+        handleSessionError(client, refused);
+      });
+      await settle();
+      expect(screen.getByDisplayValue('half a post')).toBeTruthy();
+      expect(takeSessionEnded()).toBe(false);
+    });
   });
 
   describe('an invite link', () => {

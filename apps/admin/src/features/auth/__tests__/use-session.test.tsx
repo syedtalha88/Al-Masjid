@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { authApi } from '../api/auth-api.ts';
+import { METHODS_KEY } from '../hooks/use-auth-methods.ts';
 import {
   handleSessionError,
   isReadOnlyRefusal,
@@ -49,19 +50,24 @@ afterEach(() => {
 // PHASE_01 T1.10 "session-expired handling": a 401 anywhere drops the cached admin and the login screen says why.
 describe('admin session', () => {
   it('only a 401 problem means "signed out"', () => {
-    expect(isSignedOut(problem(401, 'UNAUTHENTICATED'))).toBe(true);
+    expect(isSignedOut(problem(401, 'SESSION_REQUIRED'))).toBe(true);
     expect(isSignedOut(problem(403, 'FORBIDDEN'))).toBe(false);
     expect(isSignedOut(new NetworkError('failed'))).toBe(false);
   });
 
-  it('a 401 after being signed in flags "session ended" once and refetches /me', () => {
+  it('a 401 after being signed in flags "session ended" once and drops all that was loaded for the admin', () => {
     const client = new QueryClient();
     client.setQueryData(ME_KEY, ME);
-    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    client.setQueryData(METHODS_KEY, { email: true, google: false });
+    client.setQueryData(['masjid', 'm1'], 'something of the masjid');
     handleSessionError(client, problem(500, 'INTERNAL_ERROR'));
+    handleSessionError(client, problem(401, 'PASSKEY_FAILED')); // a refused step-up: still signed in
+    expect(client.getQueryData(ME_KEY)).toEqual(ME);
     expect(takeSessionEnded()).toBe(false);
-    handleSessionError(client, problem(401, 'UNAUTHENTICATED'));
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ME_KEY });
+    handleSessionError(client, problem(401, 'SESSION_REQUIRED'));
+    expect(client.getQueryData(ME_KEY)).toBeUndefined();
+    expect(client.getQueryData(['masjid', 'm1'])).toBeUndefined();
+    expect(client.getQueryData(METHODS_KEY)).toEqual({ email: true, google: false }); // the login screen needs it
     expect(takeSessionEnded()).toBe(true);
     expect(takeSessionEnded()).toBe(false);
   });
@@ -78,7 +84,7 @@ describe('admin session', () => {
   });
 
   it('a 401 before any sign-in is just "signed out", not "session ended"', () => {
-    handleSessionError(new QueryClient(), problem(401, 'UNAUTHENTICATED'));
+    handleSessionError(new QueryClient(), problem(401, 'SESSION_REQUIRED'));
     expect(takeSessionEnded()).toBe(false);
   });
 
@@ -89,7 +95,7 @@ describe('admin session', () => {
       expect(ok.result.current.data).toEqual(ME);
     });
 
-    vi.mocked(authApi.me).mockRejectedValue(problem(401, 'UNAUTHENTICATED'));
+    vi.mocked(authApi.me).mockRejectedValue(problem(401, 'SESSION_REQUIRED'));
     const signedOut = renderHook(() => useMe(), { wrapper: wrapper(new QueryClient()) });
     await waitFor(() => {
       expect(signedOut.result.current.isError).toBe(true);
