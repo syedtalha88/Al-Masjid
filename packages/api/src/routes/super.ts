@@ -624,7 +624,10 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
       tags: ['super', 'grievance'],
       auth: 'super',
       responses: { 200: grievanceListSchema },
-      handler: async ({ auth, reply }) => reply(200, { grievances: await listGrievances(db, auth.scope) }),
+      handler: async ({ auth, reply }) => {
+        const { rows, notShown } = await listGrievances(db, auth.scope);
+        return reply(200, { grievances: rows, notShown });
+      },
     }),
     defineRoute({
       method: 'post',

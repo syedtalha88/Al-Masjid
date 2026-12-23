@@ -15875,10 +15875,15 @@
                           "resolveDueAt"
                         ]
                       }
+                    },
+                    "notShown": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   },
                   "required": [
-                    "grievances"
+                    "grievances",
+                    "notShown"
                   ]
                 }
               }

@@ -4127,6 +4127,12 @@ All three were confirmed with a failing test first.
   hidden field; those that need "has a phone / a private note" already use `idsWhere` (#189).
 - **Not covered:** fields removed by `redact` (a taken-down post's text, `removed_note`) are not in `hidden`, so the
   policy layer would still accept a filter on them. No repository does that today.
+**Corrected 23 Dec 2026 (security re-review):**
+- **L1 claimed too much.** Past 5,000 unfinished grievances the newest dropped out of the list although their deadline alerts still went out (the alert job skips
+  those already fully alerted), and one answer could carry 5,500 rows. Now the list holds up to 500 new and 500 acknowledged ones, read apart, and says how many more
+  there are; they move up as the listed ones are finished.
+- **L4 had two holes.** A `Map`, an object with `toBSON` and a list as sort passed without a look at their keys, also as a whole `$set`; they are refused now. A scope
+  that may write but not read a collection had no check at all: it may now name only `_id` and its own tenant fields. No repository used either.
 
 ### #222 — A content complaint sent through the contact form gets the 24 h / 72 h clock, not the 2 h / 36 h one — OPEN (security review of T9.8 L2, 23 Dec 2026; owner + lawyer, O79)
 **Problem:** 05 §3 gives a complaint about intimate images, impersonation or morphed content **2 hours**, and other content

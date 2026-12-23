@@ -2369,6 +2369,7 @@ super,grievances.note,What was done (kept on record),ఏమి చేశార�
 super,grievances.closed,Closed.,మూసివేయబడింది.,no
 super,grievances.showContact,Show contact,సంప్రదింపు చూపించు,no
 super,grievances.noContact,No contact was left.,సంప్రదింపు ఇవ్వలేదు.,no
+super,grievances.notShown,"{count, plural, one {# more unfinished grievance is} other {# more unfinished grievances are}} not shown. They appear here as you finish these.","{count, plural, one {ఇంకా # పూర్తి కాని ఫిర్యాదు} other {ఇంకా # పూర్తి కాని ఫిర్యాదులు}} ఇక్కడ చూపలేదు. వీటిని పూర్తి చేస్తున్న కొద్దీ అవి ఇక్కడ కనిపిస్తాయి.",no
 super,legal.title,Legal orders,చట్టపరమైన ఆదేశాలు,no
 super,legal.empty,No legal orders.,చట్టపరమైన ఆదేశాలు లేవు.,no
 super,legal.new,Record an order,ఆదేశాన్ని నమోదు చేయండి,no

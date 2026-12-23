@@ -2369,6 +2369,7 @@ super,grievances.note,What was done (kept on record),کیا کیا گیا (ری�
 super,grievances.closed,Closed.,بند کر دی گئی۔,no
 super,grievances.showContact,Show contact,رابطہ دکھائیں,no
 super,grievances.noContact,No contact was left.,کوئی رابطہ نہیں چھوڑا گیا۔,no
+super,grievances.notShown,"{count, plural, one {# more unfinished grievance is} other {# more unfinished grievances are}} not shown. They appear here as you finish these.","{count, plural, one {# مزید نامکمل شکایت یہاں نہیں دکھائی گئی} other {# مزید نامکمل شکایات یہاں نہیں دکھائی گئیں}}۔ جیسے جیسے آپ انہیں نمٹائیں گے، وہ یہاں آتی جائیں گی۔",no
 super,legal.title,Legal orders,قانونی احکامات,no
 super,legal.empty,No legal orders.,کوئی قانونی حکم نہیں۔,no
 super,legal.new,Record an order,حکم درج کریں,no

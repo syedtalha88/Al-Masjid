@@ -84,7 +84,7 @@ describe('grievances (T8.4)', () => {
       resolveDueAt: NOW,
       contact: 'test@example.invalid',
     };
-    const parsed = grievanceListSchema.parse({ grievances: [row] });
+    const parsed = grievanceListSchema.parse({ grievances: [row], notShown: 0 });
     expect(parsed.grievances[0]).not.toHaveProperty('contact');
     expect(resolveGrievanceRequestSchema.safeParse({ status: 'rejected', resolution: 'Test reason' }).success).toBe(
       true,

@@ -487,7 +487,8 @@
     "note": "What was done (kept on record)",
     "closed": "Closed.",
     "showContact": "Show contact",
-    "noContact": "No contact was left."
+    "noContact": "No contact was left.",
+    "notShown": "{count, plural, one {# more unfinished grievance is} other {# more unfinished grievances are}} not shown. They appear here as you finish these."
   },
   "legal": {
     "title": "Legal orders",

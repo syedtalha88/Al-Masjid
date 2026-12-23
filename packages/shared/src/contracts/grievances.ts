@@ -41,6 +41,8 @@ export const grievanceListSchema = z.object({
       resolution: z.string().optional(),
     }),
   ),
+  /** Unfinished ones beyond the list's cap (DECISIONS #221); they move up as the listed ones are finished. */
+  notShown: z.number().int().min(0),
 });
 export type GrievanceList = z.infer<typeof grievanceListSchema>;
 

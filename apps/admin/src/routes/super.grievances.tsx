@@ -2,7 +2,17 @@ import { formatters } from '@mc/i18n/format';
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import { slaProgress } from '@mc/shared/compliance';
 import type { GrievanceList } from '@mc/shared/contracts/grievances';
-import { Button, Dialog, EmptyState, SkeletonText, Tag, TextArea, type Tone, useToast } from '@mc/ui/components';
+import {
+  Button,
+  Dialog,
+  EmptyState,
+  InfoNote,
+  SkeletonText,
+  Tag,
+  TextArea,
+  type Tone,
+  useToast,
+} from '@mc/ui/components';
 import { CheckCircleIcon } from '@mc/ui/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
@@ -71,13 +81,18 @@ function GrievancesScreen() {
           body={t('emptyBodies.grievances')}
         />
       ) : (
-        <ul className="flex flex-col gap-4">
-          {list.data.grievances.map((row) => (
-            <li key={row.id}>
-              <GrievanceCard row={row} />
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-col gap-4">
+          {list.data.notShown > 0 ? (
+            <InfoNote>{t('grievances.notShown', { count: list.data.notShown })}</InfoNote>
+          ) : null}
+          <ul className="flex flex-col gap-4">
+            {list.data.grievances.map((row) => (
+              <li key={row.id}>
+                <GrievanceCard row={row} />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </SuperFrame>
   );

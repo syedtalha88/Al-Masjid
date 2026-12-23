@@ -13,7 +13,13 @@ import { StateError } from '../src/effects.ts';
 import { runMigrations } from '../src/migrate/index.ts';
 import { adminScope, deviceScope, publicScope, superScope, systemScope } from '../src/scope.ts';
 import { buildDevSeed, SEED_FOLLOW_CODES, seedId, seedPublicId, writeDevSeed } from '../src/seed/index.ts';
-import { FINISHED_GRIEVANCES, FINISHED_GRIEVANCES_MAX, UNFINISHED_GRIEVANCES } from '../src/state/grievances.ts'; // the queries, for explain
+import {
+  ACKNOWLEDGED_GRIEVANCES,
+  FINISHED_GRIEVANCES,
+  FINISHED_GRIEVANCES_MAX,
+  OPEN_GRIEVANCES,
+  UNFINISHED_GRIEVANCES_MAX,
+} from '../src/state/grievances.ts'; // the queries, for explain
 import {
   acknowledgeGrievance,
   computeStatsCounts,
@@ -153,7 +159,7 @@ describe('grievances', () => {
 
   it('the tracker: Super Admin only, never the contact, unfinished first by due time', async () => {
     expect(await code(listGrievances(as('mc_admin'), admin()))).toBe('FORBIDDEN');
-    const rows = await listGrievances(as('mc_admin'), plain());
+    const { rows } = await listGrievances(as('mc_admin'), plain());
     expect(rows.length).toBeGreaterThanOrEqual(3);
     for (const row of rows) expect(row).not.toHaveProperty('contact_enc');
     expect(rows.find((row) => row.publicRef === 'GR-2026-000002')?.hasContact).toBe(true);
@@ -179,7 +185,7 @@ describe('grievances', () => {
     expect(
       await code(resolveGrievance(as('mc_admin'), plain(), { id: one, status: 'rejected', resolution: 'x', now: NOW })),
     ).toBe('GRIEVANCE_NOT_FOUND');
-    const rows = await listGrievances(as('mc_admin'), plain());
+    const { rows } = await listGrievances(as('mc_admin'), plain());
     const last = rows.at(-1);
     expect(last).toMatchObject({
       publicRef: 'GR-2026-000001',
@@ -219,7 +225,7 @@ describe('grievances', () => {
       ),
     ]);
     try {
-      const rows = await listGrievances(as('mc_admin'), plain());
+      const { rows } = await listGrievances(as('mc_admin'), plain());
       const refs = rows.map((row) => row.publicRef);
       expect(refs).toContain('GR-2020-000001');
       expect(refs).toContain('GR-2020-000002');
@@ -229,7 +235,7 @@ describe('grievances', () => {
       expect(done[0]?.publicRef).toBe(`GR-2020-${String(finished + 2).padStart(6, '0')}`); // the newest finished one
       expect(refs).not.toContain('GR-2020-000003'); // the oldest finished one gives way, never an unfinished one
 
-      for (const { filter, sort, limit } of [UNFINISHED_GRIEVANCES, FINISHED_GRIEVANCES]) {
+      for (const { filter, sort, limit } of [OPEN_GRIEVANCES, ACKNOWLEDGED_GRIEVANCES, FINISHED_GRIEVANCES]) {
         const plan = await collection.find(filter).sort(sort).limit(limit).explain('executionStats');
         const text = JSON.stringify(plan);
         expect(text).toContain('"indexName":"status_ack_due"');
@@ -238,6 +244,40 @@ describe('grievances', () => {
         const stats = plan['executionStats'] as { totalDocsExamined: number; nReturned: number };
         expect(stats.totalDocsExamined).toBeLessThanOrEqual(stats.nReturned + 2);
       }
+    } finally {
+      await collection.deleteMany({ public_ref: { $regex: '^GR-2020-' } });
+    }
+  });
+
+  it('a flood is capped and counted, and old acknowledged ones never hide a new one', async () => {
+    const collection = t().db.collection<{ _id: UUID } & Record<string, unknown>>('grievances');
+    const waiting = await listGrievances(as('mc_admin'), plain());
+    expect(waiting.notShown).toBe(0);
+    const open = waiting.rows.filter((row) => row.status === 'open').length;
+    const plant = (index: number, status: 'open' | 'acknowledged', createdAt: Date) => ({
+      _id: newId(),
+      public_ref: `GR-2020-${String(index).padStart(6, '0')}`,
+      category: 'other',
+      description: 'Placeholder flood text',
+      status,
+      created_at: createdAt,
+      ack_due_at: new Date(createdAt.getTime() + 24 * HOUR),
+      resolve_due_at: new Date(createdAt.getTime() + 72 * HOUR),
+      ...(status === 'open' ? {} : { acknowledged_at: createdAt }),
+    });
+    const old = NOW.getTime() - 300 * 24 * HOUR;
+    await collection.insertMany([
+      ...Array.from({ length: UNFINISHED_GRIEVANCES_MAX + 7 }, (_, i) =>
+        plant(i + 1, 'acknowledged', new Date(old + i * 60_000)),
+      ),
+      plant(900_000, 'open', NOW),
+    ]);
+    try {
+      const flooded = await listGrievances(as('mc_admin'), plain());
+      expect(flooded.notShown).toBe(7);
+      expect(flooded.rows.filter((row) => row.status === 'acknowledged')).toHaveLength(UNFINISHED_GRIEVANCES_MAX);
+      expect(flooded.rows.filter((row) => row.status === 'open')).toHaveLength(open + 1);
+      expect(flooded.rows.map((row) => row.publicRef)).toContain('GR-2020-900000');
     } finally {
       await collection.deleteMany({ public_ref: { $regex: '^GR-2020-' } });
     }

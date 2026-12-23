@@ -10,7 +10,6 @@ import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText, isId, newId, toInt64 } from '../values.ts';
 import { requireSuper } from './guards.ts';
-import { SLA_LEGAL_TIMERS_MAX } from './sla.ts';
 
 export type GrievanceCategory = 'privacy' | 'content' | 'technical' | 'feedback' | 'other';
 export type GrievanceStatus = 'open' | 'acknowledged' | 'resolved' | 'rejected';
@@ -78,14 +77,22 @@ export interface GrievanceRow {
 
 /** The tracker shows at most this many finished grievances (the newest); unfinished ones never compete with them. */
 export const FINISHED_GRIEVANCES_MAX = 500;
+/** … and at most this many new and this many acknowledged ones, earliest due first; the rest is counted. */
+export const UNFINISHED_GRIEVANCES_MAX = 500;
 /**
- * The tracker's two reads, both in the order of the `status_ack_due` index. Unfinished: all of them, up to the safety
- * cap the deadline alerts use, earliest due first. Finished: newest first (`ack_due_at` is the filing time + 24 h).
+ * The tracker's reads, all in the order of the `status_ack_due` index. New and acknowledged ones are read apart, so
+ * that many old acknowledged ones (72 h clock) never hide a new one (24 h clock). Finished: newest first (`ack_due_at`
+ * is the filing time + 24 h).
  */
-export const UNFINISHED_GRIEVANCES = {
-  filter: { status: { $in: ['open', 'acknowledged'] } },
+export const OPEN_GRIEVANCES = {
+  filter: { status: 'open' },
   sort: { ack_due_at: 1 },
-  limit: SLA_LEGAL_TIMERS_MAX,
+  limit: UNFINISHED_GRIEVANCES_MAX,
+} as const;
+export const ACKNOWLEDGED_GRIEVANCES = {
+  filter: { status: 'acknowledged' },
+  sort: { ack_due_at: 1 },
+  limit: UNFINISHED_GRIEVANCES_MAX,
 } as const;
 export const FINISHED_GRIEVANCES = {
   filter: { status: { $in: ['resolved', 'rejected'] } },
@@ -96,20 +103,28 @@ export const FINISHED_GRIEVANCES = {
 const iso = (value: unknown): string | undefined => (value instanceof Date ? value.toISOString() : undefined);
 
 /**
- * The tracker (C6): every unfinished one first by its next due time, then the newest {@link FINISHED_GRIEVANCES_MAX}
- * finished ones, newest first. Never the contact.
+ * The tracker (C6): the unfinished ones by their next due time (up to {@link UNFINISHED_GRIEVANCES_MAX} new and as many
+ * acknowledged), then the newest {@link FINISHED_GRIEVANCES_MAX} finished ones, newest first. Never the contact.
  *
+ * @returns the rows, and how many unfinished ones did not fit (`notShown`): they move up as these are finished.
  * @throws StateError FORBIDDEN unless the Super Admin.
  */
-export async function listGrievances(handle: DbHandle, scope: Scope): Promise<GrievanceRow[]> {
+export async function listGrievances(
+  handle: DbHandle,
+  scope: Scope,
+): Promise<{ readonly rows: GrievanceRow[]; readonly notShown: number }> {
   requireSuper(scope);
   const grievances = scoped({ scope, db: await handle.db() }, 'grievances');
-  const read = ({ filter, sort, limit }: typeof UNFINISHED_GRIEVANCES | typeof FINISHED_GRIEVANCES) =>
-    grievances.find(filter, { sort, limit });
-  const unfinished = await read(UNFINISHED_GRIEVANCES);
+  const read = async (query: typeof OPEN_GRIEVANCES | typeof ACKNOWLEDGED_GRIEVANCES | typeof FINISHED_GRIEVANCES) => {
+    const docs = await grievances.find(query.filter, { sort: query.sort, limit: query.limit });
+    const more = docs.length < query.limit ? 0 : (await grievances.count(query.filter)) - docs.length;
+    return { docs, more: Math.max(0, more) };
+  };
+  const open = await read(OPEN_GRIEVANCES);
+  const acknowledged = await read(ACKNOWLEDGED_GRIEVANCES);
   const finished = await read(FINISHED_GRIEVANCES);
-  // One finished between the two reads is in both: its finished state is the current one.
-  const byId = new Map([...unfinished, ...finished].map((doc) => [String(doc['_id']), doc]));
+  // One that moved on between two reads is in both: its later state is the current one.
+  const byId = new Map([...open.docs, ...acknowledged.docs, ...finished.docs].map((doc) => [String(doc['_id']), doc]));
   const rows = [...byId.values()].flatMap((doc): GrievanceRow[] => {
     const id: unknown = doc['_id'];
     if (!isId(id)) return [];
@@ -135,7 +150,7 @@ export async function listGrievances(handle: DbHandle, scope: Scope): Promise<Gr
   });
   const due = (row: GrievanceRow) => (row.status === 'open' ? row.ackDueAt : row.resolveDueAt);
   const done = (row: GrievanceRow) => row.status === 'resolved' || row.status === 'rejected';
-  return rows.sort((a, b) =>
+  rows.sort((a, b) =>
     done(a) === done(b)
       ? done(a)
         ? b.createdAt.localeCompare(a.createdAt)
@@ -144,6 +159,7 @@ export async function listGrievances(handle: DbHandle, scope: Scope): Promise<Gr
         ? 1
         : -1,
   );
+  return { rows, notShown: open.more + acknowledged.more };
 }
 
 /**
