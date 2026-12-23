@@ -154,7 +154,7 @@
     "removeConfirmTitle": "Remove this admin?",
     "removeConfirmBody": "They will no longer be able to manage this masjid.",
     "passkeysConfirmTitle": "Remove all logins?",
-    "passkeysConfirmBody": "Their phones are logged out and can’t log in again until you send a new login link.",
+    "passkeysConfirmBody": "Their phones are logged out and login links you sent before stop working. They can’t log in again until you send a new login link.",
     "inviteReady": "Login link ready",
     "inviteLead": "Send this link to the admin. It works once, until {date}.",
     "copy": "Copy link",

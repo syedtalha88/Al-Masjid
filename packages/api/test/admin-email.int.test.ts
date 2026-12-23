@@ -247,7 +247,6 @@ describe('accept an invite with e-mail (D5b)', () => {
       displayName: 'Test Invitee',
       uiLocale: 'te',
     });
-    if (role === 'super_admin') await raw('admin_users').updateOne({ _id: adminId }, { $set: { role } });
     const token = newToken();
     await createInvite(h(), superScope(newId(), clock.now()), {
       adminId,
@@ -255,6 +254,8 @@ describe('accept an invite with e-mail (D5b)', () => {
       tokenHash: hashToken(token, pepper),
       now: clock.now(),
     });
+    // `createInvite` makes no link for a Super Admin (DECISIONS #232): their only one is the bootstrap's.
+    if (role === 'super_admin') await raw('admin_users').updateOne({ _id: adminId }, { $set: { role } });
     return { adminId, token };
   }
   const info = (token: string) => request(app()).get(`/api/admin/auth/invite/${token}`);

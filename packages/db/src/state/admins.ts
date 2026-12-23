@@ -9,6 +9,7 @@ import { type DbHandle, withTransaction } from '../client.ts';
 import { StateError, writeAudit } from '../effects.ts';
 import type { Scope } from '../scope.ts';
 import { newId } from '../values.ts';
+import { closeInvites, deleteAlertPhones, holdAdmin, revokeAllSessions } from './access.ts';
 import { requireSuper } from './guards.ts';
 import { closeRequestsOfRemovedAdmin } from './payment.ts';
 
@@ -119,7 +120,9 @@ export async function addAdminToMasjid(
 
 /**
  * Removes an admin from a masjid (Super Admin, ★ step-up): deletes the membership, decrements `admin_count` and closes
- * the admin's open UPI change request for that masjid (DECISIONS #161).
+ * the admin's open UPI change request for that masjid (DECISIONS #161). From their last masjid they are out altogether:
+ * sessions, alert phones and open login links end too (DECISIONS #232). Their passkeys stay, without any rights, so that
+ * adding them back needs no new link; e-mail and Google logins already refuse a removed admin.
  *
  * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, NOT_MEMBER.
  */
@@ -131,6 +134,9 @@ export async function removeAdminFromMasjid(
   requireSuper(scope, { stepUp: true, ...(input.now ? { now: input.now } : {}) });
   await withTransaction(handle, scope, async (ctx) => {
     const session = { session: ctx.session };
+    const now = input.now ?? new Date();
+    const requestId = input.requestId ? { requestId: input.requestId } : {};
+    const target = { targetType: 'admin', targetId: input.adminId.toHexString(), ...requestId };
     const removed = await ctx.db
       .collection<{ masjid_id: UUID; admin_id: UUID }>('masjid_admins')
       .deleteOne({ masjid_id: input.masjidId, admin_id: input.adminId }, session);
@@ -142,41 +148,42 @@ export async function removeAdminFromMasjid(
     if ((await ctx.db.collection('masjid_admins').countDocuments({ admin_id: input.adminId }, session)) === 0) {
       await ctx.db
         .collection<{ _id: UUID; role: string; removed_at?: Date }>('admin_users')
-        .updateOne(
-          { _id: input.adminId, role: 'masjid_admin' },
-          { $set: { removed_at: input.now ?? new Date() } },
-          session,
-        );
+        .updateOne({ _id: input.adminId, role: 'masjid_admin' }, { $set: { removed_at: now } }, session);
+      const end = { adminId: input.adminId, reason: 'removed_from_masjid', now, ...requestId } as const;
+      const count = await revokeAllSessions(ctx, input.adminId, end.reason, now);
+      await deleteAlertPhones(ctx, input.adminId);
+      await closeInvites(ctx, end);
+      if (count > 0)
+        await writeAudit(ctx, { action: 'session.revoke', ...target, meta: { reason: end.reason, count } });
     }
     // Review L3 (#161): their open UPI request for this masjid closes with them.
     await closeRequestsOfRemovedAdmin(ctx, {
       adminId: input.adminId,
       masjidId: input.masjidId,
       requestId: input.requestId,
-      now: input.now ?? new Date(),
+      now,
     });
-    await writeAudit(ctx, {
-      action: 'admin.remove_from_masjid',
-      masjidId: input.masjidId,
-      targetType: 'admin',
-      targetId: input.adminId.toHexString(),
-      ...(input.requestId ? { requestId: input.requestId } : {}),
-    });
+    await writeAudit(ctx, { action: 'admin.remove_from_masjid', masjidId: input.masjidId, ...target });
   });
 }
 
 export type InvitePurpose = 'register' | 'add_device' | 'recovery';
 
 /**
- * Creates an invite (Super Admin) and closes the admin's previous open invite for the same purpose in the same
- * transaction (02 §2: one open invite per admin and purpose; the partial unique index backs it).
+ * Creates an invite for a masjid admin (Super Admin) and closes the admin's previous open invite for the same purpose in
+ * the same transaction (02 §2: one open invite per admin and purpose; the partial unique index backs it). A `recovery`
+ * invite closes the open ones of every purpose: after it only the new link works (DECISIONS #232).
+ *
+ * Never for a Super Admin, the caller included: with a stolen session it would be a way into another Super Admin's account.
+ * They add a phone themselves (`createAddDeviceInvite`); a lost account is replaced on the server (bootstrap).
  *
  * A ★ action (03 §5 `POST /admins/:id/invites`): the step-up is checked here too, not only by the route (02 §3
  * defence in depth — security review L4).
  *
  * @param tokenHash - `hashToken(token, pepper)` (T1.7); the token itself never reaches the database.
  * @returns when the invite expires.
- * @throws StateError FORBIDDEN / STEP_UP_REQUIRED, INVALID_TOKEN_HASH, ADMIN_NOT_FOUND.
+ * @throws StateError FORBIDDEN (not super, or the target is a Super Admin), STEP_UP_REQUIRED, INVALID_TOKEN_HASH,
+ *   ADMIN_NOT_FOUND.
  */
 export async function createInvite(
   handle: DbHandle,
@@ -188,14 +195,19 @@ export async function createInvite(
   return withTransaction(handle, scope, async (ctx) => {
     const session = { session: ctx.session };
     const now = input.now ?? new Date();
-    const exists = await ctx.db.collection<IdDoc>('admin_users').countDocuments({ _id: input.adminId }, session);
-    if (exists === 0) throw new StateError('ADMIN_NOT_FOUND');
+    const admin = await holdAdmin(ctx, input.adminId, now);
+    if (!admin) throw new StateError('ADMIN_NOT_FOUND');
     const invites = ctx.db.collection<IdDoc>('admin_invites');
-    await invites.updateMany(
-      { admin_id: input.adminId, purpose: input.purpose, open: true },
-      { $set: { open: false } },
-      session,
-    );
+    if (input.purpose === 'recovery') {
+      await closeInvites(ctx, { adminId: input.adminId, reason: 'recovery', requestId: input.requestId, now });
+    } else {
+      // Superseded by the new link of the same purpose (the `admin.invite` entry below says so).
+      await invites.updateMany(
+        { admin_id: input.adminId, purpose: input.purpose, open: true },
+        { $set: { open: false } },
+        session,
+      );
+    }
     const expiresAt = new Date(now.getTime() + INVITE_TTL_MS);
     await invites.insertOne(
       {

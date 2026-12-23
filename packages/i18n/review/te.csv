@@ -2042,7 +2042,7 @@ super,admin.noPhone,No phone saved,ఫోన్ సేవ్ చేయలేద�
 super,admin.removeConfirmTitle,Remove this admin?,ఈ అడ్మిన్‌ను తొలగించాలా?,no
 super,admin.removeConfirmBody,They will no longer be able to manage this masjid.,వారు ఇకపై ఈ మస్జిద్‌ను నిర్వహించలేరు.,no
 super,admin.passkeysConfirmTitle,Remove all logins?,అన్ని లాగిన్‌లను తొలగించాలా?,no
-super,admin.passkeysConfirmBody,Their phones are logged out and can’t log in again until you send a new login link.,"వారి ఫోన్‌లు లాగౌట్ అవుతాయి, మీరు కొత్త లాగిన్ లింక్ పంపే వరకు మళ్లీ లాగిన్ కాలేరు.",no
+super,admin.passkeysConfirmBody,Their phones are logged out and login links you sent before stop working. They can’t log in again until you send a new login link.,"వారి ఫోన్‌లు లాగౌట్ అవుతాయి, ముందు పంపిన లాగిన్ లింక్‌లు పనిచేయవు. మీరు కొత్త లాగిన్ లింక్ పంపే వరకు వారు మళ్లీ లాగిన్ కాలేరు.",no
 super,admin.inviteReady,Login link ready,లాగిన్ లింక్ సిద్ధంగా ఉంది,no
 super,admin.inviteLead,"Send this link to the admin. It works once, until {date}.",ఈ లింక్‌ను అడ్మిన్‌కు పంపండి. ఇది {date} వరకు ఒక్కసారే పనిచేస్తుంది.,no
 super,admin.copy,Copy link,లింక్ కాపీ చేయండి,no

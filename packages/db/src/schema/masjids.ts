@@ -168,6 +168,8 @@ const adminSessions = documentSchema({
   idle_expires_at: f.instant(),
   absolute_expires_at: f.instant(),
   step_up_at: opt(f.instant()),
+  // The passkey that opened or last confirmed the session (DECISIONS #232); absent: e-mail code, Google, or before 0034.
+  credential_id: opt(f.uuid()),
   ua_summary: opt(f.string(120)),
   revoked_at: opt(f.instant()),
   revoked_reason: opt(f.string(80)),

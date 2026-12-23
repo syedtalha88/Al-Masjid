@@ -7,7 +7,7 @@ import { Binary, type UUID } from 'mongodb';
 import { type DbHandle, withTransaction } from '../client.ts';
 import { StateError, writeAudit } from '../effects.ts';
 import type { Scope } from '../scope.ts';
-import { type AdminRole, insertSession, revokeAllSessions, SESSION_LIFETIMES } from './auth.ts';
+import { type AdminRole, endLostPhone, insertSession, SESSION_LIFETIMES } from './auth.ts';
 
 interface EmailAdminDoc {
   _id: UUID;
@@ -105,8 +105,8 @@ export async function completeEmailLogin(
 /**
  * Accepts a masjid admin's invite with a proved e-mail address instead of a passkey (`POST /auth/invite/email/verify`,
  * demo plan D5b) in ONE transaction: consumes the invite, sets the sign-in address, activates the admin, opens a
- * session and audits `invite.consume` + `auth.email_set` (never the address). A `recovery` invite also revokes the
- * admin's sessions and alert subscriptions, like the passkey path. Only `register` and `recovery` invites of a masjid
+ * session and audits `invite.consume` + `auth.email_set` (never the address). A `recovery` invite first ends everything
+ * the admin had, old passkeys and other open links included, like the passkey path (DECISIONS #232). Only `register` and `recovery` invites of a masjid
  * admin qualify: `add_device` adds a passkey by definition and the Super Admin stays passkey-only. A taken address
  * aborts everything (the invite stays usable).
  *
@@ -158,12 +158,8 @@ export async function acceptInviteWithEmail(
       { ...session, limit: 1 },
     );
     if (taken > 0) throw new StateError('EMAIL_TAKEN');
-    if (invite.purpose === 'recovery') {
-      await revokeAllSessions(ctx, admin._id, 'recovery', now);
-      await ctx.db
-        .collection<{ admin_id: UUID }>('admin_push_subscriptions')
-        .deleteMany({ admin_id: admin._id }, session);
-    }
+    const requestId = input.requestId ? { requestId: input.requestId } : {};
+    if (invite.purpose === 'recovery') await endLostPhone(ctx, { adminId: admin._id, now, ...requestId });
     await users.updateOne(
       { _id: admin._id },
       {
@@ -180,7 +176,6 @@ export async function acceptInviteWithEmail(
     );
     const sessionId = await insertSession(ctx, admin, input.sessionTokenHash, input.uaSummary, now);
     const actor = { type: 'admin' as const, id: admin._id };
-    const requestId = input.requestId ? { requestId: input.requestId } : {};
     const target = { targetType: 'admin' as const, targetId: admin._id.toHexString() };
     await writeAudit(
       ctx,
@@ -339,17 +334,29 @@ export async function completeEmailStepUp(
  * Sets the signed-in masjid admin's sign-in address after they proved it with a code (replaces an earlier one).
  *
  * @param input.emailEnc - the address encrypted with the field key ring (`v1:` format).
- * @throws StateError EMAIL_TAKEN (another admin uses it), FORBIDDEN (not a masjid admin scope / not active).
+ * @throws StateError EMAIL_TAKEN (another admin uses it), SESSION_INVALID (the session has ended), FORBIDDEN (not a masjid
+ *   admin scope / not active).
  */
 export async function setSignInEmail(
   handle: DbHandle,
   scope: Scope,
-  input: { readonly emailHash: Buffer; readonly emailEnc: string; readonly requestId?: string; readonly now: Date },
+  input: {
+    /** The signed-in session: it must still be live when the address is written (a lock-out may have just ended it). */
+    readonly sessionId: UUID;
+    readonly emailHash: Buffer;
+    readonly emailEnc: string;
+    readonly requestId?: string;
+    readonly now: Date;
+  },
 ): Promise<void> {
   if (scope.kind !== 'admin') throw new StateError('FORBIDDEN');
   await withTransaction(handle, scope, async (ctx) => {
     const session = { session: ctx.session };
     const users = ctx.db.collection<EmailAdminDoc>('admin_users');
+    const live = await ctx.db
+      .collection<{ _id: UUID; admin_id: UUID; revoked_at?: Date }>('admin_sessions')
+      .countDocuments({ _id: input.sessionId, admin_id: scope.adminId, revoked_at: { $exists: false } }, session);
+    if (live === 0) throw new StateError('SESSION_INVALID');
     const taken = await users.countDocuments(
       { email_hash: binary(input.emailHash), _id: { $ne: scope.adminId } },
       { ...session, limit: 1 },

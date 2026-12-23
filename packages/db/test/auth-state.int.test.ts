@@ -267,7 +267,11 @@ describe('registration (one transaction)', () => {
     await raw('admin_users').updateOne(
       { _id: r.adminId },
       {
-        $set: { email_hash: new Binary(randomBytes(32)), email_enc: 'v1:k1:AAAA:BBBB', email_verified_at: new Date() },
+        $set: {
+          email_hash: new Binary(randomBytes(32)),
+          email_enc: 'v1:k1:AAAAAAAAAAAAAAAA:BBBBBBBBBBBBBBBBBBBBBBBB',
+          email_verified_at: new Date(),
+        },
       },
       { bypassDocumentValidation: true },
     );

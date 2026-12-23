@@ -23,9 +23,9 @@ Threat actors: opportunistic bots/scrapers, fraudsters targeting donations, comm
 | # | Scenario | Mitigations (all required) |
 |---|---|---|
 | R1 | VPA swap to steal donations | VPA change only via request → Super Admin step-up approval → **24h hold** → activation job; all followers get a "Payment details updated" notice when it goes live; payee name always shown; admin-uploaded QR images not accepted; history retained; audit log; Super Admin push alert on every request; requests by masjid **owners** only, and every owner is alerted on the request, the decision and activation; removing an admin or revoking their sessions / passkeys closes their open request in the same transaction (DECISIONS #161); `payment_profiles` writable only through the state-machine functions (02 §3) and partial unique indexes prevent two active/pending profiles |
-| R2 | Admin phone stolen/unlocked | Passkey requires user verification (screen lock); sessions idle-expire; Super Admin can revoke sessions + passkeys instantly (both also end e-mail / Google sign-in, DECISIONS #205); push quota per masjid limits blast radius; edits limited to 24h |
-| R3 | Invite link intercepted | Single-use, 72h expiry, hashed at rest, purpose-bound, shows masjid + admin name before use, Super Admin sees "used at" and can revoke; one unused invite per admin |
-| R4 | Super Admin compromise | Multiple passkeys on separate devices registered, step-up for ★ actions, Super Admin sessions idle 30 min / absolute 12 h, alerts on new passkey registration, audit everything, break-glass procedure documented (owner) |
+| R2 | Admin phone stolen/unlocked | Passkey requires user verification (screen lock); sessions idle-expire; Super Admin can revoke sessions + passkeys instantly (both also end e-mail / Google sign-in, DECISIONS #205, and close every open login link, #232); admins remove a lost phone's passkey themselves; push quota per masjid limits blast radius; edits limited to 24h |
+| R3 | Invite link intercepted | Single-use, 72h expiry, hashed at rest, purpose-bound, shows masjid + admin name before use, Super Admin sees "used at" and can revoke; one unused invite per admin and purpose; every lock-out closes all open links in the same transaction, so a stolen session can't leave itself a way back (#232); no link for a Super Admin through the masjid-admin routes |
+| R4 | Super Admin compromise | Multiple passkeys on separate devices registered, step-up for ★ actions, Super Admin sessions idle 30 min / absolute 12 h, alerts on new and removed passkeys, another Super Admin can lock the account out (★, F81, #232), audit everything, break-glass procedure documented (owner) |
 | R5 | Hateful / fake content | Library-only hadith/ayah; templates for notices; report button; moderation queue with SLAs; instant removal propagates via version bump + CDN purge; masjid suspension; admin undertaking |
 | R6 | Scraping follow graph / enumerating masjids | No public "list all masjids" endpoint; follow codes 40-bit random; UUID v4 ids; uniform 404s; rate limits; the public DB user can read only views (no `devices` access beyond its own device through the policy layer); admins see only audience counts via a view without device ids; follower counts only to admins |
 | R7 | Push spam | Only the `worker` holds the VAPID private key; jobs are not reachable over HTTP (internal BullMQ queues on a private network); quotas; Redis protected by password + ACL users |
@@ -45,7 +45,7 @@ Threat actors: opportunistic bots/scrapers, fraudsters targeting donations, comm
 - Challenges: 32 random bytes, stored in Redis with 5-minute TTL, **deleted on first use** (`GETDEL`), bound to purpose + invite/session.
 - Sign counter: if stored > 0 and received ≤ stored → reject, mark credential `revoked_at`, alert Super Admin, audit (possible clone). Counter 0 (synced passkeys) is accepted.
 - No username enumeration: login endpoints never reveal whether an admin exists.
-- Recovery = new invite with purpose `recovery` (Super Admin only) → old passkeys optionally revoked at the same time.
+- Recovery = new invite with purpose `recovery` (Super Admin only) → making the link closes all other open links; using it ends everything older: passkeys, sessions, alert phones (#232). Never for a Super Admin: they use a second passkey, or the server bootstrap below.
 - Bootstrap (DECISIONS #70): run once by the owner on the VPS via `deploy.sh <env> --bootstrap-super-admin --name "…"`, which starts a one-off **api-admin** container (`dist/bootstrap-super-admin.mjs`, the api-admin's own `mc_admin` user — it may insert `admin_users`, `admin_invites` and `audit_log` — and its `SESSION_PEPPER`, which the login needs to recognise the invite hash; the worker never holds the pepper). The code acts with `systemScope()` (audit actor `system`). Locally: `pnpm bootstrap:super-admin` (system DB user). It creates the Super Admin and prints a one-time invite URL in the owner's terminal only. Refuses to run if a super admin already exists unless `--force-additional`.
 
 ## 4. Sessions
@@ -53,7 +53,7 @@ Threat actors: opportunistic bots/scrapers, fraudsters targeting donations, comm
 - Token: 32 random bytes (base64url) → cookie `__Host-mc_sess`; DB stores `SHA-256(token || SESSION_PEPPER)`.
 - Cookie attributes: `Secure; HttpOnly; SameSite=Strict; Path=/` (no `Domain`).
 - Lifetimes: masjid admin idle 7 days / absolute 30 days; super admin idle 30 min / absolute 12 h; step-up window 5 min.
-- Rotate on login and step-up; revoke all on passkey revocation; `last_seen_at` updated at most every 5 min.
+- Rotate on login and step-up; revoke all on passkey revocation (an own passkey removed: all others, and the current one if it used that passkey — #232); `last_seen_at` updated at most every 5 min.
 - Logout clears cookie + revokes server document.
 - Musalli devices: bearer token stored in IndexedDB (not localStorage). Rotation not required (low privilege); deletable.
 

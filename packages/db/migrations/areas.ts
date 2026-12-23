@@ -101,4 +101,6 @@ export const SCHEMA_AREAS: Readonly<
   '0032_item_voice_optional': { collections: ['items'] },
   // T9.8 (DECISIONS #220): the Super Admin's `pilot` flag on a masjid; no view carries it.
   '0033_masjid_pilot': { collections: ['masjids'] },
+  // DECISIONS #232: which passkey a session belongs to, so that removing that passkey ends it (F81).
+  '0034_session_credential': { collections: ['admin_sessions'] },
 };

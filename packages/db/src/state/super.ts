@@ -7,9 +7,8 @@ import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { contentWrite, StateError, writeAudit } from '../effects.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
-import { dropSignInEmail } from './auth.ts';
+import { endAllAccess, endSessionsAndLinks, holdAdmin } from './access.ts';
 import { requireSuper } from './guards.ts';
-import { closeRequestsOfRemovedAdmin } from './payment.ts';
 
 /** Masjid fields the Super Admin edits through `PATCH /masjids/:id` (status/code/counters never — 04 §5). */
 export interface MasjidPatch {
@@ -127,20 +126,25 @@ export async function setMasjidPilot(
   });
 }
 
-async function requireAdminExists(ctx: TxContext, adminId: UUID): Promise<void> {
-  const count = await ctx.db
-    .collection<{ _id: UUID }>('admin_users')
-    .countDocuments({ _id: adminId }, { session: ctx.session });
-  if (count === 0) throw new StateError('ADMIN_NOT_FOUND');
+/**
+ * Takes a masjid admin for one of the ★ actions on their logins. A Super Admin is never a target here, not even the caller:
+ * they use their own "My account", or the server bootstrap (DECISIONS #232).
+ *
+ * @throws StateError ADMIN_NOT_FOUND, FORBIDDEN (a Super Admin).
+ */
+async function holdMasjidAdmin(ctx: TxContext, adminId: UUID, now: Date): Promise<void> {
+  const admin = await holdAdmin(ctx, adminId, now);
+  if (!admin) throw new StateError('ADMIN_NOT_FOUND');
 }
 
 /**
- * ★ Revokes every live session of an admin (Super Admin) — they are logged out on their next request. Their sign-in
- * e-mail goes too (review D7 H1: an e-mail or Google login would let a thief straight back in); they come back with
- * a passkey, or a recovery invite when they had none.
+ * ★ "Log out everywhere" (Super Admin): every live session of a masjid admin ends — they are logged out on their next
+ * request. Alert phones, open UPI requests, the sign-in e-mail (review D7 H1: an e-mail or Google login would let a thief
+ * straight back in) and every open login link end with them (DECISIONS #232). Passkeys stay: they come back with the
+ * phone's screen lock, or a recovery invite when they had none.
  *
  * @returns how many sessions were revoked.
- * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, ADMIN_NOT_FOUND.
+ * @throws StateError FORBIDDEN (not super, or the target is a Super Admin), STEP_UP_REQUIRED, ADMIN_NOT_FOUND.
  */
 export async function revokeAdminSessions(
   handle: DbHandle,
@@ -149,40 +153,32 @@ export async function revokeAdminSessions(
 ): Promise<number> {
   requireSuper(scope, { stepUp: true, ...(input.now ? { now: input.now } : {}) });
   return withTransaction(handle, scope, async (ctx) => {
-    await requireAdminExists(ctx, input.adminId);
     const now = input.now ?? new Date();
-    const { modifiedCount } = await ctx.db
-      .collection<{ admin_id: UUID; revoked_at?: Date; revoked_reason?: string }>('admin_sessions')
-      .updateMany(
-        { admin_id: input.adminId, revoked_at: { $exists: false } },
-        { $set: { revoked_at: now, revoked_reason: 'revoked_by_super_admin' } },
-        { session: ctx.session },
-      );
-    // Alerts stop with the sessions: a revoked phone must not keep receiving them (security review M2, #142).
-    await ctx.db
-      .collection<{ admin_id: UUID }>('admin_push_subscriptions')
-      .deleteMany({ admin_id: input.adminId }, { session: ctx.session });
-    // Review L3 (#161): a UPI change asked for from a session being shut out never goes live.
-    await closeRequestsOfRemovedAdmin(ctx, { adminId: input.adminId, requestId: input.requestId, now });
-    await dropSignInEmail(ctx, input.adminId, 'revoked_by_super_admin', now);
+    await holdMasjidAdmin(ctx, input.adminId, now);
+    const count = await endSessionsAndLinks(ctx, {
+      adminId: input.adminId,
+      reason: 'revoked_by_super_admin',
+      requestId: input.requestId,
+      now,
+    });
     await writeAudit(ctx, {
       action: 'session.revoke',
       targetType: 'admin',
       targetId: input.adminId.toHexString(),
-      meta: { reason: 'revoked_by_super_admin', count: modifiedCount },
+      meta: { reason: 'revoked_by_super_admin', count },
       ...(input.requestId ? { requestId: input.requestId } : {}),
     });
-    return modifiedCount;
+    return count;
   });
 }
 
 /**
- * ★ Revokes every passkey of an admin AND their sessions AND their sign-in e-mail (lost or compromised phone — 04 §3
- * recovery; e-mail / Google would otherwise undo it, review D7 H1). The admin needs a new `recovery` invite to sign in
- * again.
+ * ★ "Remove all logins": every way in of a masjid admin ends in one transaction — passkeys, sessions, sign-in e-mail and
+ * Google, alert phones, open UPI requests and every open login link (lost or compromised phone — 04 §3 recovery,
+ * DECISIONS #232). The admin needs a new `recovery` invite to log in again.
  *
  * @returns how many passkeys were revoked.
- * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, ADMIN_NOT_FOUND.
+ * @throws StateError FORBIDDEN (not super, or the target is a Super Admin), STEP_UP_REQUIRED, ADMIN_NOT_FOUND.
  */
 export async function revokeAdminPasskeys(
   handle: DbHandle,
@@ -191,34 +187,23 @@ export async function revokeAdminPasskeys(
 ): Promise<number> {
   requireSuper(scope, { stepUp: true, ...(input.now ? { now: input.now } : {}) });
   return withTransaction(handle, scope, async (ctx) => {
-    await requireAdminExists(ctx, input.adminId);
-    const session = { session: ctx.session };
     const now = input.now ?? new Date();
-    const { modifiedCount } = await ctx.db
-      .collection<{ admin_id: UUID; revoked_at?: Date }>('webauthn_credentials')
-      .updateMany({ admin_id: input.adminId, revoked_at: { $exists: false } }, { $set: { revoked_at: now } }, session);
-    await ctx.db
-      .collection<{ admin_id: UUID; revoked_at?: Date; revoked_reason?: string }>('admin_sessions')
-      .updateMany(
-        { admin_id: input.adminId, revoked_at: { $exists: false } },
-        { $set: { revoked_at: now, revoked_reason: 'credential_revoked' } },
-        session,
-      );
-    // Alerts stop with the sessions: a revoked phone must not keep receiving them (security review M2, #142).
-    await ctx.db
-      .collection<{ admin_id: UUID }>('admin_push_subscriptions')
-      .deleteMany({ admin_id: input.adminId }, session);
-    await closeRequestsOfRemovedAdmin(ctx, { adminId: input.adminId, requestId: input.requestId, now }); // #161
-    await dropSignInEmail(ctx, input.adminId, 'revoked_by_super_admin', now);
-    const requestId = input.requestId ? { requestId: input.requestId } : {};
+    await holdMasjidAdmin(ctx, input.adminId, now);
+    const { passkeys } = await endAllAccess(ctx, {
+      adminId: input.adminId,
+      reason: 'revoked_by_super_admin',
+      sessionReason: 'credential_revoked',
+      requestId: input.requestId,
+      now,
+    });
     await writeAudit(ctx, {
       action: 'credential.revoke',
       targetType: 'admin',
       targetId: input.adminId.toHexString(),
       meta: { reason: 'revoked_by_super_admin' },
-      ...requestId,
+      ...(input.requestId ? { requestId: input.requestId } : {}),
     });
-    return modifiedCount;
+    return passkeys;
   });
 }
 

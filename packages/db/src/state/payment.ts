@@ -323,6 +323,7 @@ async function closeAsRemoved(
  *
  * @param masjidId - only this masjid's request (removal from one masjid); every masjid when omitted.
  * @param sessionId - only the request made from this session (one session revoked); all of the admin's when omitted.
+ * @param exceptSessionId - leave the request made from this session alone (all the other sessions end).
  * @returns how many requests were closed.
  */
 export async function closeRequestsOfRemovedAdmin(
@@ -331,6 +332,7 @@ export async function closeRequestsOfRemovedAdmin(
     readonly adminId: UUID;
     readonly masjidId?: UUID | undefined;
     readonly sessionId?: UUID | undefined;
+    readonly exceptSessionId?: UUID | undefined;
     readonly requestId?: string | undefined;
     readonly now: Date;
   },
@@ -340,6 +342,7 @@ export async function closeRequestsOfRemovedAdmin(
     open: true,
     ...(input.masjidId ? { masjid_id: input.masjidId } : {}),
     ...(input.sessionId ? { requested_session: input.sessionId } : {}),
+    ...(input.exceptSessionId ? { requested_session: { $ne: input.exceptSessionId } } : {}),
   };
   let closed = 0;
   for (const doc of await profiles(ctx).find(filter, session(ctx)).toArray()) {

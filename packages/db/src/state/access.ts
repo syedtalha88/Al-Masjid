@@ -1,0 +1,208 @@
+// Ending an admin's access (04 §3 / §4, DECISIONS #232): the one place that knows every way in. Lock-outs are built from these
+// parts, so a new way in is added here once and every lock-out closes it. All run inside the caller's transaction; none is
+// exported from the package.
+import type { UUID } from 'mongodb';
+
+import type { TxContext } from '../client.ts';
+import { writeAudit } from '../effects.ts';
+import type { InvitePurpose } from './admins.ts';
+import { closeRequestsOfRemovedAdmin } from './payment.ts';
+
+type Actor = { readonly type: 'admin'; readonly id: UUID } | { readonly type: 'system' };
+
+/** Why access ended — in the audit entries and, for sessions, `admin_sessions.revoked_reason`. */
+export type EndReason =
+  | 'revoked_by_super_admin'
+  | 'revoked_by_admin'
+  | 'recovery'
+  | 'removed_from_masjid'
+  | 'locked_by_super_admin'
+  | 'credential_revoked';
+
+interface EndInput {
+  readonly adminId: UUID;
+  readonly now: Date;
+  readonly requestId?: string | undefined;
+  /** The audit actor (default: the scope's). */
+  readonly actor?: Actor;
+}
+
+const audit = (input: EndInput) => ({
+  targetType: 'admin',
+  targetId: input.adminId.toHexString(),
+  ...(input.requestId ? { requestId: input.requestId } : {}),
+});
+
+/**
+ * Makes every change of one admin's ways in run one after the other: it writes the admin document, so of two concurrent
+ * transactions one is retried and then sees the other's result. Without it a login link created in the same moment as a
+ * lock-out would survive it (each transaction reads its own snapshot), and two passkeys removed at once could leave none.
+ *
+ * @returns the admin's role and status, or `null` when there is no such admin.
+ */
+export async function holdAdmin(
+  ctx: TxContext,
+  adminId: UUID,
+  now: Date,
+): Promise<{
+  readonly role: 'super_admin' | 'masjid_admin';
+  readonly status: 'invited' | 'active' | 'disabled';
+  /** Can log in with an e-mail code or Google (a masjid admin on a masjid, with a proved address). */
+  readonly emailSignIn: boolean;
+} | null> {
+  const admin = await ctx.db
+    .collection<{
+      _id: UUID;
+      role: 'super_admin' | 'masjid_admin';
+      status: 'invited' | 'active' | 'disabled';
+      email_hash?: unknown;
+      removed_at?: Date;
+      updated_at: Date;
+    }>('admin_users')
+    .findOneAndUpdate(
+      { _id: adminId },
+      { $set: { updated_at: now } },
+      {
+        session: ctx.session,
+        returnDocument: 'after',
+        projection: { role: 1, status: 1, email_hash: 1, removed_at: 1 },
+      },
+    );
+  if (!admin) return null;
+  return {
+    role: admin.role,
+    status: admin.status,
+    emailSignIn: admin.role === 'masjid_admin' && admin.email_hash !== undefined && admin.removed_at === undefined,
+  };
+}
+
+/**
+ * Closes the admin's open login links (all purposes, or only `purposes`), audited `invite.close` with the count when there
+ * were any.
+ *
+ * @returns how many were closed.
+ */
+export async function closeInvites(
+  ctx: TxContext,
+  input: EndInput & { readonly reason: EndReason; readonly purposes?: readonly InvitePurpose[] },
+): Promise<number> {
+  const { modifiedCount } = await ctx.db
+    .collection<{ admin_id: UUID; purpose: InvitePurpose; open: boolean }>('admin_invites')
+    .updateMany(
+      { admin_id: input.adminId, open: true, ...(input.purposes ? { purpose: { $in: [...input.purposes] } } : {}) },
+      { $set: { open: false } },
+      { session: ctx.session },
+    );
+  if (modifiedCount > 0) {
+    await writeAudit(
+      ctx,
+      { action: 'invite.close', ...audit(input), meta: { reason: input.reason, count: modifiedCount } },
+      input.actor,
+    );
+  }
+  return modifiedCount;
+}
+
+/**
+ * Revokes the admin's live sessions — all, or all but `exceptSessionId`.
+ *
+ * @returns how many sessions were revoked.
+ */
+export async function revokeAllSessions(
+  ctx: TxContext,
+  adminId: UUID,
+  reason: string,
+  now: Date,
+  exceptSessionId?: UUID,
+): Promise<number> {
+  const { modifiedCount } = await ctx.db
+    .collection<{ _id: UUID; admin_id: UUID; revoked_at?: Date; revoked_reason?: string }>('admin_sessions')
+    .updateMany(
+      {
+        admin_id: adminId,
+        revoked_at: { $exists: false },
+        ...(exceptSessionId ? { _id: { $ne: exceptSessionId } } : {}),
+      },
+      { $set: { revoked_at: now, revoked_reason: reason } },
+      { session: ctx.session },
+    );
+  return modifiedCount;
+}
+
+/** Deletes the admin's alert subscriptions — all, or all but the ones saved in `exceptSessionId`. */
+export async function deleteAlertPhones(ctx: TxContext, adminId: UUID, exceptSessionId?: UUID): Promise<void> {
+  await ctx.db
+    .collection<{ admin_id: UUID; session_id?: UUID }>('admin_push_subscriptions')
+    .deleteMany(
+      { admin_id: adminId, ...(exceptSessionId ? { session_id: { $ne: exceptSessionId } } : {}) },
+      { session: ctx.session },
+    );
+}
+
+/**
+ * Drops the admin's sign-in e-mail — e-mail codes and Google (both find the admin by `email_hash`) stop working until a
+ * new address is proved, also a code already mailed. Used by every lock-out: a compromised phone usually means a
+ * compromised mailbox too, and an e-mail login must not undo the lock-out (security review D7 H1). Audited
+ * `auth.email_remove` with `reason` when there was one.
+ *
+ * @returns whether there was an address.
+ */
+export async function dropSignInEmail(
+  ctx: TxContext,
+  input: EndInput & { readonly reason: EndReason },
+): Promise<boolean> {
+  const { modifiedCount } = await ctx.db
+    .collection<{ _id: UUID; email_hash?: unknown }>('admin_users')
+    .updateOne(
+      { _id: input.adminId, email_hash: { $exists: true } },
+      { $unset: { email_enc: '', email_hash: '', email_verified_at: '' }, $set: { updated_at: input.now } },
+      { session: ctx.session },
+    );
+  if (modifiedCount === 0) return false;
+  await writeAudit(ctx, { action: 'auth.email_remove', ...audit(input), meta: { reason: input.reason } }, input.actor);
+  return true;
+}
+
+/**
+ * Ends everything the admin's phones can do now: sessions (a step-up lives in its session, so it ends too), alert
+ * subscriptions, open UPI change requests (#161), the sign-in e-mail and every open login link. Passkeys stay —
+ * {@link endAllAccess} revokes them as well. A half-finished passkey registration, invite e-mail code or Google flow
+ * needs its open link, so it fails with it.
+ *
+ * @param sessionReason - `revoked_reason` of the sessions when it differs from `reason`.
+ * @returns how many sessions were revoked.
+ */
+export async function endSessionsAndLinks(
+  ctx: TxContext,
+  input: EndInput & { readonly reason: EndReason; readonly sessionReason?: EndReason },
+): Promise<number> {
+  const sessions = await revokeAllSessions(ctx, input.adminId, input.sessionReason ?? input.reason, input.now);
+  await deleteAlertPhones(ctx, input.adminId);
+  await closeRequestsOfRemovedAdmin(ctx, {
+    adminId: input.adminId,
+    requestId: input.requestId,
+    now: input.now,
+  });
+  await dropSignInEmail(ctx, input);
+  await closeInvites(ctx, input);
+  return sessions;
+}
+
+/**
+ * {@link endSessionsAndLinks} plus every passkey: nobody can log in to this account until a new link is made.
+ *
+ * @returns how many passkeys and sessions were revoked (the caller audits them).
+ */
+export async function endAllAccess(
+  ctx: TxContext,
+  input: EndInput & { readonly reason: EndReason; readonly sessionReason?: EndReason },
+): Promise<{ readonly passkeys: number; readonly sessions: number }> {
+  const { modifiedCount: passkeys } = await ctx.db
+    .collection<{ admin_id: UUID; revoked_at?: Date }>('webauthn_credentials')
+    .updateMany(
+      { admin_id: input.adminId, revoked_at: { $exists: false } },
+      { $set: { revoked_at: input.now } },
+      { session: ctx.session },
+    );
+  return { passkeys, sessions: await endSessionsAndLinks(ctx, input) };
+}

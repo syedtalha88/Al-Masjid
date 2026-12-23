@@ -2924,6 +2924,8 @@ person's own record.
 until the owner revokes its session from another device — the second passkey (O41) makes that possible. Any future
 session-cleanup job must keep Super Admin sessions that still carry a subscription (02 §4 admin_push_subscriptions
 updated). Tests: db `notifications.int` (a year-old Super Admin session still a target; prune keeps it).
+**Note (23 Dec 2026, #232):** the ★ revoke routes no longer accept a Super Admin; "Log out all devices", removing the passkey or another
+Super Admin's "Lock out" stop such a phone.
 
 ### #169 — Phase 07 phase-verifier: location change, opacity-only glow, missing state tests — ACCEPTED (Claude Code, 13 Nov 2026)
 **Context:** the Phase 07 phase-verifier (12–13 Nov) returned FAIL with 4 required fixes (plus stale docs) and 7 LOW
@@ -4297,3 +4299,28 @@ a new account with `deploy.sh --bootstrap-super-admin --force-additional`. It ne
 audit log, so the owner writes it down.
 **Known limits, said openly in the runbooks** instead of being worked around: F81 to F89. **Before the pilot:** F81 and F82 are recommended, because in both cases the only way today is
 a heavy one (editing the database, or hiding a whole masjid).
+
+### #232 — Every lock-out closes every way back in; Super Admins can lock each other out — ACCEPTED (Claude Code, 23 Dec 2026, F81 + gaps found in #231)
+**Problem.** Writing the runbooks showed that "Remove all logins" and a recovery link left other open links alive for up to 72 hours. Somebody with
+the stolen phone could make an "Add another phone" link first and come back with it. Making a link also did not check whose it was, so a Super
+Admin's session could make a login link for another Super Admin.
+**Decision.**
+- **One place for all lock-outs:** `packages/db/src/state/access.ts`. "Log out everywhere", "Remove all logins", "Log out all devices", removing an
+  own passkey, removal from the last masjid, locking a Super Admin and making a recovery link all close every open link in the same transaction (audit
+  `invite.close`). They first write to the admin's document, so a link made at the same moment is either closed or refused.
+- **Counter regression** (a possibly copied passkey) closes only "Add another phone" links. A recovery link comes from the Super Admin and is the way back.
+- **Recovery:** making the link closes the other links; the phones stay logged in until it is used. Using it ends everything older, now also the old
+  passkeys, which used to survive (04 §3 said "optionally").
+- **Removal from the last masjid** ends sessions, alert phones and links. The passkey stays, but has no rights without a masjid. Removal from one of several masjids
+  changes only that masjid.
+- **Masjid-admin actions never touch a Super Admin** (links, revoke-sessions, revoke-passkeys: 403, for oneself too). This replaces the mention in #168 of ★ revoke for a Super
+  Admin. A Super Admin uses My account, another Super Admin's "Lock out", or the server bootstrap.
+- **Own passkeys** can be removed with a step-up, never the last way in. All other sessions end (04 §4), and the current one too if it used that passkey; for this a
+  session now remembers its passkey (`credential_id`, migration 0034). A Super Admin's removal alerts all Super Admins.
+- **Lock out a Super Admin** (Settings → Super Admins): step-up, audited, never oneself. So at least the caller always stays, also when two lock each other at the
+  same moment (one of them wins). No unlock in the app: a new account comes from the server.
+**Known limit.** The locked person's alert phones are deleted, so only the remaining Super Admins hear of it. A thief with a stolen Super Admin login *and*
+its screen lock could lock out the real one; the others see it, and the server bootstrap still works.
+**Not changed.** Creating a masjid admin with the first link (`POST /admins`) needs no step-up, as 03 §5 says. No new database right was needed.
+**Small fixes with it.** Pressing Enter twice no longer sends the e-mail code twice; "too many tries" on an invite link has its own message instead of "already used or
+expired". In Hindi and Urdu "lock out" is "block", because the first draft used the same words as the Close button.

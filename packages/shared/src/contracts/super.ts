@@ -333,6 +333,7 @@ export const AUDIT_ACTION_NAMES = [
   'grievance.contact',
   'grievance.resolve',
   'image.upload',
+  'invite.close',
   'invite.consume',
   'item.autohide',
   'item.delete',

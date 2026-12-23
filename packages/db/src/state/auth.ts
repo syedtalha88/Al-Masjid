@@ -10,6 +10,7 @@ import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { StateError, writeAudit } from '../effects.ts';
 import type { Scope } from '../scope.ts';
 import { newId } from '../values.ts';
+import { closeInvites, deleteAlertPhones, endAllAccess, holdAdmin, revokeAllSessions } from './access.ts';
 import { INVITE_TTL_MS, type InvitePurpose } from './admins.ts';
 import { STEP_UP_WINDOW_MS } from './guards.ts';
 import { closeRequestsOfRemovedAdmin } from './payment.ts';
@@ -69,6 +70,7 @@ interface SessionDoc {
   ua_summary?: string;
   revoked_at?: Date;
   revoked_reason?: string;
+  credential_id?: UUID;
 }
 
 /** A short, non-reversible label for a credential id in audit entries and logs (never the id itself). */
@@ -94,7 +96,7 @@ export interface InviteView {
   readonly masjidNames: readonly string[];
   /** WebAuthn user handle (32 random bytes, 02 §2). */
   readonly userHandle: Uint8Array;
-  /** The admin's existing, unrevoked credentials (registration `excludeCredentials`). */
+  /** The admin's unrevoked credentials (registration `excludeCredentials`); empty for `recovery`, which replaces them. */
   readonly existingCredentials: readonly { readonly id: Uint8Array; readonly transports: readonly string[] }[];
 }
 
@@ -134,10 +136,14 @@ export async function readInvite(
       .find({ _id: { $in: memberships.map((m) => m.masjid_id) }, deleted_at: { $exists: false } }, session)
       .project<{ name: string }>({ name: 1 })
       .toArray();
-    const credentials = await ctx.db
-      .collection<CredentialDoc>('webauthn_credentials')
-      .find({ admin_id: admin._id, revoked_at: { $exists: false } }, session)
-      .toArray();
+    // A recovery replaces every passkey, so none is excluded: the phone in the admin's hand may hold an old one.
+    const credentials =
+      invite.purpose === 'recovery'
+        ? []
+        : await ctx.db
+            .collection<CredentialDoc>('webauthn_credentials')
+            .find({ admin_id: admin._id, revoked_at: { $exists: false } }, session)
+            .toArray();
     return {
       adminId: admin._id,
       purpose: invite.purpose,
@@ -157,6 +163,7 @@ export async function readInvite(
  * Inserts a new session for `admin` inside the caller's transaction (role lifetimes, 04 §4). Shared by the passkey and
  * e-mail sign-ins (DECISIONS #199) — not exported from the package.
  *
+ * @param credentialDocId - the passkey that opened it (absent: e-mail code or Google).
  * @returns the new session id.
  */
 export async function insertSession(
@@ -165,6 +172,7 @@ export async function insertSession(
   tokenHash: Buffer,
   uaSummary: string | undefined,
   now: Date,
+  credentialDocId?: UUID,
 ): Promise<UUID> {
   const life = SESSION_LIFETIMES[admin.role];
   const id = newId();
@@ -178,60 +186,11 @@ export async function insertSession(
       idle_expires_at: new Date(now.getTime() + life.idleMs),
       absolute_expires_at: new Date(now.getTime() + life.absoluteMs),
       ...(uaSummary ? { ua_summary: uaSummary.slice(0, 120) } : {}),
+      ...(credentialDocId ? { credential_id: credentialDocId } : {}),
     },
     { session: ctx.session },
   );
   return id;
-}
-
-/**
- * Drops `adminId`'s sign-in e-mail inside the caller's transaction — e-mail codes and Google (both find the admin by
- * `email_hash`) stop working until a new address is proved. Used when the Super Admin revokes passkeys or sessions and
- * when a recovery invite is used: a compromised phone usually means a compromised mailbox too, and an e-mail login
- * must not undo the lock-out (security review D7 H1). Audited `auth.email_remove` with `reason` when there was one.
- * Not exported from the package.
- *
- * @param actor - the audit actor (default: the scope's).
- * @returns whether there was an address.
- */
-export async function dropSignInEmail(
-  ctx: TxContext,
-  adminId: UUID,
-  reason: 'revoked_by_super_admin' | 'recovery',
-  now: Date,
-  actor?: { readonly type: 'admin'; readonly id: UUID },
-): Promise<boolean> {
-  const { modifiedCount } = await ctx.db
-    .collection<{ _id: UUID; email_hash?: unknown }>('admin_users')
-    .updateOne(
-      { _id: adminId, email_hash: { $exists: true } },
-      { $unset: { email_enc: '', email_hash: '', email_verified_at: '' }, $set: { updated_at: now } },
-      { session: ctx.session },
-    );
-  if (modifiedCount === 0) return false;
-  await writeAudit(
-    ctx,
-    { action: 'auth.email_remove', targetType: 'admin', targetId: adminId.toHexString(), meta: { reason } },
-    actor,
-  );
-  return true;
-}
-
-/**
- * Revokes every open session of `adminId` inside the caller's transaction. Shared by the passkey and e-mail invite
- * paths (DECISIONS #199) — not exported from the package.
- *
- * @returns how many sessions were revoked.
- */
-export async function revokeAllSessions(ctx: TxContext, adminId: UUID, reason: string, now: Date): Promise<number> {
-  const result = await ctx.db
-    .collection<SessionDoc>('admin_sessions')
-    .updateMany(
-      { admin_id: adminId, revoked_at: { $exists: false } },
-      { $set: { revoked_at: now, revoked_reason: reason } },
-      { session: ctx.session },
-    );
-  return result.modifiedCount;
 }
 
 export interface NewCredential {
@@ -249,8 +208,9 @@ export interface NewCredential {
 
 /**
  * Completes a registration (`POST /auth/register/verify`) in ONE transaction: consumes the invite, stores the
- * credential, activates an invited admin, creates the session, audits. A `recovery` invite also revokes the admin's
- * existing sessions (the lost device may still hold one) and deletes the admin's alert subscriptions.
+ * credential, activates an invited admin, creates the session, audits. A `recovery` invite first ends everything the admin
+ * had (the old phone is lost): passkeys, sessions, alert subscriptions, sign-in e-mail, open UPI requests and other open
+ * links — only the new passkey works afterwards (DECISIONS #232).
  *
  * @throws StateError INVITE_INVALID (uniform — 04 R3), CREDENTIAL_EXISTS (credential id already registered).
  */
@@ -287,10 +247,14 @@ export async function registerCredential(
       const admins = ctx.db.collection<AdminDoc>('admin_users');
       const admin = await admins.findOne({ _id: invite.admin_id, status: { $ne: 'disabled' } }, session);
       if (!admin) throw new StateError('INVITE_INVALID');
+      const actor = { type: 'admin' as const, id: admin._id };
+      const requestId = input.requestId ? { requestId: input.requestId } : {};
+      if (invite.purpose === 'recovery') await endLostPhone(ctx, { adminId: admin._id, now, ...requestId });
       const c = input.credential;
+      const credentialDocId = newId();
       await ctx.db.collection<IdDoc>('webauthn_credentials').insertOne(
         {
-          _id: newId(),
+          _id: credentialDocId,
           admin_id: admin._id,
           credential_id: binary(c.id),
           public_key: binary(c.publicKey),
@@ -305,23 +269,12 @@ export async function registerCredential(
         },
         session,
       );
-      if (invite.purpose === 'recovery') {
-        await revokeAllSessions(ctx, admin._id, 'recovery', now);
-        // The old address may be the attacker's way back in (review D7 H1): it is proved again after a step-up.
-        await dropSignInEmail(ctx, admin._id, 'recovery', now, { type: 'admin', id: admin._id });
-        // The lost phone stops receiving alerts too; the new phone subscribes again (#144, re-review M-R1).
-        await ctx.db
-          .collection<{ admin_id: UUID }>('admin_push_subscriptions')
-          .deleteMany({ admin_id: admin._id }, session);
-      }
       await admins.updateOne(
         { _id: admin._id },
         { $set: { status: 'active', last_login_at: now, updated_at: now } },
         session,
       );
-      const sessionId = await insertSession(ctx, admin, input.sessionTokenHash, input.uaSummary, now);
-      const actor = { type: 'admin' as const, id: admin._id };
-      const requestId = input.requestId ? { requestId: input.requestId } : {};
+      const sessionId = await insertSession(ctx, admin, input.sessionTokenHash, input.uaSummary, now, credentialDocId);
       await writeAudit(
         ctx,
         {
@@ -352,6 +305,30 @@ export async function registerCredential(
     }
     throw error;
   }
+}
+
+/**
+ * Someone redeems a `recovery` invite: whoever holds the lost phone must be out, whatever they had or made since. Shared by
+ * the passkey and e-mail ways of accepting it; not exported from the package.
+ */
+export async function endLostPhone(
+  ctx: TxContext,
+  input: { readonly adminId: UUID; readonly now: Date; readonly requestId?: string },
+): Promise<void> {
+  const actor = { type: 'admin' as const, id: input.adminId };
+  const { passkeys } = await endAllAccess(ctx, { ...input, reason: 'recovery', actor });
+  if (passkeys === 0) return;
+  await writeAudit(
+    ctx,
+    {
+      action: 'credential.revoke',
+      targetType: 'admin',
+      targetId: input.adminId.toHexString(),
+      meta: { reason: 'recovery' },
+      ...(input.requestId ? { requestId: input.requestId } : {}),
+    },
+    actor,
+  );
 }
 
 export interface LoginCredential {
@@ -450,10 +427,16 @@ export async function completeAssertion(
       const count = await revokeAllSessions(ctx, admin._id, 'credential_revoked', now);
       // A cloned passkey's phone may hold this admin's alert subscription. A Super Admin keeps theirs: the
       // regression alert goes to the Super Admins, and this may be the only one (#144, re-review L-R2).
-      if (admin.role !== 'super_admin')
-        await ctx.db
-          .collection<{ admin_id: UUID }>('admin_push_subscriptions')
-          .deleteMany({ admin_id: admin._id }, session);
+      if (admin.role !== 'super_admin') await deleteAlertPhones(ctx, admin._id);
+      // The copy could have confirmed "Add another phone". A `recovery` link stays: it is the admin's way back.
+      await closeInvites(ctx, {
+        adminId: admin._id,
+        reason: 'credential_revoked',
+        purposes: ['add_device'],
+        actor: { type: 'system' },
+        now,
+        ...requestId,
+      });
       await writeAudit(
         ctx,
         {
@@ -499,6 +482,7 @@ export async function completeAssertion(
           $set: {
             token_hash: binary(input.sessionTokenHash),
             step_up_at: now,
+            credential_id: credential._id,
             last_seen_at: now,
             idle_expires_at: new Date(now.getTime() + life.idleMs),
           },
@@ -513,7 +497,7 @@ export async function completeAssertion(
         actor,
       );
     } else {
-      sessionId = await insertSession(ctx, admin, input.sessionTokenHash, input.uaSummary, now);
+      sessionId = await insertSession(ctx, admin, input.sessionTokenHash, input.uaSummary, now, credential._id);
       await ctx.db
         .collection<AdminDoc>('admin_users')
         .updateOne({ _id: admin._id }, { $set: { last_login_at: now } }, session);
@@ -697,6 +681,11 @@ export async function revokeSessions(
     if (result.modifiedCount > 0 && input.reason !== 'logout') {
       await closeRequestsOfRemovedAdmin(ctx, { adminId, sessionId: input.sessionId, requestId: input.requestId, now });
     }
+    // "Log out all devices" means everyone else is out: a login link still open would let them back in (DECISIONS #232).
+    if (!input.sessionId) {
+      await holdAdmin(ctx, adminId, now);
+      await closeInvites(ctx, { adminId, reason: 'revoked_by_admin', requestId: input.requestId, now });
+    }
     const requestId = input.requestId ? { requestId: input.requestId } : {};
     if (result.modifiedCount > 0) {
       await writeAudit(
@@ -763,6 +752,26 @@ export interface PasskeyView {
 function requireSignedIn(scope: Scope): UUID {
   if (scope.kind !== 'admin' && scope.kind !== 'super') throw new StateError('FORBIDDEN');
   return scope.adminId;
+}
+
+/**
+ * The admin's own live session with a step-up in the last 5 minutes, read inside the transaction (never the caller's word).
+ *
+ * @throws StateError STEP_UP_REQUIRED (no such session, ended, someone else's, or no fresh step-up on it).
+ */
+async function requireSteppedUpSession(ctx: TxContext, adminId: UUID, sessionId: UUID, now: Date): Promise<SessionDoc> {
+  const found = await ctx.db.collection<SessionDoc>('admin_sessions').findOne(
+    {
+      _id: sessionId,
+      admin_id: adminId,
+      revoked_at: { $exists: false },
+      absolute_expires_at: { $gt: now },
+      step_up_at: { $gte: new Date(now.getTime() - STEP_UP_WINDOW_MS), $lte: now },
+    },
+    { session: ctx.session },
+  );
+  if (!found) throw new StateError('STEP_UP_REQUIRED');
+  return found;
 }
 
 /**
@@ -834,17 +843,8 @@ export async function createAddDeviceInvite(
   return withTransaction(handle, scope, async (ctx) => {
     const session = { session: ctx.session };
     const now = input.now ?? new Date();
-    const steppedUp = await ctx.db.collection<SessionDoc>('admin_sessions').countDocuments(
-      {
-        _id: input.sessionId,
-        admin_id: adminId,
-        revoked_at: { $exists: false },
-        absolute_expires_at: { $gt: now },
-        step_up_at: { $gte: new Date(now.getTime() - STEP_UP_WINDOW_MS), $lte: now },
-      },
-      session,
-    );
-    if (steppedUp === 0) throw new StateError('STEP_UP_REQUIRED');
+    await holdAdmin(ctx, adminId, now); // a lock-out in the same moment ends this session first, or closes this link
+    await requireSteppedUpSession(ctx, adminId, input.sessionId, now);
     const invites = ctx.db.collection<IdDoc>('admin_invites');
     await invites.updateMany(
       { admin_id: adminId, purpose: 'add_device', open: true },

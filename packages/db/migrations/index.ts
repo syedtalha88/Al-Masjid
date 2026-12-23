@@ -38,6 +38,7 @@ import s0030 from './0030_admin_email.snapshot.json' with { type: 'json' };
 import s0031 from './0031_masjid_registrations.snapshot.json' with { type: 'json' };
 import s0032 from './0032_item_voice_optional.snapshot.json' with { type: 'json' };
 import s0033 from './0033_masjid_pilot.snapshot.json' with { type: 'json' };
+import s0034 from './0034_session_credential.snapshot.json' with { type: 'json' };
 
 /** A schema migration from its snapshot file (canonical EJSON → exact BSON types). */
 function schema(id: string, file: unknown): Migration {
@@ -146,4 +147,5 @@ export const MIGRATIONS: readonly Migration[] = [
   schema('0031_masjid_registrations', s0031),
   schema('0032_item_voice_optional', s0032),
   schema('0033_masjid_pilot', s0033),
+  schema('0034_session_credential', s0034),
 ];

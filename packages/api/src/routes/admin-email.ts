@@ -383,6 +383,7 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
         const email = decryptField(deps.keyRing, claim.data, EMAIL_CONTEXT);
         try {
           await setSignInEmail(db, auth.scope, {
+            sessionId: auth.session.sessionId,
             emailHash: emailHash(email, pepper),
             emailEnc: encryptField(deps.keyRing, email, EMAIL_CONTEXT),
             requestId,
@@ -390,6 +391,10 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
           });
         } catch (error) {
           if (error instanceof StateError && error.code === 'EMAIL_TAKEN') throw new ApiProblem(409, 'EMAIL_TAKEN');
+          // The session was ended between the session check and here (a lock-out): sign in again.
+          if (error instanceof StateError && error.code === 'SESSION_INVALID') {
+            throw new ApiProblem(401, 'SESSION_REQUIRED');
+          }
           throw error;
         }
         return reply(204, {});

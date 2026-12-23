@@ -24,7 +24,7 @@ import {
   removeSignInEmail,
   revokeAdminPasskeys,
   revokeAdminSessions,
-  setSignInEmail,
+  setSignInEmail as setAddress,
   signInAlertTarget,
   signInMethods,
 } from '../src/state/index.ts';
@@ -62,6 +62,26 @@ async function activeAdmin() {
   const adminId = await createAdmin(h(), superScope(superId, NOW), { displayName: 'Test Admin', uiLocale: 'hi' });
   await raw('admin_users').updateOne({ _id: adminId }, { $set: { status: 'active' } });
   return { adminId, scope: adminScope({ adminId, masjids: [] }) };
+}
+/** `setSignInEmail` from a live session of the scope's admin (it checks one — DECISIONS #232). */
+async function setSignInEmail(
+  handle: Parameters<typeof setAddress>[0],
+  scope: Parameters<typeof setAddress>[1],
+  input: Omit<Parameters<typeof setAddress>[2], 'sessionId'>,
+): Promise<void> {
+  const sessionId = newId();
+  if (scope.kind === 'admin') {
+    await raw('admin_sessions').insertOne({
+      _id: sessionId,
+      admin_id: scope.adminId,
+      token_hash: new Binary(randomBytes(32)),
+      created_at: NOW,
+      last_seen_at: NOW,
+      idle_expires_at: new Date(NOW.getTime() + 60_000),
+      absolute_expires_at: new Date(NOW.getTime() + 60_000),
+    });
+  }
+  await setAddress(handle, scope, { ...input, sessionId });
 }
 const addPasskey = (adminId: UUID) =>
   raw('webauthn_credentials').insertOne({
@@ -318,12 +338,17 @@ describe('acceptInviteWithEmail (D5b)', () => {
   it('refuses add-device invites, the Super Admin, another admin’s claim, disabled admins and wrong scopes', async () => {
     expect(await code(accept(await invited('add_device')))).toBe('INVITE_INVALID');
 
+    // `createInvite` makes no link for a Super Admin (DECISIONS #232); the bootstrap's own link is refused here too.
     const superHash = randomBytes(32);
-    await createInvite(h(), superScope(superId, NOW), {
-      adminId: superId,
+    await raw('admin_invites').insertOne({
+      _id: newId(),
+      admin_id: superId,
       purpose: 'recovery',
-      tokenHash: superHash,
-      now: NOW,
+      token_hash: new Binary(superHash),
+      expires_at: new Date(NOW.getTime() + 60_000),
+      open: true,
+      created_by: superId,
+      created_at: NOW,
     });
     expect(await code(accept({ adminId: superId, inviteTokenHash: superHash }))).toBe('INVITE_INVALID');
 

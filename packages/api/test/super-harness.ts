@@ -178,6 +178,9 @@ export function superHarness(
     stepUp,
     register,
     db: () => t().db,
+    /** As api-admin's own database user. */
+    handle: h,
+    pepper,
     testDatabase: t,
     clock,
     activatePaymentNotice,

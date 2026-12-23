@@ -4,7 +4,7 @@
 // views hide what they must; the drift check notices hand edits.
 import { randomBytes } from 'node:crypto';
 
-import { Double, Int32, Long, MongoClient, MongoServerError, UUID } from 'mongodb';
+import { Binary, Double, Int32, Long, MongoClient, MongoServerError, UUID } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { MIGRATIONS } from '../migrations/index.ts';
@@ -243,6 +243,39 @@ describe('0033_masjid_pilot (T9.8, DECISIONS #220)', () => {
       await masjids.updateOne({ _id: doc._id }, { $set: { area: 'Test Area 2' } });
       await masjids.updateOne({ _id: doc._id }, { $set: { pilot: true } });
       expect(await masjids.findOne({ _id: doc._id })).toMatchObject({ area: 'Test Area 2', pilot: true });
+    } finally {
+      await old.dispose();
+    }
+  });
+});
+
+describe('0034_session_credential (DECISIONS #232)', () => {
+  it('a session from before the migration stays valid; a new one may name its passkey', async () => {
+    const old = await createTestDatabase('migrations_session');
+    try {
+      const before = MIGRATIONS.findIndex((m) => m.id === '0034_session_credential');
+      await runMigrations(old.db, MIGRATIONS.slice(0, before));
+      const sessions = old.db.collection<{ _id: UUID } & Record<string, unknown>>('admin_sessions');
+      const at = new Date();
+      const doc = (extra: Record<string, unknown> = {}) => ({
+        _id: new UUID(),
+        admin_id: new UUID(),
+        token_hash: new Binary(randomBytes(32)),
+        created_at: at,
+        last_seen_at: at,
+        idle_expires_at: at,
+        absolute_expires_at: at,
+        ...extra,
+      });
+      const kept = doc();
+      await sessions.insertOne(kept);
+      await expect(sessions.insertOne(doc({ credential_id: new UUID() }))).rejects.toThrow(/validation/i);
+
+      await runMigrations(old.db, MIGRATIONS);
+      await sessions.updateOne({ _id: kept._id }, { $set: { step_up_at: at } });
+      const linked = doc({ credential_id: new UUID() });
+      await sessions.insertOne(linked);
+      expect(await sessions.findOne({ _id: linked._id })).toHaveProperty('credential_id');
     } finally {
       await old.dispose();
     }

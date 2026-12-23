@@ -2042,7 +2042,7 @@ super,admin.noPhone,No phone saved,کوئی فون محفوظ نہیں,no
 super,admin.removeConfirmTitle,Remove this admin?,اس ایڈمن کو ہٹائیں؟,no
 super,admin.removeConfirmBody,They will no longer be able to manage this masjid.,وہ اس مسجد کا انتظام نہیں کر سکیں گے۔,no
 super,admin.passkeysConfirmTitle,Remove all logins?,تمام لاگ اِن ہٹائیں؟,no
-super,admin.passkeysConfirmBody,Their phones are logged out and can’t log in again until you send a new login link.,ان کے فون لاگ آؤٹ ہو جائیں گے اور نیا لاگ اِن لنک بھیجنے تک لاگ اِن نہیں کر سکیں گے۔,no
+super,admin.passkeysConfirmBody,Their phones are logged out and login links you sent before stop working. They can’t log in again until you send a new login link.,ان کے فون لاگ آؤٹ ہو جائیں گے اور پہلے بھیجے گئے لاگ اِن لنک کام کرنا بند کر دیں گے۔ نیا لاگ اِن لنک بھیجنے تک وہ لاگ اِن نہیں کر سکیں گے۔,no
 super,admin.inviteReady,Login link ready,لاگ اِن لنک تیار ہے,no
 super,admin.inviteLead,"Send this link to the admin. It works once, until {date}.",یہ لنک ایڈمن کو بھیجیں۔ یہ {date} تک صرف ایک بار کام کرے گا۔,no
 super,admin.copy,Copy link,لنک کاپی کریں,no

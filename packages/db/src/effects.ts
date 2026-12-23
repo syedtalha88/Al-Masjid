@@ -115,6 +115,8 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'audit.export': ['filters', 'rows', 'truncated'],
   'admin.undertaking_accept': ['version'],
   'invite.consume': ['purpose'],
+  // Open login links closed by a lock-out, a recovery or the removal of the admin (DECISIONS #232).
+  'invite.close': ['reason', 'count'],
   'auth.register': ['credential'],
   // `method`: 'passkey' (implied when absent) | 'email' | 'google' — never the address (DECISIONS #199).
   'auth.login': ['credential', 'method'],
