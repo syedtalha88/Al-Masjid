@@ -4334,6 +4334,23 @@ a heavy one (editing the database, or hiding a whole masjid).
 - **LOW:** "Going back" sets `E=` again: in a new window it was empty, and the files would have been copied to `/`.
 - Not tried: the check against Atlas, the Cloudflare screens, a point-in-time restore. Follow-ups F95 (check in `deploy.sh`) and F96 (compare two clusters).
 
+**Review of round C (23 Dec 2026): 1 HIGH, 1 MEDIUM, 2 LOW; all four confirmed first, all fixed.**
+- **HIGH: a repair did not reach the phones.** A change in the database itself moves no `content_version`. A phone that had loaded a stranger's UPI ID kept it under the same version, the server confirmed that version,
+  and the app showed the ID as current (#233). Purging the CDN or a new app version does not help. Now `scripts/raise-versions.ts` raises every masjid (146bc933), and `SERVER_LOST.md` step 15 runs it **always**, before the
+  start. It runs as `mc_system`, whose rights suffice. It raises by 1 to 2 billion; the step is random, because the code is public and a stranger could have made phones keep something under a number known beforehand. It never lowers,
+  can run twice, repairs a value that is no number, and writes one audit line (`content.versions_raise`).
+  - A number so high that nothing fits above it is not touched: the script names the masjid, exits 1, and the page says not to start. A lower number would let phones show what they kept.
+  - The API accepted versions of at most 15 digits, the database 16: a higher one stopped the whole app (400). Both take 16 now.
+  - The app shows a UPI ID only for **exactly** the confirmed version, no longer "this one or newer": details from a break-in can claim any number. Price: right after a publish, until the CDN's answer is new (15 s), a phone that
+    loaded the details at that moment waits for the UPI ID.
+  - The same step is needed after a **restored backup** (`ATLAS_OUTAGE.md`): the old numbers come back and would be used a second time. And after database passwords were seen (`KEY_ROTATION.md`). `UPI_FRAUD.md` does not need it: all of
+    it goes through the app, which raises the version itself.
+  - Reached: timings, special dates, posts, drives, contacts, Ruqyah, needy people, UPI IDs. The banner, templates and library texts opened alone are asked again by the app within minutes to an hour. **Not reached:** photos and voice notes,
+    which a phone keeps up to 30 days under their name; the page says what to do.
+- **MEDIUM:** `db:schema:check` compared only some options of an index. `mc_migrator` could make `audit_log.at` again as an index that deletes entries, and the check said "matches". Now every option the schema does not set is a difference, on
+  indexes, views (collation) and collections 3e37a6b4.
+- **LOW:** every old origin certificate is revoked, not one · step 11 first looks for added database users, IP entries and service accounts 24675c02.
+
 ### #232 — Every lock-out closes every way back in; Super Admins can lock each other out — ACCEPTED (Claude Code, 23 Dec 2026, F81 + gaps found in #231)
 **Problem.** Writing the runbooks showed that "Remove all logins" and a recovery link left other open links alive for up to 72 hours. Somebody with
 the stolen phone could make an "Add another phone" link first and come back with it. Making a link also did not check whose it was, so a Super
@@ -4491,6 +4508,8 @@ Migration 0035 adds the two states and changes one view; existing data stays val
 - Other free texts (a post, the profile) are not searched for UPI IDs.
 - On a network slower than 3 seconds per answer there may be no donation button for a while. That is the rule above: in doubt, no button.
 
+**Changed by the review of round C (23 Dec 2026, note in #231):** the version on screen must be exactly the confirmed one (it was "this one or newer"), and a repair in the database itself must be followed by `scripts/raise-versions.ts`.
+
 ### #234 — One build per public answer, bundle parts read side by side, more memory for Caddy — ACCEPTED (Claude Code, 23 Dec 2026, T9.2)
 
 **Problem (measured, T9.2).** After a publish all followers ask for the same new bundle and feed. Each request built its own answer: 11 database reads one after the other for a
@@ -4565,3 +4584,11 @@ Measured first ([report](reports/PERF_T9.3.md)): the musalli app's cold start mi
 last 15 runs).
 
 **Not changed:** no animation was removed or shortened, no picture or font reduced. Opening a masjid is as close to its 50 ms limit as before (F98).
+
+**Security review of T9.3 (23 Dec 2026): 1 MEDIUM, 1 LOW; both confirmed by a failing test, both fixed.**
+- **M1 (older than T9.3), 49a189d7:** an admin who came back from the mail app with the login code found the start page instead of the code step, because "signed out" was asked again on focus and the login screen went away
+  meanwhile. After "signed out" nothing is asked by itself any more; a signed-in admin's session check on focus stays. The login and registration screens wait only for their first answer; the invite flow was not affected.
+  Found with it: an ended session asked `/auth/me` again **without end**, as fast as the network allowed, which also used up the rate limit; and a session check that failed because of the network replaced the open screen, with
+  everything typed on it, by an error page. Both fixed in the same commit.
+- **L1, 28985d23:** the token of an invite link leaves the address bar and the history before the code of the flow is asked for, and stays only in memory. "Try again" asks for the code again without a reload. **Limit:** browsers
+  before the change of the HTML standard in July 2026 can remember a lost file until the page is reloaded; there the admin taps the link once more (it is still unused).

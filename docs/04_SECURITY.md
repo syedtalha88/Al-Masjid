@@ -165,6 +165,7 @@ X-Frame-Options: DENY
 - Infrastructure switches (runbook): Cloudflare "Under Attack" mode, scale API replicas, stop `worker` (halts all pushes), rotate a process's DB password in Atlas (cuts that process off instantly).
 - Alerting: Sentry error spike, job failure rate > 5%, push success < 90%, 5xx rate > 1%, SLA timers, Atlas alerts, VPS resource alerts → Super Admin push + email (via Sentry/uptime tool).
 - Forensics: audit log + request ids + 180-day logs (encrypted VPS archive, DECISIONS #40; search by date with `infra/vps/log-search.sh`) + Atlas audit/access logs.
+- Data repaired in the database itself, or restored: `scripts/raise-versions.ts` before anybody uses the app again, or phones keep what they loaded meanwhile (UPI IDs too; DECISIONS #231).
 - Breach → owner follows `owner/LEGAL_THINGS_I_NEED_TO_DO_MYSELF.md §Incident` (CERT-In 6h, DPDP Board/principals).
 
 ## 14. Security test requirements (see 10_TESTING)

@@ -287,7 +287,7 @@ DB-privilege tests (`pnpm db:test`) connect **as each user** and assert every fo
 ## 5. Side effects done by the data layer (replace Postgres triggers)
 Implemented once in `packages/db/src/effects.ts`, invoked inside the same transaction as the write that causes them. Each has a dedicated test, and a meta-test enumerates every content-writing repository method and asserts it goes through `contentWrite()`.
 - **`updated_at`** set on every update; `created_at` on insert.
-- **Version bump** (`contentWrite(masjidId, session, fn)`): on any write to items, masjid_timings, special_timings, chanda_weeks, payment_profiles (status change), masjids (public fields) → `$inc masjids.content_version`.
+- **Version bump** (`contentWrite(masjidId, session, fn)`): on any write to items, masjid_timings, special_timings, chanda_weeks, payment_profiles (status change), masjids (public fields) → `$inc masjids.content_version`. After a repair in the database itself or a restored backup: `scripts/raise-versions.ts` (all masjids, as `mc_system`; DECISIONS #231).
 - **Follow limits & counts**: follow = conditional `devices.follow_count` `$inc` where `follow_count < 20` (fails → `FOLLOW_LIMIT_REACHED`), insert follow (duplicate key ⇒ idempotent no-op, counter rolled back by the transaction), `masjid_stats.followers` `$inc`; unfollow/device deletion = reverse.
 - **Admin limit**: conditional `masjids.admin_count` `$inc` where `< 5`.
 - **Audit immutability**: DB privileges (§4.3) + test.
