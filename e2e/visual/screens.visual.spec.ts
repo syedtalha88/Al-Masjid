@@ -2,7 +2,13 @@ import { expect, settle, test } from '@mc/config/playwright';
 import type { Page } from '@playwright/test';
 
 import { ADMIN_URL, APP_URL } from '../../playwright.config.ts';
-import { label, registerWithInvite, seedSuperAdminInvite, virtualAuthenticator } from '../admin/helpers.ts';
+import {
+  label,
+  registerWithInvite,
+  resetRateLimits,
+  seedSuperAdminInvite,
+  virtualAuthenticator,
+} from '../admin/helpers.ts';
 import { followByCode, gotoAfterStart } from '../support/device.ts';
 import { VISUAL_NOW } from './visual-now.ts';
 
@@ -212,6 +218,7 @@ for (const locale of LOCALES) {
     test(`super admin screens (${locale})`, async ({ page, browserName }) => {
       test.skip(browserName !== 'chromium', 'the virtual authenticator is a Chromium feature');
       test.slow();
+      await resetRateLimits(page.request); // several runs in a row use up the invites of one IP
       await virtualAuthenticator(page);
       const token = await seedSuperAdminInvite(page.request, 'Test Owner', locale);
       await registerWithInvite(page, `${ADMIN_URL}/invite#${token}`, 'Test Owner', locale);
