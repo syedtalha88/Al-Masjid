@@ -118,11 +118,12 @@ export function SegmentedControl<Id extends string>({
             onKeyDown={(event) => {
               onKeyDown(event, index);
             }}
-            className={`relative z-10 min-h-11 min-w-0 flex-1 rounded-full type-subhead-strong transition-state ${
+            className={`relative z-10 flex min-h-11 min-w-0 flex-1 items-center justify-center rounded-full type-subhead-strong transition-state before:w-2 before:shrink-[999] after:w-2 after:shrink-[999] ${
               selected ? 'text-on-primary stacked:bg-primary-700' : 'text-text-secondary'
             }`}
           >
-            <span className="inline-block px-1">{segment.label}</span>
+            {/* The room beside the label (before, after) gives way first, then the label wraps between words. */}
+            <span className="px-1">{segment.label}</span>
           </Pressable>
         );
       })}
