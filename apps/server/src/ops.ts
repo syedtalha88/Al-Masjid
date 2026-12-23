@@ -2,14 +2,14 @@
 // container, so the host needs no credential:  docker exec <api-admin> /nodejs/bin/node dist/ops.mjs …
 //   jobs                 prints one code per problem with the background jobs, or `ok`; exit 0 / 1
 //   alert <server type>  the Super Admin's alert push (sent by the worker) and a Sentry report (e-mail); exit 0, or 75
-//                        when only Sentry could be told, or 1 when nobody could
+//                        when only Sentry could be told (Redis or the worker is away), or 1 when nobody could
 // Prints fixed codes only. An alert is a fixed type, never free text from the host.
 import { alertService, createJobQueues, createLogger, QUEUE_PREFIX, readJobProblems } from '@mc/api';
 import { loadServerEnv } from '@mc/shared/env';
 import { Redis } from 'ioredis';
 
 import { WORKER_HEARTBEAT_KEY } from './heartbeat.ts';
-import { alertExit, parseOpsCommand, ServerProblemError } from './ops-command.ts';
+import { ALERT_EXIT, handOverAlert, parseOpsCommand } from './ops-command.ts';
 import { startServerSentry } from './sentry.ts';
 
 const command = parseOpsCommand(process.argv.slice(2));
@@ -42,14 +42,22 @@ try {
       environment: env.APP_ENV,
       process: 'api-admin',
     });
-    // The host decides how often (watch.sh: once a day per problem). Per minute, not per hour: a second problem within the
-    // hour of the first one is an alert of its own.
-    const key = new Date().toISOString().slice(0, 16).replace(':', '-');
-    const pushed = await alertService(queues, logger).raise({ type: command.type, to: { kind: 'super' }, key });
-    sentry?.report(new ServerProblemError(command.type), { group: ['server', command.type] });
-    await sentry?.flush();
-    exit = alertExit(pushed, sentry !== undefined);
-    process.stdout.write(pushed ? 'alert handed over\n' : 'alert not handed over\n');
+    const { type } = command;
+    exit = await handOverAlert(
+      type,
+      {
+        workerAlive: async () => (await redis.exists(WORKER_HEARTBEAT_KEY)) === 1,
+        push: (key) => alertService(queues, logger).raise({ type, to: { kind: 'super' }, key }),
+        report:
+          sentry &&
+          (async (error, group) => {
+            sentry.report(error, { group });
+            await sentry.flush();
+          }),
+      },
+      new Date(),
+    );
+    process.stdout.write(exit === ALERT_EXIT.handedOver ? 'alert handed over\n' : 'alert not handed over\n');
   }
 } catch {
   exit = 1;

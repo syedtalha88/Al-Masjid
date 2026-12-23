@@ -223,9 +223,9 @@ describe('jobMonitor', () => {
     expect(reported.at(-1)).toMatchObject({ message: 'the worker is not running' });
     // One Sentry issue (and mail) each.
     expect(groups).toEqual([
-      ['jobs', 'late:counters-reconcile'],
-      ['jobs', 'late:outbox-sweeper', 'late:report-triage'],
-      ['jobs', 'worker_down'],
+      ['jobs', 'late:counters-reconcile', '2026-12-23'],
+      ['jobs', 'late:outbox-sweeper', 'late:report-triage', '2026-12-23'],
+      ['jobs', 'worker_down', '2026-12-23'],
     ]);
 
     await beat(); // the worker is back; what was alerted before stays alerted
@@ -251,6 +251,19 @@ describe('jobMonitor', () => {
     await times(ALERT_AFTER_CHECKS, () => monitor.watch());
     expect(raised).toEqual([]);
     expect(reported).toMatchObject([{ message: 'the worker is not running' }]);
+  });
+
+  it('a worker that stays dead is a new Sentry issue each day: only new issues are mailed (B14)', async () => {
+    const { groups, make, set } = setup();
+    const monitor = make();
+    await times(ALERT_AFTER_CHECKS, () => monitor.watch());
+    await r().del(marker('worker_down')); // six hours are over
+    set(at(24 * 60));
+    await monitor.watch();
+    expect(groups).toEqual([
+      ['jobs', 'worker_down', '2026-12-23'],
+      ['jobs', 'worker_down', '2026-12-24'],
+    ]);
   });
 
   it('ok() answers the public route and reads Redis at most every 15 seconds', async () => {

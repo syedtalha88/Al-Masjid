@@ -4285,6 +4285,16 @@ owner. If the whole server is gone, only the uptime monitor does. Stopping stagi
   production check covers the only reader of that tag, and pushing by digest first can't be tried outside GitHub.
 - **`log-search.sh pack`** takes, for each container, its next archive after the range, and warns about services and times without an archive.
 
+**Changed after the second security review (23 Dec 2026, B13 to B15; each was confirmed first).** Where this differs from the text above, this counts.
+- **A dead worker sends no push.** `ops.mjs alert` only put the push in the queue and ended with 0, so the watch noted "alerted" and stayed quiet for 24 hours while nobody had been
+  told. Now it looks at the worker's heartbeat first. Without it nothing is queued (the push would arrive hours late), only Sentry is told, and it ends with 75: the watch asks
+  the other environment, whose worker may be alive, and otherwise tries again after an hour.
+- **A problem that lasts is a new Sentry issue each day** (the date, UTC, is part of both fingerprints). O52 mails new issues only, so a repeated report joined the first issue and
+  mailed nobody.
+- **A problem that gets worse is a new one** in `watch.sh`: the last healthy copy of a service is gone (before: one copy unhealthy, then both, was silent for up to 24 hours), or a disk
+  reaches 95 %. One that gets better is not alerted. A container that restarts 3 times an hour does not count as healthy.
+- **`log-search.sh pack`** also warns when the archive, or one service in it, begins inside the range.
+
 ### #230 — `counters-reconcile` reports, it does not repair — ACCEPTED (Claude Code, 23 Dec 2026, T9.5)
 **Problem.** 01 §5.8 and 02 §5 listed a weekly job that recomputes the counters. It had never been built, and the restore drill
 needs it. As written it was also wrong for Ameens: 02 §5 keeps `ameen_counters` when a device and its Ameens are deleted, so

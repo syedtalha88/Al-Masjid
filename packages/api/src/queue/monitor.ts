@@ -136,7 +136,7 @@ export function jobMonitor(
   deps: JobMonitorDeps & {
     readonly logger: Logger;
     readonly alerts: AlertService;
-    /** Sentry; `group` makes each set of problems an issue of its own. */
+    /** Sentry; `group` makes each set of problems, on each day, an issue of its own: only new issues are mailed. */
     readonly report?: ((error: unknown, context: { readonly group: readonly string[] }) => void) | undefined;
   },
   now: () => Date = () => new Date(),
@@ -176,7 +176,7 @@ export function jobMonitor(
       const fresh = await claim(lasting, at);
       if (fresh.length === 0) return;
       deps.logger.error({ problems, new: fresh }, 'background jobs need attention');
-      deps.report?.(new JobMonitorError(fresh), { group: ['jobs', ...fresh] });
+      deps.report?.(new JobMonitorError(fresh), { group: ['jobs', ...fresh, at.toISOString().slice(0, 10)] });
       if (!fresh.includes('worker_down')) {
         const key = at.toISOString().slice(0, 16).replace(':', '-');
         await deps.alerts.raise({ type: 'jobs_late', to: { kind: 'super' }, key });
