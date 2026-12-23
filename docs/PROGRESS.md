@@ -17,7 +17,7 @@
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
-| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, T9.4 part 1 done, next T9.4 part 2 | – | – |
+| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, T9.4 done (phone run = O81), next T9.5 | – | – |
 
 ## ▶ START HERE (23 Dec 2026)
 
@@ -27,15 +27,19 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 - **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
   the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
 - **In progress:** nothing.
-- **NEXT:** T9.4 part 2 (phase file §T9.4): focus order, reduced motion, and the TalkBack / VoiceOver scripts for 10 key flows
-  (writing them needs no phone; running them is the owner's, later pass). Complete `docs/reports/A11Y_T9.4.md` and tick T9.4.
-  Start from that report and `e2e/a11y/`. Then, by #184: T9.5 → T9.2 → T9.3 → T9.7 → T9.6 + T9.9.
+- **NEXT:** T9.5 (backups, runbooks, monitoring; phase file §T9.5). Start with what needs no server: the missing runbooks in
+  `docs/runbooks/` (today only `DEPLOY.md` and a Phase 0 session plan), in steps the owner can follow, built from what
+  `infra/vps/*.sh` really does. Then the worker heartbeat alert and a restore drill on the local database. Atlas PITR, the VPS rebuild
+  drill and the uptime monitor need the owner: park them. Then, by #184: T9.2 → T9.3 → T9.7 → T9.6 + T9.9.
+  Before that, a separate helper fixes the CI failures of `31411ed` on `iphone-14` (T9.4 part 1; see the notes).
 - **Done tonight:** T9.8a 43db82e (quick-start guide, #217) · T9.8b 05c9af3 ("What's new" sheet, #218) ·
   T9.8c 4f8353f (feedback category: already there, now tested, #219) · T9.8d 89afcec (pilot masjids, #220). T9.8 is done.
   Security review of T9.8 c/d, LOW findings (#221): L1 fdf00b3 (open grievances always in C6) · L3 5f3f021 (inserts refuse
   `pilot`) · L4 9a5a420 (no filter or sort on hidden fields) · L2 98d02e5 (OPEN #222, for the owner).
   F80 f4dabe6 (public rate limits cleared in the test stack, #223) · T9.4 part 1: contrast 8dbcaf7 (#225), text at 200 %
   78682b9 (#224), axe waits for transitions 658ed2d, baselines 983df9c, video buttons eef0274.
+  T9.4 part 2 (#227): reduced motion 8424225, focus and spoken toasts 035b589, admin login and forms 3166391, specs d3a4654.
+  T9.4 is done; the owner's phone run is O81.
 - **Notes for the next helper:**
   - The stack runs the test build (`stack:up:test`) with F80 in it. For UI changes `pnpm --filter @mc/app --filter @mc/admin build` is
     enough: Caddy serves `apps/*/dist` from the disk. The DB was reset with today's seed on 23 Dec, then used by the e2e runs.
@@ -51,8 +55,18 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     that differ by a badge number or an animation frame: keep only the screens you changed on purpose.
   - `scoped()` refuses a filter or sort on a field the scope's cell hides (#221), in tests too: look the ids up with the
     raw collection, or use `idsWhere` in a repository.
-  - Bundle room is small: admin initial JS 231.3 of 232 kB, musalli app 194.56 of 195 kB. A small module that imports zod
+  - Bundle room is small: admin initial JS 233.13 of 234 kB, musalli app 195.35 of 196 kB (#227). A small module that imports zod
     from a lazy chunk split the admin's zod out of the `contracts` chunk (+3.5 kB): keep such imports out of lazy chunks.
+  - Focus and motion (#227): use `Pressable`, `Sheet`, `Dialog`; they give the focus back. New screens and buttons of the walked lists
+    (`e2e/support/walk.ts`) are checked by `e2e/a11y/focus.spec.ts`. Changed labels on the 10 flows: change
+    `e2e/a11y/screen-reader-flows.spec.ts` and `owner/SCREEN_READER_TEST.md` together. While a sheet closes there are two open dialogs:
+    select `dialog[open]:not([data-closing])`. A toast shown over a sheet is inside that dialog.
+  - CI on `31411ed`, `iphone-14`: the "Refused to apply a stylesheet … style-src" lines are most likely Playwright's own screenshot
+    style. WebKit reports it on every `page.screenshot()`; the `capture` fixture drops these reports, but `audit()` in
+    `e2e/a11y/text-scaling.spec.ts` takes plain screenshots. A failing test also shows the line, from its failure screenshot, so in
+    `content.spec.ts:104` it is probably not the cause. The 28 px step and the te/timings overflow were not looked into.
+  - `e2e/components/showcase.spec.ts` needs `pnpm --filter @mc/app dev --port 5173 --strictPort` running, else 9 tests fail with
+    ERR_CONNECTION_REFUSED.
   - "What's new": e2e phones have `whatsNewSeen: 9999` (config fixture), so the sheet never opens over another spec.
   - Run the affected specs together with `--workers=1` (as CI does). In parallel, `legal-reaccept` moves the shared undertaking
     version under other admin specs (seen in a trace: 409, undertaking screen); other parallel failures were aborted page
@@ -66,7 +80,8 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 - **Needs you (night mode):** O73 (adhkar source, OPEN #215), O74 (10-minute look on staging), O76 (review and
   print the quick-start guide, later pass), O77 ("What's new" on a phone, later pass), O78 (mark the
   pilot masjids when the pilot starts), **O79 (decide: 2-hour clock for urgent complaints in the contact form, OPEN #222,
-  before the pilot)**, O80 (large letters on a phone, then decide #226, later pass); full list in `owner/MY_PENDING_TASKS.md`.
+  before the pilot)**, O80 (large letters on a phone, then decide #226, later pass),
+  O81 (screen reader test on two phones, later pass), O82 (optional: new passwords for the local test Redis); full list in `owner/MY_PENDING_TASKS.md`.
 
 ## ▶ 20 Dec 2026 — POST-DEMO FIXES
 
@@ -491,7 +506,9 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
   O42; F72 (owner device check); F76. Tests at close: db int 449, api int 549, api unit 264, server 30, shared 211.
 - [ ] T9.2 — Load & resilience tests
 - [ ] T9.3 — Performance & motion pass
-- [ ] T9.4 — Accessibility pass
+- [x] T9.4 — Accessibility pass (23 Dec 2026; report `docs/reports/A11Y_T9.4.md`; #224, #225, #227). Contrast, text at 200 %, focus
+  order, reduced motion, 10 screen-reader flows checked in the accessibility tree. No screen reader was run: owner's phone run = O81
+  (`owner/SCREEN_READER_TEST.md`), large letters = O80 / OPEN #226.
 - [ ] T9.5 — Backups, runbooks, monitoring
 - [ ] T9.6 — Production setup
 - [ ] T9.7 — Google Play (TWA)

@@ -145,6 +145,11 @@ Tap → button `scale 0.92 → 1.06 → 1` (`spring.bouncy`), hands icon lifts `
 - All translations/scales of screens, sheets, modals → `tween.fade` crossfades.
 - No parallax, no shimmer (static skeleton), no count-ups (show final values), no breathing/pulses, no ripple; success check appears without drawing.
 - Compass still rotates (functional) but without glow pulse.
+- Press feedback dims (opacity 0.7) instead of scaling. Large titles and time wheels do not scale; scrolling that a script starts jumps.
+- Letting go of a drag (sheet, toast, swipe-back, pull-to-refresh): the layer jumps to where it ends. The navigation driver
+  sets every channel except opacity at once, so a new screen or sheet cannot animate a move by mistake (DECISIONS #227).
+- The success check still waits the 600 ms its drawing would take before the flow goes on; otherwise nobody can read its message.
+- `e2e/a11y/reduced-motion.spec.ts` records everything that moves, and fails if anything does.
 
 **Lite motion** (auto when `navigator.hardwareConcurrency <= 4` **and** (`navigator.deviceMemory <= 3` or unknown) **or** after detecting ≥ 3 dropped-frame bursts in a session; user can't see this switch):
 - Disable shared-element morphs, modal background scale, hero parallax scale, list stagger.

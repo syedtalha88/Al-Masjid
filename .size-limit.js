@@ -38,7 +38,7 @@ const APP_INITIAL_JS = '196 kB';
  * Phase 9 follow-up (DECISIONS #206). 231 kB since T9.8 — the quick-start guide shares glyphs with the entry, so rolldown
  * splits them into more small preloaded chunks (230.37 kB; the guide itself is lazy — DECISIONS #217). 232 kB with the "What's new" prompt (231.21 kB: +0.5 kB in the entry,
  * +0.3 kB from Pressable moving to its own preloaded chunk; the sheet is lazy — DECISIONS #218). 234 kB since T9.4 — focus management, also on the login
- * screens, and the toast inside open sheets (233.14 kB, +1.8 kB — DECISIONS #227).
+ * screens, and the toast inside open sheets (233.13 kB, +1.8 kB — DECISIONS #227).
  */
 const ADMIN_INITIAL_JS = '234 kB';
 const INITIAL_CSS = '25 kB';

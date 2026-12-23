@@ -4205,3 +4205,29 @@ large letters on the phone still sees our normal size. They can pinch to zoom.
 
 **Recommendation:** 1, after a look on a real phone at 125–130 % and at the largest setting (O80), and a run of the walk at 125 %.
 **Until the owner decides:** nothing changes; the tag is not in the apps.
+
+### #227 — Focus management, reduced motion and spoken messages — ACCEPTED (Claude Code, 23 Dec 2026, T9.4)
+**Problem.** A walk of both apps with the Tab key, pressing every button, found the focus left on nothing after many steps: closing a
+sheet that is rendered only while open, a tab opened by "See all", a modal opened by its address, a button that removes or
+disables itself, the login and onboarding steps. A screen reader then starts again at the top of the page or stays silent. Some focused
+controls were hidden under the tab bar or the Publish bar.
+**Decision, focus.** One module (`packages/ui/src/components/focus.ts`) decides. What opens gets the focus on its title; what
+closes gives it back to its opener, else to the opener's opener, else to the screen's title. `Pressable` takes the focus when
+pressed, because Safari does not do that by itself. The page the browser opened with keeps the focus at the top.
+Published ("PublishSuccess") is now a real modal dialog.
+**Decision, reduced motion.** Section 6 of `docs/08_MOTION.md` holds without exception now: presses dim instead of shrinking, released drags
+jump to their end, and the navigation driver itself refuses to animate anything but opacity. Two things keep turning because they are
+functional: the compass and the loading spinner.
+**Decision, spoken messages.** A toast shown while a sheet or dialog is open is drawn and announced inside it; before, it was
+behind the backdrop and silent (for example a failed save in an admin sheet, or "UPI ID copied"). With reduced motion the success
+check waits 600 ms before the flow goes on; before, "Your login is ready" was gone at once.
+**Changed for users:**
+- Time wheel: arrow **up** now means later and **down** earlier (it was the other way round), as the ARIA spinbutton pattern and
+  screen readers' "increase" expect. Dragging and tapping are unchanged.
+- A disabled switch is `aria-disabled`: it stays reachable, so its state can be read, and it still does nothing.
+- "Next" in the notice and dua forms moves the focus to the list of what is missing.
+
+**Size limits:** initial JS 195 → 196 kB (musalli, 195.35) and 232 → 234 kB (admin, 233.13), under the owner's rule "quality
+over budgets".
+**Checked by** three specs in `e2e/a11y/` (docs/10 §1). **Only a phone can show** how TalkBack and VoiceOver speak and whether swiping
+changes the time wheels: `owner/SCREEN_READER_TEST.md`, O81.

@@ -184,6 +184,11 @@ their own layout with the `large:` variant. New components: no fixed heights aro
 - `UploadProgress` — circular progress with % for image uploads.
 - `SuccessCheck` — animated check (see motion).
 
+**Focus (T9.4, DECISIONS #227).** The focus is never left on nothing. A new screen, sheet or step gives it to its title (`<h1>` / sheet
+heading, `tabIndex={-1}`); closing gives it back to the opener. `Pressable`, `Sheet`, `Dialog`, `Pager` and the navigator do
+this, so use them instead of a bare `<button>` or `<dialog>`. A screen's title carries `data-screen-title`. Use `aria-disabled`
+for a control that switches off while it has the focus. A form that refuses "Next" moves the focus to the list of what is missing.
+
 ## 7. Content & tone
 - Warm, respectful, simple words. Islamic greetings where natural ("Assalamu Alaikum", "JazakAllah Khair" in confirmations).
 - Use "Jamaat", "Adhan", "Jumu'ah", "Bayan", "Chanda", "Inteqal", "Dua", "Ameen" as-is in English UI (familiar to users); in hi/ur/te use the commonly used native-script forms (translators decide).
