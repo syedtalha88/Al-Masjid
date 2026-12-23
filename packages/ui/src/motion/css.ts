@@ -49,7 +49,7 @@ ${fallbacks.join('\n')}
 /*
  * Press feedback (08 §5.1): the Pressable primitive sets [data-pressed] synchronously on pointerdown; the
  * transform runs on the compositor with the spring.snappy curve. Browsers without CSS linear() keep the
- * cubic-bezier fallback declared first.
+ * cubic-bezier fallback declared first. Reduced motion: the control dims instead of shrinking.
  */
 @utility pressable {
   transform: scale(1);
@@ -61,6 +61,13 @@ ${fallbacks.join('\n')}
   -webkit-touch-callout: none;
   &[data-pressed] {
     transform: scale(var(--mc-press-scale, var(--mc-press-button)));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity var(--mc-tween-quick);
+    &[data-pressed] {
+      transform: scale(1);
+      opacity: 0.7;
+    }
   }
 }
 

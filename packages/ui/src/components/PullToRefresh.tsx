@@ -1,12 +1,14 @@
 // Pull-to-refresh (08 §4) for a screen scroller (`[data-screen-scroll]`, which already blocks the browser's own pull
 // with overscroll containment). At the top, a downward touch drag moves the content by `distance ^ 0.7`; a mint circle
 // with a spinner reveals and turns with the pull. Released past 72px → haptic + refresh: the content waits at 56px
-// with the spinner running until `onRefresh` settles, then springs back. Transforms only, one write per frame.
+// with the spinner running until `onRefresh` settles, then springs back (reduced motion: it follows the finger, then
+// changes place at once). Transforms only, one write per frame.
 import { useTranslation } from '@mc/i18n/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { RefreshIcon } from '../icons/glyphs.tsx';
 import { haptic } from '../motion/haptics.ts';
+import { prefersReducedMotion } from '../motion/reduced.ts';
 import { gesture } from '../motion/tokens.ts';
 
 export interface PullToRefreshProps {
@@ -41,7 +43,10 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
 
     const paint = (animate: boolean) => {
       frame = 0;
-      const transition = animate ? 'transform var(--mc-spring-smooth), opacity var(--mc-spring-smooth)' : 'none';
+      const transition =
+        animate && !prefersReducedMotion()
+          ? 'transform var(--mc-spring-smooth), opacity var(--mc-spring-smooth)'
+          : 'none';
       body.style.transition = transition;
       circle.style.transition = transition;
       body.style.transform = offset > 0 ? `translateY(${String(offset)}px)` : '';

@@ -9,7 +9,7 @@ export interface SuccessCheckProps {
   readonly size?: number;
   /** Accessible name, e.g. "Published". */
   readonly title: string;
-  /** Called once the animation has finished (immediately with reduced motion). */
+  /** Called once the animation has finished; with reduced motion after the same time, so the message can be read. */
   readonly onComplete?: () => void;
 }
 
@@ -24,7 +24,11 @@ export function SuccessCheck({ size = 64, title, onComplete }: SuccessCheckProps
   const { reduced } = useMotionPrefs();
 
   useEffect(() => {
-    if (reduced) onComplete?.();
+    if (!reduced || !onComplete) return;
+    const timer = setTimeout(onComplete, (tween.drawCheck.delay + tween.drawCheck.duration) * 1000);
+    return () => {
+      clearTimeout(timer);
+    };
     // Fire once per mount; with full motion the check's onAnimationComplete reports completion.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional mount-only effect
   }, []);

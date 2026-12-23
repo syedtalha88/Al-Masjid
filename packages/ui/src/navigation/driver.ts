@@ -1,5 +1,6 @@
 import { animate, type MotionValue, motionValue } from 'motion/react';
 
+import { prefersReducedMotion } from '../motion/reduced.ts';
 import { spring, springPhysics, tween } from '../motion/tokens.ts';
 
 /**
@@ -124,7 +125,8 @@ export function setChannel(element: HTMLElement | null | undefined, channel: Cha
 /**
  * Animates `channel` to `target` with a motion token, from the current position. Interrupting a running
  * animation keeps its velocity unless `velocity` (units per second) is given, e.g. a swipe release. Asking
- * for the target a running animation already heads to (without a new velocity) joins that animation.
+ * for the target a running animation already heads to (without a new velocity) joins that animation. With reduced
+ * motion only opacity animates: every other channel arrives at once — also after a drag, whoever calls (08 §6).
  *
  * @returns resolves `true` when the target is reached, `false` when the animation was interrupted (by a new
  *   target, a gesture or an instant set). Never rejects.
@@ -137,6 +139,10 @@ export function animateChannel(
   velocity?: number,
 ): Promise<boolean> {
   if (!element) return Promise.resolve(true);
+  if (channel !== 'opacity' && prefersReducedMotion()) {
+    setChannel(element, channel, target);
+    return Promise.resolve(true);
+  }
   const layer = layerOf(element);
   const value = valueOf(element, channel);
   const running = layer.running.get(channel);

@@ -155,13 +155,16 @@ describe('reduced motion (08 §6)', () => {
     expect([...time.querySelectorAll('[data-digits]')].map((node) => node.textContent)).toEqual(['5:15']);
   });
 
-  it('SuccessCheck appears fully drawn, without drawing animation, and completes at once', () => {
+  it('SuccessCheck appears fully drawn, without drawing animation, and stays long enough to be read', async () => {
     mockReducedMotion(true);
     const onComplete = vi.fn();
     const { container } = render(<SuccessCheck title="Published" onComplete={onComplete} />, { wrapper: withMotion });
     expect(screen.getByRole('img', { name: 'Published' })).toBeTruthy();
     expect(container.innerHTML).not.toMatch(/stroke-dash|pathLength|transform/);
-    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete).not.toHaveBeenCalled(); // completing at once took the message away before anyone saw it
+    await waitFor(() => {
+      expect(onComplete).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('CountUp shows the final value immediately', () => {

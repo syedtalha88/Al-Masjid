@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { animateChannel, getChannel, holdLayer, initLayer, setChannel } from '../src/navigation/driver.ts';
 
@@ -7,7 +7,24 @@ import { animateChannel, getChannel, holdLayer, initLayer, setChannel } from '..
 
 const layer = () => document.createElement('section');
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe('navigator driver', () => {
+  it('reduced motion: only opacity animates, everything else arrives at once (also a drag released with speed)', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') }));
+    const element = layer();
+    initLayer(element, { x: 100, opacity: 0 });
+    const moved = animateChannel(element, 'x', 0, 'smooth', -900);
+    expect(getChannel(element, 'x')).toBe(0);
+    await expect(moved).resolves.toBe(true);
+    const faded = animateChannel(element, 'opacity', 1, 'fade');
+    expect(getChannel(element, 'opacity')).toBeLessThan(1);
+    await expect(faded).resolves.toBe(true);
+    expect(getChannel(element, 'opacity')).toBe(1);
+  });
+
   it('renders initial and instant values as transform / opacity / radius', () => {
     const element = layer();
     initLayer(element, { x: -28, opacity: 0.5 });
