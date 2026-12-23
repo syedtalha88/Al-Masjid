@@ -66,12 +66,9 @@ import { shareNatively, ShareSheet, type ShareTarget } from './components/ShareS
 import { TimingsContent } from './components/TimingsContent.tsx';
 import { useMasjidDetail } from './hooks/useMasjidDetail.ts';
 import { directionsLink, followLink, type SectionId, sectionRows } from './lib/detail-view.ts';
+import { heroTransform } from './lib/hero-motion.ts';
 
 type TabId = 'overview' | 'timings' | 'announcements';
-
-/** Hero parallax (08 §4): the hero moves at this fraction of the scroll and grows up to 1.15 on overscroll. */
-const PARALLAX = 0.4;
-const MAX_OVERSCROLL_SCALE = 1.15;
 
 const SECTION_ICON: Readonly<Record<SectionId, { readonly icon: ReactNode; readonly tone: Tone }>> = {
   announcements: { icon: <MegaphoneIcon />, tone: 'info' },
@@ -102,7 +99,7 @@ function Detail({ masjidId }: { readonly masjidId: string }) {
   const navigator = useNavigator();
   const toast = useToast();
   const now = useNow();
-  const { reduced } = useMotionPrefs();
+  const { reduced, lite } = useMotionPrefs();
   const { store, sync } = useAppData();
   const updatesSeenAt = useDeviceSelector((state) => state.updatesSeenAt);
   const detail = useMasjidDetail(masjidId);
@@ -132,10 +129,7 @@ function Detail({ masjidId }: { readonly masjidId: string }) {
       frame = 0;
       const y = node.scrollTop;
       if (hero.current && !reduced) {
-        hero.current.style.transform =
-          y >= 0
-            ? `translateY(${String(y * PARALLAX)}px)`
-            : `scale(${String(Math.min(1 + -y / Math.max(height, 1), MAX_OVERSCROLL_SCALE))})`;
+        hero.current.style.transform = heroTransform(y, height, lite);
       }
       // Until the first size arrives the bar stays hidden (the markup starts at the top).
       const solid = height > 0 ? Math.min(Math.max((y - height * 0.6) / (height * 0.2), 0), 1) : 0;
@@ -165,7 +159,7 @@ function Detail({ masjidId }: { readonly masjidId: string }) {
       observer?.disconnect();
       node.removeEventListener('scroll', onScroll);
     };
-  }, [reduced, detail.masjid.state]);
+  }, [reduced, lite, detail.masjid.state]);
 
   const onShare = async () => {
     if (!bundle) return;
