@@ -1,24 +1,34 @@
 import { useTranslation } from '@mc/i18n/react';
-import { Button, InfoNote } from '@mc/ui/components';
+import type { AuthMethods } from '@mc/shared/contracts';
+import { Button, InfoNote, SkeletonText } from '@mc/ui/components';
 import { EnvelopeIcon, FingerprintIcon, MasjidTile } from '@mc/ui/icons';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { ErrorBoundary } from '@mc/ui/navigation';
+import { useQueryClient } from '@tanstack/react-query';
+import { lazy, Suspense, useState } from 'react';
 
-import { authApi } from '../api/auth-api.ts';
-import { useEmailLogin } from '../hooks/use-email-login.ts';
 import { takeGoogleOutcome, useGoogleOutcomeText, useGoogleSignIn } from '../hooks/use-google-sign-in.ts';
 import { ME_KEY, takeSessionEnded, useErrorText } from '../hooks/use-session.ts';
 import { signIn } from '../lib/flows.ts';
 import { hasScreenLockPasskey, PasskeyError } from '../lib/passkey.ts';
-import { EmailLogin } from './EmailLogin.tsx';
 import { FlowLayout } from './FlowLayout.tsx';
+
+/** The e-mail steps load when they are asked for (T9.3, DECISIONS #206). */
+const EmailLoginForm = lazy(() =>
+  import('./EmailLoginForm.tsx').then((module) => ({ default: module.EmailLoginForm })),
+);
+
+export interface LoginScreenProps {
+  /** The other sign-in ways this server offers; `undefined` when it gave no answer. */
+  readonly methods: AuthMethods | undefined;
+}
 
 /**
  * B1 Login: logo, one big "Log in" button (discoverable passkey — no username), plain-language errors. When the server
- * offers it (`GET /auth/methods`), "Log in with e-mail" switches to the code flow (DECISIONS #199).
+ * offers it (`methods`), "Log in with e-mail" switches to the code flow (DECISIONS #199).
  */
-export function LoginScreen() {
+export function LoginScreen({ methods }: LoginScreenProps) {
   const { t } = useTranslation('admin');
+  const { t: te } = useTranslation('errors');
   const queryClient = useQueryClient();
   const errorText = useErrorText();
   const [ended] = useState(takeSessionEnded);
@@ -28,15 +38,7 @@ export function LoginScreen() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [mode, setMode] = useState<'passkey' | 'email'>('passkey');
-  const methods = useQuery({
-    queryKey: ['auth', 'methods'],
-    queryFn: ({ signal }) => authApi.methods(signal),
-    staleTime: Infinity,
-    retry: false,
-  });
-  const email = useEmailLogin(async () => {
-    await queryClient.invalidateQueries({ queryKey: ME_KEY });
-  });
+  const [emailOpened, setEmailOpened] = useState(false);
 
   const logIn = async () => {
     setBusy(true);
@@ -94,20 +96,21 @@ export function LoginScreen() {
               {t('login.button')}
             </Button>
             <p className="text-center type-footnote text-text-secondary">{t('login.screenLockHint')}</p>
-            {methods.data?.email ? (
+            {methods?.email ? (
               <Button
                 variant="outline"
                 fullWidth
                 leadingIcon={<EnvelopeIcon />}
                 onPress={() => {
                   setMessage(null);
+                  setEmailOpened(true);
                   setMode('email');
                 }}
               >
                 {t('login.withEmail')}
               </Button>
             ) : null}
-            {methods.data?.google ? (
+            {methods?.google ? (
               <Button
                 variant="outline"
                 fullWidth
@@ -128,9 +131,21 @@ export function LoginScreen() {
         <MasjidTile size="lg" />
         <h1 className="type-large-title text-text">{t('login.title')}</h1>
         <p className="type-body text-text-secondary">{t(mode === 'email' ? 'login.emailLead' : 'login.lead')}</p>
-        {mode === 'email' ? (
-          <EmailLogin login={email} />
-        ) : (
+        {/* Stays once opened, only hidden: a look at the other way in must not lose a code that was already sent. */}
+        {emailOpened ? (
+          <div className="w-full" hidden={mode !== 'email'}>
+            <ErrorBoundary fallback={() => <InfoNote className="text-start">{te('NETWORK')}</InfoNote>}>
+              <Suspense fallback={<SkeletonText lines={3} className="w-full" />}>
+                <EmailLoginForm
+                  onDone={async () => {
+                    await queryClient.invalidateQueries({ queryKey: ME_KEY });
+                  }}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          </div>
+        ) : null}
+        {mode === 'email' ? null : (
           <div aria-live="polite" className="w-full">
             {shown ? <InfoNote className="text-start">{shown}</InfoNote> : null}
           </div>

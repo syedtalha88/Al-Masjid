@@ -1,13 +1,60 @@
 import { useTranslation } from '@mc/i18n/react';
 import { Button, EmptyState, SkeletonText } from '@mc/ui/components';
-import { type ReactNode, useState } from 'react';
+import { ErrorBoundary } from '@mc/ui/navigation';
+import { lazy, type ReactNode, Suspense, useState } from 'react';
 
+import { useAuthMethods } from '../hooks/use-auth-methods.ts';
 import { isSignedOut, MeContext, useErrorText, useMe } from '../hooks/use-session.ts';
 import { FlowLayout } from './FlowLayout.tsx';
-import { InviteFlow } from './InviteFlow.tsx';
 import { LoginScreen } from './LoginScreen.tsx';
-import { RegisterFlow } from './RegisterFlow.tsx';
-import { UndertakingScreen } from './UndertakingScreen.tsx';
+
+// Seen once per admin, or once a year: not part of every start (T9.3, DECISIONS #206).
+const InviteFlow = lazy(() => import('./InviteFlow.tsx').then((module) => ({ default: module.InviteFlow })));
+const RegisterFlow = lazy(() => import('./RegisterFlow.tsx').then((module) => ({ default: module.RegisterFlow })));
+const UndertakingScreen = lazy(() =>
+  import('./UndertakingScreen.tsx').then((module) => ({ default: module.UndertakingScreen })),
+);
+
+/** A flow whose code loads when it is needed. If that fails (no network), a reload is the way to try again. */
+function LazyFlow({ children }: { readonly children: ReactNode }) {
+  return (
+    <ErrorBoundary
+      fallback={() => (
+        <FlowFailed
+          onRetry={() => {
+            window.location.reload();
+          }}
+        />
+      )}
+    >
+      <Suspense fallback={<FlowPending />}>{children}</Suspense>
+    </ErrorBoundary>
+  );
+}
+
+function FlowFailed({ message, onRetry }: { readonly message?: string; readonly onRetry: () => void }) {
+  const { t } = useTranslation('common');
+  return (
+    <FlowLayout
+      footer={
+        <Button size="lg" fullWidth onPress={onRetry}>
+          {t('appError.retry')}
+        </Button>
+      }
+    >
+      <EmptyState title={t('appError.title')} body={message ?? t('appError.body')} className="my-auto" />
+    </FlowLayout>
+  );
+}
+
+/** What shows while the session is checked or a flow's code loads. */
+function FlowPending() {
+  return (
+    <FlowLayout>
+      <SkeletonText lines={5} />
+    </FlowLayout>
+  );
+}
 
 /**
  * Decides what the admin app shows (T1.10): an invite link → the invite flow; no session → Login (with "you were
@@ -19,51 +66,49 @@ export function SessionGate({ children }: { readonly children: ReactNode }) {
   const [onInvite] = useState(() => window.location.pathname === '/invite');
   // "Register your masjid" (D5e): no session involved — a proved address and a short form.
   const [onRegister] = useState(() => window.location.pathname === '/register');
-  if (onRegister) return <RegisterFlow />;
-  if (onInvite) {
+  if (onRegister || onInvite) {
     return (
-      <InviteFlow
-        onDone={() => {
-          // A fresh start of the app with the new session cookie (the router never saw a signed-in admin yet).
-          window.location.replace('/');
-        }}
-      />
+      <LazyFlow>
+        {onRegister ? (
+          <RegisterFlow />
+        ) : (
+          <InviteFlow
+            onDone={() => {
+              // A fresh start of the app with the new session cookie (the router never saw a signed-in admin yet).
+              window.location.replace('/');
+            }}
+          />
+        )}
+      </LazyFlow>
     );
   }
   return <SignedIn>{children}</SignedIn>;
 }
 
 function SignedIn({ children }: { readonly children: ReactNode }) {
-  const { t } = useTranslation('common');
   const errorText = useErrorText();
   const me = useMe();
+  // Asked together with the session, not by the login screen: its optional buttons used to arrive after the first
+  // paint and pushed everything up by a button's height (T9.3).
+  const methods = useAuthMethods();
   if (me.isError) {
-    if (isSignedOut(me.error)) return <LoginScreen />;
+    if (isSignedOut(me.error)) return methods.isPending ? <FlowPending /> : <LoginScreen methods={methods.data} />;
     return (
-      <FlowLayout
-        footer={
-          <Button
-            size="lg"
-            fullWidth
-            onPress={() => {
-              void me.refetch();
-            }}
-          >
-            {t('appError.retry')}
-          </Button>
-        }
-      >
-        <EmptyState title={t('appError.title')} body={errorText(me.error)} className="my-auto" />
-      </FlowLayout>
+      <FlowFailed
+        message={errorText(me.error)}
+        onRetry={() => {
+          void me.refetch();
+        }}
+      />
     );
   }
-  if (me.isPending) {
+  if (me.isPending) return <FlowPending />;
+  if (me.data.undertakingRequired) {
     return (
-      <FlowLayout>
-        <SkeletonText lines={5} />
-      </FlowLayout>
+      <LazyFlow>
+        <UndertakingScreen />
+      </LazyFlow>
     );
   }
-  if (me.data.undertakingRequired) return <UndertakingScreen />;
   return <MeContext value={me.data}>{children}</MeContext>;
 }
