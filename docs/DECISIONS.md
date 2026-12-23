@@ -4489,7 +4489,7 @@ bundle. Two API replicas with the VPS limits (0.75 CPU each) were at that limit,
 the first moments in each of its data centres.
 
 **Decision.**
-1. **Shared builds** (`packages/api/src/http/shared-answers.ts`): requests to one API process for the same bundle or feed page share one build, and its answer serves for 1 more
+1. **Shared builds** (`packages/api/src/http/shared-answers.ts`): requests to one API process for the same bundle or first feed page share one build, and its answer serves for 1 more
    second. At most 200 answers per kind are kept; the oldest go first.
 2. **Bundle parts side by side** (`getMasjidBundle`): the parts don't depend on each other, so the request waits for the database once instead of eleven times.
 3. **Caddy gets 256 MB instead of 128 MB**: with 128 MB it read its program and files from the disk again and again under load. `docker-compose.vps.yml` belongs to the host
@@ -4501,8 +4501,8 @@ the first moments in each of its data centres.
 **Result.** Version storm: p95 2.3 s before, 7 ms after (`docs/reports/LOAD_T9.2.md`).
 
 **Why nothing wrong can be shared.**
-- **Every request still reads the masjid's version and status from the database first.** The key names masjid, version and status (bundle: also the date; feed: also type, audience,
-  cursor and limit). A takedown, a switched-off UPI ID and a suspension move the version in the same transaction (02 §5), so the next request has another key. Read concern
+- **Every request still reads the masjid's version and status from the database first.** The key names masjid, version and status (bundle: also the date; feed: also type and
+  audience). A takedown, a switched-off UPI ID and a suspension move the version in the same transaction (02 §5), so the next request has another key. Read concern
   `majority` on the primary: a request that saw the new version can't build from older data.
 - What does **not** move a version (a retired library entry, #108) was already cached for as long as the version lives; one second adds nothing.
 - Only the bundle and the feed are shared. They have no device, no login and no language in them (all languages are in the answer). Versions, items, needy people, devices and everything
@@ -4514,6 +4514,16 @@ the first moments in each of its data centres.
 
 **Rejected.** A shared store in Redis (one more thing that can be stale, and a round trip per request); a longer hold than 1 second (Cloudflare does that job);
 a bigger connection pool (all 20 connections of a copy are in use at peaks of the 300/s runs, but the CPU ran out first).
+
+**Security review of T9.2 (23 Dec 2026): no HIGH or MEDIUM, four LOW; all confirmed.** The reviewer has no security objection to option A of #235.
+- **L4, fixed:** anyone could choose the `cursor` or `limit` of a feed request, and each choice took one of the 200 places. Enough of them pushed out the page that everyone asks for. Now only
+  the page the app asks for first (no cursor, no limit) is shared; every other page is built for its own request. Test: `public-routes.int.test.ts`.
+- **L1, fixed:** `pnpm load up --out <folder>` accepted a folder that already had a `data` folder in it, and `pnpm load down` deletes that one. `up` now refuses it.
+- **L2, fixed:** the k6 scripts left certificates unchecked when only the app's address was local. Now both addresses must be local.
+- **L3, open (F94):** the CPU limits of one environment add up to 5.25 (4.75 before point 4), of both to 10.5, on 4 CPUs. During a deploy a service has twice its copies for a short time. So
+  busy staging **can** slow production down, and the limits alone don't keep the promise of #42 ("a staging load test cannot starve production"). It was so before T9.2 too; 1.00 CPU makes it a little
+  more. Today no production runs there. To decide before any load on staging (O94) and before the launch. Recommended: a CPU weight (`cpu_shares`), production higher than staging. By Docker's docs a
+  weight counts only when CPU is short, and it reserves nothing. Not done now: it needs a value per environment from `deploy.sh`, and a test on Linux with both environments busy.
 
 ### #235 — May the public API use its whole connection pool at peaks? — OPEN (found in T9.2, 23 Dec 2026; owner, low urgency, O95)
 

@@ -116,8 +116,11 @@ export async function openScratch(state: LoadState): Promise<TestDatabase> {
  */
 export async function up(dir: string, sizes: LoadSizes): Promise<void> {
   assertLocalEngine();
-  mkdirSync(join(dir, 'data'), { recursive: true });
   if (existsSync(stateFile(dir))) throw new Error('a load stack is already up — run "down" first');
+  // `down` deletes this folder with everything in it, so it must be one that was made here.
+  if (existsSync(join(dir, 'data'))) {
+    throw new Error(`${join(dir, 'data')} exists already and "down" would delete it — choose another --out`);
+  }
 
   const image = spawnSync('docker', ['inspect', '-f', '{{.Config.Image}}', 'mc-dev-api-public-1'], {
     encoding: 'utf8',
@@ -132,8 +135,10 @@ export async function up(dir: string, sizes: LoadSizes): Promise<void> {
   const cacheMb = Math.round((status.wiredTiger.cache['maximum bytes configured'] ?? 0) / 1048576);
   const state: LoadState = { database: scratch.name, pepper: pepper.toString('base64'), before, cacheMb };
   // Written first: whatever fails from here on, `down` knows what to remove.
+  mkdirSync(dir, { recursive: true });
   writeFileSync(stateFile(dir), JSON.stringify(state), { mode: 0o600 });
   try {
+    mkdirSync(join(dir, 'data'));
     await setCache(scratch.client, CACHE_MB);
     say(`database ${scratch.name}: migrations and seed …`);
     await runMigrations(scratch.db, MIGRATIONS);

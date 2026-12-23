@@ -460,6 +460,37 @@ describe('versions, bundle, feed (01 §5.2 caching)', () => {
     }
   });
 
+  it('only the first feed page of the usual size is shared: a cursor or a limit builds its own (DECISIONS #234)', async () => {
+    // Nobody can fill the store with pages of their own choice and so push the page out that everyone asks for.
+    const items = t().db.collection<Raw>('items');
+    const v = await versionOf(ALPHA);
+    const titles = async (query: string) => {
+      const response = await request(app()).get(`/api/v1/masjids/${ALPHA}/feed?v=${String(v)}&aud=brothers${query}`);
+      expect(response.status, query).toBe(200);
+      return feedPageSchema.parse(response.body);
+    };
+    const start = await titles('&limit=1');
+    const shown = start.items[0]?.publicId;
+    const cursor = `&cursor=${start.next ?? ''}`;
+    const second = (await titles(cursor)).items[0]?.publicId;
+    /** Is an answer handed out again? The post is hidden behind the version's back, which no real change can do. */
+    const isShared = async (query: string, publicId: string | undefined) => {
+      const has = async () => (await titles(query)).items.some((item) => item.publicId === publicId);
+      expect(await has(), query).toBe(true);
+      await items.updateOne({ public_id: publicId }, { $set: { status: 'removed' } });
+      try {
+        return await has();
+      } finally {
+        await items.updateOne({ public_id: publicId }, { $set: { status: 'published' } });
+      }
+    };
+    expect(await isShared('&limit=1', shown)).toBe(false);
+    expect(await isShared('&limit=30', shown)).toBe(false);
+    expect(await isShared(cursor, second)).toBe(false);
+    // The first page is shared for one second; a slow computer may need more than one try to see it.
+    await expect.poll(() => isShared('', shown), { timeout: 10_000, interval: 1100 }).toBe(true);
+  });
+
   it('feed: redirects keep the other parameters; pages, type and audience filters', async () => {
     const v = await versionOf(ALPHA);
     const redirect = await request(app()).get(`/api/v1/masjids/${ALPHA}/feed?type=dua_request&aud=sisters&v=1`);

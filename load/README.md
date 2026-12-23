@@ -17,7 +17,7 @@ pnpm load down                     # removes the database, its users' roles and 
 ```
 
 `--out <folder>` (outside the repository) chooses where the state and the results go; use the same one for every
-command. `up` replaces a running `pnpm stack:up` or `pnpm stack:up:test`, and `down` starts it again.
+command. It must not have a `data` folder in it yet: `up` makes one and `down` deletes it. `up` replaces a running `pnpm stack:up` or `pnpm stack:up:test`, and `down` starts it again.
 
 | Test                    | What happens                                                            | Settings (`--set NAME=n`)               |
 | ----------------------- | ----------------------------------------------------------------------- | --------------------------------------- |

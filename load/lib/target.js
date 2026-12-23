@@ -36,7 +36,8 @@ export function size(name, fallback) {
 /** Options every script shares: the local stack's own CA, `*.localhost` is Caddy, few tags (the CSV stays small). */
 export const COMMON = {
   hosts: { '*.localhost': '127.0.0.1' },
-  insecureSkipTLSVerify: isLocal(/^https:\/\/([^:/]+)/.exec(APP_ORIGIN)[1]),
+  // Certificates go unchecked only when nothing leaves this machine: the setting counts for every request of a run.
+  insecureSkipTLSVerify: [APP_ORIGIN, ADMIN_ORIGIN].every((origin) => isLocal(/^https:\/\/([^:/]+)/.exec(origin)[1])),
   systemTags: ['name', 'status', 'method', 'scenario', 'error_code', 'expected_response'],
   summaryTrendStats: ['med', 'p(95)', 'p(99)', 'max'],
   userAgent: 'mc-load-test',

@@ -438,19 +438,20 @@ export function publicRoutes(deps: PublicRouteDeps): RouteDefinition[] {
         if (query.v !== String(version.v)) {
           return reply(302, { location: versionedUrl(`/masjids/${idText(id)}/feed`, query, version.v) });
         }
+        const build = () =>
+          listFeed(db, id, {
+            ...(query.type ? { type: query.type } : {}),
+            audiences: audiencesFor(query.aud),
+            ...(query.cursor ? { cursor: query.cursor } : {}),
+            ...(query.limit ? { limit: Number(query.limit) } : {}),
+          });
+        // Shared is only what the app asks for first: with a cursor or a limit anyone could fill the store with pages of
+        // their own choice and push that page out (DECISIONS #234).
+        const firstPage = query.cursor === undefined && query.limit === undefined;
         // A suspended masjid disappears from feeds (00 §4.1).
         const page =
           version.status === 'active'
-            ? await feeds(
-                JSON.stringify([idText(id), version.v, query.type, query.aud, query.cursor, query.limit]),
-                () =>
-                  listFeed(db, id, {
-                    ...(query.type ? { type: query.type } : {}),
-                    audiences: audiencesFor(query.aud),
-                    ...(query.cursor ? { cursor: query.cursor } : {}),
-                    ...(query.limit ? { limit: Number(query.limit) } : {}),
-                  }),
-              )
+            ? await (firstPage ? feeds(JSON.stringify([idText(id), version.v, query.type, query.aud]), build) : build())
             : { items: [], next: null };
         cacheTag(res, `m-${idText(id)}`);
         return reply(200, page);
