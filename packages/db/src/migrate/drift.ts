@@ -1,5 +1,6 @@
 // `pnpm db:schema:check` (02 header, PHASE_01 T1.2): compares the live database with the CURRENT schema in src/schema
-// — validators, validation level/action, every index, every view pipeline. Any difference is drift: a hand edit on
+// — validators, validation level/action and any other collection option, every index with all its options, every view
+// with its pipeline and collation. Any difference is drift: a hand edit on
 // the server, or a schema change committed without a new migration. CI runs it on a freshly migrated database.
 import { BSON, type Db, type Document } from 'mongodb';
 
@@ -7,6 +8,12 @@ import { SCHEMAS, VIEWS } from '../schema/index.ts';
 import { sameIndex } from './snapshot.ts';
 
 const canon = (value: unknown) => BSON.EJSON.stringify(value ?? null, { relaxed: false });
+/** The options our schema sets on a collection, and on a view. */
+const COLLECTION_OPTIONS = ['validator', 'validationLevel', 'validationAction'];
+const VIEW_OPTIONS = ['viewOn', 'pipeline'];
+/** Whether there is an option the schema never sets (a collation, a fixed size, an expiry …). */
+const hasMore = (options: Document, known: readonly string[]) =>
+  Object.keys(options).some((name) => !known.includes(name));
 
 /**
  * Lists every difference between `db` and the current schema.
@@ -26,10 +33,11 @@ export async function schemaDrift(db: Db): Promise<string[]> {
       continue;
     }
     const options = (info['options'] ?? {}) as Document;
-    const validator = (options['validator'] ?? {}) as Document;
-    if (canon(validator['$jsonSchema']) !== canon(spec.jsonSchema)) problems.push(`${spec.name}: validator differs`);
+    if (canon(options['validator']) !== canon({ $jsonSchema: spec.jsonSchema }))
+      problems.push(`${spec.name}: validator differs`);
     if (options['validationLevel'] !== 'strict') problems.push(`${spec.name}: validationLevel is not strict`);
     if (options['validationAction'] !== 'error') problems.push(`${spec.name}: validationAction is not error`);
+    if (hasMore(options, COLLECTION_OPTIONS)) problems.push(`${spec.name}: collection options differ`);
     const indexes = (await db.collection(spec.name).listIndexes().toArray()) as Document[];
     for (const index of spec.indexes) {
       const have = indexes.find((candidate) => candidate['name'] === index.name);
@@ -47,7 +55,11 @@ export async function schemaDrift(db: Db): Promise<string[]> {
     const info = live.get(view.name);
     const options = (info?.['options'] ?? {}) as Document;
     if (!info || info['type'] !== 'view') problems.push(`${view.name}: view missing`);
-    else if (options['viewOn'] !== view.viewOn || canon(options['pipeline']) !== canon(view.pipeline)) {
+    else if (
+      options['viewOn'] !== view.viewOn ||
+      canon(options['pipeline']) !== canon(view.pipeline) ||
+      hasMore(options, VIEW_OPTIONS)
+    ) {
       problems.push(`${view.name}: view definition differs`);
     }
   }

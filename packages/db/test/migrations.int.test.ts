@@ -8,8 +8,9 @@ import { Binary, Double, Int32, Long, MongoClient, MongoServerError, UUID } from
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { MIGRATIONS } from '../migrations/index.ts';
-import { MigrationError, runMigrations, schemaDrift } from '../src/migrate/index.ts';
+import { indexOptions, MigrationError, runMigrations, schemaDrift } from '../src/migrate/index.ts';
 import { applyLocalRoles, dropLocalRoles } from '../src/roles-local.ts';
+import { SCHEMAS, VIEWS } from '../src/schema/index.ts';
 import { createTestDatabase, type TestDatabase, testMongoUri } from '../src/testing/index.ts';
 
 const VALIDATION_FAILED = 121;
@@ -441,6 +442,81 @@ describe('db:schema:check notices drift', () => {
     // Re-applying the migrations' snapshots repairs it (migrations are idempotent collMods).
     for (const migration of MIGRATIONS) await migration.up(asMigrator());
     await t().db.collection('devices').dropIndex('sneaky');
+    expect(await schemaDrift(t().db)).toEqual([]);
+  });
+
+  // Round C, M1: with the migrator's password an index can be made again under its own name with another option. A
+  // deleting (TTL) index on `audit_log.at` would empty the audit log while the check says "matches".
+  describe('an index of the same name with other options (as mc_migrator)', () => {
+    const at = SCHEMAS.audit_log.indexes.find((index) => index.name === 'at');
+    if (!at) throw new Error('audit_log has no index `at`');
+    const audit = () => asMigrator().collection('audit_log');
+    const repair = async () => {
+      for (const migration of MIGRATIONS) await migration.up(asMigrator());
+      expect(await schemaDrift(t().db)).toEqual([]);
+    };
+
+    it.each([
+      ['deletes entries after a time (TTL)', { expireAfterSeconds: 60 }],
+      ['is hidden from queries', { hidden: true }],
+      ['leaves out entries without the field', { sparse: true }],
+      ['refuses entries', { unique: true }],
+      ['covers only a part', { partialFilterExpression: { action: 'x' } }],
+      ['compares in another way', { collation: { locale: 'en', strength: 2 } }],
+    ])('%s: reported, and put right by the migrations', async (_name, options) => {
+      await audit().dropIndex('at');
+      await audit().createIndex({ ...at.key }, { name: 'at', ...options }, undefined);
+      expect(await schemaDrift(t().db)).toEqual(['audit_log: index at differs']);
+      await repair();
+    });
+
+    it('made a deleting one with collMod: the same', async () => {
+      await asMigrator().command({ collMod: 'audit_log', index: { name: 'at', expireAfterSeconds: 60 } });
+      expect(await schemaDrift(t().db)).toEqual(['audit_log: index at differs']);
+      await repair();
+    });
+  });
+
+  it('a view of the same definition that compares in another way (collation) is reported', async () => {
+    const view = VIEWS.find(({ name }) => name === 'v_pub_library');
+    if (!view) throw new Error('no such view');
+    const make = (options: { collation?: { locale: string; strength: number } }) =>
+      asMigrator().createCollection(view.name, { viewOn: view.viewOn, pipeline: [...view.pipeline], ...options });
+    await asMigrator().dropCollection(view.name);
+    await make({ collation: { locale: 'en', strength: 1 } });
+    try {
+      expect(await schemaDrift(t().db)).toEqual(['v_pub_library: view definition differs']);
+    } finally {
+      await asMigrator().dropCollection(view.name); // collMod can't change a collation
+      await make({});
+    }
+    expect(await schemaDrift(t().db)).toEqual([]);
+  });
+
+  it('a collection made again with other options, or a rule beside the validator, is reported', async () => {
+    const { jsonSchema, indexes } = SCHEMAS.grievance_seq;
+    const make = async (options: Record<string, unknown>) => {
+      await asMigrator().dropCollection('grievance_seq');
+      await asMigrator().createCollection('grievance_seq', {
+        validator: { $jsonSchema: jsonSchema },
+        validationLevel: 'strict',
+        validationAction: 'error',
+        ...options,
+      });
+      for (const index of indexes) {
+        await asMigrator()
+          .collection('grievance_seq')
+          .createIndex({ ...index.key }, { name: index.name, ...indexOptions(index) }, undefined);
+      }
+    };
+    try {
+      await make({ collation: { locale: 'en', strength: 1 } }); // ids that differ only by case or accents are one
+      expect(await schemaDrift(t().db)).toEqual(['grievance_seq: collection options differ']);
+      await make({ validator: { $jsonSchema: jsonSchema, _id: { $exists: false } } });
+      expect(await schemaDrift(t().db)).toEqual(['grievance_seq: validator differs']);
+    } finally {
+      await make({});
+    }
     expect(await schemaDrift(t().db)).toEqual([]);
   });
 });

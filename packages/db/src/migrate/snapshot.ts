@@ -112,17 +112,28 @@ export async function applySnapshot(db: Db, snapshot: SchemaSnapshot): Promise<v
   }
 }
 
-/** True when a live index (from listIndexes) matches a spec's key and options. */
+/** What `listIndexes` adds to every index, or to a text index, by itself. `weights` is compared as the text index's key. */
+const INDEX_SELF = new Set(['v', 'key', 'name', 'ns', 'background']);
+const TEXT_SELF = new Set(['weights', 'textIndexVersion']);
+
+/**
+ * True when a live index (from listIndexes) has a spec's key and exactly its options. Every other option counts as a
+ * difference, also one this code does not know: an index of the same name can delete documents (`expireAfterSeconds`),
+ * be out of use (`hidden`) or refuse writes (`unique`) — round C, M1.
+ */
 export function sameIndex(live: Document, spec: IndexSpec): boolean {
   const canon = (value: unknown) => BSON.EJSON.stringify(value ?? null, { relaxed: true });
   const isText = Object.values(spec.key).includes('text');
   const keyMatches = isText
     ? canon(live['weights']) === canon(Object.fromEntries(Object.keys(spec.key).map((field) => [field, 1])))
     : canon(live['key']) === canon(spec.key);
-  return (
-    keyMatches &&
-    Boolean(live['unique']) === Boolean(spec.unique) &&
-    canon(live['partialFilterExpression']) === canon(spec.partialFilterExpression) &&
-    (!isText || live['default_language'] === spec.default_language)
+  const wanted = isText ? { language_override: 'language', ...indexOptions(spec) } : indexOptions(spec);
+  const has = Object.fromEntries(
+    Object.entries(live).filter(
+      // An option that is off (`hidden: false`) is the same as none.
+      ([name, value]) => !INDEX_SELF.has(name) && !(isText && TEXT_SELF.has(name)) && value !== false,
+    ),
   );
+  const sorted = (options: Document) => canon(Object.entries(options).sort(([a], [b]) => (a < b ? -1 : 1)));
+  return keyMatches && sorted(has) === sorted(wanted);
 }

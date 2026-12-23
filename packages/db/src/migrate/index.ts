@@ -5,6 +5,7 @@ export { type Migration, MigrationError, type MigrationResult, runMigrations } f
 export {
   applySnapshot,
   currentSnapshot,
+  indexOptions,
   parseSnapshot,
   sameIndex,
   type SchemaSnapshot,
