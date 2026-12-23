@@ -4231,3 +4231,11 @@ check waits 600 ms before the flow goes on; before, "Your login is ready" was go
 over budgets".
 **Checked by** three specs in `e2e/a11y/` (docs/10 §1). **Only a phone can show** how TalkBack and VoiceOver speak and whether swiping
 changes the time wheels: `owner/SCREEN_READER_TEST.md`, O81.
+
+### #228 — T9.2 runs a medium load test, on this PC first — ACCEPTED (owner, 23 Dec 2026: "don't do that much load test … just a medium amount is okay. So you can make these changes in the plan")
+**Sizes (Claude Code's proposal, told to the owner the same morning):** (a) read mix about 300 rps for 3 min, was 2,000 rps
+for 10 min; (b) cache-miss storm and (d) push fan-out with 5,000 followers, was 50,000; (e) origin about 50 rps for 2 min, was
+300 rps. The resilience tests (f) and the query explain checks are unchanged: they add little or no load.
+**What this does not prove:** that the app holds 2,000 rps or a masjid with 50,000 followers. The scripts take the sizes as
+parameters, so the full-size run needs no new code. It is recommended before a launch beyond the pilot.
+**Staging:** no load against staging without the owner's go (it also needs a temporary Cloudflare / firewall allowance).
