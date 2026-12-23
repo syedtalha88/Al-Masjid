@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 220" role="img" aria-label="version-storm: p95 of each second (ms)" font-family="system-ui, sans-serif" font-size="12">
+<style>
+.bg { fill: #ffffff } .ink { fill: #191919 } .soft { fill: #666666 } .grid { stroke: #e4e4e4 } .limit { stroke: #666666 } .line { stroke: #257de0 }
+@media (prefers-color-scheme: dark) { .bg { fill: #191919 } .ink { fill: #efefef } .soft { fill: #9c9c9c } .grid { stroke: #383838 } .limit { stroke: #9c9c9c } .line { stroke: #338ced } }
+</style>
+<rect class="bg" width="100%" height="100%" rx="8"/>
+<text class="ink" x="16" y="22" font-size="14" font-weight="600">version-storm: p95 of each second (ms)</text>
+<line class="grid" x1="52" x2="704" y1="192.0" y2="192.0"/><text class="soft" x="44" y="196.0" text-anchor="end">0</text>
+<line class="grid" x1="52" x2="704" y1="154.0" y2="154.0"/><text class="soft" x="44" y="158.0" text-anchor="end">50</text>
+<line class="grid" x1="52" x2="704" y1="116.0" y2="116.0"/><text class="soft" x="44" y="120.0" text-anchor="end">100</text>
+<line class="grid" x1="52" x2="704" y1="78.0" y2="78.0"/><text class="soft" x="44" y="82.0" text-anchor="end">150</text>
+<line class="grid" x1="52" x2="704" y1="40.0" y2="40.0"/><text class="soft" x="44" y="44.0" text-anchor="end">200</text>
+<text class="soft" x="52.0" y="212" text-anchor="middle">0 s</text>
+<text class="soft" x="160.7" y="212" text-anchor="middle">10 s</text>
+<text class="soft" x="269.3" y="212" text-anchor="middle">20 s</text>
+<text class="soft" x="378.0" y="212" text-anchor="middle">30 s</text>
+<text class="soft" x="486.7" y="212" text-anchor="middle">40 s</text>
+<text class="soft" x="595.3" y="212" text-anchor="middle">50 s</text>
+<text class="soft" x="704.0" y="212" text-anchor="middle">60 s</text>
+<line class="limit" stroke-dasharray="4 4" x1="52" x2="704" y1="78.0" y2="78.0"/><text class="soft" x="704" y="72.0" text-anchor="end">limit 150 ms</text>
+<path class="line" d="M52.0 153.8L62.9 185.6L73.7 186.4L84.6 186.1L95.5 185.6L106.3 187.3L117.2 184.9L128.1 187.1L138.9 185.1L149.8 185.8L160.7 186.7L171.5 185.8L182.4 186.8L193.3 185.8L204.1 166.6L215.0 187.1L225.9 186.9L236.7 179.8L247.6 187.1L258.5 187.4L269.3 186.9L280.2 187.4L291.1 186.2L301.9 187.8L312.8 186.4L323.7 186.6L334.5 186.8L345.4 186.9L356.3 186.5L367.1 187.4L378.0 187.6L388.9 187.6L399.7 186.7L410.6 187.1L421.5 185.5L432.3 186.0L443.2 187.3L454.1 187.2L464.9 186.5L475.8 187.4L486.7 186.8L497.5 187.7L508.4 187.5L519.3 187.6L530.1 186.9L541.0 186.8L551.9 183.8L562.7 182.4L573.6 187.4L584.5 185.5L595.3 184.9L606.2 184.2L617.1 187.7L627.9 188.0L638.8 187.1L649.7 167.9L660.5 181.9L671.4 186.5L682.3 187.1L693.1 187.7L704.0 188.3" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

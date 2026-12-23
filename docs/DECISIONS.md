@@ -4494,6 +4494,11 @@ the first moments in each of its data centres.
 2. **Bundle parts side by side** (`getMasjidBundle`): the parts don't depend on each other, so the request waits for the database once instead of eleven times.
 3. **Caddy gets 256 MB instead of 128 MB**: with 128 MB it read its program and files from the disk again and again under load. `docker-compose.vps.yml` belongs to the host
    layer (#61), so staging gets it with O83.
+4. **`api-public` gets 1.00 CPU per copy instead of 0.75** (same file, same way to the server). Read mix at 300 requests/s straight after both copies restarted, 60 s each: p95 198 ms with
+   0.75, 54 ms with 1.00, 13 ms with 1.50; nothing else was changed. 1.00 and not 1.50, because staging and production share 4 CPUs (#42) and one copy should not be able to take more
+   than one of them. It is a limit, not a reservation.
+
+**Result.** Version storm: p95 2.3 s before, 7 ms after (`docs/reports/LOAD_T9.2.md`).
 
 **Why nothing wrong can be shared.**
 - **Every request still reads the masjid's version and status from the database first.** The key names masjid, version and status (bundle: also the date; feed: also type, audience,
@@ -4507,4 +4512,13 @@ the first moments in each of its data centres.
 **Tests.** `packages/api/test/shared-answers.int.test.ts` (removed post, switched-off UPI ID, suspended masjid, through the real admin routes, with 20 phones at once right before and after),
 `public-routes.int.test.ts` (masjids, audiences, types and page sizes at the same time), `shared-answers.test.ts`. With the version and the audience taken out of the key, six of them fail.
 
-**Rejected.** A shared store in Redis (one more thing that can be stale, and a round trip per request); a longer hold than 1 second (Cloudflare does that job).
+**Rejected.** A shared store in Redis (one more thing that can be stale, and a round trip per request); a longer hold than 1 second (Cloudflare does that job);
+a bigger connection pool (all 20 connections of a copy are in use at peaks of the 300/s runs, but the CPU ran out first).
+
+### #235 — May the public API use its whole connection pool at peaks? — OPEN (found in T9.2, 23 Dec 2026; owner, low urgency, O95)
+
+T9.2 asks that MongoDB connections "stay below pool/tier limits". The tier part holds (67 connections in all processes together). The pool part does not: at 300 requests/s each `api-public` copy has all
+20 connections of its pool open. A pool of 40 opened 56 in the two copies and was not faster (p95 83 ms against 54 ms, one run each).
+
+- **A (recommended): keep 20** and read the criterion as "below the tier limit, and p95 within target". A full pool makes requests wait a few milliseconds; it protects the database from too many at once.
+- **B: 40 connections** for `api-public`. The criterion is then met to the letter, without a gain in speed.

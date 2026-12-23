@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 220" role="img" aria-label="restart-worker: notifications delivered in each second" font-family="system-ui, sans-serif" font-size="12">
+<style>
+.bg { fill: #ffffff } .ink { fill: #191919 } .soft { fill: #666666 } .grid { stroke: #e4e4e4 } .limit { stroke: #666666 } .line { stroke: #257de0 }
+@media (prefers-color-scheme: dark) { .bg { fill: #191919 } .ink { fill: #efefef } .soft { fill: #9c9c9c } .grid { stroke: #383838 } .limit { stroke: #9c9c9c } .line { stroke: #338ced } }
+</style>
+<rect class="bg" width="100%" height="100%" rx="8"/>
+<text class="ink" x="16" y="22" font-size="14" font-weight="600">restart-worker: notifications delivered in each second</text>
+<line class="grid" x1="52" x2="704" y1="192.0" y2="192.0"/><text class="soft" x="44" y="196.0" text-anchor="end">0</text>
+<line class="grid" x1="52" x2="704" y1="161.6" y2="161.6"/><text class="soft" x="44" y="165.6" text-anchor="end">100</text>
+<line class="grid" x1="52" x2="704" y1="131.2" y2="131.2"/><text class="soft" x="44" y="135.2" text-anchor="end">200</text>
+<line class="grid" x1="52" x2="704" y1="100.8" y2="100.8"/><text class="soft" x="44" y="104.8" text-anchor="end">300</text>
+<line class="grid" x1="52" x2="704" y1="70.4" y2="70.4"/><text class="soft" x="44" y="74.4" text-anchor="end">400</text>
+<line class="grid" x1="52" x2="704" y1="40.0" y2="40.0"/><text class="soft" x="44" y="44.0" text-anchor="end">500</text>
+<text class="soft" x="52.0" y="212" text-anchor="middle">0 s</text>
+<text class="soft" x="193.7" y="212" text-anchor="middle">5 s</text>
+<text class="soft" x="335.5" y="212" text-anchor="middle">10 s</text>
+<text class="soft" x="477.2" y="212" text-anchor="middle">15 s</text>
+<text class="soft" x="619.0" y="212" text-anchor="middle">20 s</text>
+
+<path class="line" d="M52.0 176.8L80.3 74.7L108.7 102.0L137.0 90.8L165.4 126.0L193.7 140.0L222.1 161.6L250.4 191.1L278.8 192.0L307.1 191.1L335.5 109.9L363.8 105.1L392.2 101.4L420.5 125.1L448.9 91.4L477.2 113.3L505.6 105.7L533.9 87.1L562.3 105.1L590.6 102.6L619.0 89.6L647.3 132.7L675.7 188.7L704.0 192.0" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

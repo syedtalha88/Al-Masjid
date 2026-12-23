@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 220" role="img" aria-label="restart-api: p95 of each second (ms)" font-family="system-ui, sans-serif" font-size="12">
+<style>
+.bg { fill: #ffffff } .ink { fill: #191919 } .soft { fill: #666666 } .grid { stroke: #e4e4e4 } .limit { stroke: #666666 } .line { stroke: #257de0 }
+@media (prefers-color-scheme: dark) { .bg { fill: #191919 } .ink { fill: #efefef } .soft { fill: #9c9c9c } .grid { stroke: #383838 } .limit { stroke: #9c9c9c } .line { stroke: #338ced } }
+</style>
+<rect class="bg" width="100%" height="100%" rx="8"/>
+<text class="ink" x="16" y="22" font-size="14" font-weight="600">restart-api: p95 of each second (ms)</text>
+<line class="grid" x1="52" x2="704" y1="192.0" y2="192.0"/><text class="soft" x="44" y="196.0" text-anchor="end">0</text>
+<line class="grid" x1="52" x2="704" y1="154.0" y2="154.0"/><text class="soft" x="44" y="158.0" text-anchor="end">50</text>
+<line class="grid" x1="52" x2="704" y1="116.0" y2="116.0"/><text class="soft" x="44" y="120.0" text-anchor="end">100</text>
+<line class="grid" x1="52" x2="704" y1="78.0" y2="78.0"/><text class="soft" x="44" y="82.0" text-anchor="end">150</text>
+<line class="grid" x1="52" x2="704" y1="40.0" y2="40.0"/><text class="soft" x="44" y="44.0" text-anchor="end">200</text>
+<text class="soft" x="52.0" y="212" text-anchor="middle">0 s</text>
+<text class="soft" x="140.1" y="212" text-anchor="middle">10 s</text>
+<text class="soft" x="228.2" y="212" text-anchor="middle">20 s</text>
+<text class="soft" x="316.3" y="212" text-anchor="middle">30 s</text>
+<text class="soft" x="404.4" y="212" text-anchor="middle">40 s</text>
+<text class="soft" x="492.5" y="212" text-anchor="middle">50 s</text>
+<text class="soft" x="580.6" y="212" text-anchor="middle">60 s</text>
+<text class="soft" x="668.8" y="212" text-anchor="middle">70 s</text>
+<line class="limit" stroke-dasharray="4 4" x1="52" x2="704" y1="78.0" y2="78.0"/><text class="soft" x="704" y="72.0" text-anchor="end">limit 150 ms</text>
+<path class="line" d="M52.0 185.7L60.8 185.0L69.6 184.9L78.4 185.4L87.2 185.6L96.1 185.8L104.9 185.4L113.7 184.2L122.5 185.5L131.3 184.5L140.1 184.3L148.9 184.9L157.7 185.8L166.5 138.3L175.4 185.0L184.2 184.6L193.0 180.2L201.8 183.6L210.6 183.6L219.4 185.4L228.2 185.8L237.0 184.2L245.8 185.7L254.6 184.2L263.5 185.0L272.3 148.4L281.1 184.5L289.9 185.3L298.7 185.2L307.5 147.8L316.3 184.5L325.1 184.2L333.9 181.5L342.8 184.3L351.6 185.2L360.4 184.9L369.2 171.3L378.0 184.9L386.8 185.4L395.6 185.6L404.4 183.0L413.2 183.9L422.1 185.6L430.9 185.9L439.7 184.8L448.5 185.3L457.3 183.9L466.1 185.2L474.9 184.9L483.7 185.2L492.5 185.5L501.4 184.9L510.2 185.2L519.0 185.9L527.8 185.2L536.6 185.2L545.4 152.7L554.2 185.4L563.0 185.5L571.8 183.3L580.6 184.8L589.5 182.9L598.3 132.4L607.1 185.6L615.9 185.5L624.7 185.6L633.5 183.9L642.3 184.8L651.1 184.5L659.9 184.9L668.8 185.1L677.6 185.3L686.4 184.8L695.2 184.9L704.0 185.5" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>
