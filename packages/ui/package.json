@@ -27,7 +27,8 @@
     "./scanner": "./src/scanner/index.ts",
     "./scanner/fallback": "./src/scanner/fallback.ts",
     "./qr": "./src/qr/index.ts",
-    "./large-text": "./src/large-text.ts"
+    "./large-text": "./src/large-text.ts",
+    "./lost-modules": "./src/lost-modules.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",

@@ -4,6 +4,7 @@ import { configureZodForCsp } from '@mc/shared/browser';
 import { CLIENT_ENV_PREFIX, parseClientEnv } from '@mc/shared/env';
 import { fontBaseName, LOCALE_PRELOAD_FONTS } from '@mc/ui/fonts';
 import { markLargeText } from '@mc/ui/large-text';
+import { askAgainForLostModules } from '@mc/ui/lost-modules';
 import { CHUNK_GROUPS, mcLicenses, mcPwa } from '@mc/ui/vite';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
@@ -42,7 +43,7 @@ export default defineConfig(({ mode }) => {
       mcLegalGate(),
       // 05 §10 (T8.6): /licenses.json from the production dependency tree.
       mcLicenses(PKG_NAME),
-      mcLocaleBoot({ preloadFonts, before: [configureZodForCsp, markLargeText] }),
+      mcLocaleBoot({ preloadFonts, before: [configureZodForCsp, markLargeText, askAgainForLostModules] }),
       ...mcPwa({ app: 'admin' }),
     ],
     server: {

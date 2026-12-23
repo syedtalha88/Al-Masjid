@@ -4592,3 +4592,7 @@ last 15 runs).
   everything typed on it, by an error page. Both fixed in the same commit.
 - **L1, 28985d23:** the token of an invite link leaves the address bar and the history before the code of the flow is asked for, and stays only in memory. "Try again" asks for the code again without a reload. **Limit:** browsers
   before the change of the HTML standard in July 2026 can remember a lost file until the page is reloaded; there the admin taps the link once more (it is still unused).
+
+**Lost files on iPhones (24 Dec 2026).** "Try again" (point 5) did not work in WebKit, 8 of 8 tries: a failed `<link rel="modulepreload">` is remembered there, and after a reload the file is not asked for again. Measured with
+connections that were really dropped, so it is not an effect of the test. Vite adds such a link for every screen that loads later. Now `/boot.js` asks once with `fetch` for each file lost this way (`packages/ui/src/lost-modules.ts`),
+which clears the memory, also while there is still no network: 5 of 5 tries work, and a lost start file (`vendor`) comes back too, in both apps. Price: one spare request per lost file. Tried on WebKit for Linux, not on an iPhone.
