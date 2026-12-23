@@ -91,26 +91,54 @@ export async function followByCode(page: Page, appUrl: string, codes: readonly s
       }),
     ids,
   );
-  await page.reload().catch(async (error: unknown) => {
-    // WebKit: the app's own start-up navigation can interrupt the reload (CI 6 Nov 2026) — the page still loads.
-    if (!(error instanceof Error) || !error.message.includes('Frame load interrupted')) throw error;
-    await page.waitForLoadState('load');
-  });
+  await loadAgainIfLost(page, () => page.reload());
   return ids;
 }
 
 /**
- * `page.goto` right after {@link followByCode}: on WebKit the reload's own load can still be on its way and interrupt
- * the next navigation ("is interrupted by another navigation"). Waits for that load, then navigates once more.
+ * Errors of a page load that got lost on WebKit: the app's own start or an earlier load interrupted it, or the browser's
+ * network process went away under it ("internal error", with and without a service worker). Killing that process during a
+ * reload gives the same message, and a page's IndexedDB goes with it.
  */
-export async function gotoAfterStart(page: Page, url: string): Promise<void> {
+const LOST_LOAD = /Frame load interrupted|is interrupted by another navigation|WebKit encountered an internal error/;
+
+/**
+ * Runs a `goto` / `reload`. When the load got lost ({@link LOST_LOAD}): waits for the page at hand, puts the device
+ * document back as it was, and loads once more; a second failure counts.
+ */
+async function loadAgainIfLost(page: Page, load: () => Promise<unknown>): Promise<void> {
+  const device = await storedDevice(page);
   try {
-    await page.goto(url);
+    await load();
   } catch (error: unknown) {
-    if (!(error instanceof Error) || !error.message.includes('is interrupted by another navigation')) throw error;
+    if (!(error instanceof Error) || !LOST_LOAD.test(error.message)) throw error;
     await page.waitForLoadState('load');
-    await page.goto(url);
+    await page.evaluate(
+      (value) =>
+        new Promise<void>((resolve, reject) => {
+          const open = indexedDB.open('mc-device');
+          open.onupgradeneeded = () => {
+            open.result.createObjectStore('kv');
+          };
+          open.onsuccess = () => {
+            const put = open.result.transaction('kv', 'readwrite').objectStore('kv').put(value, 'device');
+            put.onsuccess = () => {
+              resolve();
+            };
+            put.onerror = () => {
+              reject(new Error('could not put the device document back'));
+            };
+          };
+        }),
+      device,
+    );
+    await load();
   }
+}
+
+/** `page.goto` right after {@link followByCode}: on WebKit the reload's own load can still be on its way and interrupt it. */
+export async function gotoAfterStart(page: Page, url: string): Promise<void> {
+  await loadAgainIfLost(page, () => page.goto(url));
 }
 
 /**
