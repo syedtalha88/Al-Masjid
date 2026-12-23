@@ -110,8 +110,10 @@ async function followLinkJourney(page: Page, browserName: string, locale: (typeo
     );
   }
   expect(new URL(page.url()).pathname).toBe('/');
-  const device = await storedDevice(page);
-  expect(device?.['follows']).toEqual([expect.objectContaining({ sync: 'synced' })]);
+  // The answer has arrived; the app then notes it in its device document.
+  await expect
+    .poll(async () => (await storedDevice(page))?.['follows'])
+    .toEqual([expect.objectContaining({ sync: 'synced' })]);
   // Home shows the followed masjid with the next jamaat's live countdown (its rolling digits) — in every locale. For the
   // ten minutes after a jamaat starts the countdown reads "Jamaat now" (no digits, a pulsing dot): this test runs on the
   // real clock and once failed at 20:30 IST, Alpha's Isha (CI 2 Nov 2026).
