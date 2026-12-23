@@ -55,10 +55,15 @@ jobs:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
-      - name: Promote the staging server image (same digest)
+      # The staging workflow pushes the tag before it checks the image, so a tag alone does not mean "checked": the same
+      # check runs here on the digest itself, before anything is tagged for production or signed (T9.5, DECISIONS #229).
+      - name: Promote the staging server image (same digest, no test hooks)
         run: |
           source="$REGISTRY/al-masjid-server:sha-$RELEASE"
           digest=$(docker buildx imagetools inspect "$source" --format '{{json .Manifest}}' | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).digest")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no server image for $RELEASE"; exit 1; }
+          docker pull --quiet "$REGISTRY/al-masjid-server@$digest"
+          node scripts/check-server-image.mjs "$REGISTRY/al-masjid-server@$digest"
           docker buildx imagetools create --tag "$REGISTRY/al-masjid-server:prod-sha-$RELEASE" "$REGISTRY/al-masjid-server@$digest"
           echo "SERVER_DIGEST=$digest" >> "$GITHUB_ENV"
 
