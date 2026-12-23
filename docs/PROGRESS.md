@@ -61,6 +61,10 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   F82, one UPI ID can be switched off (#233): Super Admin switch, alerts, migration 0035 7d89294 · an approved change waits while read-only is on 0c96630 · the musalli
   app shows a UPI ID only after a fresh check 7e40437 · e2e ce9ce6e. Policy layer: the guard refuses filters and sorts it can't read, and a scope that may write but not
   read d5ed62f · the grievance list says when it is not complete bd7efaf (#221 corrected). O75 is done (GitHub CLI). Not yet seen on CI.
+  Security review of F82 (U1 to U7, note in #233; all confirmed first, only the CDN part of U3 was too strict): a switched-off UPI ID stays off for the masjid, other places with the
+  same ID are shown, migration 0036 8000ec9b (U1, U5) · a held-back change gets its real date 5aca8adb (U6) · lost alerts are said and can be sent again 9e6bf3ae (U4) · the versions
+  answer is at most 15 s old and can be purged db497fb1 (U3) · only the server's own answer confirms a UPI ID 0c26b539 (U2) · e2e 4fe92b91 · docs 3e2d81ad. U7 needed no code.
+  Not yet seen on CI.
   Musalli app problems seen on CI, two of them real:
   - **With "reduce motion" on, every bottom sheet stayed below the screen** (only the page went dark), in both apps: fixed 2d18ce8. The tests had not seen it
     because Playwright scrolled the sheet into view. In the code since Phase 0
@@ -84,8 +88,12 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     `--exclude` in one part, alone in the other), then `node ../../scripts/vitest-int.mjs --coverage --mergeReports=<dir>` in the package folder.
   - The promotion step of `deploy-prod.yml` was tried only on this PC (its script with a stand-in for `docker buildx` and `docker pull`, the real check on real
     images); the first real run is the production release (T9.6).
-  - The local stack runs the build of 2802a84 (test build, rebuilt 23 Dec), with migration 0035 applied and the new `redis.conf` (AN6).
+  - The local stack runs the build of 0c26b539 (test build, rebuilt 23 Dec), with migration 0036 applied and the new `redis.conf` (AN6).
   - A screen that shows a UPI ID, its QR or a pay button must ask `useUpiCheck` (`apps/app/src/lib/upi-check.ts`, #233): never show them from the phone's own copy alone.
+    Only an answer from the server itself counts (`confirmed-versions.ts`, filled by `client.versions()`; never by an answer with `X-MC-SW`): a test must serve the versions
+    request over the network, not from the worker's cache.
+  - "Was this UPI ID switched off in this masjid?" is answered in one place, `switchedOffUpi` (`packages/db/src/repos/upi-off.ts`). Compare UPI IDs with `vpaKey` (`@mc/domain`), never with `===`.
+  - Running only some files with `test:int` ends with an error because of the coverage gate: look at "Tests … passed", not at the exit code.
     A Playwright click on such a button waits for the check: give it a short `timeout` inside `toPass`.
   - e2e on this PC can fail at once with `ENOTFOUND admin.localhost`: its DNS server no longer answers `*.localhost` (Node asks it, Chromium does not). Without
     touching the hosts file: a small file that replaces `dns.lookup` for names ending in `.localhost` by `localhost`, loaded with
@@ -102,7 +110,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     that differ by a badge number or an animation frame: keep only the screens you changed on purpose.
   - `scoped()` refuses a filter or sort on a field the scope's cell hides (#221), in tests too: look the ids up with the
     raw collection, or use `idsWhere` in a repository.
-  - Bundle room is small: admin initial JS 233.13 of 234 kB, musalli app 195.35 of 196 kB (#227). A small module that imports zod
+  - Bundle room is small: admin initial JS 233.58 of 234 kB, musalli app 195.61 of 196 kB (23 Dec, after the F82 review). A small module that imports zod
     from a lazy chunk split the admin's zod out of the `contracts` chunk (+3.5 kB): keep such imports out of lazy chunks.
   - Focus and motion (#227): use `Pressable`, `Sheet`, `Dialog`; they give the focus back. New screens and buttons of the walked lists
     (`e2e/support/walk.ts`) are checked by `e2e/a11y/focus.spec.ts`. Changed labels on the 10 flows: change
