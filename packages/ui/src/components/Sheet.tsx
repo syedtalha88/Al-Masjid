@@ -134,7 +134,6 @@ export function Sheet({ open, onClose, title, snaps = ['content'], closeButton =
     if (!node) return;
     closing.current = false;
     const spring = () => {
-      node.scrollTop = 0;
       measureSnaps();
       const first = toPercent(snapOffsets.current[0] ?? 0);
       if (reduced) {
@@ -157,10 +156,6 @@ export function Sheet({ open, onClose, title, snaps = ['content'], closeButton =
     let timer = setTimeout(() => {
       node.showModal();
       heading.current?.focus({ preventScroll: true });
-      // showModal() focuses the first focusable element while the panel is still off-screen (translated 100% down)
-      // and scrolls the overflow-hidden dialog to show it; that offset would stay and lift the whole sheet. The
-      // dialog itself never scrolls (its content does).
-      node.scrollTop = 0;
       timer = setTimeout(spring, 0);
     }, 0);
     return () => {
@@ -320,7 +315,10 @@ export function Sheet({ open, onClose, title, snaps = ['content'], closeButton =
         setMounted(false);
         onCloseRef.current();
       }}
-      className="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-transparent"
+      // `overflow-clip`, not `hidden`: showModal() focuses a control while the panel is still off-screen, and a `hidden`
+      // box can be scrolled to show it (WebKit even does so a moment later). On a slow phone the sheet then stands half
+      // open and drops away again before it slides in; a tap in between is lost. The dialog never scrolls, its content does.
+      className="m-0 h-dvh max-h-none w-full max-w-none overflow-clip bg-transparent p-0 backdrop:bg-transparent"
     >
       {/* Tapping outside closes; keyboard users have Esc and the close button. */}
       <div

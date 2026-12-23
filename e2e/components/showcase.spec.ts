@@ -137,6 +137,27 @@ test('sheet: focus moves in and is trapped; Esc closes and focus returns to the 
   if (browserName !== 'webkit') await expect(opener).toBeFocused();
 });
 
+test('sheet: slides in from below — the browser never scrolls it into view first', async ({ page }) => {
+  await openShowcase(page);
+  // showModal() focuses a control of the panel that still waits below the screen. When the dialog could be scrolled to
+  // it, the sheet stood half open before its spring and a first tap ("5" of 5000) was lost (WebKit, CI 23 Dec 2026).
+  const scrolls = await page.evaluateHandle(() => {
+    const seen: string[] = [];
+    window.addEventListener(
+      'scroll',
+      ({ target }) => {
+        if (target instanceof HTMLDialogElement) seen.push('scroll');
+      },
+      true,
+    );
+    return seen;
+  });
+  await page.getByRole('button', { name: 'Open sheet' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await restingTop(page);
+  expect(await scrolls.jsonValue()).toEqual([]);
+});
+
 test('sheet: a short drag snaps back, a long drag dismisses', async ({ page }) => {
   await openShowcase(page);
   await page.getByRole('button', { name: 'Open sheet' }).click();
