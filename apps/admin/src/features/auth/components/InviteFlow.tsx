@@ -133,10 +133,10 @@ export function InviteFlow({ onDone }: InviteFlowProps) {
   const googleOffered = emailAllowed && methods.data?.google === true;
   if (done) {
     return (
-      <FlowLayout>
+      <FlowLayout view="done">
         <div className="my-auto flex flex-col items-center gap-4 text-center">
           <SuccessCheck title={t('invite.done')} onComplete={onDone} />
-          <p className="type-title2 text-text">{t('invite.done')}</p>
+          <h1 className="type-title2 text-text">{t('invite.done')}</h1>
         </div>
       </FlowLayout>
     );
@@ -168,6 +168,7 @@ export function InviteFlow({ onDone }: InviteFlowProps) {
 
   return (
     <FlowLayout
+      view={mode}
       footer={
         mode === 'email' ? (
           <Button

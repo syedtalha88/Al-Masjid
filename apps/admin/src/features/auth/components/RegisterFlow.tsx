@@ -52,6 +52,7 @@ export function RegisterFlow() {
   if (registration.step === 'sent') {
     return (
       <FlowLayout
+        view={registration.step}
         footer={
           <Button size="lg" fullWidth onPress={toLogin}>
             {t('register.backToLogin')}
@@ -75,6 +76,7 @@ export function RegisterFlow() {
       (googleOutcome === 'taken' ? t('register.taken') : googleOutcome ? googleOutcomeText(googleOutcome) : null);
     return (
       <FlowLayout
+        view={registration.step}
         footer={
           <>
             {methods.data?.google ? (
@@ -116,6 +118,7 @@ export function RegisterFlow() {
   const { form, errors, set } = registration;
   return (
     <FlowLayout
+      view={registration.step}
       footer={
         <Button
           size="lg"

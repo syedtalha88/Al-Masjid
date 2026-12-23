@@ -67,6 +67,7 @@ export function LoginScreen() {
 
   return (
     <FlowLayout
+      view={mode}
       footer={
         mode === 'email' ? (
           <Button

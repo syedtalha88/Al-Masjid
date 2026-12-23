@@ -86,11 +86,14 @@ function FillForm({ draft }: { readonly draft: NoticeDraft }) {
   const { masjid } = useSelectedMasjid(me.masjids);
   const templates = useNoticeTemplates(masjid?.id);
   const today = calendarDateInZone(useMinute());
-  // Each refused "Next" brings the list of what is missing into view (it sits above the bar, often off screen).
+  // Each refused "Next" goes to the list of what is missing: into view (it sits above the bar, often off screen) and with
+  // the focus, so a screen reader reads it.
   const [tried, setTried] = useState(0);
   const issueList = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (tried > 0) issueList.current?.scrollIntoView({ block: 'center' });
+    if (tried === 0) return;
+    issueList.current?.focus({ preventScroll: true });
+    issueList.current?.scrollIntoView({ block: 'center' });
   }, [tried]);
   const [picking, setPicking] = useState<'eventDate' | 'eventTime' | null>(null);
 
@@ -233,7 +236,9 @@ function FillForm({ draft }: { readonly draft: NoticeDraft }) {
           }}
         />
 
-        <div ref={issueList}>{tried > 0 ? <NoticeIssues issues={issues} params={template?.params ?? []} /> : null}</div>
+        <div ref={issueList} tabIndex={-1} className="outline-none">
+          {tried > 0 ? <NoticeIssues issues={issues} params={template?.params ?? []} /> : null}
+        </div>
 
         <PublishBar
           actionLabel={t('notice.next')}

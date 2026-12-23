@@ -1,6 +1,7 @@
 import { useTranslation } from '@mc/i18n/react';
 import { Button, InfoNote, TextField } from '@mc/ui/components';
 import { EnvelopeIcon } from '@mc/ui/icons';
+import { useEffect, useRef } from 'react';
 
 import type { EmailLogin as EmailLoginState } from '../hooks/use-email-login.ts';
 
@@ -21,8 +22,23 @@ export function EmailLogin({ login, variant = 'login' }: EmailLoginProps) {
     event.preventDefault();
     void (login.step === 'email' ? login.send() : login.verify());
   };
+  // The code field replaces the address field: the keyboard is ready for it, and the note above is read out.
+  const form = useRef<HTMLFormElement>(null);
+  const step = useRef(login.step);
+  useEffect(() => {
+    if (step.current === login.step) return;
+    step.current = login.step;
+    form.current?.querySelector('input')?.focus();
+  }, [login.step]);
+  const sent = invite
+    ? t('account.emailCodeSent', { email: login.sentTo })
+    : t('login.codeSent', { email: login.sentTo });
   return (
-    <form className="flex w-full flex-col gap-4 text-start" noValidate onSubmit={submit}>
+    <form ref={form} className="flex w-full flex-col gap-4 text-start" noValidate onSubmit={submit}>
+      {/* There before the note, so the note is announced; `contents`: no gap while it is empty. */}
+      <div role="status" className="contents">
+        {login.step === 'code' ? <InfoNote>{sent}</InfoNote> : null}
+      </div>
       {login.step === 'email' ? (
         <TextField
           label={t('login.emailLabel')}
@@ -40,27 +56,21 @@ export function EmailLogin({ login, variant = 'login' }: EmailLoginProps) {
           }}
         />
       ) : (
-        <>
-          <InfoNote>
-            {invite
-              ? t('account.emailCodeSent', { email: login.sentTo })
-              : t('login.codeSent', { email: login.sentTo })}
-          </InfoNote>
-          <TextField
-            label={t('login.codeLabel')}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]*"
-            maxLength={6}
-            dir="ltr"
-            value={login.code}
-            error={login.error ?? undefined}
-            hint={invite ? t('invite.noMail') : t('login.noMail')}
-            onChange={(event) => {
-              login.setCode(event.target.value);
-            }}
-          />
-        </>
+        <TextField
+          key="code"
+          label={t('login.codeLabel')}
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9]*"
+          maxLength={6}
+          dir="ltr"
+          value={login.code}
+          error={login.error ?? undefined}
+          hint={invite ? t('invite.noMail') : t('login.noMail')}
+          onChange={(event) => {
+            login.setCode(event.target.value);
+          }}
+        />
       )}
       <Button type="submit" size="lg" fullWidth loading={login.busy} leadingIcon={<EnvelopeIcon />}>
         {login.step === 'email'
