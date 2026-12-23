@@ -11,7 +11,8 @@ state="$root/state"
 mkdir -p "$stub" "$state/staging" "$root/archive/day" "$root/etc" "$root/c"
 export STUB_DIR="$root"
 
-# $STUB_DIR/c/<id>: "<project> <service> <status> <health> <restarts>"; $STUB_DIR/exec-fails: no container takes alerts.
+# $STUB_DIR/c/<id>: "<project> <service> <status> <health> <restarts>"; $STUB_DIR/exec-fails: no container takes alerts
+# (its content is the exit code of `ops.mjs alert`, default 1).
 cat >"$stub/docker" <<'EOF'
 #!/usr/bin/env bash
 case "$1" in
@@ -36,10 +37,14 @@ case "$1" in
     ;;
   inspect)
     read -r p s status health restarts <"$STUB_DIR/c/${*: -1}" || exit 1
-    echo "/$p-$s-1 $status $health $restarts"
+    echo "/$p-$s-1 $status $health $restarts $s"
     ;;
   exec)
-    [ ! -e "$STUB_DIR/exec-fails" ] || exit 1
+    echo "$2 ${*:4}" >>"$STUB_DIR/asked"
+    if [ -e "$STUB_DIR/exec-fails" ]; then
+      code=$(cat "$STUB_DIR/exec-fails")
+      exit "${code:-1}"
+    fi
     echo "$2 ${*:4}" >>"$STUB_DIR/alerts"
     ;;
 esac
@@ -63,6 +68,7 @@ fine() { # everything as it should be, nothing remembered
   find "$root/c" "$state/watch" "$state/failures" -type f -delete 2>/dev/null
   rm -f "$root/exec-fails" "$root/docker-down"
   : >"$root/alerts"
+  : >"$root/asked"
   printf 'Use%% IUse%% Mounted on\n 41%%   12%% /\n 41%%   12%% /\n' >"$root/df"
   printf 'MemTotal: 4000000 kB\nMemFree: 100000 kB\nMemAvailable: 2000000 kB\n' >"$root/meminfo"
   for svc in web api-public api-admin worker redis; do echo "mc-staging $svc running healthy 0" >"$root/c/s-$svc"; done
@@ -72,6 +78,9 @@ fine() { # everything as it should be, nothing remembered
 }
 echo "2026-12-23T00:00:00Z abc def" >"$state/staging/releases.log"
 alerts() { wc -l <"$root/alerts"; }
+later() { # <seconds> <type> — as if that much time had passed since the alerts of this type
+  awk -v s="$1" '{$1 -= s; print}' "$state/watch/$2.alerted" >"$root/later" && cp "$root/later" "$state/watch/$2.alerted"
+}
 
 fine; run; run
 check "all is well: quiet, exit 0, the run is recorded" \
@@ -85,10 +94,14 @@ check "still full in the next run: one alert through api-admin" \
   '[ "$got" -eq 0 ] && [ "$(cat "$root/alerts")" = "s-api-admin dist/ops.mjs alert server_disk" ]'
 run; run
 check "not alerted again within a day" '[ "$(alerts)" -eq 1 ]'
-echo $(($(date +%s) - 86500)) >"$state/watch/disk.alerted"; run
+later 86400 disk; run
 check "alerted again after a day" '[ "$(alerts)" -eq 2 ]'
 printf 'Use%% IUse%% Mounted on\n 60%%   12%% /\n' >"$root/df"; run
-check "space again: the problem is cleared" '[ ! -e "$state/watch/disk.problem" ] && grep -q "disk is fine again" "$root/out"'
+check "space again: the problem is cleared" '[ ! -e "$state/watch/disk.problem" ] && grep -q "disk: fine again: / space" "$root/out"'
+printf 'Use%% IUse%% Mounted on\n 91%%   12%% /\n' >"$root/df"; run; run
+check "full again within the hour: the same problem, no new alert" '[ -e "$state/watch/disk.problem" ] && [ "$(alerts)" -eq 2 ]'
+later 3601 disk; run
+check "still full when the hour is over: alerted" '[ "$(alerts)" -eq 3 ]'
 
 fine; printf 'Use%% IUse%% Mounted on\n 40%%   90%% /\n -    -  /x\n' >"$root/df"; run
 check "inodes used up count as a full disk" 'grep -q "90% of its inodes" "$state/watch/disk.problem"'
@@ -117,6 +130,37 @@ check "while a deploy replaces containers, a missing one is no problem" '[ ! -e 
 wait; run
 check "after the deploy it is" 'grep -q "worker is not running" "$state/watch/service.problem"'
 
+# Each problem counts on its own (security review M1).
+fine; mkdir -p "$state/production"; echo "2026-12-23T00:00:00Z abc def" >"$state/production/releases.log"
+for svc in web api-public api-admin worker redis; do echo "mc-production $svc running healthy 0" >"$root/c/p-$svc"; done
+rm "$root"/c/s-*; run; run
+check "staging stopped: one alert for all of it" '[ "$(alerts)" -eq 1 ] && [ "$(wc -l <"$state/watch/service.alerted")" -eq 5 ]'
+rm "$root/c/p-redis"; run
+check "production's Redis stops too: noted" '[ "$(alerts)" -eq 1 ] && grep -q "production: redis is not running" "$state/watch/service.problem"'
+run
+check "and alerted, although staging was alerted minutes ago" '[ "$(alerts)" -eq 2 ] && grep -q "alerted (container production redis)" "$root/out"'
+run; run
+check "then quiet" '[ "$(alerts)" -eq 2 ]'
+rm -r "$state/production"
+
+# A deploy, or a Docker that does not answer, says nothing about the containers (security review L1).
+fine; rm "$root/c/s-worker"; run; run
+( flock 9; sleep 3 ) 9>"$root/deploy.lock" &
+sleep 0.5; run
+check "a deploy in between keeps what was known, without calling it fine" \
+  '[ "$got" -eq 0 ] && grep -q "worker is not running" "$state/watch/service.problem" && ! grep -q "fine again" "$root/out" && [ -s "$state/watch/service.alerted" ]'
+wait; run; run
+check "after it the old problem is not alerted a second time" '[ "$(alerts)" -eq 1 ]'
+touch "$root/docker-down"; run; rm "$root/docker-down"; run; run
+check "nor after Docker was away for a moment" '[ "$(alerts)" -eq 1 ]'
+echo "mc-staging worker running healthy 0" >"$root/c/s-worker"; run
+check "the worker is back: fine again" '[ ! -e "$state/watch/service.problem" ] && grep -q "fine again: container staging worker" "$root/out"'
+fine; rm "$root/c/s-worker"; run
+( flock 9; sleep 3 ) 9>"$root/deploy.lock" &
+sleep 0.5; run
+check "a problem seen once is not alerted during a deploy" '[ "$(alerts)" -eq 0 ]'
+wait
+
 fine; mkdir -p "$state/failures"; echo "2026-12-23T03:00:00Z" >"$state/failures/mc-log-archive.service"; run; run
 check "a failed server task is alerted" \
   'grep -q "mc-log-archive.service failed at 2026-12-23T03:00:00Z" "$state/watch/service.problem" && grep -q "server_service" "$root/alerts"'
@@ -133,6 +177,14 @@ run
 check "an alert nobody takes fails the run (mc-failure marker)" '[ "$got" -eq 1 ] && grep -q "NO ALERT" "$root/out" && [ ! -e "$state/watch/service.alerted" ]'
 rm "$root/exec-fails"; run
 check "and is tried again in the next run" '[ "$got" -eq 0 ] && [ -e "$state/watch/service.alerted" ]'
+
+# Redis away: `ops.mjs` could tell only Sentry (exit 75, security review L3).
+fine; echo "mc-staging api-admin running healthy 0" >"$root/c/s-api-admin2"; rm "$root/c/s-redis"
+echo 75 >"$root/exec-fails"; run; run; run; run
+check "only Sentry: asked once, not once per container and run" \
+  '[ "$got" -eq 0 ] && [ "$(wc -l <"$root/asked")" -eq 1 ] && ! grep -q "NO ALERT" "$root/out"'
+rm "$root/exec-fails"; later 3601 service; run
+check "an hour later the push is tried again" '[ "$(alerts)" -eq 1 ]'
 
 fine; rm "$state/staging/releases.log"; find "$root/c" -type f -delete; run
 check "nothing deployed on this server: no containers expected" '[ "$got" -eq 0 ] && [ ! -e "$state/watch/service.problem" ]'

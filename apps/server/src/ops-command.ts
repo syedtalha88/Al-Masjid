@@ -19,6 +19,22 @@ export function parseOpsCommand(args: readonly string[]): OpsCommand | null {
   return null;
 }
 
+/** Exit codes of `ops.mjs alert`; watch.sh acts on them. */
+export const ALERT_EXIT = {
+  /** The push is on its way. */
+  handedOver: 0,
+  /** Nobody could be told. */
+  failed: 1,
+  /** Only Sentry was told (Redis is away): asking this environment's other containers would only send the same report. */
+  sentryOnly: 75,
+} as const;
+
+/** @returns the exit code for an alert whose push was enqueued or not, with or without Sentry. */
+export function alertExit(pushed: boolean, reported: boolean): number {
+  if (pushed) return ALERT_EXIT.handedOver;
+  return reported ? ALERT_EXIT.sentryOnly : ALERT_EXIT.failed;
+}
+
 /** What Sentry shows (and mails): one issue per kind of server problem. */
 export class ServerProblemError extends Error {
   constructor(type: ServerAlertType) {

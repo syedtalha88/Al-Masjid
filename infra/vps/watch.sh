@@ -7,7 +7,9 @@
 #            log-archive run failed; no log archive for 3 hours (CERT-In)
 # A problem seen in two runs in a row is alerted through the app's own routes: `ops.mjs alert` inside a running api-admin
 # container (Super Admin push + Sentry e-mail) — so this script needs no credential and no new service — and again every
-# 24 hours while it lasts. The details go to the journal (archived) and to <state>/watch, where check.sh shows them.
+# 24 hours while it lasts. Each problem (a disk, one service of one environment, a server task) counts on its own, so a
+# stopped staging never hides a production problem; one that comes back within an hour is the same one. The details go to
+# the journal (archived) and to <state>/watch, where check.sh shows them.
 # An alert that cannot be handed over fails the run (mc-failure marker). A server that is gone altogether cannot report
 # itself: that is the outside uptime monitor's job.
 set -uo pipefail
@@ -23,63 +25,71 @@ DISK_MAX=85           # percent used
 MEMORY_MIN=10         # percent available
 RESTARTS_PER_HOUR=3   # of one container
 REALERT_S=86400
+QUIET_S=3600          # after a problem has gone, or when only Sentry could be told
+SENTRY_ONLY=75        # exit code of `ops.mjs alert` (apps/server/src/ops-command.ts)
 
 umask 077
 mkdir -p "$WATCH"
 now=$(date +%s)
-declare -A details=([disk]='' [memory]='' [service]='')
-found() { details[$1]+="$2"$'\n'; } # <disk|memory|service> <what>
+declare -A details=([disk]='' [memory]='' [service]='') # lines "<key> TAB <what>"
+found() { details[$1]+="$2"$'\t'"$3"$'\n'; } # <disk|memory|service> <key: which problem> <what>
 
 # --- Disk ---------------------------------------------------------------------------------------------------------
 while read -r used inodes mount; do
   used=${used%\%} inodes=${inodes%\%}
-  [[ "$used" =~ ^[0-9]+$ ]] && [ "$used" -ge "$DISK_MAX" ] && found disk "$mount is $used% full"
-  [[ "$inodes" =~ ^[0-9]+$ ]] && [ "$inodes" -ge "$DISK_MAX" ] && found disk "$mount has used $inodes% of its inodes"
+  [[ "$used" =~ ^[0-9]+$ ]] && [ "$used" -ge "$DISK_MAX" ] && found disk "$mount space" "$mount is $used% full"
+  [[ "$inodes" =~ ^[0-9]+$ ]] && [ "$inodes" -ge "$DISK_MAX" ] && found disk "$mount inodes" "$mount has used $inodes% of its inodes"
 done < <(df --output=pcent,ipcent,target / /var/lib/docker "$ARCHIVE" 2>/dev/null | tail -n +2 | sort -u)
 
 # --- Memory -------------------------------------------------------------------------------------------------------
 available=$(awk '$1 == "MemTotal:" {t = $2} $1 == "MemAvailable:" {a = $2} END {if (t > 0) print int(a * 100 / t)}' "$MEMINFO")
-if [ -n "$available" ] && [ "$available" -lt "$MEMORY_MIN" ]; then found memory "only $available% of the memory is available"; fi
+if [ -n "$available" ] && [ "$available" -lt "$MEMORY_MIN" ]; then found memory memory "only $available% of the memory is available"; fi
 
 # --- Containers (not while a deploy replaces them) ----------------------------------------------------------------
 deploying() { [ -e "$DEPLOY_LOCK" ] && ! flock -n "$DEPLOY_LOCK" true; }
 label() { printf 'label=com.docker.compose.%s' "$1"; }
 
-containers() {
-  local env svc id name status health restarts first history="$WATCH/restarts" kept deployed=0
+containers() { # every key starts with "container ": <environment, or edge> <service>
+  local env svc id name status health restarts first project history="$WATCH/restarts" kept deployed=0
   for env in staging production; do
     [ -s "$STATE_ROOT/$env/releases.log" ] || continue # not deployed on this server
     deployed=1
     for svc in web api-public api-admin worker redis; do
       [ -n "$(docker ps -q --filter "$(label "project=mc-$env")" --filter "$(label "service=$svc")")" ] ||
-        found service "$env: $svc is not running"
+        found service "container $env $svc" "$env: $svc is not running"
     done
   done
   [ "$deployed" -eq 1 ] || return 0
-  [ -n "$(docker ps -q --filter "$(label project=mc-edge)")" ] || found service "the edge router is not running"
+  [ -n "$(docker ps -q --filter "$(label project=mc-edge)")" ] ||
+    found service "container edge router" "the edge router is not running"
 
   # Restart counts of the last hour, one line per run and container: "<epoch> <container id> <count>".
   kept=$(awk -v since=$((now - 3600)) '$1 >= since' "$history" 2>/dev/null)
-  for id in $(for project in mc-edge mc-staging mc-production; do
-    docker ps -aq --no-trunc --filter "$(label "project=$project")" --filter "$(label oneoff=False)"
-  done); do
-    read -r name status health restarts < <(docker inspect \
-      -f '{{.Name}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}} {{.RestartCount}}' "$id" 2>/dev/null)
-    [[ "${restarts:-}" =~ ^[0-9]+$ ]] || continue # removed meanwhile
-    name=${name#/}
-    if [ "$status" != running ]; then found service "$name is $status"; fi
-    if [ "$health" = unhealthy ]; then found service "$name is unhealthy"; fi
-    first=$(awk -v id="$id" '$2 == id {print $3; exit}' <<<"$kept")
-    if [ $((restarts - ${first:-$restarts})) -ge "$RESTARTS_PER_HOUR" ]; then
-      found service "$name restarted $((restarts - first)) times within an hour"
-    fi
-    kept+=$'\n'"$now $id $restarts"
+  for project in mc-edge mc-staging mc-production; do
+    for id in $(docker ps -aq --no-trunc --filter "$(label "project=$project")" --filter "$(label oneoff=False)"); do
+      read -r name status health restarts svc < <(docker inspect \
+        -f '{{.Name}} {{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}} {{.RestartCount}} {{index .Config.Labels "com.docker.compose.service"}}' "$id" 2>/dev/null)
+      [[ "${restarts:-}" =~ ^[0-9]+$ ]] || continue # removed meanwhile
+      name=${name#/} svc="container ${project#mc-} $svc"
+      if [ "$status" != running ]; then found service "$svc" "$name is $status"; fi
+      if [ "$health" = unhealthy ]; then found service "$svc" "$name is unhealthy"; fi
+      first=$(awk -v id="$id" '$2 == id {print $3; exit}' <<<"$kept")
+      if [ $((restarts - ${first:-$restarts})) -ge "$RESTARTS_PER_HOUR" ]; then
+        found service "$svc" "$name restarted $((restarts - first)) times within an hour"
+      fi
+      kept+=$'\n'"$now $id $restarts"
+    done
   done
   printf '%s\n' "$kept" | sed '/^$/d' >"$history"
 }
+# Not looked at is not "fine": what was known about the containers stays as it is, without an alert.
+unknown=''
 if ! docker info >/dev/null 2>&1; then
-  found service "Docker does not answer"
-elif ! deploying; then
+  found service docker "Docker does not answer"
+  unknown=$(grep '^container ' "$WATCH/service.seen" 2>/dev/null)
+elif deploying; then
+  unknown=$(grep '^container ' "$WATCH/service.seen" 2>/dev/null)
+else
   containers
 fi
 
@@ -87,47 +97,92 @@ fi
 for marker in "$FAILURES"/*; do
   [ -e "$marker" ] || continue
   unit=$(basename "$marker")
-  [ "$unit" = mc-watch.service ] || found service "the server task $unit failed at $(cat "$marker")"
+  [ "$unit" = mc-watch.service ] || found service "task $unit" "the server task $unit failed at $(cat "$marker")"
 done
 if [ -s "$ENV_ROOT/log-archive.pub" ] &&
   [ -z "$(find "$ARCHIVE" -name '*.log.gz.age' -mmin -180 -print -quit 2>/dev/null)" ]; then
-  found service "no log archive was written in the last 3 hours"
+  found service log-archive "no log archive was written in the last 3 hours"
 fi
 
 # --- Alerts -------------------------------------------------------------------------------------------------------
-hand_over() { # <type> — production's api-admin first; any one that takes it is enough
-  local env id
+hand_over() { # <type> — production's api-admin first; the first push that goes out is enough
+  local env id sentry_only=0
   for env in production staging; do
     for id in $(docker ps -q --filter "$(label "project=mc-$env")" --filter "$(label service=api-admin)" 2>/dev/null); do
-      timeout 40 docker exec "$id" /nodejs/bin/node dist/ops.mjs alert "server_$1" >/dev/null 2>&1 && return 0
+      timeout 40 docker exec "$id" /nodejs/bin/node dist/ops.mjs alert "server_$1" >/dev/null 2>&1
+      case $? in
+        0) return 0 ;;
+        "$SENTRY_ONLY") sentry_only=1 && break ;; # this environment's Redis is away: its other containers say the same
+      esac
     done
   done
+  [ "$sentry_only" -eq 0 ] || return "$SENTRY_ONLY"
   return 1
 }
 
 rc=0
-for type in disk memory service; do
-  problem=$WATCH/$type.problem # what is wrong now (check.sh prints it)
-  alerted=$WATCH/$type.alerted # epoch of the last alert
-  if [ -z "${details[$type]}" ]; then
-    if [ -e "$problem" ]; then echo "watch: $type is fine again"; fi
-    rm -f "$problem" "$alerted"
-    continue
+review() { # <type> — compares what is wrong now with the run before, alerts, and remembers
+  local type=$1 key what until quiet
+  local -A before=() present=() quiet_until=()
+  local due=()
+  local seen=$WATCH/$type.seen       # this run's lines, for the next run
+  local problem=$WATCH/$type.problem # what is wrong now (check.sh prints it)
+  local alerted=$WATCH/$type.alerted # "<quiet until (epoch)> <key>"
+
+  while IFS=$'\t' read -r key _; do before[$key]=1; done < <(cat "$seen" 2>/dev/null)
+  while read -r until key; do
+    if [[ "$until" =~ ^[0-9]+$ ]] && [ "$until" -gt "$now" ]; then quiet_until[$key]=$until; fi
+  done < <(cat "$alerted" 2>/dev/null)
+
+  while IFS=$'\t' read -r key what; do
+    [ -n "$key" ] || continue
+    echo "watch: $type: $what"
+    # A single bad moment is not a problem yet: it must have been there in the run before, too.
+    if [ -z "${present[$key]:-}" ] && [ -n "${before[$key]:-}" ] && [ -z "${quiet_until[$key]:-}" ]; then due+=("$key"); fi
+    present[$key]=1
+  done <<<"${details[$type]}"
+  if [ "$type" = service ] && [ -n "$unknown" ]; then
+    details[$type]+=$unknown$'\n'
+    while IFS=$'\t' read -r key _; do present[$key]=1; done <<<"$unknown"
   fi
-  seen_before=0
-  [ -e "$problem" ] && seen_before=1
-  printf '%s' "${details[$type]}" >"$problem"
-  printf '%s' "${details[$type]}" | sed "s/^/watch: $type: /"
-  [ "$seen_before" -eq 1 ] || continue # a single bad moment is not a problem yet
-  last=$(cat "$alerted" 2>/dev/null || echo 0)
-  [ $((now - last)) -ge "$REALERT_S" ] || continue
-  if hand_over "$type"; then
-    printf '%s\n' "$now" >"$alerted"
-    echo "watch: $type: the Super Admin was alerted"
+  for key in "${!before[@]}"; do
+    [ -n "${present[$key]:-}" ] || echo "watch: $type: fine again: $key"
+  done
+  for key in "${!quiet_until[@]}"; do
+    if [ -z "${present[$key]:-}" ] && [ "${quiet_until[$key]}" -gt $((now + QUIET_S)) ]; then
+      quiet_until[$key]=$((now + QUIET_S))
+    fi
+  done
+
+  if [ "${#due[@]}" -gt 0 ]; then
+    quiet=0
+    hand_over "$type"
+    case $? in
+      0)
+        quiet=$REALERT_S
+        echo "watch: $type: the Super Admin was alerted (${due[*]})"
+        ;;
+      "$SENTRY_ONLY")
+        quiet=$QUIET_S
+        echo "watch: $type: only Sentry could be told, tried again in an hour (${due[*]})"
+        ;;
+      *)
+        echo "watch: $type: NO ALERT could be sent (no api-admin container took it)" >&2
+        rc=1
+        ;;
+    esac
+    if [ "$quiet" -gt 0 ]; then for key in "${due[@]}"; do quiet_until[$key]=$((now + quiet)); done; fi
+  fi
+
+  for key in "${!quiet_until[@]}"; do echo "${quiet_until[$key]} $key"; done >"$alerted"
+  [ -s "$alerted" ] || rm -f "$alerted"
+  if [ -n "${details[$type]}" ]; then
+    printf '%s' "${details[$type]}" >"$seen"
+    cut -f 2- "$seen" >"$problem"
   else
-    echo "watch: $type: NO ALERT could be sent (no api-admin container took it)" >&2
-    rc=1
+    rm -f "$seen" "$problem"
   fi
-done
+}
+for type in disk memory service; do review "$type"; done
 touch "$WATCH/last-run"
 exit "$rc"

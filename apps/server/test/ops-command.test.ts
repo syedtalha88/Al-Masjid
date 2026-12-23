@@ -1,7 +1,7 @@
 import { ADMIN_ALERT_TYPES } from '@mc/shared/contracts/push';
 import { describe, expect, it } from 'vitest';
 
-import { parseOpsCommand, SERVER_ALERT_TYPES, ServerProblemError } from '../src/ops-command.ts';
+import { ALERT_EXIT, alertExit, parseOpsCommand, SERVER_ALERT_TYPES, ServerProblemError } from '../src/ops-command.ts';
 
 describe('ops.mjs arguments (T9.5)', () => {
   it('accepts the job check and the server alerts', () => {
@@ -23,6 +23,13 @@ describe('ops.mjs arguments (T9.5)', () => {
     ]) {
       expect(parseOpsCommand(args), args.join(' ')).toBeNull();
     }
+  });
+
+  it('tells the host whether the push, only Sentry or nobody took the alert', () => {
+    expect(alertExit(true, false)).toBe(0);
+    expect(alertExit(true, true)).toBe(0);
+    expect(alertExit(false, true)).toBe(ALERT_EXIT.sentryOnly);
+    expect(alertExit(false, false)).toBe(1);
   });
 
   it('names only the kind of problem in the report', () => {
