@@ -43,6 +43,53 @@ describe('createApiClient', () => {
     expect(new URL(versionsUrl).searchParams.get('ids')).toBe(`${OTHER},${ID}`);
   });
 
+  // Security review of round D (H1): somebody who had the server could mark an answer as good for a year. Nothing they
+  // sent may still count after the repair, so only addresses with a version (new after a repair) use the HTTP cache.
+  it('asks past the browser cache, except for addresses that carry a version', async () => {
+    const modes = new Map<string, RequestCache | undefined>();
+    const api = createApiClient({
+      base: BASE,
+      credentials: () => credentials,
+      fetch: (input, init) => {
+        const url = new URL(input instanceof Request ? input.url : input);
+        modes.set(`${url.pathname.replace('/api/v1', '')}${url.searchParams.has('v') ? '?v' : ''}`, init?.cache);
+        return Promise.reject(new TypeError('no network'));
+      },
+      backoff: noWait,
+    });
+    const failing = [
+      api.versions([ID]),
+      api.config(),
+      api.resolve('TESTA001'),
+      api.item('seedD0000000', { aud: 'brothers' }),
+      api.library(ID),
+      api.templates(),
+      api.ameenCounts(['seedD0000000']),
+      api.follows(),
+      api.bundle(ID, 7),
+      api.feed(ID, { v: 7, aud: 'brothers' }),
+      api.ruqyah(ID, 7),
+      api.beneficiaries(ID, 7),
+      api.item('seedD0000000', { v: 7, aud: 'brothers' }),
+    ];
+    expect((await Promise.allSettled(failing)).every((result) => result.status === 'rejected')).toBe(true);
+    const fresh = [...modes].filter(([, mode]) => mode === 'no-store').map(([path]) => path);
+    expect(fresh.sort()).toEqual(
+      [
+        '/masjids/versions',
+        '/config',
+        '/masjids/resolve/TESTA001',
+        '/items/seedD0000000',
+        `/library/${ID}`,
+        '/templates',
+        '/ameens',
+        '/devices/me/follows',
+      ].sort(),
+    );
+    expect([...modes].filter(([, mode]) => mode !== 'no-store').every(([path]) => path.endsWith('?v'))).toBe(true);
+    expect(modes.size).toBe(failing.length);
+  });
+
   it('refuses a device call before registration without a request', async () => {
     const api = createApiClient({ base: BASE, credentials: () => undefined });
     const error = await api.follows().catch((caught: unknown) => caught);

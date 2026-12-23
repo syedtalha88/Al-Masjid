@@ -125,12 +125,14 @@ registerRoute(
   },
 );
 
-// Followed masjids' versions: fresh when possible, cached when offline (01 §5.6).
+// Followed masjids' versions: fresh when possible, cached when offline (01 §5.6). "Fresh" means from the network: the
+// browser's HTTP cache may hold an answer that calls itself good for a year (DECISIONS #239).
 registerRoute(
   ({ url, sameOrigin, request }) =>
     sameOrigin && request.method === 'GET' && url.pathname === '/api/v1/masjids/versions',
   new NetworkFirst({
     cacheName: CACHE.versions,
+    fetchOptions: { cache: 'no-store' },
     networkTimeoutSeconds: 3,
     plugins: plugins(
       new CacheableResponsePlugin({ statuses: [200] }),

@@ -22,6 +22,8 @@ export interface RequestJsonOptions<T> {
   readonly signal?: AbortSignal;
   /** Gives up after this many ms (default 15 s, the API's own request timeout — 03 §0). */
   readonly timeoutMs?: number;
+  /** The browser's HTTP cache for this request (default: as the answers' headers say). */
+  readonly cache?: RequestInit['cache'];
   /** Injectable for tests and the service worker. */
   readonly fetch?: typeof fetch;
 }
@@ -113,6 +115,7 @@ export async function requestJson<T>(url: string | URL, options: RequestJsonOpti
     form,
     signal,
     timeoutMs = DEFAULT_TIMEOUT_MS,
+    cache,
     fetch: doFetch = fetch,
   } = options;
   if (body !== undefined && form !== undefined) throw new TypeError('requestJson: body and form exclude each other');
@@ -141,6 +144,7 @@ export async function requestJson<T>(url: string | URL, options: RequestJsonOpti
         method,
         headers,
         signal: controller.signal,
+        ...(cache === undefined ? {} : { cache }),
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         ...(form === undefined ? {} : { body: form }),
       });

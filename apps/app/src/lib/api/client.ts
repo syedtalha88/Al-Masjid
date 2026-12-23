@@ -136,6 +136,12 @@ export function createApiClient(options: ApiClientOptions) {
       /** Device auth with these credentials instead of the current ones (a queued "Clear all data"). */
       as?: DeviceCredentials;
       signal?: AbortSignal;
+      /**
+       * The address carries the content version, so its answer may come from the browser's HTTP cache. Every other GET
+       * asks past that cache: an answer that says "good for a year" (sent by somebody who had the server, DECISIONS #239) would
+       * otherwise count long after the repair. A repair gives every masjid a new version, so versioned ones are new too.
+       */
+      versioned?: boolean;
       /** Sees each response (also of a repeated try) before its body is read. */
       onResponse?: (headers: Headers, sentAt: number) => void;
     } = {},
@@ -154,6 +160,7 @@ export function createApiClient(options: ApiClientOptions) {
           method,
           headers,
           timeoutMs: API_TIMEOUT_MS,
+          ...(method === 'GET' && !init.versioned ? { cache: 'no-store' as const } : {}),
           fetch: async (input, options_) => {
             const sentAt = Date.now();
             const response = await timedFetch(input, options_);
@@ -229,29 +236,37 @@ export function createApiClient(options: ApiClientOptions) {
       return versions;
     },
     bundle: (masjidId: string, v: number, signal?: AbortSignal): Promise<MasjidBundle> =>
-      call(`/masjids/${enc(masjidId)}/bundle${query({ v })}`, masjidBundleSchema, signal ? { signal } : {}),
+      call(`/masjids/${enc(masjidId)}/bundle${query({ v })}`, masjidBundleSchema, {
+        versioned: true,
+        ...(signal ? { signal } : {}),
+      }),
     feed: (masjidId: string, params: FeedParams, signal?: AbortSignal): Promise<FeedPage> =>
       call(
         `/masjids/${enc(masjidId)}/feed${query({ v: params.v, aud: params.aud, type: params.type, cursor: params.cursor, limit: params.limit })}`,
         feedPageSchema,
-        signal ? { signal } : {},
+        { versioned: true, ...(signal ? { signal } : {}) },
       ),
     /** A19 (T3.15): the masjid's Ruqyah entries under their headings. */
     ruqyah: (masjidId: string, v: number, signal?: AbortSignal): Promise<RuqyahList> =>
-      call(`/masjids/${enc(masjidId)}/ruqyah${query({ v })}`, ruqyahListSchema, signal ? { signal } : {}),
+      call(`/masjids/${enc(masjidId)}/ruqyah${query({ v })}`, ruqyahListSchema, {
+        versioned: true,
+        ...(signal ? { signal } : {}),
+      }),
     /** A23 (T5.8): the people the masjid lists as in need, least-funded first — public fields only. */
     beneficiaries: (masjidId: string, v: number, signal?: AbortSignal): Promise<BeneficiaryList> =>
-      call(`/masjids/${enc(masjidId)}/beneficiaries${query({ v })}`, beneficiaryListSchema, signal ? { signal } : {}),
+      call(`/masjids/${enc(masjidId)}/beneficiaries${query({ v })}`, beneficiaryListSchema, {
+        versioned: true,
+        ...(signal ? { signal } : {}),
+      }),
     item: (
       publicId: string,
       params: { v?: number; aud: 'brothers' | 'sisters' },
       signal?: AbortSignal,
     ): Promise<ItemDetail> =>
-      call(
-        `/items/${enc(publicId)}${query({ v: params.v, aud: params.aud })}`,
-        itemDetailSchema,
-        signal ? { signal } : {},
-      ),
+      call(`/items/${enc(publicId)}${query({ v: params.v, aud: params.aud })}`, itemDetailSchema, {
+        versioned: params.v !== undefined,
+        ...(signal ? { signal } : {}),
+      }),
     /** Files a grievance (PHASE_08 T8.4) — no device needed; the caller adds a fresh Turnstile token. */
     grievance: async (body: GrievanceRequest): Promise<string> =>
       (await call('/grievances', grievanceFiledSchema, { method: 'POST', body })).publicRef,

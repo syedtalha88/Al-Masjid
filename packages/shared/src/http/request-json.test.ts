@@ -260,6 +260,17 @@ describe('requestJson — no response', () => {
     await expect(pending).rejects.toMatchObject({ reason: 'aborted' });
   });
 
+  it('hands the cache mode to fetch, and only when one is asked for', async () => {
+    const modes: (string | undefined)[] = [];
+    const doFetch: typeof fetch = (_input, init) => {
+      modes.push(init?.cache);
+      return Promise.resolve(HttpResponse.json({ ok: true, version: 'abc' }));
+    };
+    await requestJson(`${API}/health`, { schema: health, fetch: doFetch, cache: 'no-store' });
+    await requestJson(`${API}/health`, { schema: health, fetch: doFetch });
+    expect(modes).toEqual(['no-store', undefined]);
+  });
+
   it('uses an injected fetch', async () => {
     const fakeFetch: typeof fetch = () => Promise.resolve(Response.json({ ok: false, version: 'injected' }));
     await expect(requestJson('/relative', { schema: health, fetch: fakeFetch })).resolves.toEqual({
