@@ -1,4 +1,4 @@
-import { APP_LOCALES, type AppLocale, expect, settle, test } from '@mc/config/playwright';
+import { APP_LOCALES, type AppLocale, expect, type McFixtures, settle, test } from '@mc/config/playwright';
 import { type Browser, devices, type Page } from '@playwright/test';
 
 import { ADMIN_URL, APP_URL } from '../../playwright.config.ts';
@@ -21,6 +21,8 @@ import { layoutProblems, scaleText, unmeasuredColors } from '../support/layout-a
 // fails at the end with the whole list. Needs the dev seed.
 
 const TEXT_PERCENT = 200;
+/** A low-end Android phone: narrower than both device profiles, so the least room the musalli app gets. */
+const SMALL_PHONE = { width: 360, height: 760 };
 
 interface Screen {
   readonly name: string;
@@ -137,15 +139,28 @@ const speak = (page: Page, locale: AppLocale) =>
     localStorage.setItem('mc.locale', value);
   }, locale);
 
+/** Keeps a picture of the open screen. */
+type Shoot = (locale: AppLocale, name: string) => Promise<unknown>;
+
+/**
+ * Pictures of the test's own page, through `capture`: Playwright puts a style of its own into the page for a screenshot, the
+ * CSP refuses it and WebKit reports that; `capture` drops exactly these reports.
+ */
+const shootWith =
+  (capture: McFixtures['capture']): Shoot =>
+  (_locale, name) =>
+    capture(`large-text-${name}`);
+
 /** The problems on the open screen as `<locale>/<screen> — <problem>`; keeps a screenshot. */
-async function audit(page: Page, locale: AppLocale, name: string): Promise<string[]> {
-  await page.screenshot({ path: test.info().outputPath(`${locale}-${name}.png`) });
+async function audit(page: Page, shoot: Shoot, locale: AppLocale, name: string): Promise<string[]> {
+  await shoot(locale, name);
+  await settle(page); // a countdown's minute can change while the picture is taken
   const problems = [...(await layoutProblems(page)), ...(await unmeasuredColors(page))];
   return problems.map((problem) => `${locale}/${name} — ${problem}`);
 }
 
 /** Opens every screen in every language; returns `<locale>/<screen> — <problem>` lines. */
-async function walk(page: Page, origin: string, list: readonly Screen[]): Promise<string[]> {
+async function walk(page: Page, shoot: Shoot, origin: string, list: readonly Screen[]): Promise<string[]> {
   const found: string[] = [];
   for (const locale of APP_LOCALES) {
     await speak(page, locale);
@@ -158,10 +173,29 @@ async function walk(page: Page, origin: string, list: readonly Screen[]): Promis
         await expect(page.locator('dialog[open]')).toBeVisible();
         await settle(page);
       }
-      found.push(...(await audit(page, locale, name)));
+      found.push(...(await audit(page, shoot, locale, name)));
     }
   }
   return found;
+}
+
+/**
+ * 125 %, just below the large-text mode: the longest switch labels (Telugu, Super Admin → Reports) are wider than their
+ * share of the row, so the options have to stand below each other.
+ */
+async function switchesFit(page: Page): Promise<string[]> {
+  await speak(page, 'te');
+  await open(page, `${ADMIN_URL}/super/reports`);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '125%';
+    window.dispatchEvent(new Event('resize')); // the large-text mode is measured again
+  });
+  await expect(page.locator('html')).not.toHaveAttribute('data-large-text');
+  await expect(page.getByRole('radiogroup').first()).toHaveAttribute('data-stacked');
+  await settle(page);
+  // Titles and previews may end in "…" at this size, as they do at 100 %.
+  const problems = (await layoutProblems(page)).filter((problem) => !problem.startsWith('truncated'));
+  return problems.map((problem) => `te/super-reports at 125 % — ${problem}`);
 }
 
 /** Starts the app in the language and waits for its first page (onboarding, login: outside the screen stack). */
@@ -174,12 +208,13 @@ async function restart(page: Page, locale: AppLocale): Promise<void> {
   await settle(page);
 }
 
-test('musalli app: every main screen is readable at 200 %', async ({ page }) => {
+test('musalli app: every main screen is readable at 200 %', async ({ page, capture }) => {
   test.setTimeout(600_000);
+  await page.setViewportSize(SMALL_PHONE);
   await scaleText(page, TEXT_PERCENT);
   await page.goto(APP_URL);
   const [delta] = await followByCode(page, APP_URL, ['TESTD004', 'TESTA001', 'TESTB002']);
-  expect(await walk(page, APP_URL, APP_SCREENS(delta ?? ''))).toEqual([]);
+  expect(await walk(page, shootWith(capture), APP_URL, APP_SCREENS(delta ?? ''))).toEqual([]);
 });
 
 /** A signed-in owner of the seed's Test Masjid Delta on their own phone (UPI, drives, chanda, needy people, posts). */
@@ -217,22 +252,24 @@ async function deltaOwner(superPage: Page, browser: Browser): Promise<Page> {
 test.describe('first launch', () => {
   test.use({ appDevice: 'fresh' });
 
-  test('musalli app: onboarding is readable at 200 %', async ({ page }) => {
+  test('musalli app: onboarding is readable at 200 %', async ({ page, capture }) => {
     test.setTimeout(120_000);
+    const shoot = shootWith(capture);
+    await page.setViewportSize(SMALL_PHONE);
     await scaleText(page, TEXT_PERCENT);
     await page.goto(APP_URL);
     const current = page.locator('[data-page][aria-hidden="false"]');
     const found: string[] = [];
     for (const locale of APP_LOCALES) {
       await restart(page, locale);
-      found.push(...(await audit(page, locale, 'welcome')));
+      found.push(...(await audit(page, shoot, locale, 'welcome')));
       for (const name of ['language', 'audience', 'privacy']) {
         if (name === 'privacy') await current.locator('label').first().click();
         await current.getByRole('button').last().click();
         // The page slides in on a spring: measure it where it comes to rest.
         await expect.poll(async () => Math.round(Math.abs((await current.boundingBox())?.x ?? 999))).toBe(0);
         await settle(page);
-        found.push(...(await audit(page, locale, `onboarding-${name}`)));
+        found.push(...(await audit(page, shoot, locale, `onboarding-${name}`)));
       }
     }
     expect(found).toEqual([]);
@@ -243,8 +280,9 @@ test.describe('admin app', () => {
   test.skip(!HOOKS, 'needs the runtime-test stack: E2E_TEST_HOOKS=1 and `pnpm stack:up:test`');
   test.skip(({ browserName }) => browserName !== 'chromium', 'the virtual authenticator is a Chromium feature');
 
-  test('Super Admin and masjid admin: every main screen is readable at 200 %', async ({ page, browser }) => {
+  test('Super Admin and masjid admin: every main screen is readable at 200 %', async ({ page, browser, capture }) => {
     test.setTimeout(900_000);
+    const shoot = shootWith(capture);
     await resetRateLimits(page.request);
     await virtualAuthenticator(page);
     await scaleText(page, TEXT_PERCENT);
@@ -252,7 +290,7 @@ test.describe('admin app', () => {
     const problems: string[] = [];
     for (const locale of APP_LOCALES) {
       await restart(page, locale);
-      problems.push(...(await audit(page, locale, 'login')));
+      problems.push(...(await audit(page, shoot, locale, 'login')));
     }
     await speak(page, 'en');
     const token = await seedSuperAdminInvite(page.request, 'Test Owner', 'en');
@@ -261,8 +299,12 @@ test.describe('admin app', () => {
     try {
       const masjids = await page.request.get(`${ADMIN_URL}/api/super/masjids?q=TESTD004`);
       const { masjids: found } = (await masjids.json()) as { masjids: { id: string }[] };
-      problems.push(...(await walk(page, ADMIN_URL, SUPER_SCREENS(found[0]?.id ?? ''))));
-      problems.push(...(await walk(admin, ADMIN_URL, ADMIN_SCREENS)));
+      problems.push(...(await switchesFit(page)));
+      problems.push(...(await walk(page, shoot, ADMIN_URL, SUPER_SCREENS(found[0]?.id ?? ''))));
+      // The admin's phone is a context of its own, without the CSP guard: plain screenshots.
+      const shootAdmin: Shoot = (locale, name) =>
+        admin.screenshot({ path: test.info().outputPath(`${locale}-${name}.png`) });
+      problems.push(...(await walk(admin, shootAdmin, ADMIN_URL, ADMIN_SCREENS)));
       expect(problems).toEqual([]);
     } finally {
       await admin.context().close();
