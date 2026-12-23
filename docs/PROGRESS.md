@@ -26,7 +26,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
 
 - **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
   the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
-- **NEXT:** the runbook corrections (Round B: the list B1 to B17 under "Runbooks to correct" in the notes below); then T9.2.
+- **NEXT:** T9.2, see "Then" below.
 - **Before the next merge to `main`:** `infra/compose/redis.conf` (AN6) and `docker-compose.vps.yml` (AP6, 30 s to stop) changed, and they belong to the host layer (#61). So the deploy to staging refuses the new build until the
   owner has run O83 (`provision.sh host <commit>`); staging keeps the old version until then.
 - **Then:** T9.2, load and resilience tests, at **medium** size (DECISIONS #228; text in `docs/phases/PHASE_09_HARDENING_LAUNCH.md` T9.2). Start by
@@ -69,6 +69,11 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   loses UPI IDs and quoted MongoDB documents too bf387769 (AP7) · codes to a signed-in admin count per admin and per address 09445e09 (AP4) · a new phone is told, no notice is held back
   by a harmless one 51ee2558 (AP3, AP5) · ending the e-mail login with a synced phone login d06091e2 (AP2) · held notices on a fatal error, 30 s to stop 864615e0 (AP6).
   From the last review of F82 (AP8, note in #233): "Allow this UPI ID again" for a person who got the full amount 5fafec91. Follow-ups F90 to F92. Not yet seen on CI.
+  From the last review of the login work (AQ1, note in #232): login codes, which anyone may ask for, and the codes of a signed-in admin count apart c2c0d2f6.
+  Round B, scripts (each confirmed by a failing test or run first; notes in #229): gaps at the start of a range are named cd3d89ac (B13) · the watch alerts again when a problem gets worse
+  49f2693e (B15) · a dead worker takes no alert, Sentry mails a lasting problem daily 2e97043e (B14) · `make-env.sh --force` names what it resets and refuses lines with a space or `export`, whose key
+  it would have replaced 7408e340 (B16) · the restore drill cleans up although the dump is held 4cd3887b (B17). Round B, pages (note in #231): key changes 2e6bcc06 · server lost or broken into ddba8e4d ·
+  lost logins and incident 0c269a95 · watch alerts, architecture 9f258d33. New follow-up F93.
   Musalli app problems seen on CI, two of them real:
   - **With "reduce motion" on, every bottom sheet stayed below the screen** (only the page went dark), in both apps: fixed 2d18ce8. The tests had not seen it
     because Playwright scrolled the sheet into view. In the code since Phase 0
@@ -92,7 +97,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     `--exclude` in one part, alone in the other), then `node ../../scripts/vitest-int.mjs --coverage --mergeReports=<dir>` in the package folder.
   - The promotion step of `deploy-prod.yml` was tried only on this PC (its script with a stand-in for `docker buildx` and `docker pull`, the real check on real
     images); the first real run is the production release (T9.6).
-  - The local stack runs the build of 864615e0 (test build, rebuilt 23 Dec), with migration 0036 applied and the new `redis.conf` (AN6).
+  - The local stack runs the build of 4cd3887b (test build, rebuilt 23 Dec), with migration 0036 applied and the new `redis.conf` (AN6).
   - A screen that shows a UPI ID, its QR or a pay button must ask `useUpiCheck` (`apps/app/src/lib/upi-check.ts`, #233): never show them from the phone's own copy alone.
     Only an answer from the server itself counts (`confirmed-versions.ts`, filled by `client.versions()`; never by an answer with `X-MC-SW`): a test must serve the versions
     request over the network, not from the worker's cache.
@@ -139,37 +144,9 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
     `/contacts/<id>`, right after `/profile`): no heading for 15 s and no `/auth/me` in the api-admin log, as if the app never started.
     CI's hi failure on `/contacts/new` may be the same. 7a8153f only covers a retried `/auth/me`. Not seen again in about 750 page loads
     and 18 full runs. If it comes back, open the trace (`trace: 'retain-on-failure'`) and look for a script that did not load.
-  - **Runbooks to correct** (`ADMIN_COMPROMISED.md`, `SUPER_ADMIN_COMPROMISED.md`; not touched yet) after #232: "Remove all logins", "Log out
-    everywhere" and "Lost phone: new login" now close every open login link at once, so the 72 h warning and any workaround go. Using the recovery link also ends the old
-    passkeys. Removing an admin from their last masjid logs them out. Super Admin: step one is now Settings → "Super Admins" → "Lock out" (from another Super Admin's phone), or
-    My account → bin next to the lost phone's login (from the own second phone); Atlas `status: disabled` is only for when no Super Admin can log in.
-    ★ revoke in a masjid's admin list no longer works on a Super Admin (403).
-    New since the review: removing an own login also ends the e-mail login (unless it is the only way in), and the person concerned gets a push on each of their
-    phones and a mail to the address from before. So a runbook step "tell the admin" stays, but they may call first. A recovery link survives the admin's own
-    "Log out all devices"; only the Super Admin's actions close it.
-    The lost and the new phone can share one synced login (AP2): removing it from the new phone logs that one out as well, and the switch "Switch off the e-mail login too" in the dialog
-    must be turned on if the lost phone can open the mailbox. Whoever gets a new phone added to their account is told (AP3).
-    **Round B, the open list** (from the security read of 91c214b and the re-review of cf91382..87b5ec5; H/M/L = severity):
-    - B1 H `ADMIN_COMPROMISED`, `SUPER_ADMIN_COMPROMISED`: follow #232, as described above.
-    - B2 H `KEY_ROTATION`: "Put the old files back" is wrong for three keys. Database: Atlas has dropped the old passwords, run `atlas-users.sh` again. Redis: the ACL file is not
-      in the backup, back it up and restore it too. Field key: never go back, keep the new key as an old key.
-    - B3 H `SERVER_LOST`: after a break-in as root, check in Atlas every Super Admin, `webauthn_credentials`, `masjid_admins`, open invite, `payment_profiles` and `payment_live`
-      before going live; the audit log alone is not enough.
-    - B4 H `SERVER_LOST`: switch off the Cloudinary, Brevo, Google and Cloudflare keys at each provider right after "Stop"; remove the server's IP in both Atlas projects.
-    - B5 M `SERVER_LOST`: "change every key before step 9" can't be followed (`deploy.sh --restart` stops with "nothing deployed yet"): needs its own steps for a rebuild.
-    - B6 M `SERVER_LOST`: evidence first: `log-archive.sh`, then `pack`, then copy to the PC, all before "Stop".
-    - B7 M `SERVER_LOST`: Cloudflare "Purge Everything" after the stop and again after the rebuild.
-    - B8 M `SERVER_LOST` part B, `KEY_ROTATION`: after a break-in as root the VAPID key must be changed too.
-    - B9 M `SERVER_LOST`, `LOG_SEARCH`: the locked settings and `masjid-logs.key` must not lie together: key in the password manager and on a separate USB stick, not on the PC.
-    - B10 M `SUPER_ADMIN_COMPROMISED`: ask first whether the PC, the e-mail or the password manager was taken; secure Atlas, e-mail and Hostinger from a clean device.
-    - B11 M `INCIDENT`: add "Payment approvals → Stop this change" and the new "Stop showing this UPI ID" (`UPI_FRAUD.md` has both; read-only mode now holds approved changes, #233).
-    - B12 L `INCIDENT`: the CERT-In text says 180 days of logs, the server is younger: "since [date]". `KEY_ROTATION`: `sed` shows the new secret in the process list, use `printf >>`.
-    - B13 M `log-search.sh pack`: days missing at the start of a range give no warning.
-    - B14 M `ops.mjs alert`, `watch.sh`, `monitor.ts`: with a dead worker a repeated problem can reach nobody. Check the worker's heartbeat (exit 75), add the day to both
-      fingerprints, update #229.
-    - B15 L `watch.sh`: its marker ignores how bad it is (one copy down, then both; disk 85 %, then 99 %).
-    - B16 L `make-env.sh --force`, `DEPLOY.md`: resets hand-changed template lines although the page says it keeps every value. Print the names or correct the text.
-    - B17 ? restore drill on Windows (not checked by the reviewer): `rmSync` without retries; an error at the start of `finally` would leave the scratch database.
+  - Runbooks: after a change run the link, path and `bash -n` check and the key blocks in a throwaway container (they are taken from the page itself). `INCIDENT.md`'s step numbers are used by five other pages.
+  - The infra suites run side by side in about a minute: `docker run --rm -v "C:/AL Masjid/infra/vps:/vps:ro" ubuntu:24.04 bash /vps/test/<name>.test.sh` with `MSYS_NO_PATHCONV=1` (only for that command).
+  - One leftover scratch database `mc_restore_drill_20261223083625` of an earlier, cut-off drill is in the local MongoDB. Not deleted; the drill no longer leaves one behind (B17).
   - Boxes around moving layers: `overflow-clip`, not `overflow-hidden` (a hidden box can still be scrolled by focus or a screen reader).
     `stacked:` is the variant for one switch whose labels do not fit; it covers large text too.
   - `e2e/components/showcase.spec.ts` needs `pnpm --filter @mc/app dev --port 5173 --strictPort` running, else 9 tests fail with
@@ -721,6 +698,7 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | F90 | #233 (review of F82) | A switched-off UPI ID is refused only as long as the person's record exists: 90 days after closing or removing the person the masjid can type it in again. Recommendation: keep it so (05 §1 promises the deletion), unless misuse is seen; then keep only a hash of the ID | After the pilot |
 | F91 | #233 (AP8, last review) | "Donors also see this UPI ID here" (`usesOf`, `packages/db/src/repos/payments.ts`) misses IDs that differ only by a dot or dash at the end, and there seems to be no index on `vpa` for it. Recommendation: store `vpaKey` in an indexed field of `beneficiaries` and `payment_profiles` (one migration) and search by it | After the pilot, or with the next migration of these collections |
 | F92 | #232 (AP2) | On a 360 px phone the dialog "Remove this login?" for a synced login with an e-mail login is long: in Urdu the switch and both buttons are reached only by scrolling (Telugu: "Cancel" is partly cut). It works. Recommendation: shorter sentences when the owner reviews the new strings, no code change | With the review of the new strings |
+| F93 | Round B (runbooks) | After a new VAPID key the musalli app repairs its notifications on the next open; the admin app keeps sending the old subscription (`refreshAlertSubscription` and `enable`, `apps/admin/src/features/alerts/use-alerts.ts`), so alerts stay off until each admin turns them off and on. The runbook says so. Recommendation: compare the key as `apps/app/src/lib/push.ts` does | Phase 9 / after the pilot |
 | F75 | Phase 06 verifier (#167) | Admin B10 visual baselines (visual suite is musalli-only; admin screens use per-locale attachments + axe); LOW polish: oEmbed read through Zod, `Intl.ListFormat` for the missing-fields list (Urdu "،"), focus after Play, play-glyph size from tokens, pin the 31st lookup in the 30/hour test | Phase 9 polish |
 | F72 | #165 L12 — `sandbox` on the bayan iframe | Add `allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox` once real-device checks show playback, fullscreen and "Watch on YouTube" still work | Phase 9 hardening — **re-targeted 14 Dec 2026:** enable after the owner's real-device playback check (owner verification pass, #183) |
 | F73 | ~~#165 L13 — removed posts' media deliverable during preservation~~ — **closed 13 Nov 2026 (#171)** | Make removed items' media undeliverable at removal (Cloudinary access control or private type) and purge the CDN then, keeping the copy for 180 days | Phase 8 T8.2 |
