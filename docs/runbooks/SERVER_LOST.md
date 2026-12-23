@@ -8,7 +8,22 @@
 
 Without this copy, you must make every password and key again. Two of them can't be made again: the field key and the grievance key. **Do it again after every key change** (owner task O89).
 
-1. On the server ([how](README.md#4-reaching-the-server)). The copy is locked with the same key as the logs:
+⚠ **The copy and the key that opens it must never lie together.** Whoever has both has every password of the server.
+
+| | Where it belongs | Where it must not be |
+|---|---|---|
+| The key `masjid-logs.key` | password manager **and** a USB stick only for this key | not on the PC, not in a cloud drive |
+| The locked copy `settings.tar.gz.age` | PC, cloud drive, **another** USB stick | not on the USB stick with the key |
+
+**First time only: move the key off the PC**
+
+1. Plug in the USB stick for the key. Copy `masjid-logs.key` from your `Documents` folder onto it.
+2. Open the file with Notepad. Save its whole text (three lines) in the password manager, as a secure note "masjid-logs.key".
+3. Delete the copy on the PC **only after the test in step 6 below**.
+
+**Every time**
+
+4. On the server ([how](README.md#4-reaching-the-server)):
 
    ```bash
    sudo tar --numeric-owner -C /etc -czf - masjid-connect | age -r "$(cat /etc/masjid-connect/log-archive.pub)" -o ~/settings.tar.gz.age
@@ -16,16 +31,22 @@ Without this copy, you must make every password and key again. Two of them can't
    ```
 
    You should see the file with a size of some thousand. "Permission denied"? Do it after `sudo -i`, write `/home/talha/` instead of `~/`, and then `chown talha /home/talha/settings.tar.gz.age`.
-2. On the PC, in Git Bash:
+5. On the PC, in Git Bash. The USB stick with the key is usually `/e/` there (drive E:). If Windows shows another letter, use that one, also in all other pages:
 
    ```bash
    scp talha@10.66.0.1:settings.tar.gz.age ~/Documents/
-   age -d -i ~/Documents/masjid-logs.key ~/Documents/settings.tar.gz.age | tar -tz | head
    ```
 
-   You should see file names like `masjid-connect/staging/api-admin.env`. Then the copy is good.
-3. Put `settings.tar.gz.age` on the USB drive **and** in your cloud drive. It is locked. The key `masjid-logs.key` must be kept in **another** place (password manager).
-4. On the server: `rm ~/settings.tar.gz.age`
+6. **Test:** can the key on the stick open the copy?
+
+   ```bash
+   age -d -i /e/masjid-logs.key ~/Documents/settings.tar.gz.age | tar -tz
+   ```
+
+   You should see file names like `masjid-connect/staging/api-admin.env`. Then both are good. Nothing was unlocked onto the disk.
+7. First time: now delete the key on the PC: `rm ~/Documents/masjid-logs.key`. Is your `Documents` folder synchronised with OneDrive? Then delete it there and in its recycle bin too.
+8. Copy `settings.tar.gz.age` to the cloud drive and the other USB stick. Take the key stick out and put it away.
+9. On the server: `rm ~/settings.tar.gz.age`
 
 ## First 10 minutes
 
@@ -47,7 +68,7 @@ Hostinger makes a copy of the whole server every week.
 
 ## Part A2 — build a new server (with Claude Code)
 
-**You need:** the settings copy, `masjid-logs.key`, the logins of Hostinger, Atlas and Cloudflare, and your PC with WireGuard and your SSH key.
+**You need:** the settings copy, the USB stick with `masjid-logs.key` (or its text from the password manager, [how](LOG_SEARCH.md#before-you-start)), the logins of Hostinger, Atlas and Cloudflare, and your PC with WireGuard and your SSH key.
 
 1. **New server:** Hostinger → VPS, **Ubuntu 24.04**, Mumbai, same size. Or hPanel → the old VPS → reinstall the operating system: then the address stays the same and steps 7 and 8 are not
    needed. ⚠ A reinstall deletes everything on it.
@@ -70,13 +91,13 @@ Hostinger makes a copy of the whole server every week.
    - The two fingerprints must be the same. If not: **stop**.
    - After `--admin-key` comes your **public** SSH key (the content of `id_ed25519.pub` on your PC) between the two `'`.
    - It asks for a new server password. Save it in the password manager.
-5. **Settings back.** On the PC, unlock the copy and send it (`<new address>` = in Hostinger's overview):
+5. **Settings back.** On the PC. It unlocks the copy and sends it straight to the server, so nothing unlocked stays on the PC (`<new address>` = in Hostinger's overview):
 
    ```bash
-   age -d -i ~/Documents/masjid-logs.key -o ~/Documents/settings.tar.gz ~/Documents/settings.tar.gz.age
-   scp ~/Documents/settings.tar.gz talha@<new address>:
-   rm ~/Documents/settings.tar.gz
+   age -d -i /e/masjid-logs.key ~/Documents/settings.tar.gz.age | ssh talha@<new address> 'umask 077; cat > settings.tar.gz'
    ```
+
+   No message means it worked.
 
    On the server:
 
@@ -86,6 +107,8 @@ Hostinger makes a copy of the whole server every week.
    ```
 
    Every `.env` file must show `-rw-------` (`redis` files can differ).
+
+   **After a break-in:** do steps 6 and 7. Then stop here and do [part B, steps 10 to 12](#part-b--someone-was-inside-the-server): new keys, and a look at the data. Go on to step 8 only when that is done.
 6. **Tunnel:** `sudo bash /root/provision.sh wireguard`. It prints the server's public key. In the WireGuard app on the PC → `masjid-server` → **Edit** → replace `PublicKey` and the address in
    `Endpoint`. Then, with the **PC's** public key from the same window:
 
@@ -95,7 +118,8 @@ Hostinger makes a copy of the whole server every week.
 
    Activate the tunnel and try `ssh talha@10.66.0.1` in a **second** window. "Host identification has changed"? That is expected now: `ssh-keygen -R 10.66.0.1`, then again. Only when it works, inside the
    tunnel: `sudo bash /root/provision.sh lockdown`. From now on the server is closed from outside.
-7. **Atlas:** **Security** → **Network Access** (or **Database & Network Access** → **IP Access List**) → **Add IP Address** → the new address → **Confirm**. Delete the old one.
+7. **Atlas:** **Security** → **Database & Network Access** → **IP Access List** (older name: **Network Access**) → **Add IP Address** → the new address → **Confirm**. Delete the old one.
+   Does the live app run on this server too? Then the same in its project.
 8. **Cloudflare** → `almasjids.com` → **DNS** → **Records** → `app-staging`, `admin-staging`, `media-staging` → **Edit** → new address → **Save**. The orange cloud (Proxied) must stay on.
 9. **Start everything:**
 
@@ -124,26 +148,100 @@ Signs: a login on the server that was not yours, programs nobody knows, a change
 
 **First 10 minutes. The 6-hour clock runs.**
 
-1. **Cut the server off from the data** (phone): Atlas → **Security** → **Network Access** → delete the server's address. New connections stop. Open ones can live on for a while, so do step 3 soon.
-2. **Save the logs** ([LOG_SEARCH.md](LOG_SEARCH.md), `pack` of all days). Don't log out, don't clean up. Then hPanel → **Snapshots & Backups** → make a **snapshot** as evidence. Hostinger keeps it only for a short time
-   (their page says one day) and deletes it when you reinstall: ask their support to keep it.
-3. **Stop the server:** hPanel → **VPS** → **Manage** → **Overview** → **Stop**. The app is down now. That is right: a stranger could change prayer times or UPI IDs.
-4. [INCIDENT.md](INCIDENT.md), steps 5 to 9: CERT-In, lawyer, data.
+1. Write down the time.
+2. **Cut the server off from the data** (phone): <https://cloud.mongodb.com> → the project → **Security** → **Database & Network Access** → **IP Access List** → the server's address → **Delete** →
+   **Delete**. Do it in **both** projects, `mc-staging` and the one of the live app, if that one runs on this server too. The list is empty now. New connections stop. Open ones can live on for a while,
+   so go on quickly.
 
-**Then:**
+**Save the evidence (at most 20 minutes), before anything is stopped.** You can't reach the server, or it takes longer? Go to step 6.
 
-5. **Never clean and reuse it.** Build new: part A2, best on a new server, with these differences:
-   - Step 5: put the settings copy back, **then change every key** before step 9: [KEY_ROTATION.md](KEY_ROTATION.md), every part. Until then they count as seen.
-   - The settings copy must be older than the break-in or checked by Claude Code.
-   - New server password, new SSH key and new WireGuard keys, if your PC could be the way in.
-6. VAPID: decide with Claude Code ([why](KEY_ROTATION.md#vapid-the-notification-key)).
-7. Check UPI IDs, admins and settings in the audit log since the break-in: [SUPER_ADMIN_COMPROMISED.md, steps 8 and 9](SUPER_ADMIN_COMPROMISED.md#part-b--break-glass).
-8. Delete the old server only when the lawyer says that the evidence is not needed any more.
+3. On the server ([how](README.md#4-reaching-the-server)): take the website offline first, then store the newest logs, then see which days there are:
+
+   ```bash
+   sudo docker stop $(sudo docker ps -q --filter label=com.docker.compose.project=mc-edge)
+   sudo /usr/local/lib/masjid-connect/log-archive.sh
+   sudo /usr/local/lib/masjid-connect/log-search.sh days
+   ```
+
+   The first line prints one short code. From now on nobody sees the website: a stranger could have changed prayer times or UPI IDs on it. The second must say `archived to …`.
+4. Pack the days, from some days before the first strange thing until today (when in doubt, from the "oldest day"):
+
+   ```bash
+   sudo /usr/local/lib/masjid-connect/log-search.sh pack 2026-12-01 2026-12-23 /home/talha/evidence.tar
+   ```
+
+   A `WARNING` about missing lines is fine now. Write it down.
+5. On the PC, in Git Bash. The file is locked, so it is safe to keep:
+
+   ```bash
+   scp talha@10.66.0.1:evidence.tar ~/Documents/
+   ls -l ~/Documents/evidence.tar
+   ```
+
+   You should see the file. Don't clean up anything on the server.
+6. hPanel → **VPS** → **Manage** → **Backups & Monitoring** → **Snapshots & Backups** → **Create Snapshot**. It is a copy of the whole server. Hostinger deletes it **after 1 day**, and at once when you
+   reinstall the server. Ask their support today to keep it.
+
+**Stop everything the stranger can still use.**
+
+7. **Stop the server:** hPanel → **VPS** → **Manage** → **Overview** → the menu beside **Reboot** → **Stop**. The app is down now. That is right.
+8. **Cloudflare:** `almasjids.com` → **Caching** → **Configuration** → **Purge Everything** → **Purge Everything**. Otherwise changed files could be shown for up to a year.
+9. **Switch off the keys that were on the server**, at each company. They work from anywhere, also while the server is stopped. New ones come later:
+
+   | Where | What to do |
+   |---|---|
+   | Cloudinary → **Settings** → **API Keys** | **Both** keys of the server: switch off (it asks for a code from the e-mail). Photos stay |
+   | Brevo → **Settings** → **SMTP & API** → **SMTP** | Deactivate or delete the key |
+   | Google → <https://console.cloud.google.com/auth/clients> → the client | **Add Secret**, save it in the password manager, then **Disable** the old one |
+   | Cloudflare → **My Profile** → **API Tokens** → the purge token | **⋯** → **Roll** → **Confirm**. Save the new one in the password manager |
+   | Cloudflare → **Turnstile** → the widget → **Settings** | **Rotate Secret Key**. Save the new one. The old one ends after about 2 hours |
+
+   Then [INCIDENT.md](INCIDENT.md), steps 5 to 9: CERT-In, lawyer, data.
+
+**Then build new. Never clean and reuse the old server.** Follow [part A2](#part-a2--build-a-new-server-with-claude-code), best on a **new** server, up to step 7. Two differences:
+
+- The settings copy must be older than the break-in, or checked by Claude Code.
+- Could your PC be the way in? Then first a clean PC, a new server password, a new SSH key and new WireGuard keys.
+
+Before you go on to step 8 of part A2:
+
+10. **Change every key**: [KEY_ROTATION.md, "On a new server"](KEY_ROTATION.md#on-a-new-server-before-the-first-start). All of them, also VAPID: the stranger had the key and the phones' addresses.
+11. **Look at the data in Atlas.** The stranger could write into the database **without a line in the audit log**. Atlas → the project → **Clusters** → **Data Explorer** → database **`masjid_connect`**.
+    Open the collection, type the filter, tap **Find**. **Make a screenshot of everything strange before you change it.**
+
+    | Collection | Filter | What to do |
+    |---|---|---|
+    | `admin_users` | `{ role: "super_admin" }` | On **every** one: pencil → `status` → `disabled` → **Update**. Yours too: you get a new account in step 13 |
+    | `app_settings` | (empty) | One block. Pencil → `admin_read_only` → `true` and `push_paused` → `true` → **Update**. Now approved UPI changes wait and nothing is sent. Look at the names and texts in it |
+    | `payment_live` | (empty) | These are the UPI IDs that donors see. Compare **every** `vpa` and `payee_name` with your paperwork |
+    | `payment_profiles` | `{ open: true }` | UPI changes that wait. Write them down |
+    | `beneficiaries` | `{ status: "active" }` | Needy people. Compare every `vpa` |
+    | `webauthn_credentials` | `{ created_at: { $gte: new Date("2026-12-01") } }` | New logins since that day (use your date). Write down `label` and `admin_id` |
+    | `masjid_admins` | the same | New admins of a masjid. Write them down |
+    | `admin_users` | the same | New accounts. Write them down |
+    | `admin_invites` | `{ open: true }` | Open login links. They are dead since step 10 (new session pepper). Write down strange ones |
+
+    A date in the database can be faked too. That is why step 14 renews **all** admin logins, not only the new ones.
+12. **A UPI ID is wrong?** Don't start the server. Call Claude Code: it must be taken out first.
+
+Now steps 8 to 11 of part A2. Then at once:
+
+13. Cloudflare → **Purge Everything** once more (step 8 above). Then make your new Super Admin account:
+    [SUPER_ADMIN_COMPROMISED.md, "Get a new account"](SUPER_ADMIN_COMPROMISED.md#get-a-new-account).
+14. In Super Admin, for **every** masjid:
+    - **Admins**: compare the list with your paperwork. Somebody you don't know → **Remove from masjid** ★.
+    - Every other admin: **Remove all logins** ★. Phone them on the number from your paperwork, then **Lost phone: new login** ★.
+    - **UPI IDs shown to donors**: compare once more.
+15. **Payment approvals:** turn down every change that the committee does not confirm by phone.
+16. **Audit log** since the break-in: [SUPER_ADMIN_COMPROMISED.md, "Look what the stranger did"](SUPER_ADMIN_COMPROMISED.md#look-what-the-stranger-did).
+17. All good? **Settings** → **Admin read-only mode** off, then **Resume notifications**.
+18. Ask Claude Code for a new version of the app, so that every phone loads all files fresh. Every person gets notifications again after opening the app once.
+19. Delete the old server only when the lawyer says that the evidence is not needed any more. Make a new offline copy of the settings.
 
 ## It is over when
 
 The health pages are good, `check.sh` shows `0 FAIL`, `--verify-roles` shows only PASS, a test post with a notification arrives on your phone, and the uptime monitor is green for a day. In part B also: every old key is
-switched off.
+switched off, and every admin has a new login.
 
 ## Write down
 

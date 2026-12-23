@@ -97,14 +97,14 @@ client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 | O84 | **Uptime monitor**: an outside service that tells you when the app is down. Needs a free account, your choice. Steps in "O84" below. O6 and O52 matter here too: without Sentry, a dead background worker can only reach you through this monitor | 20 min |
 | O85 | **Production database backups + Atlas alerts**: with the production setup (T9.6), because it needs the paid production cluster (M10). Steps in "O85" below | 15 min |
 | O86 | **Restore drill on Atlas**: practise getting the database back to a chosen minute. After O85. Costs a little, because a second cluster runs for an hour or two. Steps in "O86" below | 1–2 h |
-| O87 | **Test the log key**: prove that `masjid-logs.key` on your PC still opens the server's logs. After O83. Steps in "O87" below | 15 min |
+| O87 | **Test the log key**: prove that both copies of `masjid-logs.key` (USB stick, password manager) open the server's logs, then delete the one on the PC. After O83. Steps in "O87" below | 15 min |
 | O88 | **Rebuild drill on an empty server**: practise losing the server. Needs a **second server rented for one day**, because staging and production share your only one (DECISIONS #42). After O89. Steps in "O88" below | about 2 h |
-| O89 | **Offline copy of the server's settings** (all passwords and keys, locked with your log key). Without it, a lost server means making every key again, and some private data can never be read again. 4 steps in [the runbook, "Preparation, today"](../docs/runbooks/SERVER_LOST.md#preparation-today-15-minutes). Repeat it after every key change. Before O88 | 15 min |
+| O89 | **Offline copy of the server's settings** (all passwords and keys, locked with your log key). Without it, a lost server means making every key again, and some private data can never be read again. Its key moves from the PC to a USB stick of its own (the first time). Steps in [the runbook, "Preparation, today"](../docs/runbooks/SERVER_LOST.md#preparation-today-15-minutes). Repeat it after every key change. Before O88 | 15 min |
 | O90 | **Be ready for a bad day:** (1) save [the runbook index](../docs/runbooks/README.md) as a bookmark on your phone and read it once; (2) write the contact card (its section 6) on paper; (3) ask a translator for the incident banner text in Hindi, Urdu and Telugu, because the app refuses a banner without all four languages (English text: [INCIDENT.md, step 8](../docs/runbooks/INCIDENT.md#steps)) | 30 min |
 | O91 | **Practise changing keys on staging** (Redis, then the database), with Claude Code beside you: [KEY_ROTATION.md, "Practice run"](../docs/runbooks/KEY_ROTATION.md#practice-run-on-staging). After O83 and O89, before the launch | 40 min |
 | O40 | **GitHub repository is public**: decide whether to make it private, or keep it public and let Claude Code move the `owner/` notes (host names, SSH user name) out. Check first what going private changes on your GitHub plan (deploy approvals) | 10 min |
 | O79 | **Decide: urgent complaints sent through the contact form** (DECISIONS #222). A complaint about an intimate picture or impersonation must be handled in 2 hours, but the contact form gives every message 24 h / 72 h, and you get the first alert only after 12 hours. Recommended: a separate choice in the form that starts the 2-hour clock and alerts you at once, plus a "treat as content report" button in Super Admin → Grievances. Tell Claude Code "O79: 1, 2, 3 or 3 + 1", and ask your lawyer whether the 2 hours run from filing. **Until then:** open Grievances several times a day and handle such complaints first; to remove the post, report it yourself in the musalli app, then remove it in Super Admin → Reports. Needed before the pilot | 10 min |
-| O41 | **Second Super Admin passkey** on another phone (Account → Add device), and **a backup person for grievances** | 15 min |
+| O41 | **Second Super Admin passkey** on another phone (My account → Add another phone), and **a backup person for grievances** | 15 min |
 | O67 | **Staging seed back (DECISIONS #204)**: after the demo, add `STAGING_SEED=test` to `/etc/masjid-connect/staging/worker.env` and restart the worker if you want the Test masjids back for testing (or leave it out to keep staging demo-only) | 2 min |
 | O82 | *Optional, low urgency.* **New passwords for the test Redis on this PC.** On 23 Dec 2026 a broad file search by a Claude Code helper printed two of them (users `rl_public` and `admin`) into its working log on this PC. They work only for the local test database, not for staging or production. To replace them: ① `pnpm stack:down` ② Docker Desktop → Volumes → delete `mc-dev_mongo-data` (the local test database keeps its old password otherwise; its test data is made again in ④) ③ `pnpm setup:local -- --force` ④ `pnpm db:start`, then `pnpm db:reset`. This makes new local passwords for everything. The steps come from reading the script; nobody has tried them yet, so do it when no session is running | 10 min |
 | O63 | **Library review (demo plan D2) — after the demo**: give the review pack (Super Admin → Library → Export for review) to a scholar; then tell Claude Code, which resets the demo-only switch (DECISIONS #203), and "Verify batch" with the reviewer's name. Needed before production, not for the demo | your reviewer's time |
@@ -239,12 +239,14 @@ Staging uses the free cluster. It has **no** such backup. That is accepted for t
 
    ```bash
    scp talha@10.66.0.1:logs.tar ~/Downloads/
-   bash infra/vps/log-search.sh find ~/Downloads/logs.tar --key ~/Documents/masjid-logs.key --from 2026-12-21 --to 2026-12-22 | head -n 5
+   bash infra/vps/log-search.sh find ~/Downloads/logs.tar --key /e/masjid-logs.key --from 2026-12-21 --to 2026-12-22 | head -n 5
    ```
 
 3. **Five log lines appear: the key works.** "Stopped early, the output was closed" below them is normal. Don't send the lines to anyone. An error: send Claude Code only the error text, never the key.
-4. Do the same once with the **backup copy** of the key (USB drive or password manager).
-5. Delete `logs.tar` on the PC and on the server (`rm /home/talha/logs.tar`).
+4. The command above reads the key from the **USB stick** (`/e/` = drive E:; no key on the stick yet? Do steps 1 and 2 of [the runbook, "Preparation, today"](../docs/runbooks/SERVER_LOST.md#preparation-today-15-minutes)
+   first). Do the same once with the copy in the **password manager**: how to make a file from it for a moment is in [LOG_SEARCH.md, "Before you start"](../docs/runbooks/LOG_SEARCH.md#before-you-start).
+5. Both work? Then delete the key on the PC: `rm ~/Documents/masjid-logs.key`. It must not lie next to the locked copy of the server's settings (O89), which it also opens.
+6. Delete `logs.tar` on the PC and on the server (`rm /home/talha/logs.tar`).
 
 "At least 180 days: not yet" is normal until the server has run that long.
 
@@ -675,7 +677,7 @@ only I can read them, using a key that never leaves my PC.
    age-keygen -o masjid-logs.key
    ```
    It prints `Public key: age1…`. **Copy the `age1…` text** (it's public).
-3. **`masjid-logs.key` is my private key.** Copy it to a USB drive or a password manager as well.
+3. **`masjid-logs.key` is my private key.** Copy it to a USB stick **and** the password manager, and delete it on the PC once both copies are tested (O87; it also opens the locked copy of the server's settings, O89).
    If it's lost, the archived logs can never be read. Never send it to anyone.
 4. On the server (through the tunnel), with my own `age1…` key pasted in:
    ```

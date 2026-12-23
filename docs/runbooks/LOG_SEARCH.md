@@ -10,9 +10,12 @@ CERT-In or the police ask for logs, after a break-in, or Claude Code asks for li
 ## Before you start
 
 - The days you need, as `YYYY-MM-DD`, in India time.
-- On the PC: Git Bash, the tool `age` (install once in PowerShell: `winget install FiloSottile.age`) and the file
-  `masjid-logs.key`. Where it is: `Documents` on your PC, with a copy on the USB drive or in the password manager.
-- **Never copy `masjid-logs.key` to the server or into a chat.**
+- On the PC: Git Bash, the tool `age` (install once in PowerShell: `winget install FiloSottile.age`) and the **USB stick with `masjid-logs.key`**. In Git Bash the stick is usually `/e/`
+  (drive E:). Check: `ls /e/` shows the file. Another letter in Windows? Use that one.
+- **The stick is not there?** Take the text from the password manager for the moment: type `cat > ~/masjid-logs.key`, `Enter`, paste the text, `Enter`, `Ctrl+D`. Write `~/masjid-logs.key` instead of
+  `/e/masjid-logs.key` in the commands. Afterwards: `rm ~/masjid-logs.key`
+- **Never copy `masjid-logs.key` to the server or into a chat, and don't keep it on the PC.** It also opens the locked copy of all server passwords
+  ([why](SERVER_LOST.md#preparation-today-15-minutes)).
 
 ## Steps
 
@@ -35,8 +38,8 @@ CERT-In or the police ask for logs, after a break-in, or Claude Code asks for li
    You should see `packed … archive(s) of … (…, still encrypted)`. Later days in this line are normal: lines that were stored late are in there.
    If it says the file "exists already", use another name, for example `logs2.tar`.
 
-   **`WARNING — lines of these days may be missing`?** The lines below it name the part of the system and the time without an archive. The file is still
-   made. Copy the warning for Claude Code, and mention the gap if you give the logs to an authority.
+   **`WARNING — lines of these days may be missing`?** The lines below it name the part of the system and the time without an archive. "The archive begins at …" means: nothing older of this part is
+   stored. That is no gap if the part was first started then, for example the live app on its first day. The file is still made. Copy the warning for Claude Code, and mention the gap if you give the logs to an authority.
 
 **On the PC**, in Git Bash. First `cd "/c/AL Masjid"`:
 
@@ -49,7 +52,7 @@ CERT-In or the police ask for logs, after a break-in, or Claude Code asks for li
 4. Look for something (same dates as before):
 
    ```bash
-   bash infra/vps/log-search.sh find ~/Downloads/logs.tar --key ~/Documents/masjid-logs.key --from 2026-12-21 --to 2026-12-22 --text "error"
+   bash infra/vps/log-search.sh find ~/Downloads/logs.tar --key /e/masjid-logs.key --from 2026-12-21 --to 2026-12-22 --text "error"
    ```
 
    - Leave out `--text "error"` to see every line.
@@ -66,7 +69,7 @@ CERT-In or the police ask for logs, after a break-in, or Claude Code asks for li
 
 ## It is over when
 
-You have the lines, and the copies are deleted: `rm /home/talha/logs.tar` on the server, `rm ~/Downloads/logs.tar` on the PC.
+You have the lines, the key stick is out of the PC, and the copies are deleted: `rm /home/talha/logs.tar` on the server, `rm ~/Downloads/logs.tar` on the PC.
 In a legal case, keep `logs.tar` (locked) as evidence instead.
 
 ## Write down · whom to tell
