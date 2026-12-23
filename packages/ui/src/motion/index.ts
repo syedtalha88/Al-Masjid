@@ -7,6 +7,7 @@ export {
   crossfadeIn,
   drawStrokesIn,
   type Effect,
+  makeRoom,
   settleIn,
   shake,
   slideIn,

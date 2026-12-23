@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Pager } from '../src/components/Pager.tsx';
-import { breathe, crossfadeIn, drawStrokesIn, shake, snapTo, sweep } from '../src/motion/effects.ts';
+import { breathe, crossfadeIn, drawStrokesIn, makeRoom, shake, snapTo, sweep } from '../src/motion/effects.ts';
 import { renderUi } from './render.tsx';
 
 // T2.4 Pager (07 A1, 08 §5.11): swipe between full-width pages, forward only when allowed, inert hidden pages.
@@ -98,5 +98,17 @@ describe('motion effects', () => {
       effect.stop();
       expect(element.style.transform).toBe('');
     }
+  });
+
+  it('makeRoom starts where the element was and ends without a transform (08 §5.10)', async () => {
+    const element = document.createElement('div');
+    makeRoom(element, 60);
+    expect(element.style.transform).toBe('translateY(-60px)'); // before the first frame: no jump
+    await vi.waitFor(() => {
+      expect(element.style.transform).toBe('');
+    }, 3000);
+    const stopped = makeRoom(element, 60);
+    stopped.stop();
+    expect(element.style.transform).toBe('');
   });
 });

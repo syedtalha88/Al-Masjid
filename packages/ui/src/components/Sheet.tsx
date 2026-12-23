@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import { XIcon } from '../icons/glyphs.tsx';
+import { trackMotion } from '../motion/lite.ts';
 import { useMotionPrefs } from '../motion/MotionProvider.tsx';
 import { animateChannel, getChannel, holdLayer, initLayer, setChannel } from '../navigation/driver.ts';
 import { IconButton } from './Button.tsx';
@@ -141,7 +142,8 @@ export function Sheet({ open, onClose, title, snaps = ['content'], closeButton =
         void animateChannel(panel.current, 'opacity', 1, 'fade');
         void animateChannel(backdrop.current, 'opacity', 1, 'fade');
       } else {
-        void animateChannel(panel.current, 'y', first, 'smooth');
+        const stopTracking = trackMotion();
+        void animateChannel(panel.current, 'y', first, 'smooth').then(stopTracking);
         void animateChannel(backdrop.current, 'opacity', 1, 'smooth');
       }
     };
@@ -170,10 +172,12 @@ export function Sheet({ open, onClose, title, snaps = ['content'], closeButton =
   useEffect(() => {
     if (open || !mounted) return;
     closing.current = true;
+    const stopTracking = trackMotion();
     const moves = reduced
       ? [animateChannel(panel.current, 'opacity', 0, 'fade'), animateChannel(backdrop.current, 'opacity', 0, 'fade')]
       : [animateChannel(panel.current, 'y', 100, 'smooth'), animateChannel(backdrop.current, 'opacity', 0, 'smooth')];
     void Promise.all(moves).then((done) => {
+      stopTracking();
       if (!done.every(Boolean) || !closing.current) return;
       dialog.current?.close();
       setMounted(false);
@@ -184,7 +188,7 @@ export function Sheet({ open, onClose, title, snaps = ['content'], closeButton =
   // ---- Drag ---------------------------------------------------------------------------------------------
   const startDrag = (id: number, y: number, time: number): DragState => {
     measureSnaps();
-    const holds = [holdLayer(panel.current), holdLayer(backdrop.current)];
+    const holds = [holdLayer(panel.current), holdLayer(backdrop.current), trackMotion()];
     return {
       id,
       startY: y,

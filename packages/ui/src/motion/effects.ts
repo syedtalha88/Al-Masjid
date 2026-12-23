@@ -181,6 +181,25 @@ export function settleIn(element: HTMLElement): Effect {
   };
 }
 
+/**
+ * Something of `height` px was put in above `element`: it glides down to its new place (`spring.smooth`) instead of
+ * jumping there — a late banner on Home (08 §5.10: content below translates with a banner). Call it before the next frame
+ * is drawn (a layout effect). Transform only; callers skip it with reduced motion.
+ */
+export function makeRoom(element: HTMLElement, height: number): Effect {
+  const place = (y: number) => {
+    element.style.transform = y === 0 ? '' : `translateY(${String(y)}px)`;
+  };
+  place(-height);
+  const controls = animate(-height, 0, { ...spring.smooth, onUpdate: place });
+  return {
+    stop() {
+      controls.stop();
+      place(0);
+    },
+  };
+}
+
 /** How far content slides in when stepping between days (08 §5.5 date stepper), px. */
 const SLIDE_PX = 40;
 

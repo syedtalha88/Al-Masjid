@@ -1,5 +1,4 @@
 import {
-  Component,
   type ComponentType,
   memo,
   type PointerEvent as ReactPointerEvent,
@@ -20,10 +19,10 @@ import { trackMotion } from '../motion/lite.ts';
 import { useMotionPrefs } from '../motion/MotionProvider.tsx';
 import { prefersReducedMotion } from '../motion/reduced.ts';
 import { navigation } from '../motion/tokens.ts';
-import { reportError } from '../observability/errors.ts';
 import type { AdapterLocation, NavAdapter, ResolvedScreen } from './adapter.ts';
 import { MODAL_TITLE_ID, type NavigatorApi, NavigatorContext, ScreenContext, type ScreenInfo } from './context.ts';
 import { animateChannel, getChannel, holdLayer, initLayer, setChannel, translateX } from './driver.ts';
+import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { type Sample, swipeRelease } from './gesture.ts';
 import {
   type Entry,
@@ -727,9 +726,9 @@ const ScreenSlot = memo(function ScreenSlot({
       scrollCache={scrollCache}
     >
       <ScreenContext value={info}>
-        <ScreenBoundary fallback={errorFallback}>
+        <ErrorBoundary fallback={errorFallback}>
           <Suspense fallback={pendingFallback}>{showContent ? <Content /> : pendingFallback}</Suspense>
-        </ScreenBoundary>
+        </ErrorBoundary>
       </ScreenContext>
     </ScreenHost>
   );
@@ -817,34 +816,4 @@ function ModalHost({ layerRef, startHidden, reduced, open, children }: ModalHost
       {children}
     </div>
   );
-}
-
-interface ScreenBoundaryProps {
-  readonly fallback: (props: { readonly reset: () => void }) => ReactNode;
-  readonly children: ReactNode;
-}
-
-/** Per-screen error boundary: one broken screen never blanks the whole app. */
-class ScreenBoundary extends Component<ScreenBoundaryProps, { failed: boolean }> {
-  override state = { failed: false };
-
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
-  }
-
-  /** Sends the error to Sentry when reporting is on (T0.13); the screen shows the friendly fallback. */
-  override componentDidCatch(error: unknown): void {
-    reportError(error);
-  }
-
-  override render() {
-    if (this.state.failed) {
-      return this.props.fallback({
-        reset: () => {
-          this.setState({ failed: false });
-        },
-      });
-    }
-    return this.props.children;
-  }
 }
