@@ -113,12 +113,19 @@ for (const worker of ['with', 'without'] as const) {
     test.use({ serviceWorkers: worker === 'with' ? 'allow' : 'block' });
 
     test('an answer from a break-in that says "good for a year" ends with the repair', async ({ page }) => {
+      test.setTimeout(60_000);
       const server = await startServer();
       try {
         await page.goto(`${server.url}/items/${ITEM}`);
         expect(await shownUpiId(page)).toContain(STRANGER);
         if (worker === 'with') {
-          await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+          const inCharge = () =>
+            page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, { timeout: 10_000 });
+          // Seen once in about 40 runs: the worker does not start on the first visit. The next one starts it.
+          await inCharge().catch(async () => {
+            await page.reload();
+            await inCharge();
+          });
         }
         server.state.stranger = false;
         const before = server.state.versionsAsked;

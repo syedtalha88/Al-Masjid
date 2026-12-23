@@ -64,6 +64,19 @@ async function resolveCode(page: Page, appUrl: string, code: string): Promise<st
 export async function followByCode(page: Page, appUrl: string, codes: readonly string[]): Promise<string[]> {
   const ids: string[] = [];
   for (const code of codes) ids.push(await resolveCode(page, appUrl, code));
+  await storeFollows(page, ids);
+  await loadAgainIfLost(page, () => page.reload());
+  // The app that was still running can save its own copy of the device document over ours just before the reload.
+  const kept = await followedIds(page);
+  if (!ids.every((id) => kept.includes(id))) {
+    await storeFollows(page, ids);
+    await loadAgainIfLost(page, () => page.reload());
+  }
+  return ids;
+}
+
+/** Writes the follows into the device document, waiting to be sent to the server. */
+async function storeFollows(page: Page, ids: readonly string[]): Promise<void> {
   await page.evaluate(
     (masjidIds) =>
       new Promise<void>((resolve, reject) => {
@@ -91,8 +104,6 @@ export async function followByCode(page: Page, appUrl: string, codes: readonly s
       }),
     ids,
   );
-  await loadAgainIfLost(page, () => page.reload());
-  return ids;
 }
 
 /**
