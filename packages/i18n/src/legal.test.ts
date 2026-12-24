@@ -57,4 +57,22 @@ describe('legal documents (09 §9)', () => {
       assertLegalReady({ MC_BUILD_ENV: 'production' }, reviewed);
     }).not.toThrow();
   });
+
+  it('the production build refuses a legally reviewed text whose translation is not reviewed (05 §10)', () => {
+    const doc = (meta: string) => `---\nversion: v1\nstatus: reviewed\n${meta}---\n- One\n`;
+    const files = {
+      'en/x.md': doc(''),
+      'hi/x.md': doc('translation: reviewed\n'),
+      'te/x.md': doc(''),
+      'ur/x.md': doc('translation: draft\n'),
+    };
+    // `te` says nothing about its translation: that is not a review either.
+    expect(draftLegalDocs(files)).toEqual(['te/x.md', 'ur/x.md']);
+    expect(() => {
+      assertLegalReady({ MC_BUILD_ENV: 'production' }, files);
+    }).toThrow(/te\/x\.md, ur\/x\.md.*translation: reviewed/su);
+    expect(() => {
+      assertLegalReady({ MC_BUILD_ENV: 'staging' }, files);
+    }).not.toThrow();
+  });
 });

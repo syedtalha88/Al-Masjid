@@ -14,7 +14,7 @@
 - [ ] CI completely green on the commit that goes live — run: …
 - [ ] Production set up, `check.sh` 0 FAIL, `--verify-roles` PASS, `--check-schema` matches — [guide](runbooks/PRODUCTION_SETUP.md), waits for: O105
 - [ ] Production smoke test complete (13 lines, [template](phases/_REPORT_TEMPLATE.md)) — waits for: O105
-- [x] The live build refuses draft legal texts, test keys and staging addresses — `packages/i18n/src/legal.test.ts`, `packages/shared/src/env.test.ts`
+- [x] The live build refuses legal texts that the lawyer or a translator hasn't approved, Turnstile's test key, and staging addresses — `packages/i18n/src/legal.test.ts`, `packages/shared/src/env.test.ts`. Until 24 Dec 2026 a machine translation could pass; fixed. Other values copied from staging: found by `check.sh` or by you, see the [guide](runbooks/PRODUCTION_SETUP.md), part 4
 - [ ] Production keys are all new, offline copy made, signing key only in GitHub — waits for: O105, O89
 - [ ] Super Admin with two passkeys on two devices, and a backup person — waits for: O41 (production: O105)
 - [ ] Changing keys practised once — waits for: O91

@@ -137,8 +137,8 @@ export function readLegalFiles(dir: string): Record<string, string> {
 
 /**
  * The production gate for legal texts (05 §10, PHASE_08 T8.6): when the build is for production
- * (`MC_BUILD_ENV=production`, set only by the production web image), any document still marked `status: draft` fails
- * the build with the list of files. Other builds pass (staging and local show the DRAFT banner instead).
+ * (`MC_BUILD_ENV=production`, set only by the production web image), any document still marked `status: draft`, and any
+ * translation without `translation: reviewed`, fails the build with the list of files. Other builds pass (staging and local show the DRAFT banner instead).
  *
  * @throws Error listing the drafts, in production mode.
  */
@@ -151,7 +151,7 @@ export function assertLegalReady(
   if (drafts.length > 0) {
     throw new Error(
       `Legal texts still marked draft cannot ship to production (05 §10): ${drafts.join(', ')}. ` +
-        'Set `status: reviewed` after the legal review.',
+        'Set `status: reviewed` after the legal review, and `translation: reviewed` in hi / ur / te after a human translator checked the text.',
     );
   }
 }
