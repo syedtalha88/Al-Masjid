@@ -125,6 +125,19 @@ test.describe('static responses (Caddy)', () => {
     expect(headers['content-security-policy']).toBe("default-src 'none'; frame-ancestors 'none'");
     expect(headers['x-content-type-options']).toBe('nosniff');
     expect(headers['x-robots-tag']).toBe('noindex');
+    expect(headers['strict-transport-security']).toBe(COMMON['strict-transport-security']);
+  });
+
+  // PHASE_09 T9.6: crawlers may fetch every page, so that they read the X-Robots-Tag that keeps some of them out.
+  test('robots.txt is a real text file on both apps, and shared posts are never indexed', async ({ request }) => {
+    for (const origin of [APP_URL, ADMIN_URL]) {
+      const response = await request.get(`${origin}/robots.txt`);
+      expect(response.status(), origin).toBe(200);
+      expect(response.headers()['content-type'], origin).toBe('text/plain; charset=utf-8');
+      expect(await response.text(), origin).toBe('User-agent: *\nDisallow:\n');
+    }
+    const shared = await request.get(`${APP_URL}/p/does-not-exist`);
+    expect(shared.headers()['x-robots-tag']).toBe('noindex, nofollow');
   });
 
   test('entry scripts are always revalidated (no CDN override of no-cache — re-review L3)', async ({ request }) => {
