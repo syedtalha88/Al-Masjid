@@ -217,6 +217,8 @@ jobs:
         run: pnpm check:dist
       - name: Production smoke script finds every planted fault (PHASE_09 T9.6)
         run: pnpm smoke:production --self-test
+      - name: Nightly report script — only the workflow's own issue is updated or closed
+        run: node scripts/nightly-issue.mjs --self-test
       - name: Client bundles contain only VITE_PUBLIC_* (self-test, then scan)
         run: pnpm scan:bundles
       - name: Bundle budgets (01 §9, DECISIONS #47)
