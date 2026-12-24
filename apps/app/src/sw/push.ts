@@ -93,23 +93,26 @@ export interface PushWorker {
   notificationCount(): Promise<number>;
   /** `navigator.setAppBadge` where the platform has it. */
   setBadge?(count: number): Promise<void>;
+  /**
+   * The badge is counted a while after the push event, not in it (Chromium). On a computer Chromium forgets a
+   * notification that is stored but not yet on the screen when `getNotifications()` is called, `showNotification` may
+   * resolve before it is there, and nothing says when it is (DECISIONS #212, F109). Its idle worker lives long enough for
+   * the timer. Safari may stop the worker with the event and forgets nothing, so there the event itself counts.
+   */
+  readonly countsLate: boolean;
   windows(): Promise<readonly WindowClientLike[]>;
   openWindow(url: string): Promise<unknown>;
   /** The stored device document (IndexedDB — the page validates it fully; the worker reads two fields). */
   readDevice(): Promise<unknown>;
 }
 
-/**
- * How long after the last push the tray is counted for the badge. Chromium forgets a notification that is stored but not
- * yet on the screen when somebody asks for the list, and a forgotten one can no longer be tapped (F109).
- * `showNotification` may resolve before the notification is on the screen and nothing says when it is, so we wait.
- */
+/** How long after the last push the tray is counted for the badge in a Chromium browser ({@link PushWorker.countsLate}). */
 export const BADGE_DELAY_MS = 3000;
 let pushes = 0;
 
 /**
- * `push`: show the notification, let open apps refresh that masjid, then update the badge. Of several pushes at once (a
- * phone that comes back online) only the last one counts, for all of them; an app in front sets the badge itself.
+ * `push`: show the notification, let open apps refresh that masjid, update the badge. It never waits on a timer: a
+ * browser delivers the next push only when this one has ended, so a wait here would hold back every notification after it.
  */
 export async function handlePush(worker: PushWorker, data: { json(): unknown } | null | undefined): Promise<void> {
   const payload = parsePushPayload(data);
@@ -121,10 +124,24 @@ export async function handlePush(worker: PushWorker, data: { json(): unknown } |
   if (payload) {
     for (const client of await worker.windows()) client.postMessage({ type: PUSH_RECEIVED, masjidId: payload.m });
   }
+  if (worker.countsLate) setTimeout(() => void updateBadge(worker, own), BADGE_DELAY_MS);
+  else await updateBadge(worker, own);
+}
+
+/**
+ * Sets the badge to the number of notifications in the tray, unless a newer push came (it counts for both) or an app is
+ * in front (it sets the badge itself). Never throws: the badge is an extra. Nothing may be awaited between the look at
+ * `pushes` and the count, or the count could meet the notification of a push that came in between.
+ */
+async function updateBadge(worker: PushWorker, own: number): Promise<void> {
   if (!worker.setBadge) return;
-  await new Promise((resolve) => setTimeout(resolve, BADGE_DELAY_MS));
-  if (own !== pushes || (await worker.windows()).some((client) => client.visibilityState === 'visible')) return;
-  await worker.setBadge(await worker.notificationCount()).catch(() => undefined);
+  try {
+    const inFront = (await worker.windows()).some((client) => client.visibilityState === 'visible');
+    if (inFront || own !== pushes) return;
+    await worker.setBadge(await worker.notificationCount());
+  } catch {
+    // The badge stays as it was; the app sets it when it is opened.
+  }
 }
 
 /**

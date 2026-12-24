@@ -3969,11 +3969,20 @@ follow) **and** not opened (`isUnseen`, used by the tab badge, the bell, My Masj
 Updates dots). Opening an item marks it read and closes its notification; the Updates visit marks everything seen even
 with an empty list and closes every notification of ours; the page applies the badge again whenever it comes to the front.
 **Tests:** app read-items (+2), push-bridge (+1: badge re-applied on visibility, listener removed on unmount).
-**Note, 25 Dec 2026 (F109):** the worker counts the tray for the badge 3 seconds after the last push, once for all of them; the notification
-itself and the refresh of an open app don't wait. Chromium forgets a notification that is stored but not yet on the screen when
-somebody asks for the list (`getNotifications()`); by its source a tap on it then does nothing (not tried on a phone). When several pushes arrive at
-once, as after a time without network, the count for one push hit the next one. It concerns browsers with an app badge; by MDN Chrome on Android
-has none. An app in front sets the badge itself, as before. *Rejected:* one push after the other (a hanging one would hold back the rest).
+**Note, 25 Dec 2026 (F109), corrected the same night:** the first form of this change (c4652ae0) waited 3 seconds inside the push event before
+counting the badge, against notifications that get lost when several pushes overlap. That was wrong. A real Chromium browser, Android included, gives a
+service worker its pushes **one after the other**, the next only when the event of the one before has ended (`push_messaging_service_impl.cc`,
+`DidHandleEnqueuedMessage`), so every notification would have waited 3 seconds for the one before it. Only the test tool (CDP `deliverPushMessage`)
+goes past that queue. Never on `main` or staging.
+**What is known** (Chromium source of 24 Dec 2026, not tried on a phone): `getNotifications()` removes a stored notification that is not on the screen yet
+only where the system can list what it shows, that is on computers. **On Android it never removes one.** On a computer `showNotification` may resolve
+before the system lists the notification (certainly not ruled out on Windows and macOS), so there a count in the event could in theory hit the notification
+of that same event. WebKit's `getNotifications()` only reads.
+**Decision:** the push event shows the notification, tells open apps, and ends; no push waits on a timer. In Chromium browsers (known by `navigator.userAgentData`)
+the badge is counted once, 3 seconds after the last push, outside the event; an idle worker lives about 30 seconds, and if it is stopped earlier only the
+number is old until the app is opened. On Android the badge call does nothing, so that needs no case of its own. In Safari the event itself counts, because
+its worker may be stopped with the event. An app in front sets the badge itself, as before. *Rejected:* taking c4652ae0 back completely (leaves the
+open case on computers); waiting in the event.
 
 ### #213 — A voice note needs no title; today's hadith / ayah may be the masjid's voice note alone — ACCEPTED (owner request, 20 Dec 2026: "no title needed for voice note"; "I should be able to only select audio as well if I don't want to select any from the default ones")
 **Decision — title:** the contract, the data layer and the `items` validator no longer require a title with a voice

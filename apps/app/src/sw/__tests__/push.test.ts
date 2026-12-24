@@ -53,7 +53,7 @@ function windowClient(
   return client;
 }
 
-function worker(windows: WindowClientLike[] = []) {
+function worker(windows: WindowClientLike[] = [], countsLate = true) {
   const shown: { title: string; options: unknown }[] = [];
   const opened: string[] = [];
   const badges: number[] = [];
@@ -68,6 +68,7 @@ function worker(windows: WindowClientLike[] = []) {
       badges.push(count);
       return Promise.resolve();
     },
+    countsLate,
     windows: () => Promise.resolve(windows),
     openWindow: (url) => {
       opened.push(url);
@@ -85,11 +86,10 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
 });
-/** `handlePush` to its end, the badge included. */
+/** `handlePush` (which must end without its timers), then the badge. */
 async function push(...args: Parameters<typeof handlePush>): Promise<void> {
-  const done = handlePush(...args);
+  await handlePush(...args);
   await vi.runAllTimersAsync();
-  await done;
 }
 
 describe('push event', () => {
@@ -140,42 +140,83 @@ describe('push event', () => {
 });
 
 describe('the badge after a push', () => {
-  it('several pushes at once: the tray is counted once, a while after the last one, never before', async () => {
+  // A browser delivers the next push only when the event of the one before has ended.
+  it.each([
+    ['Chromium', true, PAYLOAD],
+    ['Safari', false, PAYLOAD],
+    ['Chromium, unreadable push', true, null],
+    ['Safari, unreadable push', false, null],
+  ])('%s: the event ends without waiting on a timer, its notification shown', async (_label, countsLate, received) => {
+    const { mock, shown } = worker([windowClient()], countsLate);
+    await handlePush(mock, data(received)); // the clock stands still: a wait in the event would never end
+    expect(shown).toHaveLength(1);
+  });
+
+  it('Chromium: the tray is counted once, a while after the last push, never in an event', async () => {
     const { mock, shown, badges } = worker();
     const counting = vi.fn(() => Promise.resolve(shown.length));
     const counted: PushWorker = { ...mock, notificationCount: counting };
-    const first = handlePush(counted, data({ ...PAYLOAD, tag: 'seedA0000001' }));
+    await handlePush(counted, data({ ...PAYLOAD, tag: 'seedA0000001' }));
     await vi.advanceTimersByTimeAsync(BADGE_DELAY_MS - 1);
-    const second = handlePush(counted, data({ ...PAYLOAD, tag: 'seedA0000002' }));
+    await handlePush(counted, data({ ...PAYLOAD, tag: 'seedA0000002' }));
     await vi.advanceTimersByTimeAsync(BADGE_DELAY_MS - 1);
-    await first;
-    expect(shown).toHaveLength(2); // shown at once: only the count waits
+    expect(shown).toHaveLength(2);
     expect(counting).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    await second;
     expect(counting).toHaveBeenCalledTimes(1);
     expect(badges).toEqual([2]);
   });
 
-  it('an app in front sets the badge itself (its own unseen count)', async () => {
-    const { mock, shown, badges } = worker([windowClient('https://app.test/', 'visible')]);
+  it('Chromium: a push that comes while the worker looks for open apps stops the count', async () => {
+    const { mock, shown, badges } = worker();
+    const counting = vi.fn(() => Promise.resolve(shown.length));
+    let answer: (windows: WindowClientLike[]) => void = () => undefined;
+    const windows = vi
+      .fn<PushWorker['windows']>(() => Promise.resolve([]))
+      .mockResolvedValueOnce([]) // the first push tells open apps
+      .mockImplementationOnce(() => new Promise((resolve) => (answer = resolve))); // its count looks for them
+    const counted: PushWorker = { ...mock, notificationCount: counting, windows };
+    await handlePush(counted, data(PAYLOAD));
+    await vi.advanceTimersByTimeAsync(BADGE_DELAY_MS);
+    expect(windows).toHaveBeenCalledTimes(2);
+    await handlePush(counted, data({ ...PAYLOAD, tag: 'seedA0000002' }));
+    answer([]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(counting).not.toHaveBeenCalled();
+    await vi.runAllTimersAsync();
+    expect(badges).toEqual([2]); // the second push counts for both
+  });
+
+  it('Safari: counted in the event itself, for every push', async () => {
+    const { mock, badges } = worker([], false);
+    await handlePush(mock, data({ ...PAYLOAD, tag: 'seedA0000001' }));
+    expect(badges).toEqual([1]);
+    await handlePush(mock, data({ ...PAYLOAD, tag: 'seedA0000002' }));
+    expect(badges).toEqual([1, 2]);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each([true, false])('an app in front sets the badge itself (counts late: %s)', async (countsLate) => {
+    const { mock, shown, badges } = worker([windowClient('https://app.test/', 'visible')], countsLate);
     await push(mock, data(PAYLOAD));
     expect(shown).toHaveLength(1);
     expect(badges).toEqual([]);
   });
 
-  it('an open app hears of the push at once; without a badge the tray is never counted', async () => {
-    const open = windowClient();
-    const { mock } = worker([open]);
+  it.each([true, false])('a failing badge never fails the push (counts late: %s)', async (countsLate) => {
+    const { mock, shown } = worker([], countsLate);
+    await push({ ...mock, setBadge: () => Promise.reject(new Error('no badge')) }, data(PAYLOAD));
+    await push({ ...mock, notificationCount: () => Promise.reject(new Error('no list')) }, data(PAYLOAD));
+    expect(shown).toHaveLength(2);
+  });
+
+  it('a browser without a badge: the tray is never counted', async () => {
+    const { mock, shown } = worker();
     const counting = vi.fn(() => Promise.resolve(1));
     const noBadge: PushWorker = { ...mock, notificationCount: counting };
-    Reflect.deleteProperty(noBadge, 'setBadge'); // Chrome on Android has none
-    const done = handlePush(mock, data(PAYLOAD));
-    await vi.advanceTimersByTimeAsync(0);
-    expect(open.messages).toHaveLength(1);
-    await vi.runAllTimersAsync();
-    await done;
-    await handlePush(noBadge, data(PAYLOAD));
+    Reflect.deleteProperty(noBadge, 'setBadge'); // Firefox has none; Chrome on Android has one that does nothing
+    await push(noBadge, data(PAYLOAD));
+    expect(shown).toHaveLength(1);
     expect(counting).not.toHaveBeenCalled();
   });
 });

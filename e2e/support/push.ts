@@ -124,26 +124,13 @@ export async function awaitNewestJob(
   return newest;
 }
 
-/** Longer than the worker's own wait (`BADGE_DELAY_MS` in `apps/app/src/sw/push.ts`, 3 s). */
-const TRAY_SETTLED_MS = 4_000;
-
 /**
- * Delivers each of `pushes` to the musalli app's service worker as a push message, all at once (CDP — Chromium only),
- * and waits until the worker has shown them (it then says so to the open app, `PUSH_RECEIVED`) and would have counted the
- * tray for the badge. Looking at `getNotifications()` any earlier is not harmless: Chromium forgets a notification that is
- * stored but not yet on the screen when somebody asks for the list, so a test that polled the list removed what it was
- * waiting for (F109). Nothing tells when a notification is on the screen, hence the fixed wait.
+ * Delivers each of `pushes` to the musalli app's service worker as a push message (CDP — Chromium only), the way a
+ * browser does: one after the other, each only when the event of the one before has ended. CDP itself knows no such
+ * order: `deliverPushMessage` returns at once and several calls overlap, which no browser does (F109). The end of an event
+ * is read from what DevTools shows under "Push messaging" (CDP `BackgroundService`). Fails when an event fails.
  */
 export async function deliverPush(page: Page, ...pushes: string[]): Promise<void> {
-  await page.evaluate(() => {
-    const counter = window as unknown as { e2ePushes?: number };
-    if (counter.e2ePushes === undefined) {
-      navigator.serviceWorker.addEventListener('message', (event: MessageEvent<{ type?: unknown } | null>) => {
-        if (event.data?.type === 'PUSH_RECEIVED') counter.e2ePushes = (counter.e2ePushes ?? 0) + 1;
-      });
-    }
-    counter.e2ePushes = 0;
-  });
   const cdp = await page.context().newCDPSession(page);
   const registrationId = new Promise<string>((resolve) => {
     cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
@@ -151,14 +138,23 @@ export async function deliverPush(page: Page, ...pushes: string[]): Promise<void
       if (own) resolve(own.registrationId);
     });
   });
+  const ended: string[] = [];
+  cdp.on('BackgroundService.backgroundServiceEventReceived', ({ backgroundServiceEvent: event }) => {
+    if (event.eventName !== 'Push event completed') return;
+    ended.push(event.eventMetadata.find(({ key }) => key === 'Status')?.value ?? 'no status');
+  });
   await cdp.send('ServiceWorker.enable');
+  await cdp.send('BackgroundService.clearEvents', { service: 'pushMessaging' }); // else the old ones come again
+  await cdp.send('BackgroundService.startObserving', { service: 'pushMessaging' });
+  await cdp.send('BackgroundService.setRecording', { service: 'pushMessaging', shouldRecord: true });
   const target = { origin: new URL(APP_URL).origin, registrationId: await registrationId };
-  await Promise.all(pushes.map((data) => cdp.send('ServiceWorker.deliverPushMessage', { ...target, data })));
+  for (const [index, data] of pushes.entries()) {
+    await cdp.send('ServiceWorker.deliverPushMessage', { ...target, data });
+    await expect.poll(() => ended.length, { intervals: [20] }).toBe(index + 1);
+  }
+  expect(ended).toEqual(pushes.map(() => 'Success'));
+  await cdp.send('BackgroundService.setRecording', { service: 'pushMessaging', shouldRecord: false });
   await cdp.detach();
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { e2ePushes: number }).e2ePushes))
-    .toBe(pushes.length);
-  await page.waitForTimeout(TRAY_SETTLED_MS);
 }
 
 export interface ShownNotification {
@@ -170,7 +166,11 @@ export interface ShownNotification {
   readonly data: unknown;
 }
 
-/** The notifications the service worker shows now. Only after {@link deliverPush} has returned (see there). */
+/**
+ * The notifications the service worker shows now. Only after {@link deliverPush} has returned, never in a poll while a
+ * push is on its way: Chromium forgets a notification that is stored but not yet on the screen when somebody asks for the
+ * list, so a test that polls it can remove what it waits for (F109).
+ */
 export async function shownNotifications(page: Page): Promise<ShownNotification[]> {
   return page.evaluate(async () => {
     const registration = await navigator.serviceWorker.ready;

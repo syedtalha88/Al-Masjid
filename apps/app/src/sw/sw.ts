@@ -211,6 +211,7 @@ const pushWorker: PushWorker = {
   ...('setAppBadge' in self.navigator
     ? { setBadge: (count: number) => (count > 0 ? self.navigator.setAppBadge(count) : self.navigator.clearAppBadge()) }
     : {}),
+  countsLate: 'userAgentData' in self.navigator, // only Chromium browsers have it
   windows: () => self.clients.matchAll({ type: 'window', includeUncontrolled: true }),
   openWindow: (url) => self.clients.openWindow(url),
   readDevice: () => get<unknown>(DEVICE_KEY, deviceStore),
