@@ -19,65 +19,24 @@
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
 | 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 open again (#247: staging scan O107, O105, O109); T9.8 done, T9.4 done (phone run = O81), T9.5 done on Claude Code's side (owner: O83 – O91), T9.2 and T9.3 measured (open: #235, F98, O96), T9.7 done on Claude Code's side (owner: O97 – O103), T9.6 + T9.9 prepared (owner: O104 – O106) | – | – |
 
-## ▶ CHECKPOINT 24 Dec 2026, ~04:51 IST — START HERE (newest; the blocks below are older history)
+## ▶ CHECKPOINT 24 Dec 2026, ~09:40 IST — START HERE (newest; the blocks below are older history)
 
-Night mode is on again. T9.2 and T9.3 are measured and reported; each has something open (#235; F98 and O96).
+Stopped on the owner's word, everything closed. **Night mode is off, no timers, no helper running.** Details of the night: the 04:51 block at the top of `docs/progress-archive/HANDOFFS_2026-11_to_12.md`.
 
-- **In progress:** nothing is running. The owner stopped the night on 24 Dec; the next piece of work is part 2 (NEXT, step 2).
-- **Done tonight: gaps of the phase check, part 1** (6c9ba589 to a6180cf8 + the docs commit after them, #247). The phase check of 6156808a had failed on Claude Code's side; every point was confirmed first.
-  - **Legal gate** 6c9ba589: the live build also refuses a Hindi, Urdu or Telugu legal text without `translation: reviewed`. **Production keys** 18bdf99f, 359e57da: the guide never writes them into staging's files; `check.sh` compares the two servers' keys (names only).
-  - **Nightly run** 074b1f08: red for 66 nights unseen; causes fixed, a red run now opens a GitHub issue (F104 says what to look for in the first run). **Another masjid is a 404 on every admin route** 76f14c0a: 81 tests, no hole found.
-  - **Load report** 62eaef2d: `restart-api` now sends notifications, none lost in 5 runs (no response times); raw results are in the repo. **Open checks have numbers** ef84c968: F105 to F108, O107 to O109.
-  - **T9.1 is open again** 9c41bd7d: logged-in ZAP scan and abuse tests done on the local stack ([results](security/ABUSE_TESTS.md)); left: staging (O107), the live app's grades (O105), two-step login (O109).
-  - **MEDIUM, found by the scan** 5bda974b: a cut-off upload ended the admin API; any signed-in admin could do it again and again. Fixed. **Staging has this fault until the next deploy.** Small ones: 56265756 (`robots.txt` headers), 5539114a (NUL character
-    in a search answered 500; `base-uri` and `form-action` in the API's policy header; the Caddyfile changed, inside the release image).
-  - **Urdu legal texts ran left to right** in both apps 6115e550 (like F99, but here the page's language decides). The same commit renews the red visual baselines of the privacy page.
-  - **Checks on the code of a6180cf8:** `verify:quick`, coverage gates, `i18n:check`, builds, `check:dist`, `size`, `scan:bundles`; API integration suite, second run: 794 passed, 1 skipped, and one file ended by the Node fault in the notes below (`kill-switches`; its 14 tests pass alone); e2e on Pixel 7 with one worker (headers, Android links, settings, onboarding, legal, voice) 43 passed;
-    **complete visual suite 52 passed, 4 skipped**; every step of "Security scans" that runs here, on 9c41bd7d (Semgrep 0 findings; after it only list attributes, tests, pictures and docs changed).
-  - Not done: complete e2e suite, iPhone 14 except the visual suite, Lighthouse, the ZAP scan after its fixes, DB integration suite (no change in `packages/db`), anything on staging.
-- **Done tonight: T9.6 + T9.9, preparation** (f950f78e and the commits after it, #242 to #245). Neither task is ticked: production does not exist yet, and most boxes wait for the owner.
-  - New: `docs/runbooks/PRODUCTION_SETUP.md` (owner guide, 🧪 never walked on the real server), `docs/LAUNCH_CHECKLIST.md`, `pnpm smoke:production` (sends only GET; tried on the local stack only), smoke-test table in the report template.
-  - Wrong for production, fixed: staging's Cloudinary cloud was the default; `/robots.txt` was the app page; shared posts would have been indexed; no HSTS on the media host; the live build took Turnstile's test key and staging addresses.
-  - F94 done, F95 built (`--check-schema`), F89 looked at. New: F102 (shared server scripts), F103 (nightly run for production). **Host layer changed again** (`deploy.sh`, compose file, `make-env.sh`, `check.sh`): the same O83 covers it.
-  - The red CI step on 2482251f: `log-privacy.test.sh` was not executable in git (f950f78e). `pnpm verify:quick` now finds that (`scripts/check-exec-bit.mjs`).
-  - Checks on the final code (f6f50587): `verify:quick`, coverage gates, `i18n:check`, every step of "Security scans" that runs here (Semgrep with CI's version and rules on a clean clone: 0 findings; origin-tls without its `docker volume rm`
-    line), builds, `check:dist`, `scan:bundles`, `size`, the smoke script on the local stack.
-  - e2e (smoke, admin login, step-up, payment, voice, posts, app home, updates, offline, settings, cache; Pixel 7 + iPhone 14): **129 passed, 18 failed** in one run with several workers on this busy PC. All 18 passed when repeated with one worker.
-    The iPhone tests take 20 to 28 s here (limit 30), and in some failed ones WebKit printed the known inline-style message. No cause was found in the code, but only CI can show it is clean.
-  - Not done: complete e2e suite, Lighthouse, visual baselines, image scan, integration suites (no API or DB code changed), anything on staging, Atlas, Cloudflare or Cloudinary.
-- **Done tonight: review of round E** 4784d03c to f6f50587 (#246): Cloudinary got the visitors' addresses and browsers from our web server, now nothing about them (M2) · a phone that opened the app during a break-in needs a fresh
-  install, step 21 says so now (M1, limit in #239 corrected) · a faked `Age` (L1) · the kind of device in the privacy notice (L2) · no login screen when a step-up overtakes the session check (L3).
-- **Done tonight: round E (24 Dec):** the round D review, the T9.7 review, the red font test, and the CI steps no run had reached.
-  - Round D review (#239): no phone takes a kept answer as the server's word bcdb8cf4, and all app files get new names after a break-in f2dbf405 (`ASSET_ROUND`; `SERVER_LOST.md` step 21 is now a must) (H1) · the next admin sees
-    nothing of the one before 072d44b9 (M1) · a faked high version hides a UPI ID for a minute at most, not until a restart 49ea05cf (L1).
-  - Red CI test (Telugu login moved by 0.012): "Having trouble?" took two lines until the letters came; now there is room for two b6cab592. Hindi had the same fault. The limit is unchanged.
-  - T9.7 review (#240): no addresses, headers or queries in Caddy's log 45543778 (M1) · store texts 6990c3c1 (L1) · privacy notice in 4 languages e91ca595 (L2) · `owner/GOOGLE_PLAY.md` 861be428 (L3).
-  - `test:perf` is judged by the majority of up to five runs, without a retry 503580a8 (#241). Two specs made steadier f78c8cce. New: F100, F101.
-- **Round D, done (24 Dec):** the findings of the round C review and of the T9.3 review, then the checks of a CI run done here.
-  - After a break-in, a repaired UPI ID did not reach phones that had stored a higher version: `scripts/raise-versions.ts`, runbooks 146bc933, 0edbc8d2 (H1, #231). Not tried against Atlas.
-  - The schema check compares every index and view option 3e37a6b4 (M1) · every old certificate, more ways into Atlas 24675c02 (L1, L2) · Semgrep's finding in `scripts/load/push.ts` 3adcdb38.
-  - Admin login: back from the mail app the code step is still there 49a189d7 (T9.3 M1); an invite token leaves the address bar at once 28985d23 (T9.3 L1). Two more bugs found on the way, see #236.
-  - **Found by the iPhone run:** "Try again" never brought back a lost file on iPhones 0ce76c14 (#236). Two specs made independent of midnight and of a slow PC 8593c31f.
-- **Done tonight: T9.7, Claude Code's part** 0a6a1fe7, 550f6a3a, 744b2e24 + the docs commit after them (#237): Android project, `assetlinks.json`, public privacy page `/legal/privacy.html`, store texts, graphics and
-  screenshot script, owner guide `owner/GOOGLE_PLAY.md`. The debug app of the staging site builds, and so does a trial bundle. **Not proven:** anything on a phone or in the Play Console (O97 to O101), so T9.7 is not ticked.
-  Final store pictures wait for real content on production; the ones made here show test masjids.
-  Checks: `verify:quick`, coverage gates, 38 smoke and PWA specs on Pixel 7, the store script. Not done here: iPhone 14, the complete e2e suite, Lighthouse.
-- **State:** branch `feat/phase-09`. Clean tree except the owner's `.claude/settings.json`. Pushed up to `6156808a`; everything from 6c9ba589 on is not pushed yet (the coordinator pushes).
-- **T9.3** ([report](reports/PERF_T9.3.md), #236): both apps start with three files instead of 14 and 23 (188.1 and 201.4 kB); F79, the late incident banner and the late login buttons are fixed; lite motion is tested in the browser.
-  **Open:** opening a masjid is at the 50 ms limit, on a busy PC over it, as before (F98); the trace of a cheap Android phone (O96).
-- **T9.2** ([report](reports/LOAD_T9.2.md), #234): at the agreed sizes reads p95 39 ms (read mix), 7 ms (version storm), 9 ms (origin misses), 0 failed requests, no lost notification in 5
-  disturbances (the API restart was first tested without notifications; repeated with them on 24 Dec, five times, but without response times). Earlier p95 of 2.3 s came from the app: every request built its own bundle, and 0.75 CPU per API copy was too little. Fixed. **Open:** the API's 20 database connections are all used at
-  peaks of 300 requests/s, and the acceptance says "below the pool limit" (#235, O95; recommended: keep). Not shown here: the real server, Cloudflare (O94).
-- **CI:** run 51478574963 on `6156808a` is green except "Visual baselines" (8 × `legal-privacy.png`, renewed in 6115e550). Before that `10089dec` was the last green one (run 51339855096). Run 51426591403 (`d7ec3ad7`) failed on the Telugu login, fixed since; the run on `2482251f` on a script without its executable bit, fixed in f950f78e. Done here on round E's code: `verify:quick`, the coverage gates, bundle budgets and scans,
-  `test:perf` (15 passed, plus the 3 admin INP tests that need the test hooks), Lighthouse with 5 runs (passed; musalli cold LCP 2520 ms, 20 over the target and inside the tolerance of 100; admin warm 999 of 1000 ms), the test-hook specs
-  (72 passed, 1 failed once: F101), visual baselines in the Linux image (52 passed, none changed), the 8 font cases in the Linux image. Not done here: the complete e2e suite, iPhone 14 except the cache spec, API and DB integration suites
-  (no API or DB code changed).
-- **Local stack:** normal test setup (`pnpm stack:up:test`), built from the code of 6115e550, with today's test data. No load stack or ZAP container is left.
-- **Security review of T9.2:** no HIGH or MEDIUM; its four LOW findings are done (d2a30dec, note in #234). F94 is solved since (#242).
-- **Round C, emergency guides:** all five findings confirmed and fixed (note in #231). The HIGH one was real: a changed database view shows donors another UPI ID, and a rebuild does not repair it. New: F95, F96.
+- **State:** branch `feat/phase-09`, pushed, last code commit `a6180cf8`. Clean tree except the owner's `.claude/settings.json`. **Nothing of this night is on `main` or staging** (`main` = `9fad0066`). A CI run of this
+  commit was started on `ci/phase-09` with the push of this checkpoint: look at it first. No stash.
+- **In progress:** nothing.
+- **Done in the night of 23/24 Dec:** T9.2 load tests (#234) · T9.3 performance (#236) · T9.7 Android project (#237) · T9.6 + T9.9 preparation (#242 to #245) · emergency guides, rounds C to E (#231, #239, #240, #246) · phase check, gaps part 1
+  (6c9ba589 to a6180cf8, #247). Of Phase 9 only T9.4 and T9.8 are ticked; T9.1 was ticked wrongly before and is open again.
+- **Last checks**, on a6180cf8: `verify:quick`, coverage gates, builds, `check:dist`, `size`, `scan:bundles` pass; on 6115e550: complete visual suite (52 passed, 4 skipped) and `i18n:check`; e2e on Pixel 7, 6 areas: 43 passed; "Security scans" steps on 9c41bd7d pass.
+  **No single fully green run of the API integration suite here:** 794 passed, 1 skipped, then Node ended without a message in `kill-switches` (its 14 tests pass alone). Not run on the last commits: complete e2e suite, iPhone 14 except visual, Lighthouse, DB integration suite.
+- **CI so far:** 51478574963 on `6156808a` was green except 8 pictures of the privacy page, renewed in 6115e550. Last fully green run: `10089dec`. `gh` is not on PATH in Git Bash: `"/c/Program Files/GitHub CLI/gh.exe"`.
+  `gh run watch` followed by another command hides the exit code: read `conclusion` with `gh run view <id> --json conclusion,jobs`.
+- **Known fault on staging until the next deploy (MEDIUM):** a cut-off upload ends the admin API; any signed-in admin can cause it. Fixed in 5bda974b.
 - **NEXT, in this order:**
-  1. **CI green, then merge to `main`** (coordinator; the owner agreed on 23 Dec). Staging then needs **O83** first, see below. The merge also brings the upload fix to staging.
-  2. **Gaps of the phase check, part 2**, one commit each, in this order (full text of each: follow-up table below):
+  1. **Security review of `6156808a..a6180cf8`** (`security-reviewer`; not done yet: uploads, NUL check, API policy header, Caddyfile, `check.sh`, `nightly.yml`, legal gate). Fix HIGH and MEDIUM first.
+  2. **CI fully green, then merge to `main`** (fast-forward; the owner agreed on 23 Dec). Give the owner the commit and the fingerprint of `provision.sh` for **O83**; staging refuses the new version until then. Look at the first nightly run after it (F104).
+  3. **Gaps of the phase check, part 2**, one commit each, in this order (full text of each: follow-up table below):
      - **F99** Urdu notices that start with a time stand in the wrong word order (before the pilot; `ContentCards.tsx`, `TimelineList.tsx` and other places with `dir="auto"` on admin texts; unit test and an Urdu picture).
      - **F84** admin "My data" screen and "Request account deletion" (05 §4, before the launch; touches authentication and the policy layer, so read 04 first).
      - **F88** read-only banner for admins when the database is down (T9.5 asks for it).
@@ -86,7 +45,7 @@ Night mode is on again. T9.2 and T9.3 are measured and reported; each has someth
      - **F87** `deploy.sh` never removes old images, the disk fills up (host layer too: do it together with F102).
      - **Tests put off in Phase 8:** F105 (pictures of the poster's print sheets, C1, A5), F106 (language switch on a report card, probably a bug; C5 filters), F107 (admin accepts the undertaking again after a year; removed post opened from a real
        notification), F108 (dry run of the retention job counts everything).
-  3. **Phase-end protocol** (CLAUDE.md §5): `pnpm verify`, phase-verifier again, **security review of the whole code** (not only the diff; includes the #181 fixes and tonight's upload, NUL and policy-header changes, `check.sh`, `nightly.yml`), then
+  4. **Phase-end protocol** (CLAUDE.md §5): `pnpm verify`, phase-verifier again, **security review of the whole code** (not only the diff; includes the #181 fixes and tonight's upload, NUL and policy-header changes, `check.sh`, `nightly.yml`), then
      **`docs/reports/PHASE_09_REPORT.md`**. T9.1, T9.6 and T9.9 stay open for the owner.
 - **Notes for the next helper:** **A changed legal text or public page needs `pnpm test:visual` before the push** (that was the red CI step); renew only the pictures you changed on purpose, then `pnpm db:reset`, because the visual run leaves a seed with a fixed date
   and other specs fail on it. Semgrep on a fresh clone: give `git clone` a Windows path (`C:/…`); with `MSYS_NO_PATHCONV=1` a `/c/…` path makes a folder `C:\c`. A ZAP scan needs its own test device and login per run, because it deletes and logs out what it finds;
@@ -95,16 +54,17 @@ Night mode is on again. T9.2 and T9.3 are measured and reported; each has someth
   rare failure first. New GET calls of the musalli app go past the browser's cache unless they are marked `versioned` (#239). Round E and T9.7 changed the Caddyfile and the web build, both inside the release image: no host-layer step (#61). `pnpm android:apk --staging` takes about 2.5 minutes and 1.7 GB of memory; its caches are the Docker volumes
   `mc-android-sdk` and `mc-android-gradle`. `pnpm store:shots` is its own Playwright project (`store`), not part of CI. Semgrep hangs on the whole folder on this PC, but not on a fresh `git clone` (2 minutes). New: F99 (Urdu notices that start with a time).
   A new `.sh` file: `git add --chmod=+x`, then `git commit` **without** a path. `git commit -- <path>` writes it as not executable again on Windows; look with `git ls-tree HEAD <file>`.
-- **Needs you:** O83 at the next merge; **O104** (two decisions for the live app, #243 and #245), later O105 (set up production); **Google Play:** O97 (developer account; the ID check takes days, so start early) and **O98 (package name, one word, #238)**, then O99 to O103 in the order of `owner/GOOGLE_PLAY.md`;
-  O96 (speed trace on a cheap phone, later pass); O94 (load test on staging: yes or no) and O95 (#235, one word); **O79 / #222** (urgent complaints) before the pilot; the rest is in `owner/MY_PENDING_TASKS.md`.
+- **Local stack:** normal test setup (`pnpm stack:up:test`), healthy, built from 6115e550, with today's test data.
+- **Needs you**, most important first: **O83** right after the merge · **O95** (#235: keep the 20 connections? recommended yes) · **O79** (#222, urgent complaints, before the pilot) · **O89** (offline copy of the server's settings, early) · **O104** (#243 Cloudinary
+  account, #245 one server or two) · **O98** (#238, package name, recommended `com.almasjids.app`, can't be changed later) and O97 (Play account, takes days) · O94 and O107 (load test, security scan on staging: yes or no) · O109 (two-step login). All others: `owner/MY_PENDING_TASKS.md`.
+  To delete by the owner, Claude Code may not: the folder `C:\c` (a clone of this repo, made by a wrong path) and six Docker volumes `mc-origin-tls-*-certs` (test certificates).
 
 ## ▶ 23 Dec 2026 — NIGHT MODE NOTES (state before the checkpoint above; notes for helpers still apply)
 
 Night mode and new sessions read from here down to `## Older hand-offs`. Helpers keep these fields current
 (`.claude/commands/night-mode.md`, DECISIONS #216).
 
-- **State:** branch `feat/phase-09` (fast-forwarded to `main` `5d80d37`, 23 Dec). Night mode on. CI runs only on `main` and `ci/**`:
-  the coordinator pushes `feat/phase-09` and, for a CI run, `ci/phase-09`. Not merged to `main` overnight (redeploys staging).
+- **State:** see the checkpoint above. CI runs only on `main` and `ci/**`: push `feat/phase-09` and, for a CI run, also `ci/phase-09`. A push to `main` redeploys staging.
 - **NEXT:** see the checkpoint above.
 - **Before the next merge to `main`:** `infra/compose/redis.conf` (AN6) and `docker-compose.vps.yml` (AP6, 30 s to stop; #234, CPU and memory limits) changed, and they belong to the host layer (#61). So the deploy to staging refuses the new build until the
   owner has run O83 (`provision.sh host <commit>`); staging keeps the old version until then.
@@ -257,34 +217,6 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   T9.5 setup: **O83 (server scripts, Redis settings and container file; needed right after the next merge to `main`, staging waits for it)**, O84 (uptime monitor account), O85 (production backups + Atlas
   alerts), O86 (Atlas restore drill), O87 (log key test), O88 (rebuild drill on a rented server), **O89 (offline copy of the server's settings: do this early)**,
   O90 (contact card, banner text in four languages), O91 (practise changing keys), O96 (speed trace on a cheap Android phone, later pass); full list in `owner/MY_PENDING_TASKS.md`.
-
-## ▶ 20 Dec 2026 — POST-DEMO FIXES
-
-The owner's 7 post-demo issues, on `main`:
-- **#210** photos sharp and voice notes play in the musalli app. The service worker's `connect-src` lacked the media origin; Caddy no longer caches upstream errors or sends a duplicate Cache-Control.
-- **#211** map short links (`maps.app.goo.gl` and similar) are resolved by api-admin, which reads redirects only (Google hosts, https, 5 hops). Coordinates are also read out of shared text.
-- **#212** opened posts stop counting as unread: a read set kept on the phone; the tray and the badge clear.
-- **#213** voice notes need no title; a hadith / ayah post can be only the masjid's voice note.
-- **#214** library search: Arabic / Urdu letter folding, Quran references, word beginnings. The library is kept **small** at the owner's request: 40 ayat and 50 hadith (by rule: all 4 languages, "Agreed upon", shortest), with the duas unchanged. On staging, the demo job retires demo entries no longer in the files, unless something uses them. Old `search_text` is refolded by the worker at start.
-- **OPEN #215** adhkar source: the owner decides (O73).
-
-Migration `0032_item_voice_optional` needs no new Atlas role. Owner: O73 (adhkar), O74 (10-minute look on staging).
-
-## ▶ 19 Dec 2026, ~20:45 IST — DEMO BUILD ON STAGING
-
-**Staging runs `7d10851`** (main = feat/phase-09). Merged + CI fixes today: #206 admin JS 230 kB, C6/C7 baselines,
-api coverage tests, #207 warm LCP tolerance, #208 `mc_migrator` find on masjids (Atlas checks a view's sources on
-collMod — local MongoDB does not), #209 `web` joins `egress` (media site → res.cloudinary.com; images had never been
-served on staging). Owner did O60, O68, O69, O62/O61/O48 Part 2, new worker Cloudinary key + upload rights for both keys.
-**Verified on staging:** health both APIs, `--verify-roles` all PASS, login methods e-mail + Google, demo masjid with
-photo, 6 photo sizes 200, photo decodes in the app origin (mobile Chromium + WebKit), smoke specs (headers, CSP, TT,
-stack) green. Font-swap CLS 0.04–0.06 on staging vs the 0.01 smoke target (Lighthouse budget 0.05) → Phase 9 (T9.3: most likely the incident banner, fixed, #236).
-**Musalli walkthrough on staging (20:50, mobile Chromium + WebKit):** Home, masjid page (photo, times, blood camp),
-Bayans (2 listed, sisters-only hidden on a brothers device), drive + UPI sheet/QR, Urdu RTL — all correct.
-**Open:** O72 clear the incident banner ("Assalamualaikum", red, on every Home) · O71 voice note on staging · O33 grievance officer NOT SET · owner's phone dry
-run (invite on the client's phone, self-registration from a second phone). Docs-only commits held locally until after
-the demo (a push to main redeploys staging). Phase 9 follow-ups: lazy admin login code (#206/#207), view-source
-privilege check (#208), local stack Cloudinary media path (#209), fonts CLS.
 
 ## Older hand-offs
 
