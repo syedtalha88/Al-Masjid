@@ -95,7 +95,7 @@ install (pnpm, cache) →
 → Lighthouse CI on the built stack
 ```
 On `main`: `deploy-staging.yml` pushes images to GHCR and deploys to the staging VPS, then runs header/cache-rule checks and a smoke test against staging.
-Nightly (`nightly.yml`): ZAP baseline vs staging, full visual suite, dependency audit, Trivy re-scan of deployed digests, Lighthouse on staging, retention job dry-run on staging, `db:verify-roles` against staging Atlas.
+Nightly (`nightly.yml`): ZAP baseline, response headers, CDN cache and Lighthouse (report only) on staging, dependency audit, Trivy scan of a fresh build and of the deployed digests, motion performance three times. While it is red, one GitHub issue "Nightly checks are failing" stays open, assigned to the owner. Not in it, because GitHub never connects to Atlas or the server: the role check (`deploy.sh … --verify-roles`) and a retention dry run (only in the integration tests); the visual suite runs in CI.
 
 ## 8. Phase gate checklist (Claude Code fills in the phase report)
 - [ ] All tasks ticked; phase-verifier PASS; security-reviewer no HIGH/MEDIUM.

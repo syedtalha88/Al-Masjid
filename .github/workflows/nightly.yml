@@ -1,7 +1,8 @@
 # Nightly checks (10 §7, 04 §12.1): fresh vulnerability data against unchanged code, repeated motion-perf runs,
 # and — once staging exists (T0.14: repository variables STAGING_APP_URL / STAGING_ADMIN_URL) — an OWASP ZAP
-# baseline and Lighthouse against staging. GitHub e-mails the owner when a scheduled run fails.
-# Phase 1+ adds: retention-job dry run on staging, `db:verify-roles` against staging Atlas.
+# baseline and Lighthouse against staging. The last job opens an issue (assigned to the owner) while the run is red and
+# closes it when it is green again: GitHub's own mail about failed runs went unnoticed for 66 nights (24 Dec 2026).
+# One failed check must not hide the next one, so later checks run with `if: ${{ !cancelled() }}`.
 name: Nightly
 
 on:
@@ -32,6 +33,7 @@ jobs:
       - uses: ./.github/actions/setup
       - run: docker run --rm -v "$PWD:/src" "$OSV_IMAGE" scan source --lockfile /src/pnpm-lock.yaml
       - run: pnpm audit --prod --audit-level high
+        if: ${{ !cancelled() }}
 
   images-perf:
     name: Images (Trivy, fresh DB) · motion perf ×3
@@ -131,21 +133,28 @@ jobs:
           done
           node scripts/zap-gate.mjs zap "$APP" "$ADMIN"
       - run: pnpm exec playwright install --with-deps chromium
+        id: browser
+        if: ${{ !cancelled() }}
       # The deploy itself smoke-tests inside the server (infra/vps/deploy.sh); the public header set (04 §7, CSP,
       # Trusted Types, noindex) is checked here against the live staging hosts through Cloudflare (verifier V-4).
       - name: Security headers on staging (04 §7)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         env:
           E2E_APP_URL: ${{ vars.STAGING_APP_URL }}
           E2E_ADMIN_URL: ${{ vars.STAGING_ADMIN_URL }}
+          # Not a variable: the header spec fell back to media.localhost for weeks because nobody had set one.
+          E2E_MEDIA_URL: https://media-staging.almasjids.com
         run: pnpm exec playwright test e2e/smoke/security-headers.spec.ts --project=pixel-7
       # 01 §5.2 / PHASE_02 T2.2: Cloudflare caches the versioned public API GETs (second request HIT).
       - name: CDN caches versioned API responses
+        if: ${{ !cancelled() }}
         env:
           APP: ${{ vars.STAGING_APP_URL }}
         run: node scripts/check-cdn-cache.mjs "$APP"
       # Report-only until Phase 02 flattens the start chain (DECISIONS #85, owner 22 Oct 2026): misses become warnings.
       # The hard 01 §9 gate is the production-like local stack in CI (ci.yml) and `pnpm verify`.
       - name: Lighthouse budgets against staging (report only)
+        if: ${{ !cancelled() && steps.browser.outcome == 'success' }}
         env:
           E2E_APP_URL: ${{ vars.STAGING_APP_URL }}
           E2E_ADMIN_URL: ${{ vars.STAGING_ADMIN_URL }}
@@ -161,3 +170,23 @@ jobs:
             .lighthouseci/
           retention-days: 14
           if-no-files-found: ignore
+
+  report:
+    name: Tell the owner (issue opened, updated or closed)
+    needs: [dependencies, images-perf, deployed-images, staging]
+    # Only the nightly of `main`: a run started by hand on a branch says nothing about what is live.
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Issue "Nightly checks are failing"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTS: ${{ toJSON(needs) }}
+        run: node scripts/nightly-issue.mjs

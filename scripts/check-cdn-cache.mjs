@@ -1,7 +1,8 @@
 // `node scripts/check-cdn-cache.mjs <app url>` — PHASE_02 T2.2 / 01 §5.2: Cloudflare must cache the versioned public
 // API GETs (bundle, feed) — the second request of the same URL answers `cf-cache-status: HIT` — while unversioned
-// requests redirect (302, short CDN TTL) and device-specific responses are never cached. Uses the seeded staging masjid
-// (follow code TESTA001, kept fresh by the staging worker — DECISIONS #91). Exit 1 on any miss; prints only statuses.
+// requests redirect (302, short CDN TTL) and device-specific responses are never cached. Uses a seeded staging masjid kept
+// fresh by the staging worker: the test masjid (DECISIONS #91), or the demo masjid while STAGING_SEED=demo keeps the test
+// ones out (DECISIONS #204). Exit 1 on any miss; prints only statuses.
 const base = process.argv[2];
 if (!base) {
   process.stderr.write('usage: node scripts/check-cdn-cache.mjs https://app-staging.<domain>\n');
@@ -33,7 +34,19 @@ async function expectHit(url, label) {
   failures.push(`${label}: never HIT (${statuses.join(' → ')})`);
 }
 
-const { masjid } = await json(`${api}/masjids/resolve/TESTA001`);
+/** The first seeded masjid that this staging knows. */
+async function seededMasjid() {
+  const tried = [];
+  for (const code of ['TESTA001', 'N00R2026']) {
+    const response = await get(`${api}/masjids/resolve/${code}`);
+    if (response.status === 200) return (await response.json()).masjid;
+    await response.arrayBuffer();
+    tried.push(`${code} → ${String(response.status)}`);
+  }
+  throw new Error(`no seeded masjid on this server (${tried.join(', ')})`);
+}
+
+const masjid = await seededMasjid();
 const versions = await json(`${api}/masjids/versions?ids=${masjid.id}`);
 const v = versions[masjid.id]?.v;
 if (!v) throw new Error('seed masjid has no version');

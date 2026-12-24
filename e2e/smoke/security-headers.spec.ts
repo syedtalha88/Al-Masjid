@@ -26,6 +26,8 @@ const ADMIN_PERMISSIONS =
   'camera=(self), geolocation=(), accelerometer=(), gyroscope=(), magnetometer=(), microphone=(self), payment=(), usb=(), bluetooth=()';
 /** The media origin serves only images and audio: no device feature at all (Phase 07 review L5). */
 const MEDIA_URL = process.env['E2E_MEDIA_URL'] ?? 'https://media.localhost:8443';
+if (process.env['E2E_MEDIA_URL'] === undefined && !new URL(APP_URL).hostname.endsWith('localhost'))
+  throw new Error('E2E_APP_URL is set, but E2E_MEDIA_URL is not: the media origin of the same environment is needed');
 const MEDIA_PERMISSIONS =
   'camera=(), geolocation=(), accelerometer=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), bluetooth=()';
 
