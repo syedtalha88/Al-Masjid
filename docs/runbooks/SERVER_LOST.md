@@ -327,7 +327,7 @@ Now steps 8 to 11 of part A2. Then at once:
     - A UPI ID → [UPI_FRAUD.md](UPI_FRAUD.md).
     - Timings, or a text about a needy person: you can't correct them yourself. **Suspend** ★ the masjid and call Claude Code.
 20. **Audit log** since the break-in: [SUPER_ADMIN_COMPROMISED.md, "Look what the stranger did"](SUPER_ADMIN_COMPROMISED.md#look-what-the-stranger-did).
-21. **Must not be left out: a new version of the app with new file names.** Without it a phone can go on using the stranger's files, and with them another UPI ID, for up to a year. Tell Claude Code: "new version after a
+21. **Must not be left out: a new version of the app with new file names.** Without it even a phone that asks for the new version can go on using the stranger's files, and with them another UPI ID, for up to a year. Tell Claude Code: "new version after a
     break-in, `ASSET_ROUND` plus 1" (in `packages/ui/src/vite/asset-names.ts`). A normal new version is **not** enough, because most files keep their old names.
     - It is there when the health pages show the new version, and this shows only names that end in `-r2.js` (later `-r3.js` and so on). In Git Bash:
 
@@ -337,8 +337,13 @@ Now steps 8 to 11 of part A2. Then at once:
       ```
 
       The live app: the same with its addresses.
-    - A phone gets it when the person opens the app, taps **Refresh** at "A new version of the app is ready", or closes the app fully and opens it again. Say this to the masjid admins on the phone and ask them to tell
-      their people: until then an open app can still be the stranger's.
+    - A phone that **did not** open the app during the break-in gets the new version by itself. A phone that did **may never get it by itself**: the stranger can have told it to keep the start page for a year, and closing
+      and opening the app does not help then. Nothing we do on the server reaches such a phone. So say this to the masjid admins on the phone, and ask them to tell their people:
+      1. Remove the app from the phone (hold the icon → uninstall or remove).
+      2. Clear what the browser kept. Android: Chrome → ⋮ → Settings → Site settings → All sites → `almasjids.com` → delete the data. iPhone: Settings → Apps → Safari → Advanced → Website Data → `almasjids.com` → delete.
+      3. Open the app's address again, or scan the masjid's poster, and install it again.
+    - In a hurry, in the browser: open the app's address and **reload** the page once. That fetches the new start page.
+    - **Until then nobody should donate through the app.** Ask the masjids to give their UPI ID on paper or by phone for some weeks. 🧪 Only the browser's behaviour was tried (Chromium on a PC), not the taps on a phone.
     - Every person gets notifications again after opening the app once.
 22. **Only when steps 12 to 21 are all good:** **Settings** → **Admin read-only mode** off, then **Resume notifications**.
 23. Delete the old server only when the lawyer says that the evidence is not needed any more. Make a new offline copy of the settings.

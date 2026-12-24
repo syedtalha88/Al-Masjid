@@ -4644,7 +4644,9 @@ All three findings were confirmed first, H1 and M1 with failing tests.
     versions the same way. Price: these small answers are sent in full instead of "not changed" (304).
   - **The files of the app had the same hole.** Measured: a new build leaves the libraries (`vendor-…js`) and the fonts under their old names, so a changed file from a stranger would have stayed. `ASSET_ROUND`
     (`packages/ui/src/vite/asset-names.ts`) is part of every name; plus 1 renames all files of both apps (tried: every file had a new name). `SERVER_LOST.md` step 21 makes it a must, before the switches go off.
-  - **Limit:** a phone needs one start of the new version. Until then an open app can still be the stranger's; nothing on our side can change that.
+  - **Limit (corrected 24 Dec, review of round E, M1):** a phone that opened the app during the break-in may never start the new version by itself. The stranger can send the start page `/` with `max-age` of a year and a script that removes
+    our service worker; then no request reaches us any more, whatever the files are called. Tried in Chromium: after closing and reopening still the old page, after a reload the new one. Nothing on our side can change that, so step 21 now
+    tells people to remove the app, clear the site's data and install it again, and not to donate through the app until then.
 - **M1, the admin before.** After a 401 the app kept the last admin's data. If somebody else logged in on the same open page and `/auth/me` then got no answer, the app showed the first admin's name, masjids and screens. Now the end of a
   session (401, or logging out) drops everything that was loaded, and another admin always gets fresh screens, also after a login in another tab. The sign-in ways stay (they are the server's), so the code step still survives the mail app; a
   network failure alone still leaves an open form as it is.
@@ -4723,3 +4725,15 @@ Both run on one server, strictly separated, but somebody who breaks out of a sta
 
 - **A (recommended): one server for the pilot, decide again before the public launch.** No new cost. Staging can be stopped any time. CPU priority is solved (#242).
 - **B: a second server now**, one more monthly bill and one more machine to look after. No code changes needed (#42).
+
+### #246 — Cloudinary learns nothing about who looks at a photo; three small findings — ACCEPTED (Claude Code, 24 Dec 2026, security review of round E)
+
+- **M2 (older gap), confirmed with the real Caddyfile and a stand-in for Cloudinary.** When Cloudflare had no copy, our web server passed the person's request on: address (`Cf-Connecting-Ip`, `X-Forwarded-For`, `True-Client-Ip` …), browser,
+  language and the page before. Only cookie and login were removed. Now all of these are removed for photos and voice notes, and `User-Agent` is our own (`media-proxy`). What stays: the file, `Accept`, `Accept-Encoding`, `Range`, `If-…`.
+  The test (`infra/caddy/test/media-privacy.test.sh`, in CI, media host of staging and production) fails when **any** other header arrives, so a new one is noticed. Inside the release image, no host-layer step. Before this, staging sent
+  them; the live app has never run. Not tried against Cloudinary itself: look at one photo and one voice note after the next staging update (O74).
+- **L1:** an `Age` below zero dated an answer of the versions request in the future, and it then outranked every real one (#239 L1). It now counts as 0, like one that is no number.
+- **L2:** the privacy notice left out the stored kind of device (`platform`: Android, iPhone, computer, other). Added in four languages, still a draft (O55), and in `owner/GOOGLE_PLAY.md`.
+- **L3 (older):** a step-up ends the old session at once. A `/auth/me` under way at that moment, for example because the app came back to the front after the screen lock, got a 401 and the login screen appeared. It now waits for the
+  step-up and asks once more. Other requests under way at that moment still make the app load everything anew, but the admin stays signed in.
+- **M1:** see the corrected "Limit" in #239.
