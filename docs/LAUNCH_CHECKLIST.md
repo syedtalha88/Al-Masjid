@@ -8,7 +8,7 @@
 
 ### A1. Security (Claude Code proves, you sign)
 
-- [x] ASVS level 2 checklist and abuse tests written, findings fixed or accepted — [checklist](security/ASVS_L2_CHECKLIST.md), [abuse tests](security/ABUSE_TESTS.md)
+- [x] ASVS level 2 checklist and abuse tests written, both run on the local stack (24 Dec 2026), findings fixed or accepted — [checklist](security/ASVS_L2_CHECKLIST.md), [abuse tests](security/ABUSE_TESTS.md)
 - [ ] Its open lines (§18) closed: full ZAP scan and the manual abuse tests on staging — waits for: O83, O107 · header grades A+ on production — waits for: O105
 - [ ] Security review of the **whole** code, no HIGH or MEDIUM — waits for: end of Phase 9 (exit criterion)
 - [ ] CI completely green on the commit that goes live — run: …

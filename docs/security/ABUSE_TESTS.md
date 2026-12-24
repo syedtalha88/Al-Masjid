@@ -1,8 +1,9 @@
 # Abuse tests (PHASE_09 T9.1)
 
 > The attacks PHASE_09 T9.1 names, what stops each one, and where that is proven. **Automated** = runs in CI on every
-> change. **Manual** = run against staging (after O60 brings Phase 9 there) or by the independent penetration tester
-> (O42). Steps assume no knowledge of the code. Written 14 Dec 2026.
+> change. **Manual** = run by hand or by a script against a running stack. Done on the **local** stack on 24 Dec 2026
+> (results below); on staging only after the owner's go (O107), and by the independent penetration tester (O42). Steps
+> assume no knowledge of the code. Written 14 Dec 2026.
 
 | # | Attack | What stops it | Automated proof | Manual check (staging / pen test) | Status |
 |---|---|---|---|---|---|
@@ -22,7 +23,43 @@
 | A14 | **Container escape surface** | Non-root, `read_only`, `cap_drop: ALL`, `no-new-privileges`, no `docker.sock`, no `privileged`, limits, digests pinned | `check.sh`; Trivy config scan in CI; hadolint | `docker inspect` each container: user ≠ 0, ReadonlyRootfs true, CapDrop ALL | ✅ staging |
 | A15 | **Swapping live UPI details from a compromised api-admin** | Donors read only `payment_live`, which only the worker writes; mc_admin `Unauthorized` (#188) | db `payment.int` "a profile set active by the admin database user … never reaches donors" | – (database-level; covered by `--verify-roles` after O60) | ✅ automated |
 | A16 | **Moving an encrypted private field to another record** | AES-GCM associated data names the field and the person (#189) | `beneficiary-routes.int` "copied onto another person, it does not decrypt" | – | ✅ automated |
-| A17 | **Push spam / quota abuse** | Quota per masjid per IST day; only the worker holds the VAPID key; queues not reachable over HTTP; kill switch | `notification-routes.int`, `push-pipeline.int` (pause), `kill-switches.int` | Publish 9 notifying notices in a day → the 9th is not pushed | ✅ automated |
+| A17 | **Push spam / quota abuse** | Quota per masjid per IST day; only the worker holds the VAPID key; queues not reachable over HTTP; kill switch | `notification-routes.int`, `push-pipeline.int` (pause), `kill-switches.int` | Publish 9 notifying notices in a day → the 9th is refused (409); without "Notify followers" it goes out | ✅ automated |
 
-**Open:** the manual column is run once on staging after O60 (Phase 9 on staging), and by the penetration tester
-(O42). Results and dates are added to this table.
+## Manual column: results
+
+**24 Dec 2026, local stack** (shipped server image and Caddyfile, a scratch database with 1,000 test masjids, HTTP requests and a real Chromium). No Cloudflare, no real server, no Atlas.
+
+| # | What was sent | Result |
+|---|---|---|
+| A1 | 53 recorded requests of a masjid admin on another masjid's path; 34 Super Admin requests as a masjid admin | 53 × 404 `MASJID_NOT_FOUND`; 34 × 403 |
+| A2 | A real passkey login in the browser, then the same `/login/verify` body again | first 204, then 401 `PASSKEY_FAILED` |
+| A3 | Cookie with one character changed; without `__Host-`; a write without `Origin` and CSRF header; a write from another origin | 401, 401, 403, 403 |
+| A4 | 20 MB of JSON to each API; an upload that stops before its end (sent by ZAP) | 413 both times; **the upload ended the admin API (MEDIUM), fixed 5bda974b** |
+| A5 | `[$ne]`, `[$gt]`, `$where` in queries; `{"$gt":""}`, `{"$where":…}` and a key with a dot in bodies | 7 × 400 |
+| A6 | 310 device registrations and 35 code look-ups from one address | 429 after 300 and after 30 |
+| A7 | – | not repeated by hand: a camera is needed; the browser test covers the refusal |
+| A8 | UPI IDs with `&pa=`, a line break, a whole `upi://` link; a payee name `A&pa=evil@x`; a photo with a UPI QR code | IDs: 400. The name is **kept as plain text** and escaped in the link (`upi.test.ts`), and the Super Admin sees it before approving. Photo: 422 `IMAGE_CONTAINS_QR` |
+| A9 | Push addresses on internal hosts, look-alike hosts, `http`, another port; the same for map short links | 7 × 400; 5 × "not a short link" |
+| A11 | `<img onerror>` and `<script>` in a notice, opened in the app; both apps in a frame | shown as text, no dialog, no image element; framing refused by both |
+| A12 – A14 | – | need the server: staging was checked with `check.sh` (Oct 2026), production in T9.6 |
+| A15, A16 | – | no manual step |
+| A17 | 10 notices with "Notify followers" in a day, quota 8 | 8 queued, the 9th and 10th refused with 409 `NOTIFY_QUOTA_EXCEEDED` |
+
+## OWASP ZAP full scan, logged in: results
+
+**24 Dec 2026, local stack**, ZAP 2.17.0 (the image the nightly run uses). Three scans with real sessions, each started from 22 to 61 recorded requests of that role (nearly all valid) and the API description (`openapi.json`): 146,000 attack requests, all 49 to 50 rules ran to the end.
+Reports: [evidence](../reports/evidence/PHASE_09_T9.1_zap_local_2026-12-24/).
+
+| Role | Attack requests | ZAP says | After looking |
+|---|---|---|---|
+| Phone (400 test devices) | 14,006 | 1 High (low confidence), 1 Medium, 2 Low | High: **false alarm.** "Path traversal" in `privacyVersion`: the value is a short text in the database, no file is ever read with it. Medium: the header of the link previews did not name `base-uri` and `form-action`: **fixed** 5539114a |
+| Masjid admin, owner | 84,280 | 3 Low | see below |
+| Super Admin, step-up open | 47,668 | 1 High (low confidence), 3 Low | High: **false alarm.** The audit log's CSV holds what was typed. It is a download (`attachment`, `nosniff`), never shown as a page, and formulas are disarmed (`csv.ts`) |
+
+- Low, both apps: `robots.txt` had no HSTS and no `nosniff`: **fixed** 56265756. Low: HTML in JSON answers: harmless, the apps show it as text (A11).
+- **What ZAP did not report, but the logs of the APIs showed:** the broken upload (MEDIUM, above), and a search with a NUL character that answered 500 (LOW, **fixed** 5539114a). The logs of the final scans show no other error, and no restart.
+- The fixes are covered by tests; the scan itself was not repeated after them.
+- **Left out on purpose:** routes that call another company (Turnstile: device registration, complaint, report; map links), and routes that would have ended the scan's own login or stopped the stack (logout, revoke, lock, delete or suspend the masjid, read-only mode, push pause, purge).
+  Most of the file and video uploads were refused by our own limit (30 an hour per masjid). Values inside the path were tried only in a first, unfinished run (no alert). The rule for scripts in the page (DOM XSS, needs many browsers) did not fit in this PC's memory.
+
+**Open:** the same on staging (O107), and the penetration test (O42). Results and dates are added here.

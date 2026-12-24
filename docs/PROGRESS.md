@@ -17,7 +17,7 @@
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
-| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 done (#185 – #193); T9.8 done, T9.4 done (phone run = O81), T9.5 done on Claude Code's side (owner: O83 – O91), T9.2 and T9.3 measured (open: #235, F98, O96), T9.7 done on Claude Code's side (owner: O97 – O103), T9.6 + T9.9 prepared (owner: O104 – O106) | – | – |
+| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 open again (#247: staging scan O107, O105, O109); T9.8 done, T9.4 done (phone run = O81), T9.5 done on Claude Code's side (owner: O83 – O91), T9.2 and T9.3 measured (open: #235, F98, O96), T9.7 done on Claude Code's side (owner: O97 – O103), T9.6 + T9.9 prepared (owner: O104 – O106) | – | – |
 
 ## ▶ CHECKPOINT 24 Dec 2026, ~04:51 IST — START HERE (newest; the blocks below are older history)
 
@@ -654,13 +654,14 @@ resume point from before the demo hold is there: the 14 Dec 2026 block ("next T9
 Order (#184): T9.1 code hardening carry-overs → T9.1 ASVS L2 + abuse tests → T9.8 → T9.4 → T9.5 runbooks/monitoring →
 T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T9.9 (need the owner's production accounts).
 
-- [x] T9.1 — Security hardening & verification — **done on Claude Code's side 14 Dec 2026** (#185 – #193):
+- [ ] T9.1 — Security hardening & verification — **ticked too early on 14 Dec, open again since 24 Dec 2026** (#247). The logged-in ZAP scan and the abuse tests ran on the local stack on 24 Dec
+  ([results](security/ABUSE_TESTS.md)). **Left:** the same on staging (O107) · A+ headers, `check.sh`, `--verify-roles` and the Atlas IP list on production (O105) · two-step login on the owner's accounts (O109) · the owner's sign-off.
+  Built until 14 Dec (#185 – #193):
   F66 default per-route IP limit · F62 job deadlines abort · F63 `Retry-After` · F70 `payment_live` worker-only +
   person-bound needy ciphertext + `mc/db-repos` lint · F77 legal-restore warning · F60 web-push 4.0.0 · F68 QR photos
   refused (zxing-wasm) · dependency audit (mongodb 7.9.1, cross-spawn) · `docs/security/ASVS_L2_CHECKLIST.md` +
-  `docs/security/ABUSE_TESTS.md`. **Carried (checklist §18):** ZAP full scan on staging after O60; A+ headers,
-  `check.sh`, `--verify-roles`, Atlas IP list on production (T9.6); secrets-rotation dry run (T9.5); owner MFA; pen test
-  O42; F72 (owner device check); F76. Tests at close: db int 449, api int 549, api unit 264, server 30, shared 211.
+  `docs/security/ABUSE_TESTS.md`. Also in checklist §18: secrets-rotation dry run (T9.5), pen test O42,
+  F72 (O108), F76. Tests at close: db int 449, api int 549, api unit 264, server 30, shared 211.
 - [ ] T9.2 — Load & resilience tests — **measured 23 Dec 2026** ([report](reports/LOAD_T9.2.md); #228, #234): p95, error rate, resilience and query plans met at the agreed
   sizes (corrected 24 Dec, see the report). Not ticked: "connections below the pool limit" is not met to the letter at 300 requests/s (OPEN #235, O95). Staging run = O94
 - [ ] T9.3 — Performance & motion pass — **Claude Code's side done 23 Dec 2026** ([report](reports/PERF_T9.3.md); #236). Budgets measured, F79, late banner and login buttons fixed, lite-motion triggers proven in the browser.

@@ -21,7 +21,7 @@
 | V7 Session management | ✅ | – |
 | V8 Authorization | ✅ / ⏳ | `--verify-roles` on production Atlas (T9.6), O60 on staging |
 | V9 Self-contained tokens | ➖ | No JWT/self-contained tokens issued (VAPID JWTs are outbound only) |
-| V10 OAuth & OIDC | ➖ | No OAuth/OIDC login; passkeys only |
+| V10 OAuth & OIDC | ✅ | Google sign-in for masjid admins since #199 (17 Dec 2026); Super Admin passkey only |
 | V11 Cryptography | ✅ | – |
 | V12 Secure communication | ✅ / ⏳ | Full (strict) + origin pulls on production (T9.6) |
 | V13 Configuration | ✅ / ⏳ | `check.sh` on production, secrets-rotation dry run (§18) |
@@ -77,6 +77,7 @@
 |---|---|---|---|
 | Passkeys (WebAuthn) | ✅ L3 | `userVerification: required`, discoverable, exact origin + RP ID, ES256/RS256, attestation none | `packages/api/test/webauthn.test.ts`, `admin-passkeys.int` |
 | Challenges & replay | ✅ | 32 random bytes, Redis 5 min TTL, `GETDEL` single use, bound to purpose; sign-counter regression → credential revoked + Super Admin alert | `admin-passkeys.int`, `auth-units.test.ts`, db `auth-state.int` |
+| E-mail codes (#199, masjid admins only) | ✅ | 6 digits, 10 min, 5 tries, single use, stored hashed and bound to purpose; limits per address, IP and session; a new-login mail; the Super Admin is refused | `packages/api/test/admin-email.int.test.ts`, db `email-auth.int` |
 | Enumeration | ✅ | Login endpoints never reveal whether an admin exists | `admin-auth.int` |
 | Recovery & invites | ✅ | Single-use invites, 72 h, hashed with a pepper, purpose-bound, one open invite per admin, recovery by the Super Admin only | db `auth-state.int`, api `super-routes.int` |
 | Super Admin hardening | ✅ / ⏳ | Step-up for ★ actions, idle 30 min / absolute 12 h, alerts on new passkeys. **Second passkey on another device: O41** | `super-routes.int`; owner O41 |
@@ -100,8 +101,14 @@
 No JWT or other self-contained token is issued or accepted. The only JWT is the outbound VAPID `Authorization` the
 worker signs for push services.
 
-## V10 OAuth and OIDC — ➖
-No OAuth / OIDC client or server. (The MongoDB driver's OIDC advisory is irrelevant to us and patched anyway — #190.)
+## V10 OAuth and OIDC
+Corrected 24 Dec 2026: written before masjid admins could sign in with Google (#199). We are an OAuth client only, never a server.
+
+| Area | Status | How it is met | Evidence |
+|---|---|---|---|
+| Flow | ✅ | Authorization code with PKCE S256, `state` and `nonce`, kept in Redis for 10 min and used once; bound to the browser by a `Secure; HttpOnly; SameSite=Lax` cookie; fixed redirect address; `iss` checked | `packages/api/test/admin-google.int.test.ts` |
+| ID token | ✅ | Comes straight from Google's token endpoint over TLS; `iss`, `aud`, `exp`, `nonce` and `email_verified` checked; an address Google is not in charge of is refused. The signature is not checked (allowed for a token from that endpoint, #199) | the same, "a forged or broken callback signs nobody in" |
+| Who may use it | ✅ | Only active masjid admins with that verified address; never the Super Admin | the same |
 
 ## V11 Cryptography
 | Area | Status | How it is met | Evidence |
@@ -154,7 +161,7 @@ Not used.
 
 | Item (from PHASE_09 T9.1) | Who / when | Tracked |
 |---|---|---|
-| ZAP **full** scan against staging with an authenticated admin context (the nightly baseline runs already) | Claude Code, after **O60** brings Phase 9 to staging | T9.1 → closing step at T9.9 |
+| ZAP **full** scan and the abuse tests on staging, logged in. Both ran on the **local** stack on 24 Dec 2026 ([results](ABUSE_TESTS.md)) | Claude Code, after O83 and the owner's go (O107) | T9.1, O107 |
 | securityheaders.com + Mozilla Observatory **A+ on all production origins** | owner with Claude Code (O105); staging has A+ in both (Observatory 135 on 20 Oct 2026; it is on developer.mozilla.org now) | T9.6 |
 | `infra/vps/check.sh` all PASS on **production** | owner runs, Claude Code reviews (T9.6) | T9.6 |
 | `db:verify-roles` green on **production** Atlas; Atlas IP access list = production VPS only | owner (T9.6) | T9.6 |
@@ -164,5 +171,5 @@ Not used.
 | F72 — `sandbox` on the bayan iframe | owner real-device playback check with it switched on (O108) | F72, O108 |
 | F76 — automated staging takedown purge check | needs a staging-only Super Admin check account | F76 |
 
-**Sign-off (T9.1 acceptance):** every finding above is fixed or accepted in DECISIONS (#184 – #193). The owner signs off
+**Sign-off (T9.1 acceptance, still open — #247):** every finding above is fixed or accepted in DECISIONS (#184 – #193, #247). The owner signs off
 the accepted ones (#190 moderates, the §18 production items) in the T9.9 launch checklist.

@@ -4739,3 +4739,18 @@ Both run on one server, strictly separated, but somebody who breaks out of a sta
 - **L3 (older):** a step-up ends the old session at once. A `/auth/me` under way at that moment, for example because the app came back to the front after the screen lock, got a 401 and the login screen appeared. It now waits for the
   step-up and asks once more. Other requests under way at that moment still make the app load everything anew, but the admin stays signed in.
 - **M1:** see the corrected "Limit" in #239.
+
+### #247 — Phase check of Phase 9: T9.1 is open again; stricter gates for the live app; a red nightly run reports itself — ACCEPTED (Claude Code, 24 Dec 2026)
+
+- **T9.1 is not ticked any more.** It was ticked on 14 Dec although its acceptance asks for a full ZAP scan, the abuse tests by hand, A+ on all addresses and two-step login. Scan and abuse tests ran on the local stack now
+  ([results](security/ABUSE_TESTS.md)). Left: the same on staging (O107), the live app's grades and checks (O105), two-step login (O109), and the owner's sign-off.
+- **Legal texts.** The live build refused only texts marked as draft. Now it also refuses a Hindi, Urdu or Telugu text without `translation: reviewed` in its header. English needs no such line. The owner's part stays O55.
+- **Keys.** `check.sh` compares the live app's keys with staging's and prints names only, never values. A shared key is an error, a missing optional one a warning. It also checks that the web apps carry their own server's notification key;
+  a wrong one would only show when no notification arrives.
+- **Nightly run.** It was red for 66 nights (F104). A last job now opens an issue in the repository, assigned to the owner, and closes it after a green run. GitHub sends the mail. No new service. Only that job may write, and only issues.
+  *Rejected:* a mail of our own (needs the mail password in GitHub) and Sentry (not set up, O6).
+- **MEDIUM, found by the scan and fixed (5bda974b): one broken upload ended the admin API.** A file upload that stops before its end made the upload parser report an error that nobody caught, and the process ended. Any signed-in admin could
+  repeat that and keep everybody out; every admin's request under way was lost. It restarts by itself in a few seconds. The musallis' app was never affected (it has no uploads). The test cuts an upload at every byte. **Staging has the fault until the next deploy.**
+- **Three small findings of the scan, fixed:** a search with a NUL character answered 500; `robots.txt` had no HSTS; the policy header of API answers did not name `base-uri` and `form-action`.
+- **Another masjid's data.** The test takes the list of admin routes from the code, so a new route without a case fails. No hole was found.
+- **Header grade.** Stays A+, as the phase file says; staging had it in October. No exception needed.
