@@ -20,7 +20,7 @@ export interface RequestJsonOptions<T> {
   readonly headers?: Readonly<Record<string, string>>;
   /** Caller cancellation (e.g. TanStack Query's signal). */
   readonly signal?: AbortSignal;
-  /** Gives up after this many ms (default 15 s, the API's own request timeout — 03 §0). */
+  /** Gives up after this many ms (default {@link DEFAULT_TIMEOUT_MS}, with `form` {@link UPLOAD_TIMEOUT_MS}). */
   readonly timeoutMs?: number;
   /** The browser's HTTP cache for this request (default: as the answers' headers say). */
   readonly cache?: RequestInit['cache'];
@@ -28,7 +28,11 @@ export interface RequestJsonOptions<T> {
   readonly fetch?: typeof fetch;
 }
 
+/** The API's own limit for a request (03 §0). */
 export const DEFAULT_TIMEOUT_MS = 15_000;
+
+/** A file may take 120 s to arrive (03 §0); then the API still checks it and passes it on, which may take another 30 s. */
+export const UPLOAD_TIMEOUT_MS = 150_000;
 
 /** Abort reason marking our own timeout (vs. the caller aborting). */
 const TIMEOUT = Symbol('timeout');
@@ -114,7 +118,7 @@ export async function requestJson<T>(url: string | URL, options: RequestJsonOpti
     body,
     form,
     signal,
-    timeoutMs = DEFAULT_TIMEOUT_MS,
+    timeoutMs = form === undefined ? DEFAULT_TIMEOUT_MS : UPLOAD_TIMEOUT_MS,
     cache,
     fetch: doFetch = fetch,
   } = options;

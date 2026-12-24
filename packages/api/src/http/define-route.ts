@@ -1,4 +1,6 @@
 import type { OpenAPIRegistry, RouteConfig, ZodMediaTypeObject } from '@asteasolutions/zod-to-openapi';
+import { parseId } from '@mc/db';
+import { requireOwnMasjid } from '@mc/db/repos';
 import { type Clock, systemClock } from '@mc/shared/clock';
 import type { Request, RequestHandler, Response, Router } from 'express';
 import { z } from 'zod';
@@ -8,6 +10,7 @@ import { type AuthedSession, authenticateRequest, type RouteAuth } from '../auth
 import { ApiProblem } from './problem.ts';
 import { defaultRouteRule, enforceRateLimits, type RateLimitRule } from './rate-limit.ts';
 import { getRequestId } from './request-id.ts';
+import { loggerOf } from './request-logger.ts';
 import { findUnsafeKey } from './unsafe-keys.ts';
 import { isMultipart, type Upload, UPLOAD_FIELD, type UploadLimits, withUpload } from './upload.ts';
 
@@ -190,6 +193,19 @@ const clockOf = (req: Request): Clock => {
   return isClock(value) ? value : systemClock;
 };
 
+/**
+ * An upload to `/masjids/:masjidId/…` must be for one of the session's own masjids.
+ *
+ * @throws the same 404 `MASJID_NOT_FOUND` as the handler for any other id, also a malformed one.
+ */
+function requireOwnUploadTarget(req: Request, { scope }: AuthedSession): void {
+  const target = req.params['masjidId'];
+  if (target === undefined) return;
+  const id = parseId(target.toString());
+  if (!id) throw new ApiProblem(404, 'MASJID_NOT_FOUND');
+  requireOwnMasjid(scope, id);
+}
+
 /** `/masjids/:id` → `/masjids/{id}` for OpenAPI. */
 export const toOpenApiPath = (path: string): string => path.replace(/:([A-Za-z0-9_]+)/g, '{$1}');
 
@@ -277,7 +293,17 @@ export function defineRoute<
         reply,
       });
     };
-    const result = await (spec.upload ? withUpload(req, spec.upload, run) : run(undefined));
+    const receive = async (limits: UploadLimits) => {
+      // Before a byte of the body is read; the handler's own checks come after it.
+      if (authed) requireOwnUploadTarget(req, authed);
+      return withUpload(req, limits, run, {
+        holder: authed?.session.adminId.toHexString(),
+        onHandlerStuck: () => {
+          loggerOf(req).error({ route: spec.path }, 'upload: the handler does not finish; its place stays taken');
+        },
+      });
+    };
+    const result = await (spec.upload ? receive(spec.upload) : run(undefined));
     const schema = spec.responses[result.status];
     if (schema === undefined)
       throw new Error(

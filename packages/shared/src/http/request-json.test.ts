@@ -1,9 +1,16 @@
 import { delay, http, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import { useMockNetwork } from '../testing/msw.ts';
-import { NetworkError, ProblemError, requestJson, ResponseError } from './request-json.ts';
+import {
+  DEFAULT_TIMEOUT_MS,
+  NetworkError,
+  ProblemError,
+  requestJson,
+  ResponseError,
+  UPLOAD_TIMEOUT_MS,
+} from './request-json.ts';
 
 const API = 'https://app.test/api/v1';
 const health = z.object({ ok: z.boolean(), version: z.string() });
@@ -215,6 +222,23 @@ describe('requestJson — no response', () => {
     await expect(requestJson(`${API}/slow`, { schema: health, timeoutMs: 30 })).rejects.toMatchObject({
       reason: 'timeout',
     });
+  });
+
+  it('a file upload gets longer than other requests: the 120 s it may take to arrive and the work after it', async () => {
+    const timers = vi.spyOn(globalThis, 'setTimeout');
+    onTestFinished(() => {
+      timers.mockRestore();
+    });
+    const answer = () => Promise.resolve(new Response(null, { status: 204 }));
+    const limitOf = async (options: { form?: FormData; timeoutMs?: number }) => {
+      timers.mockClear();
+      await requestJson(`${API}/upload`, { method: 'POST', schema: z.undefined(), fetch: answer, ...options });
+      return timers.mock.calls[0]?.[1];
+    };
+    expect(await limitOf({})).toBe(DEFAULT_TIMEOUT_MS);
+    expect(await limitOf({ form: new FormData() })).toBe(UPLOAD_TIMEOUT_MS);
+    expect(await limitOf({ form: new FormData(), timeoutMs: 40 })).toBe(40);
+    expect(UPLOAD_TIMEOUT_MS).toBeGreaterThan(120_000);
   });
 
   it('a body that stalls after the headers → timeout (not invalid-json)', async () => {

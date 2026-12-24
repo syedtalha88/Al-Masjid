@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 
@@ -15,6 +15,9 @@ const UUID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
  */
 export const redactPath = (path: string): string =>
   path.replace(/(?<=\/)[A-Za-z0-9_-]{32,}(?=\/|$)/g, (segment) => (UUID_SEGMENT.test(segment) ? segment : ':redacted'));
+
+/** The logger of this request, with the access log's allow-listed fields (set by {@link requestLogger}). */
+export const loggerOf = (req: Request): Logger => req.log;
 
 /**
  * Access log with **allow-listed** fields only (CLAUDE.md §6, 04 §10): request id, method, path *without* the query

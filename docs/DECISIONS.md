@@ -4751,6 +4751,14 @@ Both run on one server, strictly separated, but somebody who breaks out of a sta
   *Rejected:* a mail of our own (needs the mail password in GitHub) and Sentry (not set up, O6).
 - **MEDIUM, found by the scan and two security reviews: broken or dropped uploads could disturb the admin API.** The musallis' app was never affected (it has no uploads). Fixed and tested on 24 Dec 2026: 5bda974b, b16c7d8d, a100c1e5
   (`upload.test.ts`, `app.test.ts`). A broken upload is answered with 400 as long as its client is still connected. `main` and staging get the fix with the merge and the next deploy; the repository is public, so the details can be written here after that.
+- **Uploads: time and places** (security review of a100c1e5, which was sound; three findings U1 to U3, fixed 24 Dec 2026, `upload-limits.test.ts`).
+  - *Time (U1).* Uploads now really get the 120 s of 03 §0, before they got the 15 s of all requests; the admin app gave up after 15 s too and now waits 150 s (120 s, plus the check and the store's own limit). Node has one `requestTimeout` per server and looks
+    at it only every 30 s, so each request has its own timer (`body-time.ts`): 15 s for every body on both servers, longer only for an upload that was let in. Node's own limit stays as the last resort: 15 s on api-public, 135 s on api-admin.
+    Caddy has no limit for a body and Cloudflare documents none: nothing to change there. New code `REQUEST_TIMEOUT` (408, 4 languages).
+  - *Places (U2).* Of the two places an admin gets one (counted per admin, not per session: two phones are still one person). The masjid is checked before the body is read. A refused upload gives its place back at once, and a file announced as too large never
+    gets one; the rest of the body is still read, without being kept, so that the client gets the answer. An upload of which nothing arrives for 20 s is refused. *Rejected:* 10 s, because after a gap of 5 to 10 s in the mobile network TCP can take until second 15
+    to send again.
+  - *A handler that hangs (U3)* is reported in the log after 2 minutes and keeps its place: giving it away would break the memory limit. *Rejected:* a time limit for the whole database client, which the worker's long jobs and the migrations share.
 - **Three small findings of the scan, fixed:** a search with a NUL character answered 500; `robots.txt` had no HSTS; the policy header of API answers did not name `base-uri` and `form-action`.
 - **Another masjid's data.** The test takes the list of admin routes from the code, so a new route without a case fails. No hole was found.
 - **Urdu legal texts** were laid out left to right, because they begin with the app's name in Latin letters (`dir="auto"`). The lists now follow the page's language (6115e550). Texts written by admins still have this fault: F99.

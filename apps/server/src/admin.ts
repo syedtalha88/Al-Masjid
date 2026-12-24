@@ -156,7 +156,7 @@ const { app } = createAdminApp({
   ...(hooks ? { clock: hooks.clock, testRoutes: hooks.routes } : {}),
 });
 const stopMonitor = monitor.start();
-const server = await startHttpServer(app, env.PORT, '0.0.0.0', logger);
+const server = await startHttpServer(app, env.PORT, '0.0.0.0', logger, { uploads: true });
 logger.info({ port: server.port, appEnv: env.APP_ENV }, 'api-admin listening');
 
 onShutdownSignal(async (signal) => {

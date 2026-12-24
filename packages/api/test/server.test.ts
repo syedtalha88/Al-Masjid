@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { createPublicApp } from '../src/app.ts';
 import { defineRoute } from '../src/http/define-route.ts';
 import { type RunningServer, SERVER_TIMEOUTS, startHttpServer } from '../src/http/server.ts';
+import { UPLOAD_TIME_MS } from '../src/http/upload.ts';
 import { silentLogger } from './helpers.ts';
 
 /** A route whose response is held until the test releases it (simulates an in-flight request). */
@@ -63,6 +64,15 @@ describe('startHttpServer', () => {
     expect(running.server.headersTimeout).toBe(SERVER_TIMEOUTS.headersTimeoutMs);
     expect(running.server.keepAliveTimeout).toBe(SERVER_TIMEOUTS.keepAliveTimeoutMs);
     expect(running.port).toBeGreaterThan(0);
+  });
+
+  it('only a server with upload routes lets Node wait longer, and longer than an upload may take', async () => {
+    const { app } = createPublicApp({ logger: silentLogger(), release: 't', trustedProxyMode: 'none' });
+    running = await startHttpServer(app, 0, '127.0.0.1', silentLogger(), { uploads: true });
+    expect(running.server.requestTimeout).toBe(SERVER_TIMEOUTS.uploadRequestTimeoutMs);
+    expect(running.server.requestTimeout).toBeGreaterThan(UPLOAD_TIME_MS);
+    expect(running.server.headersTimeout).toBe(SERVER_TIMEOUTS.headersTimeoutMs);
+    expect([SERVER_TIMEOUTS.requestTimeoutMs, UPLOAD_TIME_MS]).toEqual([15_000, 120_000]); // 03 §0
   });
 
   it('SIGTERM-style shutdown drains in-flight requests and refuses new connections', async () => {
