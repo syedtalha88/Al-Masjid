@@ -29,11 +29,44 @@ import {
   signInMethodsSchema,
 } from '@mc/shared/contracts';
 import type { PushSubscriptionInput } from '@mc/shared/contracts/push';
-import { type HttpMethod, requestJson, type RequestJsonOptions } from '@mc/shared/http';
+import { type HttpMethod, ProblemError, requestJson, type RequestJsonOptions } from '@mc/shared/http';
 
 export const ADMIN_API = '/api/admin';
 
 const noContent = noContentSchema;
+
+/** Step-ups give the browser a new session cookie: how many started or ended so far, and the one that runs now. */
+const renewal: { count: number; running: Promise<unknown> | undefined } = { count: 0, running: undefined };
+
+/** Runs a request whose answer renews the session cookie, so that {@link authApi.me} knows about it. */
+async function renewing<T>(work: Promise<T>): Promise<T> {
+  renewal.count += 1;
+  renewal.running = work;
+  try {
+    return await work;
+  } finally {
+    renewal.count += 1;
+    if (renewal.running === work) renewal.running = undefined;
+  }
+}
+
+/**
+ * `GET /auth/me`. The server ends the old session the moment a step-up succeeds. A question that was under way then (the app
+ * asks when it comes back to the front, also after the phone's screen lock) gets a 401 although the admin is signed in: it
+ * waits for the step-up and asks once more. Any other 401 is the answer.
+ */
+async function me(signal?: AbortSignal): Promise<AdminMe> {
+  const ask = () => call(`${ADMIN_API}/auth/me`, adminMeSchema, signal ? { signal } : {});
+  const before = renewal.count;
+  try {
+    return await ask();
+  } catch (error) {
+    const overlapped = renewal.running !== undefined || renewal.count !== before;
+    if (!overlapped || !(error instanceof ProblemError) || error.status !== 401) throw error;
+    await renewal.running?.catch(() => undefined);
+    return ask();
+  }
+}
 
 /** One api-admin request (exported for the Super Admin client, which uses `/api/super`). */
 export function call<T>(
@@ -63,7 +96,7 @@ export function call<T>(
 export const SIGN_IN_METHODS_KEY = ['auth', 'sign-in-methods'] as const;
 
 export const authApi = {
-  me: (signal?: AbortSignal): Promise<AdminMe> => call(`${ADMIN_API}/auth/me`, adminMeSchema, signal ? { signal } : {}),
+  me,
   invite: (token: string, signal?: AbortSignal): Promise<InviteInfo> =>
     call(`${ADMIN_API}/auth/invite/${encodeURIComponent(token)}`, inviteInfoSchema, signal ? { signal } : {}),
   acceptUndertaking: (version: string): Promise<undefined> =>
@@ -134,7 +167,7 @@ export const authApi = {
   stepUpEmailStart: (): Promise<undefined> =>
     call(`${ADMIN_API}/auth/step-up/email/start`, noContent, { method: 'POST' }),
   stepUpEmailVerify: (code: string): Promise<undefined> =>
-    call(`${ADMIN_API}/auth/step-up/email/verify`, noContent, { method: 'POST', body: { code } }),
+    renewing(call(`${ADMIN_API}/auth/step-up/email/verify`, noContent, { method: 'POST', body: { code } })),
   signInMethods: (signal?: AbortSignal): Promise<SignInMethods> =>
     call(`${ADMIN_API}/auth/sign-in-methods`, signInMethodsSchema, signal ? { signal } : {}),
   emailAddStart: (email: string): Promise<undefined> =>
@@ -144,5 +177,5 @@ export const authApi = {
   emailRemove: (): Promise<undefined> => call(`${ADMIN_API}/auth/email`, noContent, { method: 'DELETE' }),
   stepUpOptions: () => call(`${ADMIN_API}/auth/step-up/options`, requestOptionsSchema, { method: 'POST' }),
   stepUpVerify: (response: Record<string, unknown>): Promise<undefined> =>
-    call(`${ADMIN_API}/auth/step-up/verify`, noContent, { method: 'POST', body: { response } }),
+    renewing(call(`${ADMIN_API}/auth/step-up/verify`, noContent, { method: 'POST', body: { response } })),
 };
