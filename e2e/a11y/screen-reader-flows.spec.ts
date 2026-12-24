@@ -105,13 +105,18 @@ test('flows 2, 3, 4: add a masjid by its code, hear the times, mute and leave it
   await screen(page).getByRole('tab', { name: 'Prayer Timings' }).click();
   await expect(screen(page).getByRole('tab', { name: 'Prayer Timings' })).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Home' }).click();
-  await expect(screen(page).getByRole('list', { name: 'My Masjids' })).toMatchAriaSnapshot(`
+  // The card shows the day of the next jamaat, after Isha already tomorrow, and says which: on a Friday Jumu'ah stands
+  // in Dhuhr's place (CI failed on Thursday 24 Dec 2026 at 23:21).
+  const masjids = screen(page).getByRole('list', { name: 'My Masjids' });
+  const times = masjids.getByRole('list', { name: /^Jamaat times, \w+day, / });
+  const friday = ((await times.getAttribute('aria-label')) ?? '').startsWith('Jamaat times, Friday,');
+  await expect(masjids).toMatchAriaSnapshot(`
     - listitem:
       - button /Test Masjid Delta/
       - button /Next Prayer \\w+/
       - list /Jamaat times/:
         - listitem: /Fajr \\d+:\\d+ AM/
-        - listitem: /Dhuhr \\d+:\\d+ PM/
+        - listitem: /${friday ? 'Jumu’ah' : 'Dhuhr'} \\d+:\\d+ PM/
         - listitem: /Asr \\d+:\\d+ PM/
         - listitem: /Maghrib \\d+:\\d+ PM/
         - listitem: /Isha \\d+:\\d+ PM/
