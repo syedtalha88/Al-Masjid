@@ -35,7 +35,7 @@
 | 1 | Read-only script: 0 failures, nothing skipped | `pnpm smoke:production --app … --admin … --media … --release <sha>` (paste the last line) | |
 | 2 | Server checks: 0 FAIL, roles PASS, schema matches | `check.sh`, `deploy.sh production --verify-roles`, `--check-schema` | |
 | 3 | The server does not answer without Cloudflare | `check.sh` line "origin lock"; `https://<server address>` in a browser fails | |
-| 4 | securityheaders.com for app and admin | Grade A or better | |
+| 4 | securityheaders.com and Mozilla's HTTP Observatory (now on developer.mozilla.org) for app and admin | Grade A+ in both, as staging had | |
 | 5 | Super Admin logs in with **both** passkeys | Two devices, one after the other | |
 | 6 | Musalli: scan the poster of a pilot masjid, follow, times shown | Android and iPhone | |
 | 7 | Installed app opens without internet | Flight mode, both phones | |

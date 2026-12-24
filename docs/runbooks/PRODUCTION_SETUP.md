@@ -193,7 +193,7 @@ after staging got it. Until then a restart or rollback of production refuses and
    ```
 
    ✅ `== 0 failure(s)`, no line with SKIP.
-2. <https://securityheaders.com> for the app and the admin address. ✅ Grade A or better, as on staging.
+2. <https://securityheaders.com> for the app and the admin address. ✅ Grade **A+** for both. Then <https://developer.mozilla.org/en-US/observatory>, the same two addresses: also **A+**. Staging got A+ in both tests, so anything less is a fault: tell Claude Code.
 3. The list "Production smoke test" in the [phase report](../phases/_REPORT_TEMPLATE.md), by hand on two phones.
 4. **Uptime monitor:** the three production addresses ([O84, step 6](../../owner/MY_PENDING_TASKS.md#o84--step-by-step-uptime-monitor-about-20-min)).
 5. **New offline copy of the settings** ([how](SERVER_LOST.md#preparation-today-15-minutes)): the old one doesn't have production's keys.

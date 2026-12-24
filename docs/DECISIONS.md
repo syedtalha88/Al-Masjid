@@ -3391,6 +3391,8 @@ Phase 08; everything optional moves to Phase 9. No second verifier run was made 
   English after choosing اردو; the check was removed, the English template-text check stays); illustrated empty states on C5 / C6 / C7; C1 / A5 screen baselines; legal gate vs
   `translation: draft`; dry-run counts for beneficiaries / alert subscriptions; admin yearly re-accept e2e; a test for
   the VPS 200-day log check; a re-review of the #181 fixes.
+- **Where these are now (24 Dec 2026):** done: legal gate (Phase 9 check, 6c9ba589) and the 200-day test (`infra/vps/test/log-archive.test.sh`). Numbered: F76 (staging purge check), F105 (baselines, empty states), F106 (C5 filters and
+  language switch), F107 (yearly re-accept, journey 11), F108 (dry-run counts). By the owner: O51, O54. The #181 fixes are part of the security review of the whole code at the end of Phase 9.
 
 ### #183 — Owner tasks split: setup now, checks / testing / reviews later — ACCEPTED (owner, 13 Dec 2026)
 The owner splits every open owner item into two groups (`owner/MY_PENDING_TASKS.md` → "Still to do"):

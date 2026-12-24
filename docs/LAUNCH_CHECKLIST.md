@@ -9,9 +9,12 @@
 ### A1. Security (Claude Code proves, you sign)
 
 - [x] ASVS level 2 checklist and abuse tests written, findings fixed or accepted — [checklist](security/ASVS_L2_CHECKLIST.md), [abuse tests](security/ABUSE_TESTS.md)
-- [ ] Its open lines (§18) closed: scan of staging with a logged-in admin (ZAP full), header grades on production — waits for: Phase 9 on staging, T9.6
+- [ ] Its open lines (§18) closed: full ZAP scan and the manual abuse tests on staging — waits for: O83, O107 · header grades A+ on production — waits for: O105
 - [ ] Security review of the **whole** code, no HIGH or MEDIUM — waits for: end of Phase 9 (exit criterion)
 - [ ] CI completely green on the commit that goes live — run: …
+- [ ] The nightly run on `main` completely green, no open issue "Nightly checks are failing" — F104; it also looks at production — F103
+- [ ] Two-step login on every account of yours — waits for: O109
+- [ ] The bayan player runs with the extra protection (`sandbox`), or its absence is accepted — F72, waits for: O108
 - [ ] Production set up, `check.sh` 0 FAIL, `--verify-roles` PASS, `--check-schema` matches — [guide](runbooks/PRODUCTION_SETUP.md), waits for: O105
 - [ ] Production smoke test complete (13 lines, [template](phases/_REPORT_TEMPLATE.md)) — waits for: O105
 - [x] The live build refuses legal texts that the lawyer or a translator hasn't approved, Turnstile's test key, and staging addresses — `packages/i18n/src/legal.test.ts`, `packages/shared/src/env.test.ts`. Until 24 Dec 2026 a machine translation could pass; fixed. Other values copied from staging: found by `check.sh` or by you, see the [guide](runbooks/PRODUCTION_SETUP.md), part 4
@@ -41,6 +44,12 @@
 - [ ] Somebody notices when it is down: uptime monitor on the production addresses — waits for: O84
 - [ ] The server watches itself and sends alerts — built and tested in CI; on the server: O83, O45
 - [ ] Known gaps in the alerts accepted (5xx rate, push success rate, SSH login, CPU) — F89
+- [ ] Urdu notices that start with a time show their words in the right order — F99
+- [ ] Reports: the language switch on a report card works — F106
+- [ ] Admins who need help see the support number — F78
+- [ ] While the database is down, admins see a read-only notice (T9.5 asks for it) — F88
+- [ ] Old versions are removed from the server, so its disk doesn't fill up — F87
+- [ ] Restart and rollback of the live app never refuse because staging got newer server scripts, or the way around it is practised — F102
 - [ ] Database backup to any minute is on, for production — waits for: O85
 - [x] Restore tried with a local copy — [drill](reports/DRILL_2026-12-23_LOCAL_RESTORE.md)
 - [ ] Restore tried on Atlas — waits for: O86
@@ -58,11 +67,13 @@
 - [ ] Server rebuilt from nothing in a drill, with the time — waits for: O88
 - [ ] Alerts complete — F89
 - [ ] After a break-in: live data can be compared with a copy by command — F96
+- [ ] Tests and previews left over from Phase 8 — F105, F107, F108; automatic check that a removed post is gone — F76
 - [ ] HSTS preload: decided yes or no (hard to undo; not needed for the launch) — O106
 - [ ] **Signed by the owner:** date
 
 ### B2. Legal
 
+- [ ] Admins can see their own data and ask for their account to be deleted (`docs/05` §4 promises it) — F84
 - [ ] Texts still right after the pilot (new services, new data?) — lawyer
 - [ ] Google Play: Data safety form equals what the app does — waits for: O102
 - [ ] **Signed by the owner:** date

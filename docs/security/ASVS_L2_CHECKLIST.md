@@ -52,7 +52,7 @@
 | Area | Status | How it is met | Evidence |
 |---|---|---|---|
 | CSP, Trusted Types, no inline script | ✅ | 04 §7 policy from Caddy + `helmet`. e2e fails on any `securitypolicyviolation` | `packages/config/src/playwright/fixtures.ts`, Caddyfile tests `infra/caddy/test` |
-| Other headers (HSTS, XFO, CORP/COOP, Permissions-Policy, nosniff) | ⏳ | Set on every origin. Nightly header check + ZAP baseline on staging. A+ grades on **production** origins and HSTS `preload` wait for T9.6 (#29) | `.github/workflows` nightly; §18 |
+| Other headers (HSTS, XFO, CORP/COOP, Permissions-Policy, nosniff) | ⏳ | Set on every origin. Checked in CI on the built stack; the nightly run against staging was red from 23 Oct to 24 Dec 2026 and proved nothing in that time (F104). A+ grades on **production** origins and HSTS `preload` wait for T9.6 (#29) | `.github/workflows` nightly; §18 |
 | Cookies | ✅ | `__Host-mc_sess`, `Secure; HttpOnly; SameSite=Strict; Path=/` | `packages/api/test/admin-auth.int.test.ts`, `auth-units.test.ts` |
 | CSRF | ✅ | SameSite=Strict + `Origin` check + `X-MC-CSRF` on every unsafe admin request; preflight → 403; no CORS | `admin-auth.int`, `app.test.ts` |
 | Third-party content | ✅ / ❗ | Turnstile (app only), YouTube iframe after tap (facade). `sandbox` on the bayan iframe waits for a real-device playback check (**F72**, owner device pass #183) | `e2e/app/bayans.spec.ts` |
@@ -155,13 +155,13 @@ Not used.
 | Item (from PHASE_09 T9.1) | Who / when | Tracked |
 |---|---|---|
 | ZAP **full** scan against staging with an authenticated admin context (the nightly baseline runs already) | Claude Code, after **O60** brings Phase 9 to staging | T9.1 → closing step at T9.9 |
-| securityheaders.com + Mozilla Observatory **A+ on all production origins** | Claude Code at T9.6 | T9.6 |
+| securityheaders.com + Mozilla Observatory **A+ on all production origins** | owner with Claude Code (O105); staging has A+ in both (Observatory 135 on 20 Oct 2026; it is on developer.mozilla.org now) | T9.6 |
 | `infra/vps/check.sh` all PASS on **production** | owner runs, Claude Code reviews (T9.6) | T9.6 |
 | `db:verify-roles` green on **production** Atlas; Atlas IP access list = production VPS only | owner (T9.6) | T9.6 |
 | Secrets-rotation dry run incl. one Redis ACL password with zero downtime (documented) | Claude Code writes the runbook (T9.5); owner runs it on staging | T9.5 |
-| MFA on every owner account (email, GitHub, VPS provider, Atlas, Cloudinary, Cloudflare, Sentry, registrar, Play) | owner — checklist in `owner/LEGAL_THINGS_I_NEED_TO_DO_MYSELF.md` A3 | owner setup list |
+| MFA on every owner account (email, GitHub, VPS provider, Atlas, Cloudinary, Cloudflare, Sentry, registrar, Play) | owner — O109 (and `owner/LEGAL_THINGS_I_NEED_TO_DO_MYSELF.md` A3) | O109 |
 | Independent penetration test, findings fixed | owner hires (O42), Claude Code fixes | O42 |
-| F72 — `sandbox` on the bayan iframe | owner real-device playback check (#183 group B), then enable | F72 |
+| F72 — `sandbox` on the bayan iframe | owner real-device playback check with it switched on (O108) | F72, O108 |
 | F76 — automated staging takedown purge check | needs a staging-only Super Admin check account | F76 |
 
 **Sign-off (T9.1 acceptance):** every finding above is fixed or accepted in DECISIONS (#184 – #193). The owner signs off
