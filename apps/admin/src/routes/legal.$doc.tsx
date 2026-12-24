@@ -71,7 +71,7 @@ function Reader({ name }: { readonly name: LegalDocName }) {
         {doc.data.draftTranslation ? <Tag tone="sun">{t('legal.draftTranslation')}</Tag> : null}
         <span className="type-caption text-text-tertiary">{t('legal.version', { version: doc.data.version })}</span>
       </div>
-      <ul dir="auto" className="flex list-disc flex-col gap-3 ps-5 type-body text-text">
+      <ul className="flex list-disc flex-col gap-3 ps-5 type-body text-text">
         {doc.data.points.map((point) => (
           <li key={point}>{point}</li>
         ))}

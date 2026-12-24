@@ -198,6 +198,21 @@ test('journey 12: Clear all data deletes the server record and returns to onboar
   expect(device?.['follows'] ?? []).toEqual([]);
 });
 
+// The Urdu texts begin with the app's name in Latin letters: with `dir="auto"` the whole list was laid out left to right.
+test('A15: the legal texts are laid out right to left in Urdu', async ({ page }) => {
+  await page.goto(APP_URL);
+  await page.evaluate(() => {
+    localStorage.setItem('mc.locale', 'ur');
+  });
+  for (const path of ['privacy', 'terms', 'content-policy', 'grievance']) {
+    await gotoAfterStart(page, `${APP_URL}/settings/${path}`);
+    const document = screen(page).locator('[data-legal-doc]');
+    if (path === 'grievance') await document.locator('summary').click();
+    await expect(document.getByRole('list'), path).toBeVisible();
+    await expect(document.getByRole('list'), path).toHaveCSS('direction', 'rtl');
+  }
+});
+
 test('A16: /p/:publicId shows the post read-only with Follow masjid', async ({ page, expectAxeClean, capture }) => {
   test.slow(); // A deep link loads every chunk at once; WebKit on the Windows dev PC fetches one at a time.
   await page.goto(`${APP_URL}/p/seedA0000001`);

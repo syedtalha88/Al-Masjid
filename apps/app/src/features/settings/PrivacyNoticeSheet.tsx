@@ -77,7 +77,7 @@ export default function PrivacyNoticeSheet({
             {doc.data.draftTranslation ? <Tag tone="sun">{t('draftTranslation')}</Tag> : null}
           </div>
         ) : null}
-        <ul dir="auto" className="flex list-disc flex-col gap-3 ps-5 type-callout text-text">
+        <ul className="flex list-disc flex-col gap-3 ps-5 type-callout text-text">
           {doc.data?.points.map((point) => (
             <li key={point}>{point}</li>
           ))}

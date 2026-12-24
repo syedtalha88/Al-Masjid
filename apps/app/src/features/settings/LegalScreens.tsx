@@ -78,7 +78,7 @@ function LegalReader({ name }: { readonly name: keyof typeof TITLE_KEY }) {
         {doc.data ? (
           <>
             <LegalMarks doc={doc.data} />
-            <ul dir="auto" className="flex list-disc flex-col gap-3 ps-5 type-body text-text">
+            <ul className="flex list-disc flex-col gap-3 ps-5 type-body text-text">
               {doc.data.points.map((point) => (
                 <li key={point}>{point}</li>
               ))}
@@ -175,7 +175,7 @@ function Grievance() {
             <summary className="min-h-11 cursor-pointer type-headline text-text">{t('grievanceHow')}</summary>
             <div className="flex flex-col gap-3 pt-3">
               <LegalMarks doc={doc.data} />
-              <ul dir="auto" className="flex list-disc flex-col gap-2 ps-5 type-callout text-text">
+              <ul className="flex list-disc flex-col gap-2 ps-5 type-callout text-text">
                 {doc.data.points.map((point) => (
                   <li key={point}>{point}</li>
                 ))}

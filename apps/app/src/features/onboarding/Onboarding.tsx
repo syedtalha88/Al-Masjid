@@ -495,10 +495,7 @@ function PrivacyPolicySheet({ open, onClose }: { readonly open: boolean; readonl
           {t('privacy.draft')}
         </Tag>
       ) : null}
-      <ul
-        lang={doc.data && locale !== 'en' ? 'en' : undefined}
-        className="flex list-disc flex-col gap-3 ps-5 pb-6 type-callout text-text"
-      >
+      <ul className="flex list-disc flex-col gap-3 ps-5 pb-6 type-callout text-text">
         {doc.data?.points.map((point) => (
           <li key={point}>{point}</li>
         ))}
