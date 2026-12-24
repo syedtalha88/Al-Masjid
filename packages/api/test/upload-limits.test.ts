@@ -3,7 +3,8 @@
 import { once } from 'node:events';
 import { connect, type Socket } from 'node:net';
 
-import { adminScope, parseId } from '@mc/db';
+import { adminScope, parseId, superScope } from '@mc/db';
+import { STEP_UP_WINDOW_MS } from '@mc/db/state';
 import { UPLOAD_TIMEOUT_MS } from '@mc/shared/http';
 import type { Logger } from 'pino';
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -25,9 +26,19 @@ const id = (last: string) => {
 const OWN = id('1').toHexString();
 const OTHER = id('2').toHexString();
 
+interface Rights {
+  readonly masjid?: string;
+  readonly role?: 'owner' | 'editor';
+  readonly readOnly?: boolean;
+  readonly undertakingCurrent?: boolean;
+  readonly stepUpAt?: Date;
+}
 /** The session of the admin named in the test's own header; every one belongs to the masjid OWN. */
-const sessionOf = (admin: string, { masjid = '1', readOnly = false } = {}): AuthedSession => {
-  const masjids = [{ id: id(masjid), role: 'owner' as const }];
+const sessionOf = (
+  admin: string,
+  { masjid = '1', role = 'owner', readOnly = false, undertakingCurrent = true, stepUpAt }: Rights = {},
+): AuthedSession => {
+  const masjids = [{ id: id(masjid), role }];
   return {
     scope: adminScope({ adminId: id(admin), masjids }),
     session: {
@@ -37,13 +48,20 @@ const sessionOf = (admin: string, { masjid = '1', readOnly = false } = {}): Auth
       displayName: 'Test Admin',
       uiLocale: 'en',
       undertakingVersion: 'v1',
-      undertakingCurrent: true,
-      stepUpAt: undefined,
+      undertakingCurrent,
+      stepUpAt,
       masjids,
       readOnly,
       maintenanceBanner: undefined,
     },
   };
+};
+
+/** The same admin as a Super Admin, who made a step-up `ageMs` ago. */
+const superOf = (admin: string, ageMs = 0): AuthedSession => {
+  const stepUpAt = new Date(Date.now() - ageMs);
+  const { session } = sessionOf(admin, { stepUpAt });
+  return { scope: superScope(id(admin), stepUpAt), session: { ...session, role: 'super_admin', masjids: [] } };
 };
 
 const BODY_MS = 250;
@@ -64,19 +82,35 @@ afterEach(async () => {
 async function start(logger: Logger = silentLogger(), { env = 'test' } = {}) {
   let release: () => void = () => undefined;
   const released = new Promise<void>((resolve) => (release = resolve));
-  const seen = { handled: 0, limited: 0 };
+  const seen = { handled: 0, limited: 0, role: '' };
   /** What the server knows about the admin; a test changes it while an upload is on its way. */
   const access: { of: (admin: string) => AuthedSession | null | Promise<null> } = { of: sessionOf };
+  const limits = { maxBytes: 1_000, stallMs: STALL_MS, timeMs: TOTAL_MS, handlerWarnMs: 100 };
+  const uploadRoute = (path: string, auth: 'session_step_up' | 'super' | 'super_step_up') =>
+    defineRoute({
+      method: 'post',
+      path,
+      summary: 'test',
+      auth,
+      upload: limits,
+      request: { params: z.object({ masjidId: z.string().optional() }) },
+      responses: { 201: z.object({ size: z.number() }) },
+      handler: ({ file, reply }) => {
+        seen.handled += 1;
+        return reply(201, { size: file?.bytes.length ?? -1 });
+      },
+    });
   const files = defineRoute({
     method: 'post',
     path: '/masjids/:masjidId/files',
     summary: 'test',
     auth: 'session',
-    upload: { maxBytes: 1_000, stallMs: STALL_MS, timeMs: TOTAL_MS, handlerWarnMs: 100 },
+    upload: limits,
     request: { params: z.object({ masjidId: z.string() }), query: z.object({ hold: z.string().optional() }) },
     responses: { 201: z.object({ size: z.number() }) },
-    handler: async ({ file, query, reply }) => {
+    handler: async ({ auth, file, query, reply }) => {
       seen.handled += 1;
+      seen.role = auth.scope.kind === 'admin' ? (auth.scope.masjids[0]?.role ?? '') : auth.scope.kind;
       if (query.hold) await released;
       return reply(201, { size: file?.bytes.length ?? -1 });
     },
@@ -95,7 +129,13 @@ async function start(logger: Logger = silentLogger(), { env = 'test' } = {}) {
     release: 't',
     trustedProxyMode: 'none',
     adminOrigin: ORIGIN,
-    routes: [files, things],
+    routes: [
+      files,
+      things,
+      uploadRoute('/masjids/:masjidId/checked', 'session_step_up'),
+      uploadRoute('/library', 'super'),
+      uploadRoute('/library-checked', 'super_step_up'),
+    ],
     authenticate: (req) => {
       const admin = req.get('x-test-admin');
       return Promise.resolve(admin === undefined ? null : access.of(admin));
@@ -387,10 +427,70 @@ describe('rights are checked again when the file has arrived', () => {
     expect(await upload('3')).toBe(201); // the place was given back
   });
 
+  it('a role that changes meanwhile is the one the handler gets', async () => {
+    const { open, path, seen, access } = await start();
+    const request = open(path(OWN), HEAD.length + 1 + END.length);
+    request.send(HEAD);
+    await sleep(60);
+    access.of = (admin) => sessionOf(admin, { role: 'editor' });
+    request.send(`x${END}`);
+    expect((await request.answered()).status).toBe(201);
+    expect(seen).toMatchObject({ handled: 1, role: 'editor' });
+  });
+
+  const checked = `/masjids/${OWN}/checked`;
+  const now = () => new Date();
+  const old = () => new Date(Date.now() - STEP_UP_WINDOW_MS - 1_000);
+  type Of = (admin: string) => AuthedSession;
+  it.each<[string, string, Of, Of, string]>([
+    [
+      'a new undertaking has to be accepted',
+      `/masjids/${OWN}/files`,
+      (admin) => sessionOf(admin),
+      (admin) => sessionOf(admin, { undertakingCurrent: false }),
+      'UNDERTAKING_REQUIRED',
+    ],
+    [
+      'the step-up of a masjid admin ran out',
+      checked,
+      (admin) => sessionOf(admin, { stepUpAt: now() }),
+      (admin) => sessionOf(admin, { stepUpAt: old() }),
+      'STEP_UP_REQUIRED',
+    ],
+    [
+      'the step-up of a Super Admin ran out',
+      '/library-checked',
+      (admin) => superOf(admin),
+      (admin) => superOf(admin, STEP_UP_WINDOW_MS + 1_000),
+      'STEP_UP_REQUIRED',
+    ],
+    [
+      'the person is no Super Admin any more',
+      '/library',
+      (admin) => superOf(admin),
+      (admin) => sessionOf(admin),
+      'FORBIDDEN',
+    ],
+  ])('%s meanwhile → 403, nothing is done with the file', async (_name, target, before, after, code) => {
+    const { open, seen, access } = await start();
+    const send = async (then: Of) => {
+      access.of = before;
+      const request = open(target, HEAD.length + 1 + END.length);
+      request.send(HEAD);
+      await sleep(60);
+      access.of = then;
+      request.send(`x${END}`);
+      return request.answered();
+    };
+    expect(await send(after)).toMatchObject({ status: 403, code });
+    expect(seen.handled).toBe(0);
+    expect((await send(before)).status).toBe(201); // without the change it is let in, and the place was given back
+  });
+
   it('the rate limits count an upload once', async () => {
     const { upload, seen } = await start();
     expect(await upload('3')).toBe(201);
-    expect(seen).toEqual({ handled: 1, limited: 1 });
+    expect(seen).toMatchObject({ handled: 1, limited: 1 });
   });
 });
 

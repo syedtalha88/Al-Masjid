@@ -290,7 +290,9 @@ export function defineRoute<
     const params = parsePart('params', paramsSchema, req.params) as z.output<P>; // parsed by P's schema
     const query = parsePart('query', querySchema, req.query) as z.output<Q>; // parsed by Q's schema
     if (!spec.upload && isMultipart(req)) throw new ApiProblem(415, 'UNSUPPORTED_MEDIA_TYPE');
-    const run = async (file: Upload | undefined, { device, authed } = admitted) => {
+    // The second argument has no default on purpose: after an upload it must be the second look at who asks, never the
+    // first (DECISIONS #247).
+    const run = async (file: Upload | undefined, { device, authed }: typeof admitted) => {
       // authenticateRequest returns a session exactly for the session modes, authenticateDevice a device for 'device'.
       const auth = (device ?? authed) as AuthFor<A>;
       const body = parsePart('body', bodySchema, req.body) as z.core.output<B>; // parsed by B's schema
@@ -325,7 +327,7 @@ export function defineRoute<
         },
       });
     };
-    const result = await (spec.upload ? receive(spec.upload) : run(undefined));
+    const result = await (spec.upload ? receive(spec.upload) : run(undefined, admitted));
     const schema = spec.responses[result.status];
     if (schema === undefined)
       throw new Error(
