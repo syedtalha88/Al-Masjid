@@ -175,17 +175,42 @@ for env in staging production; do
 done
 # --- Production's keys (T9.6, review M1): its own, all there. Also before the first release. Only names are printed. --------
 env_value() { sed -n "s/^$3=//p" "$ENV_ROOT/$1/$2.env" 2>/dev/null | { grep -v '^$' || true; } | tail -n 1; } # <env> <file> <NAME>
-if [ -s "$ENV_ROOT/production/api-admin.env" ]; then
-  same='' unset_names=''
+secret_part() { # <value> — of an address (scheme://user:password@host…) only the password; any other value as it is
+  if [[ "$1" != *://* ]]; then printf '%s' "$1"; elif [[ "$1" =~ ://[^:/@]*:([^@]+)@ ]]; then printf '%s' "${BASH_REMATCH[1]}"; fi
+}
+key_files=(api-public api-admin worker migrate)
+production_files=0
+for file in "${key_files[@]}"; do [ ! -s "$ENV_ROOT/production/$file.env" ] || production_files=1; done
+if [ "$production_files" -eq 1 ]; then
+  same='' unset_names='' not_compared=''
+  # What can't be read can't be compared: said as a warning, never counted as different.
+  for file in "${key_files[@]}"; do
+    for env in production staging; do
+      path=$ENV_ROOT/$env/$file.env
+      if ! { [ -f "$path" ] && [ -s "$path" ] && [ -r "$path" ]; }; then not_compared+="${not_compared:+, }$env/$file.env"; fi
+    done
+  done
   for entry in api-public:{MONGODB_URI_PUBLIC,REDIS_URL_PUBLIC,TURNSTILE_SECRET,GRIEVANCE_SEAL_PUBLIC_KEY} \
     api-admin:{MONGODB_URI_ADMIN,REDIS_URL_ADMIN,SESSION_PEPPER,FIELD_ENCRYPTION_KEY,TURNSTILE_SECRET,VAPID_PUBLIC_KEY} \
     api-admin:{CLOUDINARY_API_KEY,CLOUDINARY_API_SECRET,GRIEVANCE_SEAL_PRIVATE_KEY,SMTP_PASS,GOOGLE_CLIENT_SECRET} \
     worker:{MONGODB_URI_SYSTEM,REDIS_URL_WORKER,FIELD_ENCRYPTION_KEY,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY} \
-    worker:{CLOUDINARY_API_KEY,CLOUDINARY_API_SECRET,CF_API_TOKEN_PURGE}; do
+    worker:{CLOUDINARY_API_KEY,CLOUDINARY_API_SECRET,CF_API_TOKEN_PURGE} migrate:MONGODB_URI_MIGRATOR; do
+    label="${entry%%:*}.env ${entry#*:}"
     value=$(env_value production "${entry%%:*}" "${entry#*:}")
-    if [ -n "$value" ] && [ "$value" = "$(env_value staging "${entry%%:*}" "${entry#*:}")" ]; then same+="${same:+, }${entry%%:*}.env ${entry#*:}"; fi
+    other=$(env_value staging "${entry%%:*}" "${entry#*:}")
+    [ -n "$value" ] && [ -n "$other" ] || continue
+    if [ "$value" = "$other" ]; then same+="${same:+, }$label"; continue; fi
+    # Two addresses differ by their host already: what must differ is the password.
+    value=$(secret_part "$value") other=$(secret_part "$other")
+    if [ -z "$value" ] || [ -z "$other" ]; then
+      not_compared+="${not_compared:+, }$label (no password found in the address)"
+    elif [ "$value" = "$other" ]; then
+      same+="${same:+, }$label"
+    fi
   done
-  if [ -z "$same" ]; then ok "production: no key is the same as on staging"; else bad "production: no key is the same as on staging (the same: $same)"; fi
+  if [ -n "$same" ]; then bad "production: no key is the same as on staging (the same: $same)"; fi
+  if [ -n "$not_compared" ]; then note "production: keys not fully compared with staging (missing, empty or not readable: $not_compared)"; fi
+  if [ -z "$same$not_compared" ]; then ok "production: no key is the same as on staging"; fi
   # The apps start without these, and make-env.sh writes no empty line for them.
   for entry in api-admin:{SMTP_HOST,SMTP_PORT,SMTP_USER,SMTP_PASS,MAIL_FROM,GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET} \
     {api-public,api-admin,worker}:SENTRY_DSN; do

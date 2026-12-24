@@ -40,16 +40,50 @@ printf 'SMTP_PASS=staging-mail-key\nGOOGLE_CLIENT_SECRET=\n' >>/etc/masjid-conne
 for file in api-public api-admin worker; do install -m 600 <(echo 'SENTRY_DSN=https://k@example.invalid/1') "$prod/$file.env"; done
 echo 'VAPID_PUBLIC_KEY=production-public-key' | tee -a "$prod/api-admin.env" >>"$prod/worker.env"
 printf 'SMTP_HOST=h\nSMTP_PORT=587\nSMTP_USER=u\nMAIL_FROM=f\nGOOGLE_CLIENT_ID=g\nGOOGLE_CLIENT_SECRET=\n' >>"$prod/api-admin.env"
-expect "different keys, two empty ones: pass" PASS "production: no key is the same as on staging"
+same_label="production: no key is the same as on staging"
+part_label="production: keys not fully compared with staging (missing, empty or not readable:"
+expect "files that are not there: a warning that names them" WARN "$part_label staging/api-public.env, production/migrate.env, staging/migrate.env)"
+expect "files that are not there: no pass" "" "$same_label"
+# Addresses of the databases: the host always differs, the password must differ too.
+mongo_line() { echo "$1=mongodb+srv://$2:$3@$4.example.invalid/?retryWrites=true"; } # <NAME> <user> <password> <host>
+staging=/etc/masjid-connect/staging
+install -m 600 <(mongo_line MONGODB_URI_PUBLIC mc_public staging-db-pw-1 stg) "$staging/api-public.env"
+install -m 600 <(mongo_line MONGODB_URI_MIGRATOR mc_migrator staging-db-pw-2 stg) "$staging/migrate.env"
+mongo_line MONGODB_URI_PUBLIC mc_public production-db-pw-1 prd >>"$prod/api-public.env"
+install -m 600 <(mongo_line MONGODB_URI_MIGRATOR mc_migrator production-db-pw-2 prd) "$prod/migrate.env"
+expect "different keys, two empty ones: pass" PASS "$same_label"
 expect "a missing and an empty name are both named" WARN "production: not set: api-admin.env SMTP_PASS, api-admin.env GOOGLE_CLIENT_SECRET (e-mail"
 printf 'SMTP_PASS=staging-mail-key\nGOOGLE_CLIENT_SECRET=s\n' >>"$prod/api-admin.env"
 expect "staging's mail key on production is named" FAIL "production: no key is the same as on staging (the same: api-admin.env SMTP_PASS)"
-if bash /vps/check.sh 2>/dev/null | grep -qE 'staging-mail-key|(staging|production)-public-key|example.invalid'; then
+mongo_line MONGODB_URI_MIGRATOR mc_migrator staging-db-pw-2 prd >"$prod/migrate.env"
+expect "staging's database password behind another host is named" FAIL "$same_label (the same: api-admin.env SMTP_PASS, migrate.env MONGODB_URI_MIGRATOR)"
+echo 'MONGODB_URI_MIGRATOR=mongodb+srv://production-db-pw-2.example.invalid/' >"$prod/migrate.env"
+expect "an address without a password: a warning" WARN "$part_label migrate.env MONGODB_URI_MIGRATOR (no password found in the address))"
+expect "what is the same is still named beside it" FAIL "$same_label (the same: api-admin.env SMTP_PASS)"
+values='staging-mail-key|(staging|production)-(public-key|db-pw)|example.invalid|mongodb'
+if bash /vps/check.sh 2>&1 | grep -qE "$values"; then
   echo "FAIL  no value is printed"; failures=$((failures + 1))
 else
   echo "PASS  no value is printed"
 fi
 sed -i 's/^SMTP_PASS=.*/SMTP_PASS=production-mail-key/' "$prod/api-admin.env"
+mongo_line MONGODB_URI_MIGRATOR mc_migrator staging-db-pw-2 prd >"$prod/migrate.env"
+expect "only the database password is the same" FAIL "$same_label (the same: migrate.env MONGODB_URI_MIGRATOR)"
+if bash /vps/check.sh 2>&1 | grep -qE "$values"; then
+  echo "FAIL  no part of an address is printed"; failures=$((failures + 1))
+else
+  echo "PASS  no part of an address is printed"
+fi
+mongo_line MONGODB_URI_MIGRATOR mc_migrator production-db-pw-2 prd >"$prod/migrate.env"
+expect "a password of its own again: pass" PASS "$same_label"
+# Somebody who may see the files but not read them (not root): nothing is compared, so nothing passes.
+unreadable=$(setpriv --reuid=65534 --regid=65534 --clear-groups bash /vps/check.sh 2>/dev/null)
+if grep -qF "WARN  $part_label production/api-public.env, staging/api-public.env" <<<"$unreadable" &&
+  ! grep -qF "PASS  $same_label" <<<"$unreadable"; then
+  echo "PASS  files that can't be read: a warning, no pass"
+else
+  echo "FAIL  files that can't be read: a warning, no pass"; failures=$((failures + 1))
+fi
 expect "all names set: pass" PASS "production: e-mail login, Google login and error reports are set"
 mkdir -p /var/lib/masjid-connect/production /tmp/web/app /tmp/web/admin
 echo "2026-10-16T00:00:00Z abc def" >/var/lib/masjid-connect/production/releases.log
@@ -67,7 +101,7 @@ echo 'const k="production-public-key"' | tee /tmp/web/app/a.js >/tmp/web/admin/a
 expect "both apps carry the server's key" PASS "$label"
 echo 'const k="staging-public-key"' >/tmp/web/admin/a.js
 expect "one app was built with staging's key" FAIL "$label"
-rm -rf /usr/local/bin/docker /tmp/web "$prod" /var/lib/masjid-connect/production
+rm -rf /usr/local/bin/docker /tmp/web "$prod" /var/lib/masjid-connect/production "$staging"/{api-public,migrate}.env
 
 # Recorded failures
 expect "no failure markers" PASS "no recorded deploy / log-archive failures"
