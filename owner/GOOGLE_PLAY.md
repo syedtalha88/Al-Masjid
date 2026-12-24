@@ -171,7 +171,7 @@ notifications are on) are "service providers" in Google's words, which is not sh
 | App activity → **App interactions** | Yes | Required | App functionality | Followed and muted masjids, "Ameen" on a post, the day of the last use |
 | App activity → **Other user-generated content** | Yes | Optional | App functionality; Fraud prevention, security and compliance | Text of a report or a grievance |
 | App info and performance → **Crash logs**, **Diagnostics** | Yes, once error reports are switched on (O6) | Required | App functionality | Technical error reports. Phone numbers, e-mail, UPI and internet addresses and ids are removed before they are sent. There is no filter for people's names; the app does not know the name of a musalli |
-| Device or other IDs → **Device or other IDs** | Yes | Required | App functionality; Fraud prevention, security and compliance | The random app id; the notification address if notifications are on |
+| Device or other IDs → **Device or other IDs** | Yes | Required | App functionality; Fraud prevention, security and compliance | The random app id with the kind of device (Android, iPhone, computer or other); the notification address if notifications are on |
 
 "Processed ephemerally": **No** for all of these. They are stored.
 
@@ -185,7 +185,8 @@ contacts; search history; installed apps; web history. The zakat list stays on t
 - Internet addresses (IP) are not stored in the app's records or in the server's request log. The limits against misuse
   remember an address for a minute up to one day. (Until 24 Dec 2026 the web server wrote a full line, with the address and
   the browser's name, when an answer broke off. The locked log archive of the **test site** can still hold a few such lines;
-  they are deleted by themselves after 200 days. The live site has never had them.) Cloudflare, our network provider, sees it. Google has no field for it.
+  they are deleted by themselves after 200 days. The live site has never had them.) Cloudflare, our network provider, sees it. Cloudinary does not: our
+  server fetches photos and voice notes there without address, browser or page (DECISIONS #246). Google has no field for it.
 - Cloudflare's robot check runs when a phone is registered, and when a report or a grievance is sent.
 - A bayan video loads from YouTube only after a tap on Play. From then on YouTube's own rules apply.
 
