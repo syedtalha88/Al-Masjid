@@ -4754,11 +4754,22 @@ Both run on one server, strictly separated, but somebody who breaks out of a sta
 - **Uploads: time and places** (security review of a100c1e5, which was sound; three findings U1 to U3, fixed 24 Dec 2026, `upload-limits.test.ts`).
   - *Time (U1).* Uploads now really get the 120 s of 03 §0, before they got the 15 s of all requests; the admin app gave up after 15 s too and now waits 150 s (120 s, plus the check and the store's own limit). Node has one `requestTimeout` per server and looks
     at it only every 30 s, so each request has its own timer (`body-time.ts`): 15 s for every body on both servers, longer only for an upload that was let in. Node's own limit stays as the last resort: 15 s on api-public, 135 s on api-admin.
-    Caddy has no limit for a body and Cloudflare documents none: nothing to change there. New code `REQUEST_TIMEOUT` (408, 4 languages).
+    Caddy has no limit for a body and Cloudflare documents none: nothing to change there. New code `REQUEST_TIMEOUT` (400, 4 languages; first 408, see V2 below).
   - *Places (U2).* Of the two places an admin gets one (counted per admin, not per session: two phones are still one person). The masjid is checked before the body is read. A refused upload gives its place back at once, and a file announced as too large never
     gets one; the rest of the body is still read, without being kept, so that the client gets the answer. An upload of which nothing arrives for 20 s is refused. *Rejected:* 10 s, because after a gap of 5 to 10 s in the mobile network TCP can take until second 15
     to send again.
   - *A handler that hangs (U3)* is reported in the log after 2 minutes and keeps its place: giving it away would break the memory limit. *Rejected:* a time limit for the whole database client, which the worker's long jobs and the migrations share.
+- **Uploads: security review of df8a6b5b** (no HIGH, no MEDIUM, seven LOW, V1 to V7; all were right, fixed 25 Dec 2026, `upload-limits.test.ts`, `file-form.test.ts`).
+  - *V1:* one kind of request was answered by Node itself, past our time limit. It is now refused with 417 and the connection is closed; our own apps never send one.
+  - *V2:* a body that is too late gets **400** `REQUEST_TIMEOUT`, not 408: some browsers answer a 408 by sending the whole request again by themselves, which costs mobile data and counts against the upload limit. The app shows the same message (it goes by the code).
+  - *V3:* an error after the answer was sent goes to our logger (a warning, with the request id); before, Express wrote it to stderr as raw text. The answer of the time limit now carries the `requestId` in its body too.
+  - *V4, limit of this solution:* places are counted **per process**, and api-admin runs as two copies: one admin can have two uploads under way, and four are possible in all. The memory limit is per process too, so it holds. *Rejected:* counting in Redis (a place
+    would stay taken when a process ends, and uploads would depend on Redis), and a lowest speed: one high enough to matter would refuse honest phones on a slow network, and the 20 s and 120 s limits already end every upload.
+  - *V5:* session, step-up, membership, undertaking and read-only mode are looked up again when the file has arrived, before it is used. The rate limits count once. A step-up older than 5 minutes by then is asked for again.
+  - *V6:* an upload route for masjid admins without `:masjidId` in its path no longer starts, so the masjid check can't be forgotten.
+  - *V7:* the admin app checks the size before it reads or sends a file (voice notes, photos, legal documents, library files) and shows the message of the API. The limits for photos and recordings moved to `@mc/shared/contracts`.
+  - *Through the real Caddy (local stack, 25 Dec):* uploads that take 80 s arrive, from Chromium (HTTP/2) and over HTTP/1.1. A stalled one is refused by the API after 20 s and its place is free then; over HTTP/1.1 Caddy passed that answer on only after 60 s.
+    An admin who signs out during an upload gets 401 for it. Not tried: Cloudflare in front of it.
 - **Three small findings of the scan, fixed:** a search with a NUL character answered 500; `robots.txt` had no HSTS; the policy header of API answers did not name `base-uri` and `form-action`.
 - **Another masjid's data.** The test takes the list of admin routes from the code, so a new route without a case fails. No hole was found.
 - **Urdu legal texts** were laid out left to right, because they begin with the app's name in Latin letters (`dir="auto"`). The lists now follow the page's language (6115e550). Texts written by admins still have this fault: F99.
