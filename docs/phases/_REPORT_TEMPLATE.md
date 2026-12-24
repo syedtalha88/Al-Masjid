@@ -44,7 +44,7 @@
 | 10 | Donation screen shows the masjid's own UPI ID and name | Compare with the paper; **don't pay** | |
 | 11 | Report a post, remove it: the link says "no longer available" | Own test post | |
 | 12 | A test alert reaches the Super Admin's phone; the uptime monitor and Sentry report a test | Buttons in each | |
-| 13 | Legal pages in four languages without a DRAFT banner, grievance contact shown | Settings → Legal | |
+| 13 | Legal pages in four languages without a DRAFT banner, grievance contact shown; the contact form sent once reaches the Super Admin | Settings → Legal, Contact | |
 
 ## 4. Screenshots
 List of generated screenshots (paths) for new screens in en / hi / ur / te, and a one-line comparison note against `docs/design-references`.

@@ -64,30 +64,83 @@ Staging and production share one server but nothing else: own folder, own passwo
 
 ## Part 3 — keys of the other companies 👤 (45 min)
 
-New ones for production, never staging's. Write them with `nano` into the file named here (folder `/etc/masjid-connect/production/`), directly behind the `=`:
+New ones for production, never staging's. Write them with `nano` into the file named here (folder `/etc/masjid-connect/production/`), directly behind the `=`.
+⚠ **Copy commands only from this page.** The blocks in O53, O59, O61 and O62 write into **staging's** files and restart staging; use those pages only for the clicks in the browser.
 
 | From | What to make | Goes into |
 | --- | --- | --- |
-| **Atlas** | Like [O59](../../owner/MY_PENDING_TASKS.md#o59--step-by-step-atlas-roles-for-phase-08-about-20-min), parts with the service account, but in project `mc-prod` and with `atlas-users.sh production`. Delete the service account afterwards | The script writes them itself |
+| **Atlas** | [O59](../../owner/MY_PENDING_TASKS.md#o59--step-by-step-atlas-roles-for-phase-08-about-20-min), **only parts 1 and 2**, in project `mc-prod` (cluster `mc-prod`). Then block A below, then part 7, steps 19 and 20. Not part 4 (it installs old server scripts), not part 6 (it restarts staging) | The script writes them itself |
 | **Turnstile** | A second widget, name `production`, only `app.almasjids.com` | Secret: `TURNSTILE_SECRET` in `api-public.env` **and** `api-admin.env`. Site key (public): part 4 |
 | **Cloudinary** | As decided in #243: two keys, one for `api-admin`, one for `worker`. "Strict transformations" on, the same named transformations as on staging, two-step login on | `CLOUDINARY_CLOUD_NAME` in `api-admin.env`, `worker.env` **and** `web.env`; key and secret in the first two |
 | **Cloudflare** | API token "Cache Purge", only for `almasjids.com` ([how](KEY_ROTATION.md#cloudflare-purge-token)) | `CF_API_TOKEN_PURGE`, `CF_ZONE_ID` in `worker.env` |
-| **Grievance key** | [O53](../../owner/MY_PENDING_TASKS.md#o53--step-by-step-grievance-sealing-key-pair-staging-about-15-min) with `production` instead of `staging`. Leave out its part 5 (restart) | The commands there write them |
-| **Mail** (Brevo) and **Google** | A new SMTP key "production" ([O62](../../owner/MY_PENDING_TASKS.md#o62--step-by-step-e-mail-sending-with-brevos-free-plan-staging-about-20-min)); a second Google client "admin-production" with the addresses of `admin.almasjids.com` ([O61](../../owner/MY_PENDING_TASKS.md#o61--step-by-step-google-sign-in-for-masjid-admins-staging-about-15-min)) | `api-admin.env` |
-| **Sentry** | The same as on staging; Claude Code names the lines | `SENTRY_DSN` |
+| **Grievance key** | Nothing to click: block B below makes the pair on the server | The block writes them |
+| **Mail** (Brevo) | Only [O62](../../owner/MY_PENDING_TASKS.md#o62--step-by-step-e-mail-sending-with-brevos-free-plan-staging-about-20-min) part 1, step 6, with the name `production`. The domain is already known there | Block C below |
+| **Google** | [O61](../../owner/MY_PENDING_TASKS.md#o61--step-by-step-google-sign-in-for-masjid-admins-staging-about-15-min) part 1, only steps 5 and 6: client `admin-production`, redirect address `https://admin.almasjids.com/api/admin/auth/google/callback`. Password manager: "Google sign-in — production" | Block D below |
+| **Sentry** | May be the same value as on staging; Claude Code names it | A new last line `SENTRY_DSN=…` in `api-public.env`, `api-admin.env` and `worker.env` |
 
-✅ This prints only names that are still empty, never a value. `CSP_CONNECT_EXTRA` may stay in the list, nothing else:
+The blocks: on the server, after `sudo -i`, one line at a time. Lines with `read` wait for you to paste; a secret doesn't show while you paste it. Nothing is restarted, because nothing runs yet.
+
+**Block A, database.** It asks for the project ID, cluster name (`mc-prod`), cluster host, client ID and client secret from O59, parts 1 and 2:
+
+```bash
+/usr/local/lib/masjid-connect/atlas-users.sh production
+```
+
+**Block B, grievance key.** After the first `cat`, save all lines in your password manager as "Grievance seal key g1 — production". If this key is lost, contacts can never be opened again:
+
+```bash
+E=/etc/masjid-connect/production; umask 077; mkdir -p /root/seal-production && cd /root/seal-production
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out grievance.key
+openssl pkey -in grievance.key -pubout -out grievance.pub
+cat grievance.key
+clear
+sed -i -e '/^GRIEVANCE_SEAL_/d' -e '$a\' $E/api-public.env $E/api-admin.env
+printf 'GRIEVANCE_SEAL_PUBLIC_KEY=%s\nGRIEVANCE_SEAL_KEY_ID=g1\n' "$(base64 -w0 grievance.pub)" >> $E/api-public.env
+printf 'GRIEVANCE_SEAL_PRIVATE_KEY=%s\nGRIEVANCE_SEAL_KEY_ID=g1\n' "$(base64 -w0 grievance.key)" >> $E/api-admin.env
+shred -u grievance.key grievance.pub && cd / && rmdir /root/seal-production
+grep -o '^GRIEVANCE_SEAL_[A-Z_]*' $E/api-public.env $E/api-admin.env
+```
+
+✅ Four lines; `PRIVATE_KEY` only behind `api-admin.env`.
+
+**Block C, mail:**
+
+```bash
+E=/etc/masjid-connect/production
+sed -i -e '/^SMTP_/d' -e '/^MAIL_FROM=/d' -e '$a\' $E/api-admin.env
+read -rp 'SMTP server: ' SH; read -rp 'SMTP login: ' SU; read -rsp 'SMTP key: ' SP; echo
+printf 'SMTP_HOST=%s\nSMTP_PORT=587\nSMTP_USER=%s\nSMTP_PASS=%s\nMAIL_FROM=Masjid Connect <no-reply@almasjids.com>\n' "$SH" "$SU" "$SP" >> $E/api-admin.env; unset SH SU SP
+```
+
+**Block D, Google:**
+
+```bash
+E=/etc/masjid-connect/production
+sed -i -e '/^GOOGLE_CLIENT_/d' -e '$a\' $E/api-admin.env
+read -rp 'Client ID: ' GID; read -rsp 'Client secret: ' GSECRET; echo
+printf 'GOOGLE_CLIENT_ID=%s\nGOOGLE_CLIENT_SECRET=%s\n' "$GID" "$GSECRET" >> $E/api-admin.env; unset GID GSECRET
+```
+
+✅ **Is everything there?** Both commands print only names, never a value:
 
 ```bash
 grep -HoE '^[A-Z0-9_]+=$' /etc/masjid-connect/production/*.env
+/usr/local/lib/masjid-connect/check.sh | grep -E '^[A-Z]+ +production: (no key|not set|e-mail)'
 ```
+
+- The first shows names that are still empty. Only `CSP_CONNECT_EXTRA` may be in the list.
+- The second shows exactly two lines, both `PASS`. "the same: …" names a key that was copied from staging (or written into staging's file): make a new one. "not set: …" names what is missing: without the `SMTP_…` lines nobody can log in
+  by e-mail, without `SENTRY_DSN` errors on the server don't reach you.
 
 ## Part 4 — GitHub 👤 (10 min)
 
 **Settings** → **Environments** → **production**:
 
 1. **Variables**: `VITE_PUBLIC_APP_ORIGIN`, `VITE_PUBLIC_MEDIA_ORIGIN`, `VITE_PUBLIC_VAPID_PUBLIC_KEY` (from part 2, step 2), `VITE_PUBLIC_TURNSTILE_SITE_KEY` (part 3), `VITE_PUBLIC_SENTRY_DSN`.
-   A value copied from staging stops the build with its name.
+   Copied from staging by mistake? **The build stops** only for the two addresses and for Cloudflare's Turnstile **test** key. It can't know the other three:
+   - `VITE_PUBLIC_VAPID_PUBLIC_KEY`: with staging's value **no phone gets a notification**. `check.sh` in part 6 compares it with the server's own (line "carry this server's notification key").
+   - `VITE_PUBLIC_TURNSTILE_SITE_KEY`: with staging's real key the contact form can't be sent. Compare it with the widget `production` at Cloudflare; the smoke test in part 8 sends the form once.
+   - `VITE_PUBLIC_SENTRY_DSN`: may be the same as on staging.
 2. **Secrets** → `RELEASE_SIGNING_KEY` = the private key from part 2, step 4, with its first and last line. Then on the server: `shred -u /root/production-release-key`
 3. ✅ **Required reviewers** shows you, **Deployment branches** shows only `main` (done in O6; look once more).
 
