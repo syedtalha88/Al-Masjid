@@ -95,7 +95,7 @@ HOST_LAYER=$(jq -nc --arg c "$(sha "$stub/lib/compose/docker-compose.vps.yml")" 
   '{compose: $c, redis: $r}')
 cat >"$stub/docker" <<'STUB'
 #!/bin/bash
-echo "$(basename "$0") WEB_IMAGE=${WEB_IMAGE:-} $*" >>"$STUB_CALLS"
+echo "$(basename "$0") SHARES=${MC_CPU_SHARES:-} WEB_IMAGE=${WEB_IMAGE:-} $*" >>"$STUB_CALLS"
 [ "$(basename "$0")" = docker ] || exit 0
 args=" $* "
 case "$args" in
@@ -114,6 +114,7 @@ case "$args" in
   *" up "*) [ -z "${STUB_FAIL_UP:-}" ] ;;
   *" run --rm --no-deps migrate"*) [ -z "${STUB_FAIL_MIGRATE:-}" ] || exit 1 ;;
   *" dist/verify-roles.mjs"*) case "$args" in *" ${STUB_FAIL_VERIFY:-none} "*) exit 1 ;; esac ;;
+  *" dist/check-schema.mjs"*) exit "${STUB_SCHEMA_EXIT:-0}" ;;
   *" dist/bootstrap-super-admin.mjs"*) printf '%s\n' "$@" >"$STUB_STATE/bootstrap-args"; [ -z "${STUB_FAIL_BOOTSTRAP:-}" ] || exit 1 ;;
   *" inspect "*)
     # STUB_UNHEALTHY=<service>: that service's containers have exited (e.g. Caddy refusing a broken certificate).
@@ -274,6 +275,56 @@ touch "$root/config/migrate.env"
 : >"$STUB_CALLS"; STUB_FAIL_VERIFY=api-admin run rel-11 --verify-roles; got=$?
 check "--verify-roles: a failing process fails the run; migrate is checked when it has credentials"   '[ "$got" -eq 1 ] && [ "$(grep -c "dist/verify-roles.mjs" "$STUB_CALLS")" -eq 4 ] && grep -q "privileges differ" "$root/out"'
 rm -f "$root/config/migrate.env"
+
+# --check-schema (PROGRESS F95): read-only, in the migrator's container; a difference and "did not run" are told apart.
+: >"$STUB_CALLS"; run rel-11 --check-schema; got=$?
+check "--check-schema without migrate.env: refused, no container started" \
+  '[ "$got" -eq 1 ] && grep -q "no migrate.env" "$root/out" && ! grep -q " run " "$STUB_CALLS"'
+touch "$root/config/migrate.env"
+: >"$STUB_CALLS"; run rel-11 --check-schema; got=$?
+check "--check-schema: runs the check once as the migrator; migrates, replaces and records nothing" \
+  '[ "$got" -eq 0 ] && grep -q "matches release $(rel 11)" "$root/out" && [ "$(grep -c " run " "$STUB_CALLS")" -eq 1 ] && grep -q "run --rm --no-deps -T migrate dist/check-schema.mjs" "$STUB_CALLS" && ! grep -qE " (up|pull|stop) " "$STUB_CALLS" && [ "$(running)" = "$(rel 11)" ]'
+STUB_SCHEMA_EXIT=3 run rel-11 --check-schema; got=$?
+check "--check-schema: a difference fails the run and says what to do" '[ "$got" -eq 1 ] && grep -q "differs from the schema" "$root/out"'
+STUB_SCHEMA_EXIT=1 run rel-11 --check-schema; got=$?
+check "--check-schema: a check that did not run never looks like a result" \
+  '[ "$got" -eq 1 ] && grep -q "did not run" "$root/out" && ! grep -qE "differs|matches" "$root/out"'
+kept_state=$state; state=$root/new-server
+run rel-11 --check-schema; got=$?
+check "--check-schema on a new server: takes the published release and still deploys nothing" \
+  '[ "$got" -eq 0 ] && grep -q "nothing deployed yet" "$root/out" && grep -q "matches release $(rel 11)" "$root/out" && [ "$(deployed)" -eq 0 ]'
+run rel-2 --check-schema; got=$?
+check "--check-schema on a new server: a release without a web image is enough" '[ "$got" -eq 0 ]'
+run nowhere --check-schema; got=$?
+check "--check-schema on a new server: no published release is an error" '[ "$got" -eq 1 ] && grep -q "cannot fetch" "$root/out"'
+run other-key --check-schema; got=$?
+check "--check-schema on a new server: a wrong signature is refused" '[ "$got" -eq 1 ] && grep -q "signature check failed" "$root/out"'
+state=$kept_state
+
+# CPU weight per environment (PROGRESS F94): production before staging, for every container that is started.
+: >"$STUB_CALLS"; run rel-11 --restart; got=$?
+check "staging containers get the low CPU weight" \
+  '[ "$got" -eq 0 ] && grep -q " up " "$STUB_CALLS" && ! grep " up " "$STUB_CALLS" | grep -vq "SHARES=128 "'
+rm -f "$root/config/migrate.env"
+
+# The first production release (T9.6): its own signer, folder and edge network; migrations need migrate.env.
+prod=$root/prod-config; mkdir -p "$prod" "$root/prod-stub"
+printf 'masjid-connect-production namespaces="masjid-connect-release" %s\n' "$(cat "$root/key.pub")" >"$prod/allowed_signers"
+d=$(case_dir prod-1); manifest "$d" production "$server" "$web" "$(rel 1)"; sign "$d" "$root/key"
+jq --arg c "$prod/certs" '.networks.edge.name = "mc-edge-production" | .services.web.volumes[0].source = $c' \
+  "$root/compose-ok.json" >"$root/compose-prod.json"
+run_production() {
+  MC_RELEASE_BASE_URL="http://127.0.0.1:8999/prod-1" STUB_COMPOSE_JSON=$root/compose-prod.json STUB_STATE=$root/prod-stub \
+    MC_CONFIG_DIR="$prod" MC_STATE_DIR="$root/prod-state" MC_LIB_DIR="$stub/lib" MC_LOCK_FILE="$root/lock" PATH="$stub:$PATH" \
+    bash /vps/deploy.sh production >"$root/out" 2>&1
+}
+: >"$STUB_CALLS"; run_production; got=$?
+check "production without migrate.env: refused before any container starts" \
+  '[ "$got" -eq 1 ] && grep -q "no migrate.env" "$root/out" && ! grep -q " up " "$STUB_CALLS"'
+touch "$prod/migrate.env"
+: >"$STUB_CALLS"; run_production; got=$?
+check "first production release: migrated, then every container with the high CPU weight" \
+  '[ "$got" -eq 0 ] && grep -q "run --rm --no-deps migrate" "$STUB_CALLS" && grep -q " up " "$STUB_CALLS" && ! grep " up " "$STUB_CALLS" | grep -vq "SHARES=4096 "'
 
 # --bootstrap-super-admin (PHASE_01 T1.9, DECISIONS #70 A): one-off api-admin container, arguments passed unchanged.
 : >"$STUB_CALLS"; run rel-11 --bootstrap-super-admin --name 'Test Owner; rm -rf /' --locale ur; got=$?

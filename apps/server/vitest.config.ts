@@ -4,5 +4,5 @@ import { mcVitest } from '@mc/config/vitest';
 // stack smoke/e2e tests.
 export default mcVitest({
   coverage: { lines: 90 },
-  coverageInclude: ['src/lifecycle.ts', 'src/heartbeat.ts', 'src/ops-command.ts'],
+  coverageInclude: ['src/lifecycle.ts', 'src/heartbeat.ts', 'src/ops-command.ts', 'src/schema-check.ts'],
 });

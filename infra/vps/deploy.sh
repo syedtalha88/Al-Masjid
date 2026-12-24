@@ -5,6 +5,9 @@
 #   deploy.sh <staging|production> --check-only    fetch + verify + print the plan, change nothing
 #   deploy.sh <staging|production> --verify-roles  READ-ONLY: each process checks its own MongoDB privileges against
 #                                                  02 §4.3 (connectionStatus) inside its container (PHASE_01 T1.1)
+#   deploy.sh <staging|production> --check-schema  READ-ONLY: compares the live database (rules, indexes, views) with the
+#                                                  schema of the release, as the migrator (PROGRESS F95). Also before the
+#                                                  first start on a new server: it then takes the published release
 #   deploy.sh <staging|production> --bootstrap-super-admin --name "<name>" [--locale en|hi|ur|te] [--force-additional]
 #                                                  creates a Super Admin in a one-off api-admin container and prints
 #                                                  the one-time invite link (PHASE_01 T1.9, DECISIONS #70 option A);
@@ -29,8 +32,8 @@ set -euo pipefail
 main() {
   ENVIRONMENT=${1:-}
   MODE=${2:-deploy}
-  case "$ENVIRONMENT" in staging | production) ;; *) echo "usage: deploy.sh <staging|production> [--check-only|--restart|--rollback|--verify-roles|--bootstrap-super-admin …]" >&2; exit 2 ;; esac
-  case "$MODE" in deploy | --check-only | --restart | --rollback | --verify-roles | --bootstrap-super-admin) ;; *) echo "unknown option: $MODE" >&2; exit 2 ;; esac
+  case "$ENVIRONMENT" in staging | production) ;; *) echo "usage: deploy.sh <staging|production> [--check-only|--restart|--rollback|--verify-roles|--check-schema|--bootstrap-super-admin …]" >&2; exit 2 ;; esac
+  case "$MODE" in deploy | --check-only | --restart | --rollback | --verify-roles | --check-schema | --bootstrap-super-admin) ;; *) echo "unknown option: $MODE" >&2; exit 2 ;; esac
   # Only the bootstrap takes arguments; they go to its own parser unchanged (never through a shell).
   BOOTSTRAP_ARGS=("${@:3}")
   [ "$MODE" = --bootstrap-super-admin ] || [ "${#BOOTSTRAP_ARGS[@]}" -eq 0 ] || { echo "unexpected arguments after $MODE" >&2; exit 2; }
@@ -69,7 +72,11 @@ main() {
     cp "$STATE_DIR/releases/$previous.json" "$work/manifest.json"
     cp "$STATE_DIR/releases/$previous.json.sig" "$work/manifest.json.sig"
     log "rolling back to $previous"
-  elif [ "$MODE" = --restart ] || [ "$MODE" = --verify-roles ] || [ "$MODE" = --bootstrap-super-admin ]; then
+  elif [ "$MODE" = --check-schema ] && [ -z "$(current_release)" ]; then
+    # A new server after a break-in: the database is looked at before anything starts (SERVER_LOST.md, part B).
+    log "nothing deployed yet — using the published release"
+    fetch_published
+  elif [ "$MODE" = --restart ] || [ "$MODE" = --verify-roles ] || [ "$MODE" = --check-schema ] || [ "$MODE" = --bootstrap-super-admin ]; then
     local current
     current=$(current_release)
     [ -n "$current" ] || die "nothing deployed yet"
@@ -77,8 +84,7 @@ main() {
     cp "$STATE_DIR/releases/$current.json.sig" "$work/manifest.json.sig"
     if [ "$MODE" = --restart ]; then log "restarting $current (rolling) to pick up changed env files"; fi
   else
-    curl -fsSL --max-time 20 -o "$work/manifest.json" "$BASE_URL/release-manifest.json" || die "cannot fetch manifest"
-    curl -fsSL --max-time 20 -o "$work/manifest.json.sig" "$BASE_URL/release-manifest.json.sig" || die "cannot fetch signature"
+    fetch_published
   fi
 
   verify "$work/manifest.json" "$work/manifest.json.sig"
@@ -107,6 +113,8 @@ main() {
     log "verified release $release — would deploy server=$server_image web=${web_image:-<unchanged>}"
     exit 0
   fi
+  # The schema check starts no web container; the compose policy only needs one of the release's images there.
+  if [ -z "$web_image" ] && [ "$MODE" = --check-schema ]; then web_image=$server_image; fi
   if [ -z "$web_image" ]; then # staging only (verify() refuses this for production)
     # The web image this release ran with before (rollback), else the one running now.
     local candidate
@@ -119,7 +127,10 @@ main() {
   host_layer_matches "$work/manifest.json" ||
     die "release $release needs the host layer from its own commit — run: sudo bash provision.sh host $release"
   # The one-off modes deploy nothing; they log their own line below (F36).
-  case "$MODE" in --verify-roles | --bootstrap-super-admin) ;; *) log "deploying $release" ;; esac
+  case "$MODE" in --verify-roles | --check-schema | --bootstrap-super-admin) ;; *) log "deploying $release" ;; esac
+  # Weight of each container when the CPU is short: the live app goes before staging, which shares the server (DECISIONS
+  # #42, #242; PROGRESS F94). It reserves nothing and changes nothing while CPU is free; the limits stay as they are.
+  case "$ENVIRONMENT" in production) export MC_CPU_SHARES=4096 ;; *) export MC_CPU_SHARES=128 ;; esac
   export MC_ENV=$ENVIRONMENT MC_CONFIG_DIR=$CONFIG_DIR MC_COMPOSE_DIR=$COMPOSE_DIR SERVER_IMAGE=$server_image WEB_IMAGE=$web_image
   compose_policy || die "the installed compose file breaks the hardening policy — refusing"
   if [ "$MODE" = --verify-roles ]; then
@@ -131,6 +142,18 @@ main() {
     done
     [ "$failed" -eq 0 ] || die "database privileges differ from 02 §4.3 (see FAIL lines above)"
     log "verify-roles: every process has exactly its 02 §4.3 privileges"
+    exit 0
+  fi
+  if [ "$MODE" = --check-schema ]; then
+    # The migrator's container and credential (its user may read the definitions), another program: it only compares.
+    [ -f "$CONFIG_DIR/migrate.env" ] || die "no migrate.env — run atlas-users.sh $ENVIRONMENT first"
+    local rc=0
+    compose --profile migrate run --rm --no-deps -T migrate dist/check-schema.mjs || rc=$?
+    case "$rc" in
+      0) log "check-schema: the database matches release $release" ;;
+      3) die "the database differs from the schema of release $release (lines above) — change nothing, call Claude Code" ;;
+      *) die "the schema check did not run (exit $rc; releases from before T9.6 have none) — nothing is known about the database" ;;
+    esac
     exit 0
   fi
   if [ "$MODE" = --bootstrap-super-admin ]; then
@@ -183,6 +206,12 @@ log() { printf '%s deploy[%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$ENVIRONME
 die() { log "ERROR: $*"; exit 1; }
 current_release() { tail -n 1 "$STATE_DIR/releases.log" 2>/dev/null | awk '{print $2}'; }
 compose() { docker compose -p "mc-$ENVIRONMENT" -f "$COMPOSE_FILE" "$@"; }
+
+# The environment's published manifest and its signature → $work; verified afterwards, like every other.
+fetch_published() {
+  curl -fsSL --max-time 20 -o "$work/manifest.json" "$BASE_URL/release-manifest.json" || die "cannot fetch manifest"
+  curl -fsSL --max-time 20 -o "$work/manifest.json.sig" "$BASE_URL/release-manifest.json.sig" || die "cannot fetch signature"
+}
 
 newest_deployed_created() {
   local files=("$STATE_DIR"/releases/*.deployed.json)

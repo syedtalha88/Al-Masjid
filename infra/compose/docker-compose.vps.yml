@@ -1,7 +1,7 @@
 # One environment on the VPS (DECISIONS #21, #42, #54, #61) — run by infra/vps/deploy.sh, never by hand in normal use.
 # Installed with redis.conf into /usr/local/lib/masjid-connect/compose by `provision.sh host <reviewed sha>` only —
 # a release never brings its own compose file (review H1, 16 Oct 2026):
-#   MC_ENV=staging SERVER_IMAGE=<digest ref> WEB_IMAGE=<digest ref> \
+#   MC_ENV=staging MC_CPU_SHARES=128 SERVER_IMAGE=<digest ref> WEB_IMAGE=<digest ref> \
 #     docker compose -p mc-staging -f docker-compose.vps.yml up -d --wait
 # Images come by digest from the verified release manifest (#55). Secrets live only in
 # /etc/masjid-connect/<env>/ (mode 600, root): api-public.env, api-admin.env, worker.env, web.env, the Origin CA
@@ -10,6 +10,9 @@
 # Redis; `egress` = APIs/worker → Atlas, Cloudinary, push services; web → res.cloudinary.com (media site, #209). DRAFT 14 Oct 2026 — first run in T0.14.
 
 x-hardened: &hardened
+  # CPU weight when both environments together want more than the server has: production before staging. Set per
+  # environment by deploy.sh; counts only while CPU is short and reserves nothing (DECISIONS #242, F94).
+  cpu_shares: ${MC_CPU_SHARES:?set by deploy.sh}
   read_only: true
   cap_drop: [ALL]
   security_opt:
