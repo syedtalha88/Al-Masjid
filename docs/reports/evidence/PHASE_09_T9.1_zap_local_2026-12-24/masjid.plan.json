@@ -1,0 +1,158 @@
+{
+ "env": {
+  "contexts": [
+   {
+    "name": "masjid",
+    "urls": [
+     "https://admin.localhost:8443"
+    ],
+    "includePaths": [
+     "https://admin\\.localhost:8443.*"
+    ],
+    "excludePaths": [
+     ".*/auth/logout.*",
+     ".*/auth/sessions.*",
+     ".*/auth/passkeys.*",
+     ".*/auth/google.*",
+     ".*/auth/email$",
+     ".*/auth/register.*",
+     ".*/api/super/.*"
+    ]
+   }
+  ],
+  "parameters": {
+   "failOnError": true,
+   "failOnWarning": false,
+   "progressToStdout": true
+  }
+ },
+ "jobs": [
+  {
+   "type": "passiveScan-config",
+   "parameters": {
+    "maxAlertsPerRule": 10,
+    "scanOnlyInScope": true
+   }
+  },
+  {
+   "type": "script",
+   "parameters": {
+    "action": "add",
+    "type": "httpsender",
+    "engine": "ECMAScript : Graal.js",
+    "name": "login",
+    "source": "/zap/wrk/masjid.js"
+   }
+  },
+  {
+   "type": "import",
+   "parameters": {
+    "type": "har",
+    "fileName": "/zap/wrk/masjid.har"
+   }
+  },
+  {
+   "type": "openapi",
+   "parameters": {
+    "apiFile": "/zap/wrk/masjid.openapi.json",
+    "targetUrl": "https://admin.localhost:8443",
+    "context": "masjid"
+   }
+  },
+  {
+   "type": "spider",
+   "parameters": {
+    "context": "masjid",
+    "url": "https://admin.localhost:8443/",
+    "maxDuration": 1
+   }
+  },
+  {
+   "type": "passiveScan-wait",
+   "parameters": {
+    "maxDuration": 3
+   }
+  },
+  {
+   "type": "activeScan-config",
+   "parameters": {
+    "maxRuleDurationInMins": 3,
+    "maxScanDurationInMins": 25,
+    "maxAlertsPerRule": 20,
+    "threadPerHost": 8
+   },
+   "inputVectors": {
+    "urlQueryStringAndDataDrivenNodes": {
+     "enabled": true,
+     "addParam": false,
+     "odata": false
+    },
+    "postData": {
+     "enabled": true,
+     "json": {
+      "enabled": true,
+      "scanNullValues": false
+     }
+    },
+    "urlPath": false,
+    "httpHeaders": {
+     "enabled": false
+    },
+    "cookieData": {
+     "enabled": false
+    },
+    "scripts": false
+   },
+   "excludePaths": [
+    ".*/auth/logout.*",
+    ".*/auth/sessions.*",
+    ".*/auth/passkeys.*",
+    ".*/auth/google.*",
+    ".*/auth/email$",
+    ".*/auth/register.*",
+    ".*/api/super/.*"
+   ]
+  },
+  {
+   "type": "activeScan",
+   "parameters": {
+    "context": "masjid",
+    "maxRuleDurationInMins": 3,
+    "maxScanDurationInMins": 25,
+    "threadPerHost": 8,
+    "maxAlertsPerRule": 20
+   },
+   "policyDefinition": {
+    "defaultStrength": "Medium",
+    "defaultThreshold": "Medium",
+    "rules": [
+     {
+      "id": 40026,
+      "name": "DOM XSS (needs a browser; out of memory here)",
+      "threshold": "Off"
+     }
+    ]
+   }
+  },
+  {
+   "type": "passiveScan-wait",
+   "parameters": {
+    "maxDuration": 3
+   }
+  },
+  {
+   "type": "report",
+   "parameters": {
+    "template": "traditional-json",
+    "reportDir": "/zap/wrk",
+    "reportFile": "masjid.report.json"
+   },
+   "risks": [
+    "low",
+    "medium",
+    "high",
+    "info"
+   ]
+  }
+ ]
+}

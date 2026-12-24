@@ -62,4 +62,7 @@ Reports: [evidence](../reports/evidence/PHASE_09_T9.1_zap_local_2026-12-24/).
 - **Left out on purpose:** routes that call another company (Turnstile: device registration, complaint, report; map links), and routes that would have ended the scan's own login or stopped the stack (logout, revoke, lock, delete or suspend the masjid, read-only mode, push pause, purge).
   Most of the file and video uploads were refused by our own limit (30 an hour per masjid). Values inside the path were tried only in a first, unfinished run (no alert). The rule for scripts in the page (DOM XSS, needs many browsers) did not fit in this PC's memory.
 
+**To repeat it:** the three ZAP plans are beside the reports (`*.plan.json`, run with `zap.sh -cmd -autorun`). Each needs three files that hold logins and are therefore not in the repository: `<role>.har` (requests recorded with test logins),
+`<role>.openapi.json` (the description, only the routes of that role), and `<role>.js` (a ZAP "httpsender" script that puts a fresh test device or session on every request; take many, because the limits count per device and login).
+
 **Open:** the same on staging (O107), and the penetration test (O42). Results and dates are added here.

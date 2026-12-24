@@ -4753,4 +4753,5 @@ Both run on one server, strictly separated, but somebody who breaks out of a sta
   repeat that and keep everybody out; every admin's request under way was lost. It restarts by itself in a few seconds. The musallis' app was never affected (it has no uploads). The test cuts an upload at every byte. **Staging has the fault until the next deploy.**
 - **Three small findings of the scan, fixed:** a search with a NUL character answered 500; `robots.txt` had no HSTS; the policy header of API answers did not name `base-uri` and `form-action`.
 - **Another masjid's data.** The test takes the list of admin routes from the code, so a new route without a case fails. No hole was found.
+- **Urdu legal texts** were laid out left to right, because they begin with the app's name in Latin letters (`dir="auto"`). The lists now follow the page's language (6115e550). Texts written by admins still have this fault: F99.
 - **Header grade.** Stays A+, as the phase file says; staging had it in October. No exception needed.
