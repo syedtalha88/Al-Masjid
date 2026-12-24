@@ -34,7 +34,7 @@
 | A1 | 53 recorded requests of a masjid admin on another masjid's path; 34 Super Admin requests as a masjid admin | 53 × 404 `MASJID_NOT_FOUND`; 34 × 403 |
 | A2 | A real passkey login in the browser, then the same `/login/verify` body again | first 204, then 401 `PASSKEY_FAILED` |
 | A3 | Cookie with one character changed; without `__Host-`; a write without `Origin` and CSRF header; a write from another origin | 401, 401, 403, 403 |
-| A4 | 20 MB of JSON to each API; an upload that stops before its end (sent by ZAP) | 413 both times; **the upload ended the admin API (MEDIUM).** 5bda974b fixed it only in part; the security review of 24 Dec found a second way, closed the same day (#247). Not on staging before the next deploy |
+| A4 | 20 MB of JSON to each API; broken uploads | JSON: 413 both times. **Broken or dropped uploads could disturb the admin API (MEDIUM): fixed** 5bda974b, b16c7d8d, a100c1e5, now tested automatically (#247). On staging with the next deploy; details can follow after it |
 | A5 | `[$ne]`, `[$gt]`, `$where` in queries; `{"$gt":""}`, `{"$where":…}` and a key with a dot in bodies | 7 × 400 |
 | A6 | 310 device registrations and 35 code look-ups from one address | 429 after 300 and after 30 |
 | A7 | – | not repeated by hand: a camera is needed; the browser test covers the refusal |
@@ -57,7 +57,7 @@ Reports: [evidence](../reports/evidence/PHASE_09_T9.1_zap_local_2026-12-24/).
 | Super Admin, step-up open | 47,668 | 1 High (low confidence), 3 Low | High: **false alarm.** The audit log's CSV holds what was typed. It is a download (`attachment`, `nosniff`), never shown as a page, and formulas are disarmed (`csv.ts`) |
 
 - Low, both apps: `robots.txt` had no HSTS and no `nosniff`: **fixed** 56265756. Low: HTML in JSON answers: harmless, the apps show it as text (A11).
-- **What ZAP did not report, but the logs of the APIs showed:** the broken upload (MEDIUM, above; the scan showed one of its two ways, the security review the other), and a search with a NUL character that answered 500 (LOW, **fixed** 5539114a). The logs of the final scans show no other error, and no restart.
+- **What ZAP did not report, but the logs of the APIs showed:** the finding about broken uploads (MEDIUM, A4 above), and a search with a NUL character that answered 500 (LOW, **fixed** 5539114a). The logs of the final scans show no other error, and no restart.
 - The fixes are covered by tests; the scan itself was not repeated after them.
 - **Left out on purpose:** routes that call another company (Turnstile: device registration, complaint, report; map links), and routes that would have ended the scan's own login or stopped the stack (logout, revoke, lock, delete or suspend the masjid, read-only mode, push pause, purge).
   Most of the file and video uploads were refused by our own limit (30 an hour per masjid). Values inside the path were tried only in a first, unfinished run (no alert). The rule for scripts in the page (DOM XSS, needs many browsers) did not fit in this PC's memory.

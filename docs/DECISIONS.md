@@ -1373,7 +1373,7 @@ release is 1.6.0 (19 Apr 2022) — "abandoned" under CLAUDE.md §6 (no release i
 **Decision:**
 - **`@fastify/busboy` 3.2.4** (the maintained fork, same streaming API and limits; the multipart parser inside undici,
   Node's `fetch`; no dependencies) in `@mc/api` only — server-side, no client bundle impact.
-- `http/upload.ts` `readUpload`: exactly one part, a file in field `file`, no text fields, a per-route byte limit, held in
+- `http/upload.ts` `withUpload` (until 24 Dec 2026 `readUpload`): exactly one part, a file in field `file`, no text fields, a per-route byte limit, held in
   memory only; violations → 400 `UPLOAD_INVALID` (new code, 4 locales) / 413 `PAYLOAD_TOO_LARGE` / 415.
 - `defineRoute({ upload: { maxBytes } })` reads the file **after** authentication and rate limits (so nobody
   unauthenticated makes the server buffer a body); `upload` and `request.body` exclude each other. The global gate lets
@@ -2034,7 +2034,7 @@ on `a75d4d8`; CLAUDE.md §5 (fix every HIGH/MEDIUM, justify LOWs).
   audio bitrate per Cloudinary's audio docs; phone recordings are mono already — Cloudinary documents no downmix).
 - **M2 — memory and the upload bucket:** at most two uploads per api process are held in memory at once
   (`MAX_UPLOADS_IN_FLIGHT`; the next answers 503 `SERVICE_UNAVAILABLE` with `Retry-After: 5`, freed when the
-  response closes); the `adminUploads` key is the lower-cased masjid id, so another spelling of the same id shares the
+  route's handler is done, since 24 Dec 2026); the `adminUploads` key is the lower-cased masjid id, so another spelling of the same id shares the
   30/h bucket; the audio Blob no longer copies the buffer.
 - **L2** a removed item's `voice` is redacted like its title/body/image. **L3** `push_quota_usage`: inserts start at 1,
   updates are `$inc: {count: 1}` only — no reset, no jump (policy checks now see the update operator). **L4**
@@ -4749,12 +4749,8 @@ Both run on one server, strictly separated, but somebody who breaks out of a sta
   a wrong one would only show when no notification arrives.
 - **Nightly run.** It was red for 66 nights (F104). A last job now opens an issue in the repository, assigned to the owner, and closes it after a green run. GitHub sends the mail. No new service. Only that job may write, and only issues.
   *Rejected:* a mail of our own (needs the mail password in GitHub) and Sentry (not set up, O6).
-- **MEDIUM, found by the scan: one broken upload ended the admin API.** Fixed in two steps, the second on 24 Dec 2026 after the security review (M1). A file upload that stops before its end made the upload parser report an error that nobody caught, and the process ended. Any signed-in admin could
-  repeat that and keep everybody out; every admin's request under way was lost. It restarts by itself in a few seconds. The musallis' app was never affected (it has no uploads).
-  5bda974b closed only one of two ways: the parser also reports such an error for parts it skips, and there nobody can listen. Now the parser gets no more bytes and no end of the body once an upload is refused (`upload.ts`), so neither way is left;
-  the client still gets its 400. *Rejected:* only disconnecting the parser when it reports the limit; the end of the body could already be waiting in it, and in the review's trial some clients got no answer.
-  Tests: `upload.test.ts` cuts nine kinds of body at every byte, without a server; `app.test.ts` sends six chosen cuts through the whole app, each with a normal end and with a cut connection, then a good upload.
-  **`main` and staging have the complete fault, both ways, until the merge and the next deploy.**
+- **MEDIUM, found by the scan and two security reviews: broken or dropped uploads could disturb the admin API.** The musallis' app was never affected (it has no uploads). Fixed and tested on 24 Dec 2026: 5bda974b, b16c7d8d, a100c1e5
+  (`upload.test.ts`, `app.test.ts`). A broken upload is answered with 400 as long as its client is still connected. `main` and staging get the fix with the merge and the next deploy; the repository is public, so the details can be written here after that.
 - **Three small findings of the scan, fixed:** a search with a NUL character answered 500; `robots.txt` had no HSTS; the policy header of API answers did not name `base-uri` and `form-action`.
 - **Another masjid's data.** The test takes the list of admin routes from the code, so a new route without a case fails. No hole was found.
 - **Urdu legal texts** were laid out left to right, because they begin with the app's name in Latin letters (`dir="auto"`). The lists now follow the page's language (6115e550). Texts written by admins still have this fault: F99.
