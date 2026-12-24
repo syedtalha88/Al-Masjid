@@ -645,3 +645,43 @@ export function parseClientEnv(app: ClientApp, source: EnvSource): Readonly<AppC
   if (problems.length > 0 || !result.success) throw new EnvError(target, problems);
   return Object.freeze(result.data);
 }
+
+/** Cloudflare's published Turnstile test keys (`1x000…`, `2x000…`, `3x000…`): they protect nothing. */
+const TURNSTILE_TEST_KEY = /^[123]x0{10}/;
+
+/** True when an origin belongs to a test environment: this computer, or a `…-staging` host. */
+const isTestOrigin = (value: string): boolean => {
+  const { hostname } = new URL(value);
+  return hostname === 'localhost' || hostname.endsWith('.localhost') || /(?:^|[.-])staging\./.test(hostname);
+};
+
+/**
+ * The production gate for a client bundle's settings (PHASE_09 T9.6): when the build is for production
+ * (`MC_BUILD_ENV=production`, set only by the production web image), a value copied from staging or from a developer's
+ * computer fails the build. Each of them would work without an error: a test Turnstile key lets every robot through,
+ * and staging origins would send visitors to staging.
+ *
+ * @param env - the validated client env ({@link parseClientEnv}).
+ * @param buildEnv - `MC_BUILD_ENV`; anything but `production` passes.
+ * @throws {EnvError} naming the variables (never their values).
+ */
+export function assertProductionClient(
+  app: ClientApp,
+  env: Readonly<AdminClientEnv | AppClientEnv>,
+  buildEnv: string | undefined,
+): void {
+  if (buildEnv !== 'production') return;
+  const problems: EnvProblem[] = (['VITE_PUBLIC_APP_ORIGIN', 'VITE_PUBLIC_MEDIA_ORIGIN'] as const)
+    .filter((name) => isTestOrigin(env[name]))
+    .map((name) => ({ name, reason: 'is a staging or local address; production needs its own' }));
+  if ('VITE_PUBLIC_TURNSTILE_SITE_KEY' in env && TURNSTILE_TEST_KEY.test(env.VITE_PUBLIC_TURNSTILE_SITE_KEY)) {
+    problems.push({
+      name: 'VITE_PUBLIC_TURNSTILE_SITE_KEY',
+      reason: 'is a Cloudflare test key; it lets robots through',
+    });
+  }
+  if (env.VITE_PUBLIC_SHOWCASE === 'true') {
+    problems.push({ name: 'VITE_PUBLIC_SHOWCASE', reason: 'is for staging builds only' });
+  }
+  if (problems.length > 0) throw new EnvError(`${app}-client`, problems);
+}

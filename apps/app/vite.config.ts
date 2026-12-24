@@ -5,7 +5,7 @@ import { mcIcuPrecompile, mcLegalGate, mcLocaleBoot } from '@mc/i18n/vite';
 import { ASSET_LINKS_FILE, assetLinks } from '@mc/shared/android';
 import { BRAND } from '@mc/shared/brand';
 import { configureZodForCsp } from '@mc/shared/browser';
-import { CLIENT_ENV_PREFIX, parseClientEnv } from '@mc/shared/env';
+import { assertProductionClient, CLIENT_ENV_PREFIX, parseClientEnv } from '@mc/shared/env';
 import { fontBaseName, LOCALE_PRELOAD_FONTS } from '@mc/ui/fonts';
 import { markLargeText } from '@mc/ui/large-text';
 import { askAgainForLostModules } from '@mc/ui/lost-modules';
@@ -67,7 +67,9 @@ const PKG_NAME = '@mc/app';
 /** Musalli PWA (apps/app). Dev: http://localhost:5173, `/api` proxied to api-public (01 §6). */
 export default defineConfig(({ mode }) => {
   // Validate every VITE_* variable at build/dev start: only VITE_PUBLIC_* may exist (04 §11, CLAUDE.md §8).
-  parseClientEnv('app', loadEnv(mode, import.meta.dirname, 'VITE_'));
+  const clientEnv = parseClientEnv('app', loadEnv(mode, import.meta.dirname, 'VITE_'));
+  // The production image refuses staging's or a test's values (PHASE_09 T9.6).
+  assertProductionClient('app', clientEnv, process.env['MC_BUILD_ENV']);
 
   return {
     envPrefix: CLIENT_ENV_PREFIX,

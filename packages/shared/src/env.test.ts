@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import {
+  assertProductionClient,
   EnvError,
   type EnvSource,
   findForbiddenVars,
@@ -629,6 +630,36 @@ describe('parseClientEnv', () => {
         'VITE_PUBLIC_SHOWCASE',
       ),
     ).toMatch(/true or false/);
+  });
+
+  describe('assertProductionClient (PHASE_09 T9.6)', () => {
+    const check = (over: EnvSource, buildEnv: string | undefined) => () => {
+      assertProductionClient('app', parseClientEnv('app', { ...APP_CLIENT, ...over }), buildEnv);
+    };
+
+    it('accepts production values, and the admin app has no Turnstile key to check', () => {
+      expect(check({ VITE_PUBLIC_SHOWCASE: 'false' }, 'production')).not.toThrow();
+      expect(() => {
+        assertProductionClient('admin', parseClientEnv('admin', ADMIN_CLIENT), 'production');
+      }).not.toThrow();
+    });
+
+    it.each([
+      ['VITE_PUBLIC_TURNSTILE_SITE_KEY', '1x00000000000000000000AA'],
+      ['VITE_PUBLIC_TURNSTILE_SITE_KEY', '3x00000000000000000000FF'],
+      ['VITE_PUBLIC_APP_ORIGIN', 'https://app-staging.example.com'],
+      ['VITE_PUBLIC_APP_ORIGIN', 'https://staging.example.com'],
+      ['VITE_PUBLIC_APP_ORIGIN', 'http://localhost:5173'],
+      ['VITE_PUBLIC_MEDIA_ORIGIN', 'https://media.localhost:8443'],
+      ['VITE_PUBLIC_SHOWCASE', 'true'],
+    ])('refuses %s=%s in a production build only', (name, value) => {
+      const error = envError(check({ [name]: value }, 'production'));
+      expect(error.target).toBe('app-client');
+      expect(reasonFor(error, name)).toBeDefined();
+      expect(error.message).not.toContain(value === 'true' ? '=true' : value);
+      expect(check({ [name]: value }, '')).not.toThrow();
+      expect(check({ [name]: value }, undefined)).not.toThrow();
+    });
   });
 });
 
