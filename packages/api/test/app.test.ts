@@ -604,6 +604,68 @@ describe('uploads (04 §6 "Files")', () => {
     expect((await send('/files')).status).toBe(201);
   });
 
+  it('uploads whose client leaves before the body is read, or whose body never ends well, take no slot for good', async () => {
+    let waiting: () => void = () => undefined;
+    const slowLimiter = {
+      consume: async () => {
+        waiting();
+        await new Promise((resolve) => setTimeout(resolve, 100)); // the client leaves while the limits are checked
+        return { allowed: true } as const;
+      },
+    };
+    const quick = defineRoute({
+      method: 'post',
+      path: '/quick',
+      summary: 'test',
+      auth: 'none',
+      upload: { maxBytes: 64, parserWaitMs: 50 },
+      responses: { 204: z.undefined() },
+      handler: ({ reply }) => reply(204, undefined),
+    });
+    const { app: slowApp } = createPublicApp({
+      logger: silentLogger(),
+      release: 'test-sha',
+      trustedProxyMode: 'none',
+      routes: [upload, quick],
+      rateLimiter: slowLimiter,
+    });
+    const server = slowApp.listen(0, '127.0.0.1');
+    onTestFinished(() => {
+      server.closeAllConnections();
+      server.close();
+    });
+    await once(server, 'listening');
+    const { port } = server.address() as AddressInfo; // a TCP server's address is an object
+    const start = '--b\r\nContent-Disposition: form-data; name="file"; filename="a"\r\n\r\nx';
+    const head = (path: string, length: number) =>
+      `POST /api/v1/${path} HTTP/1.1\r\nHost: test\r\nConnection: close\r\n` +
+      `Content-Type: multipart/form-data; boundary=b\r\nContent-Length: ${String(length)}\r\n\r\n`;
+    for (let i = 0; i <= MAX_UPLOADS_IN_FLIGHT; i += 1) {
+      const reached = new Promise<void>((resolve) => (waiting = resolve));
+      const socket = connect(port, '127.0.0.1');
+      socket.on('error', () => undefined);
+      socket.write(head('files', 500) + start);
+      await reached;
+      socket.destroy();
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250)); // every one of them is past the limits now
+    const good = () => request(server).post('/api/v1/files').attach('file', Buffer.from('x'), 'a.json');
+    expect((await good()).status).toBe(201);
+
+    // The body has arrived in full, but the parser says nothing about it.
+    const silent = `--b\r\n${'y'.repeat(20)}\r\n--b--\r\n`;
+    for (let i = 0; i <= MAX_UPLOADS_IN_FLIGHT; i += 1) {
+      const socket = connect(port, '127.0.0.1');
+      let answer = '';
+      socket.on('data', (chunk) => (answer += chunk.toString()));
+      socket.write(head('quick', silent.length) + silent);
+      await once(socket, 'close');
+      expect(answer).toContain('HTTP/1.1 400 Bad Request');
+      expect(answer).toContain('"code":"UPLOAD_INVALID"');
+    }
+    expect((await good()).status).toBe(201);
+  });
+
   it('`upload` and a body schema cannot be combined', () => {
     expect(() =>
       defineRoute({

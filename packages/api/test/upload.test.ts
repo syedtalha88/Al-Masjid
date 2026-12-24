@@ -6,7 +6,7 @@ import type { Request } from 'express';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { ApiProblem } from '../src/http/problem.ts';
-import { readUpload } from '../src/http/upload.ts';
+import { MAX_UPLOADS_IN_FLIGHT, type Upload, type UploadLimits, withUpload } from '../src/http/upload.ts';
 
 const BOUNDARY = 'testboundary';
 const TYPE = `multipart/form-data; boundary=${BOUNDARY}`;
@@ -23,6 +23,9 @@ const fakeRequest = () => {
   return { stream, req };
 };
 
+const readUpload = (req: Request, limits: UploadLimits): Promise<Upload> =>
+  withUpload(req, limits, (file) => Promise.resolve(file));
+
 /** The status of the refusal, or 201 with the file's size. */
 const outcome = (upload: ReturnType<typeof readUpload>) =>
   upload.then(
@@ -32,14 +35,11 @@ const outcome = (upload: ReturnType<typeof readUpload>) =>
 
 const send = async (chunks: readonly string[], ending: 'end' | 'reset' = 'end', maxBytes = 64) => {
   const { stream, req } = fakeRequest();
-  const closed = new Promise((resolve) => stream.once('close', resolve)); // the upload's slot is free again
   const result = outcome(readUpload(req, { maxBytes }));
   for (const chunk of chunks) if (chunk) stream.write(chunk);
   if (ending === 'end') stream.end();
   else setImmediate(() => stream.destroy(new Error('aborted')));
-  const answer = await result;
-  await closed;
-  return answer;
+  return result;
 };
 
 describe('readUpload: broken bodies never end the process', () => {
@@ -106,5 +106,95 @@ describe('readUpload: broken bodies never end the process', () => {
       body.slice(i * 7_000, (i + 1) * 7_000),
     );
     expect(await send(chunks, 'end', 300_000)).toEqual([201, 300_000]);
+  });
+});
+
+describe('readUpload: every request gets an answer and gives its slot back', () => {
+  const WAIT = 40;
+  const header = (disposition: string) => `--${BOUNDARY}\r\nContent-Disposition: ${disposition}\r\n\r\n`;
+  /** The answer, or 'none' when there is none long after the parser's limit. */
+  const answerOf = (upload: ReturnType<typeof readUpload>) =>
+    Promise.race([
+      outcome(upload),
+      new Promise<string>((resolve) =>
+        setTimeout(() => {
+          resolve('none');
+        }, WAIT * 10),
+      ),
+    ]);
+  const good = async () => {
+    const { stream, req } = fakeRequest();
+    stream.end(GOOD);
+    return answerOf(readUpload(req, { maxBytes: 64, parserWaitMs: WAIT }));
+  };
+
+  it.each([
+    ['a part whose headers never end', `--${BOUNDARY}\r\n${'y'.repeat(20)}\r\n${END}`],
+    ['… and a long one', `--${BOUNDARY}\r\n${'y'.repeat(70_000)}\r\n${END}`],
+    ...[10, 20_000, 70_000, 190_000].flatMap((size) => [
+      [`a skipped first part of ${String(size)} bytes`, `${header('attachment')}${'y'.repeat(size)}\r\n${END}`],
+      [
+        `a skipped first part of ${String(size)} bytes, then a file`,
+        `${header('attachment')}${'y'.repeat(size)}\r\n${GOOD}`,
+      ],
+    ]),
+  ])('%s → 400, also in pieces, and good uploads still work', async (_name, body) => {
+    for (const size of [body.length, 16_384, 5_000]) {
+      const { stream, req } = fakeRequest();
+      const answer = answerOf(readUpload(req, { maxBytes: 200_000, parserWaitMs: WAIT }));
+      for (let at = 0; at < body.length; at += size) stream.write(body.slice(at, at + size));
+      stream.end();
+      expect([size, await answer]).toEqual([size, [400, 'UPLOAD_INVALID']]);
+      expect(stream.readableEnded).toBe(true); // read to its end, so the client can read the answer
+    }
+    expect(await good()).toEqual([201, 11]);
+  });
+
+  it('a request that is closed already → refused, and good uploads still work', async () => {
+    for (let i = 0; i <= MAX_UPLOADS_IN_FLIGHT; i += 1) {
+      const { stream, req } = fakeRequest();
+      const closed = new Promise((resolve) => stream.once('close', resolve));
+      stream.destroy();
+      await closed;
+      expect(await answerOf(readUpload(req, { maxBytes: 64, parserWaitMs: WAIT }))).toEqual([400, 'UPLOAD_INVALID']);
+    }
+    expect(await good()).toEqual([201, 11]);
+  });
+
+  it('an upload is held until its handler has settled, whether it succeeds or throws', async () => {
+    let settle: () => void = () => undefined;
+    const held = Array.from({ length: MAX_UPLOADS_IN_FLIGHT }, (_, i) => {
+      const { stream, req } = fakeRequest();
+      stream.end(GOOD);
+      return withUpload(req, { maxBytes: 64 }, async (file) => {
+        await new Promise<void>((resolve) => {
+          const before = settle;
+          settle = () => {
+            before();
+            resolve();
+          };
+        });
+        if (i === 0) throw new Error('handler failed');
+        return file.bytes.length;
+      });
+    });
+    const results = Promise.allSettled(held);
+    await new Promise((resolve) => setTimeout(resolve, 20)); // all are inside their handler, their bodies are read
+    expect(await good()).toEqual([503, 'SERVICE_UNAVAILABLE']);
+    settle();
+    expect(await results).toMatchObject([{ status: 'rejected' }, { status: 'fulfilled', value: 11 }]);
+    expect(await good()).toEqual([201, 11]);
+  });
+
+  it('a client that is much slower than the limit for the parser → 201', async () => {
+    const { stream, req } = fakeRequest();
+    const answer = outcome(readUpload(req, { maxBytes: 64, parserWaitMs: WAIT }));
+    for (const piece of [GOOD.slice(0, 30), GOOD.slice(30, -20), GOOD.slice(-20)]) {
+      await new Promise((resolve) => setTimeout(resolve, WAIT * 3));
+      stream.write(piece);
+    }
+    await new Promise((resolve) => setTimeout(resolve, WAIT * 3));
+    stream.end();
+    expect(await answer).toEqual([201, 11]);
   });
 });

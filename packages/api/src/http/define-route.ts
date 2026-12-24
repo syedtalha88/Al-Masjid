@@ -9,7 +9,7 @@ import { ApiProblem } from './problem.ts';
 import { defaultRouteRule, enforceRateLimits, type RateLimitRule } from './rate-limit.ts';
 import { getRequestId } from './request-id.ts';
 import { findUnsafeKey } from './unsafe-keys.ts';
-import { isMultipart, readUpload, type Upload, UPLOAD_FIELD } from './upload.ts';
+import { isMultipart, type Upload, UPLOAD_FIELD, type UploadLimits, withUpload } from './upload.ts';
 
 const EMPTY = z.object({});
 type EmptyObject = typeof EMPTY;
@@ -107,7 +107,7 @@ export interface RouteSpec<
    * The request body is one file (`multipart/form-data`, field `file`) of at most `maxBytes`, read into memory after
    * auth and rate limits (04 §6 "Files"). Excludes `request.body`. Routes without it answer multipart with 415.
    */
-  readonly upload?: { readonly maxBytes: number };
+  readonly upload?: UploadLimits;
   readonly responses: R;
   readonly handler: (
     context: RouteContext<z.output<P>, z.output<Q>, z.core.output<B>, R, A>,
@@ -260,23 +260,24 @@ export function defineRoute<
     const params = parsePart('params', paramsSchema, req.params) as z.output<P>; // parsed by P's schema
     const query = parsePart('query', querySchema, req.query) as z.output<Q>; // parsed by Q's schema
     if (!spec.upload && isMultipart(req)) throw new ApiProblem(415, 'UNSUPPORTED_MEDIA_TYPE');
-    const file = spec.upload ? await readUpload(req, spec.upload) : undefined;
-    const body = parsePart('body', bodySchema, req.body) as z.core.output<B>; // parsed by B's schema
-
     // authenticateRequest returns a session exactly for the session modes, authenticateDevice a device for 'device'.
     const auth = (device ?? authed) as AuthFor<A>;
-    const result = await spec.handler({
-      auth,
-      clock,
-      params,
-      query,
-      body,
-      file,
-      requestId: getRequestId(res) ?? 'missing-request-id',
-      req,
-      res,
-      reply,
-    });
+    const run = async (file: Upload | undefined) => {
+      const body = parsePart('body', bodySchema, req.body) as z.core.output<B>; // parsed by B's schema
+      return spec.handler({
+        auth,
+        clock,
+        params,
+        query,
+        body,
+        file,
+        requestId: getRequestId(res) ?? 'missing-request-id',
+        req,
+        res,
+        reply,
+      });
+    };
+    const result = await (spec.upload ? withUpload(req, spec.upload, run) : run(undefined));
     const schema = spec.responses[result.status];
     if (schema === undefined)
       throw new Error(

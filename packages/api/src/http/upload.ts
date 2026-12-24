@@ -27,43 +27,71 @@ const invalid = () => new ApiProblem(400, 'UPLOAD_INVALID');
 export const MAX_UPLOADS_IN_FLIGHT = 2;
 let inFlight = 0;
 
+/** What an upload route accepts. */
+export interface UploadLimits {
+  /** The largest file accepted; one byte more is refused (the rest is discarded unread). */
+  readonly maxBytes: number;
+  /** How long to wait for the parser, never for the client (tests only; default {@link PARSER_WAIT_MS}). */
+  readonly parserWaitMs?: number;
+}
+
 /**
- * Reads the one file of a `multipart/form-data` request into memory.
- *
- * @param limits.maxBytes - the largest file accepted; one byte more is refused (the rest is discarded unread).
- * The upload's slot is held until the response is closed (the handler is done with the bytes).
- *
- * @throws ApiProblem 415 UNSUPPORTED_MEDIA_TYPE (not multipart), 413 PAYLOAD_TOO_LARGE (file over `maxBytes`), 400
- *   UPLOAD_INVALID (no file, a second part, any other field, a file under another field name, a malformed body), 503
- *   SERVICE_UNAVAILABLE with `Retry-After` (MAX_UPLOADS_IN_FLIGHT uploads are already being handled).
+ * The parser works in memory and answers within the same turn of the event loop, however slow the client is. For some
+ * malformed bodies it never answers at all; after this time the upload is refused.
  */
-export function readUpload(req: Request, limits: { readonly maxBytes: number }): Promise<Upload> {
+export const PARSER_WAIT_MS = 2_000;
+
+/**
+ * Reads the one file of a `multipart/form-data` request into memory and hands it to `use`.
+ *
+ * The upload holds one of the MAX_UPLOADS_IN_FLIGHT places until `use` has settled, or the upload is refused. That does
+ * not depend on any event of the connection: the client may be gone before this function is called.
+ *
+ * @returns what `use` returns; what `use` throws is passed on.
+ * @throws ApiProblem 415 UNSUPPORTED_MEDIA_TYPE (not multipart), 413 PAYLOAD_TOO_LARGE (file over `maxBytes`), 400
+ *   UPLOAD_INVALID (no file, a second part, any other field, a file under another field name, a malformed body, a client
+ *   that left), 503 SERVICE_UNAVAILABLE with `Retry-After` (MAX_UPLOADS_IN_FLIGHT uploads are already being handled).
+ */
+export async function withUpload<T>(req: Request, limits: UploadLimits, use: (file: Upload) => Promise<T>): Promise<T> {
   if (inFlight >= MAX_UPLOADS_IN_FLIGHT) {
     // The body is read and dropped (never kept), so the client finishes sending and reads the 503 instead of a reset.
     req.resume();
-    return Promise.reject(
-      new ApiProblem(503, 'SERVICE_UNAVAILABLE', 'Another upload is in progress.', undefined, { 'Retry-After': '5' }),
-    );
+    throw new ApiProblem(503, 'SERVICE_UNAVAILABLE', 'Another upload is in progress.', undefined, {
+      'Retry-After': '5',
+    });
   }
   inFlight += 1;
-  let released = false;
-  const release = () => {
-    if (released) return;
-    released = true;
-    inFlight -= 1;
-  };
-  if (req.res) req.res.once('close', release);
-  else req.once('close', release);
-  let busboy: BusboyInstance;
   try {
-    busboy = new Busboy({
+    return await use(await parseOneFile(req, createParser(req, limits), limits.parserWaitMs ?? PARSER_WAIT_MS));
+  } finally {
+    inFlight -= 1;
+  }
+}
+
+function createParser(req: Request, limits: UploadLimits): BusboyInstance {
+  try {
+    return new Busboy({
       headers: { ...req.headers, 'content-type': req.get('content-type') ?? '' },
       limits: { files: 1, fields: 0, parts: 1, fileSize: limits.maxBytes, headerPairs: 20 },
     });
   } catch {
-    return Promise.reject(new ApiProblem(415, 'UNSUPPORTED_MEDIA_TYPE', 'Send the file as multipart/form-data.'));
+    throw new ApiProblem(415, 'UNSUPPORTED_MEDIA_TYPE', 'Send the file as multipart/form-data.');
   }
-  return parseOneFile(req, busboy);
+}
+
+/** Waits for `answer`, but no longer than `ms`. Resolves to whether the answer came. */
+async function cameWithin(answer: Promise<void>, ms: number): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const late = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(false);
+    }, ms);
+  });
+  try {
+    return await Promise.race([answer.then(() => true), late]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -72,9 +100,10 @@ export function readUpload(req: Request, limits: { readonly maxBytes: number }):
  * The parser gets no more bytes, and is never told that the body ended, once the upload is refused: it skips the parts
  * after its limit without an 'error' listener, and a body that ends inside such a part would end the whole process
  * (DECISIONS #247). Hence no `req.pipe(busboy)`, which always passes the end on. The rest of the body is read and
- * dropped, so the client finishes sending and gets the answer.
+ * dropped, so the client finishes sending and gets the answer. That holds too when the parser does not answer in time:
+ * leaving the loop early would cut the connection.
  */
-async function parseOneFile(req: Request, busboy: BusboyInstance): Promise<Upload> {
+async function parseOneFile(req: Request, busboy: BusboyInstance, parserWaitMs: number): Promise<Upload> {
   const result: { upload?: Upload; failure?: ApiProblem } = {};
   const fail = (problem: ApiProblem) => {
     result.failure ??= problem;
@@ -116,18 +145,19 @@ async function parseOneFile(req: Request, busboy: BusboyInstance): Promise<Uploa
       // No encoding is set on the request, so its chunks are Buffers.
       if (result.failure) continue;
       // One piece at a time: a limit is known before the next piece, or the end, reaches the parser.
-      await new Promise<void>((next) => {
+      const written = new Promise<void>((next) => {
         busboy.write(chunk, () => {
           next();
         });
       });
+      if (!(await cameWithin(written, parserWaitMs))) fail(invalid());
     }
   } catch {
     fail(invalid()); // the connection was cut
   }
   if (!result.failure) {
     busboy.end();
-    await parsed;
+    if (!(await cameWithin(parsed, parserWaitMs))) fail(invalid());
   }
   if (result.failure) throw result.failure;
   if (!result.upload) throw invalid();
