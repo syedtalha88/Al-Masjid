@@ -2,7 +2,7 @@ import { gzipSync } from 'node:zlib';
 
 import { problemSchema } from '@mc/shared/contracts';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { z } from 'zod';
 
 import { createAdminApp, createPublicApp } from '../src/app.ts';
@@ -510,8 +510,14 @@ describe('uploads (04 §6 "Files")', () => {
   // ZAP scan, 24 Dec 2026: such a body ended the whole process (an 'error' event of the file's stream without a listener).
   it('a body that ends anywhere before its last boundary → 400, and the next upload works', async () => {
     const boundary = 'testboundary';
+    // One server and every 7th byte: with 280 requests in a row Node 24.15 on Windows sometimes ended without a message
+    // (exit code 0xC0000409). On Linux, 25 runs with every byte were clean.
+    const server = app().listen(0);
+    onTestFinished(() => {
+      server.close();
+    });
     const send = (body: string) =>
-      request(app())
+      request(server)
         .post('/api/v1/files')
         .set('Content-Type', `multipart/form-data; boundary=${boundary}`)
         .send(Buffer.from(body));
@@ -521,7 +527,7 @@ describe('uploads (04 §6 "Files")', () => {
     for (const field of ['file', 'other']) {
       const body = whole(field);
       const end = body.indexOf('--\r\n', body.indexOf('{')); // from here on the last boundary is complete
-      for (let length = 1; length < end; length += 1) {
+      for (let length = 1; length < end; length += 7) {
         const response = await send(body.slice(0, length));
         expect([length, response.status, (response.body as { code?: string }).code]).toEqual([
           length,

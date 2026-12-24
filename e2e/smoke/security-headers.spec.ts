@@ -186,7 +186,7 @@ test.describe('API responses', () => {
       const robots = response.headers()['x-robots-tag'];
       if (robots !== undefined) expect(robots.split(',').map((v) => v.trim())).toHaveLength(robots === 'all' ? 1 : 2);
       expect(response.headers()['content-security-policy']?.replace(/\s/g, '')).toBe(
-        "default-src'none';frame-ancestors'none'",
+        "default-src'none';base-uri'none';form-action'none';frame-ancestors'none'",
       );
       expect(response.headers()['cache-control']).toBe('no-store');
     });
