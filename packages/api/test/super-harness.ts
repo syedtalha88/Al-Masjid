@@ -75,8 +75,9 @@ export function superHarness(
     if (!test) throw new Error('no test database');
     return test;
   };
-  const app = () => {
-    const built = adminRoutes({
+  /** The route definitions that {@link app} mounts (`/api/admin` and `/api/super`). */
+  const routes = () =>
+    adminRoutes({
       db: h(),
       pepper,
       adminOrigin: ORIGIN,
@@ -84,6 +85,8 @@ export function superHarness(
       ...passkeyDeps(ORIGIN, clock, options.logger),
       ...extra,
     });
+  const app = () => {
+    const built = routes();
     return createAdminApp({
       logger: options.logger ?? silentLogger(),
       release: 't',
@@ -175,6 +178,7 @@ export function superHarness(
 
   return {
     app,
+    routes,
     asSuper,
     asSuperOnAdmin,
     stepUp,
