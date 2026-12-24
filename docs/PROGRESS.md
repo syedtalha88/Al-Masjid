@@ -28,8 +28,13 @@ Night mode is on again. T9.2 and T9.3 are measured and reported; each has someth
   - Wrong for production, fixed: staging's Cloudinary cloud was the default; `/robots.txt` was the app page; shared posts would have been indexed; no HSTS on the media host; the live build took Turnstile's test key and staging addresses.
   - F94 done, F95 built (`--check-schema`), F89 looked at. New: F102 (shared server scripts), F103 (nightly run for production). **Host layer changed again** (`deploy.sh`, compose file, `make-env.sh`, `check.sh`): the same O83 covers it.
   - The red CI step on 2482251f: `log-privacy.test.sh` was not executable in git (f950f78e). `pnpm verify:quick` now finds that (`scripts/check-exec-bit.mjs`).
-  - Checks here: `verify:quick`, coverage gates, all script tests of "Security scans" (origin-tls without its `docker volume rm` line), shellcheck, actionlint, Trivy config, 55 smoke specs on Pixel 7, the smoke script and the schema check on the
-    local stack. Not done: complete e2e suite, iPhone 14, Lighthouse, integration suites (no API or DB code changed), anything on staging, Atlas or Cloudflare.
+  - Checks on the final code (f6f50587): `verify:quick`, coverage gates, `i18n:check`, every step of "Security scans" that runs here (Semgrep with CI's version and rules on a clean clone: 0 findings; origin-tls without its `docker volume rm`
+    line), builds, `check:dist`, `scan:bundles`, `size`, the smoke script on the local stack.
+  - e2e (smoke, admin login, step-up, payment, voice, posts, app home, updates, offline, settings, cache; Pixel 7 + iPhone 14): **129 passed, 18 failed** in one run with several workers on this busy PC. All 18 passed when repeated with one worker.
+    The iPhone tests take 20 to 28 s here (limit 30), and in some failed ones WebKit printed the known inline-style message. No cause was found in the code, but only CI can show it is clean.
+  - Not done: complete e2e suite, Lighthouse, visual baselines, image scan, integration suites (no API or DB code changed), anything on staging, Atlas, Cloudflare or Cloudinary.
+- **Done tonight: review of round E** 4784d03c to f6f50587 (#246): Cloudinary got the visitors' addresses and browsers from our web server, now nothing about them (M2) · a phone that opened the app during a break-in needs a fresh
+  install, step 21 says so now (M1, limit in #239 corrected) · a faked `Age` (L1) · the kind of device in the privacy notice (L2) · no login screen when a step-up overtakes the session check (L3).
 - **Done tonight: round E (24 Dec):** the round D review, the T9.7 review, the red font test, and the CI steps no run had reached.
   - Round D review (#239): no phone takes a kept answer as the server's word bcdb8cf4, and all app files get new names after a break-in f2dbf405 (`ASSET_ROUND`; `SERVER_LOST.md` step 21 is now a must) (H1) · the next admin sees
     nothing of the one before 072d44b9 (M1) · a faked high version hides a UPI ID for a minute at most, not until a restart 49ea05cf (L1).
@@ -45,7 +50,7 @@ Night mode is on again. T9.2 and T9.3 are measured and reported; each has someth
   screenshot script, owner guide `owner/GOOGLE_PLAY.md`. The debug app of the staging site builds, and so does a trial bundle. **Not proven:** anything on a phone or in the Play Console (O97 to O101), so T9.7 is not ticked.
   Final store pictures wait for real content on production; the ones made here show test masjids.
   Checks: `verify:quick`, coverage gates, 38 smoke and PWA specs on Pixel 7, the store script. Not done here: iPhone 14, the complete e2e suite, Lighthouse.
-- **State:** branch `feat/phase-09`. Clean tree except the owner's `.claude/settings.json`. Pushed up to `2482251f`; the T9.6 commits (from f950f78e on) are not pushed yet.
+- **State:** branch `feat/phase-09`. Clean tree except the owner's `.claude/settings.json`. Pushed up to `2482251f`; everything from f950f78e on is not pushed yet.
 - **T9.3** ([report](reports/PERF_T9.3.md), #236): both apps start with three files instead of 14 and 23 (188.1 and 201.4 kB); F79, the late incident banner and the late login buttons are fixed; lite motion is tested in the browser.
   **Open:** opening a masjid is at the 50 ms limit, on a busy PC over it, as before (F98); the trace of a cheap Android phone (O96).
 - **T9.2** ([report](reports/LOAD_T9.2.md), #234): at the agreed sizes reads p95 39 ms (read mix), 7 ms (version storm), 9 ms (origin misses), 0 failed requests, no lost notification in 5
@@ -63,7 +68,8 @@ Night mode is on again. T9.2 and T9.3 are measured and reported; each has someth
   2. **Phase-end protocol** (CLAUDE.md §5) as far as possible: `pnpm verify`, phase-verifier, security review of the whole code, phase report. T9.6 and T9.9 stay open for the owner.
 - **Notes for the next helper:** Compare two builds for speed only in short pairs taken in turns: in longer blocks the PC's own load looked like a slowdown to twice the time (#241). A new Playwright run empties `test-results`: keep the trace of a
   rare failure first. New GET calls of the musalli app go past the browser's cache unless they are marked `versioned` (#239). Round E and T9.7 changed the Caddyfile and the web build, both inside the release image: no host-layer step (#61). `pnpm android:apk --staging` takes about 2.5 minutes and 1.7 GB of memory; its caches are the Docker volumes
-  `mc-android-sdk` and `mc-android-gradle`. `pnpm store:shots` is its own Playwright project (`store`), not part of CI. Semgrep hangs on the whole folder on this PC: scan a copy of the changed files. New: F99 (Urdu notices that start with a time).
+  `mc-android-sdk` and `mc-android-gradle`. `pnpm store:shots` is its own Playwright project (`store`), not part of CI. Semgrep hangs on the whole folder on this PC, but not on a fresh `git clone` (2 minutes). New: F99 (Urdu notices that start with a time).
+  A new `.sh` file: `git add --chmod=+x`, then `git commit` **without** a path. `git commit -- <path>` writes it as not executable again on Windows; look with `git ls-tree HEAD <file>`.
 - **Needs you:** O83 at the next merge; **O104** (two decisions for the live app, #243 and #245), later O105 (set up production); **Google Play:** O97 (developer account; the ID check takes days, so start early) and **O98 (package name, one word, #238)**, then O99 to O103 in the order of `owner/GOOGLE_PLAY.md`;
   O96 (speed trace on a cheap phone, later pass); O94 (load test on staging: yes or no) and O95 (#235, one word); **O79 / #222** (urgent complaints) before the pilot; the rest is in `owner/MY_PENDING_TASKS.md`.
 
@@ -132,7 +138,7 @@ Night mode and new sessions read from here down to `## Older hand-offs`. Helpers
   - After any change of masjid data past the app (a script, `mongosh`, a restore) run `node scripts/raise-versions.ts` (#231). The local database was reset on 24 Dec, after all runs. `upiCheck` wants exactly the confirmed version.
   - `/auth/me` is not asked again by itself after "signed out" (`useMe`, #236): a flow that signs somebody in must call `invalidateQueries({ queryKey: ME_KEY })`, as all do. Lazy flows of `SessionGate` go through `LazyFlow` with a `load` function.
   - The "Security scans" job can be run here in a clean clone, step by step from `ci.yml` (images pinned there); shellcheck's image has no shell, so let the host fill in the `*`. `infra/caddy/test/origin-tls.test.sh` needs a repo path under `C:/`, not `/tmp`.
-  - Two throwaway volumes `mc-origin-tls-360-certs` and `mc-origin-tls-410-certs` (test certificates) were left behind, because a helper may not run `docker volume rm`; on 24 Dec also `mc-origin-tls-4981-certs`. They can be deleted.
+  - Two throwaway volumes `mc-origin-tls-360-certs` and `mc-origin-tls-410-certs` (test certificates) were left behind, because a helper may not run `docker volume rm`; on 24 Dec also `…-4981-certs`, `…-2106-certs` and `…-2323-certs`. They can be deleted.
   - The stack runs the test build (`stack:up:test`) with F80 in it. For UI changes `pnpm --filter @mc/app --filter @mc/admin build` is
     enough: Caddy serves `apps/*/dist` from the disk. The DB was reset on 24 Dec after the e2e runs.
   - `stack:up:test` does not run migrations: after a new one, run `pnpm db:migrate`, or a write answers 500.
