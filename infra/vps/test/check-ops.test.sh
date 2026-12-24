@@ -76,6 +76,38 @@ else
 fi
 mongo_line MONGODB_URI_MIGRATOR mc_migrator production-db-pw-2 prd >"$prod/migrate.env"
 expect "a password of its own again: pass" PASS "$same_label"
+# A key that was not really compared never counts as different, and one written in another way is still the same.
+key_case() { # <label> <PASS|FAIL|WARN> <end of the line> <production's line> <staging's line>
+  cp "$prod/worker.env" /tmp/prod.bak && cp "$staging/worker.env" /tmp/staging.bak
+  printf '%b\n' "$4" >>"$prod/worker.env"
+  printf '%b\n' "$5" >>"$staging/worker.env"
+  case "$2" in WARN) expect "$1" WARN "$part_label $3)" ;; FAIL) expect "$1" FAIL "$same_label (the same: $3)" ;; *) expect "$1" PASS "$same_label" ;; esac
+  if [ "$2" = WARN ]; then expect "$1: no pass" "" "$same_label"; fi
+  if bash /vps/check.sh 2>&1 | grep -qE 'key-[ab]|k%2|example.invalid'; then echo "FAIL  $1: no value is printed"; failures=$((failures + 1)); fi
+  cat /tmp/prod.bak >"$prod/worker.env" && cat /tmp/staging.bak >"$staging/worker.env" && rm /tmp/prod.bak /tmp/staging.bak
+}
+name=CF_API_TOKEN_PURGE
+line_no=$(($(wc -l <"$prod/worker.env") + 1))
+key_case "two different keys" PASS "" "$name=key-a" "$name=key-b"
+key_case "a name only on staging" WARN "worker.env $name (only on staging)" "" "$name=key-a"
+key_case "a name only on production" WARN "worker.env $name (only on production)" "$name=key-a" "$name="
+for odd in " $name=key-a" "export $name=key-a" "$name = key-a" "\\xEF\\xBB\\xBF$name=key-a" "key-a"; do
+  key_case "an odd line on both sides, only its number is said" WARN \
+    "production/worker.env line $line_no (does not begin with NAME=), staging/worker.env line $(($(wc -l <"$staging/worker.env") + 1)) (does not begin with NAME=)" "$odd" "$odd"
+done
+key_case "comments and blank lines are fine" PASS "" "# a note\\n\\n   # another\\n$name=key-a" "$name=key-b"
+for other in "\"key-a\"" "'key-a'" "key-a  " "  key-a" "key-a\\r" "key-a # a note"; do
+  key_case "the same key, written as [$other]" FAIL "worker.env $name" "$name=$other" "$name=key-a"
+done
+address=REDIS_URL_WORKER
+key_case "the same password, one with %21" FAIL "worker.env $address" "$address=redis://worker:k%21y%2Fz@a:6379" "$address=redis://worker:k!y%2fz@b:6379"
+key_case "two different passwords with %XX" PASS "" "$address=redis://worker:k%21y@a:6379" "$address=redis://worker:k%22y@b:6379"
+echo 'GRIEVANCE_SEAL_PUBLIC_KEY=key-a' >>"$prod/api-public.env"
+expect "a sealing key only on production: pass" PASS "$same_label"
+sed -i '/^GRIEVANCE_SEAL/d' "$prod/api-public.env"
+echo 'GRIEVANCE_SEAL_PUBLIC_KEY=key-a' >>"$staging/api-public.env"
+expect "a sealing key only on staging: a warning" WARN "$part_label api-public.env GRIEVANCE_SEAL_PUBLIC_KEY (only on staging))"
+sed -i '/^GRIEVANCE_SEAL/d' "$staging/api-public.env"
 # Somebody who may see the files but not read them (not root): nothing is compared, so nothing passes.
 unreadable=$(setpriv --reuid=65534 --regid=65534 --clear-groups bash /vps/check.sh 2>/dev/null)
 if grep -qF "WARN  $part_label production/api-public.env, staging/api-public.env" <<<"$unreadable" &&

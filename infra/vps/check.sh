@@ -174,9 +174,19 @@ for env in staging production; do
   fi
 done
 # --- Production's keys (T9.6, review M1): its own, all there. Also before the first release. Only names are printed. --------
-env_value() { sed -n "s/^$3=//p" "$ENV_ROOT/$1/$2.env" 2>/dev/null | { grep -v '^$' || true; } | tail -n 1; } # <env> <file> <NAME>
-secret_part() { # <value> — of an address (scheme://user:password@host…) only the password; any other value as it is
-  if [[ "$1" != *://* ]]; then printf '%s' "$1"; elif [[ "$1" =~ ://[^:/@]*:([^@]+)@ ]]; then printf '%s' "${BASH_REMATCH[1]}"; fi
+env_value() { # <env> <file> <NAME> — the last value that is not empty, as Docker reads it: no comment, outer spaces or quotes
+  local value
+  value=$(sed -n "s/^$3=//p" "$ENV_ROOT/$1/$2.env" 2>/dev/null | { grep -av '^[[:space:]]*$' || true; } | tail -n 1)
+  value=${value%%[[:space:]]#*}
+  value=${value#"${value%%[![:space:]]*}"} value=${value%"${value##*[![:space:]]}"}
+  case "$value" in \"*\" | \'*\') value=${value:1:${#value}-2} ;; esac
+  printf '%s' "$value"
+}
+secret_part() { # <value> — of an address (scheme://user:password@host…) only the password, %XX decoded; any other value as it is
+  if [[ "$1" != *://* ]]; then printf '%s' "$1"; return; fi
+  [[ "$1" =~ ://[^:/@]*:([^@]+)@ ]] || return 0
+  local part=${BASH_REMATCH[1]//\\/\\\\}
+  printf '%b' "${part//%/\\x}"
 }
 key_files=(api-public api-admin worker migrate)
 production_files=0
@@ -187,7 +197,10 @@ if [ "$production_files" -eq 1 ]; then
   for file in "${key_files[@]}"; do
     for env in production staging; do
       path=$ENV_ROOT/$env/$file.env
-      if ! { [ -f "$path" ] && [ -s "$path" ] && [ -r "$path" ]; }; then not_compared+="${not_compared:+, }$env/$file.env"; fi
+      if ! { [ -f "$path" ] && [ -s "$path" ] && [ -r "$path" ]; }; then not_compared+="${not_compared:+, }$env/$file.env"; continue; fi
+      # Docker also reads " NAME=value" and "export NAME=value", this check does not (make-env.sh refuses them): only the line number is said.
+      odd=$(LC_ALL=C grep -anvE '^[[:space:]]*(#|$)|^[A-Z0-9_]+=' "$path" | cut -d: -f1 | tr '\n' ' ')
+      if [ -n "$odd" ]; then not_compared+="${not_compared:+, }$env/$file.env line ${odd% } (does not begin with NAME=)"; fi
     done
   done
   for entry in api-public:{MONGODB_URI_PUBLIC,REDIS_URL_PUBLIC,TURNSTILE_SECRET,GRIEVANCE_SEAL_PUBLIC_KEY} \
@@ -198,7 +211,13 @@ if [ "$production_files" -eq 1 ]; then
     label="${entry%%:*}.env ${entry#*:}"
     value=$(env_value production "${entry%%:*}" "${entry#*:}")
     other=$(env_value staging "${entry%%:*}" "${entry#*:}")
-    [ -n "$value" ] && [ -n "$other" ] || continue
+    if [ -z "$value" ] || [ -z "$other" ]; then
+      # May be left out: e-mail and Google login anywhere, the sealing keys on staging.
+      case "${entry#*:}:$other" in SMTP_PASS:* | GOOGLE_CLIENT_SECRET:* | GRIEVANCE_SEAL_*:) continue ;; esac
+      if [ -n "$value" ]; then not_compared+="${not_compared:+, }$label (only on production)"; fi
+      if [ -n "$other" ]; then not_compared+="${not_compared:+, }$label (only on staging)"; fi
+      continue
+    fi
     if [ "$value" = "$other" ]; then same+="${same:+, }$label"; continue; fi
     # Two addresses differ by their host already: what must differ is the password.
     value=$(secret_part "$value") other=$(secret_part "$other")
