@@ -259,6 +259,13 @@ describe('createApiClient', () => {
     answers({ Age: '12' });
     await api.versions([ID]);
     expect(told[1]?.[2]).toBeLessThanOrEqual(Date.now() - 12_000);
+    // A faked `Age` can't date an answer in the future: it would outrank every real one after it (review of round E, L1).
+    for (const Age of ['-31536000', 'abc']) {
+      answers({ Age });
+      await api.versions([ID]);
+      expect(told.at(-1)?.[2]).toBeLessThanOrEqual(Date.now());
+    }
+    told.splice(2);
 
     // The first try fails, the worker answers the second from its cache: nothing was confirmed.
     let calls = 0;

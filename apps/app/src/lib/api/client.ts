@@ -226,9 +226,9 @@ export function createApiClient(options: ApiClientOptions) {
         {
           ...(signal ? { signal } : {}),
           onResponse: (headers, sentAt) => {
-            // `Age`: how long a shared cache has had it (the CDN keeps it 15 s).
-            holds.since =
-              headers.get(SW_SOURCE_HEADER) === null ? sentAt - Number(headers.get('age') ?? 0) * 1000 : null;
+            // `Age`: how long a shared cache has had it (the CDN keeps it 15 s). Never below 0: no answer is from the future.
+            const age = Math.max(0, Number(headers.get('age')) || 0);
+            holds.since = headers.get(SW_SOURCE_HEADER) === null ? sentAt - age * 1000 : null;
           },
         },
       );
