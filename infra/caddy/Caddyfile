@@ -110,7 +110,7 @@ Disallow:
 # Caddy's own JSON 404 for unknown /api paths: the API header set (04 §7 "API JSON responses").
 (api-not-found) {
 	import security-headers
-	header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+	header Content-Security-Policy "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 	header Content-Type "application/problem+json"
 	header Cache-Control "no-store"
 	respond `{"type":"urn:masjid-connect:problem:not-found","title":"Not Found","status":404,"code":"NOT_FOUND"}` 404
@@ -205,7 +205,7 @@ https://{$APP_HOST} {
 	@wellKnown path /.well-known /.well-known/*
 	handle @wellKnown {
 		import security-headers
-		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		header Content-Security-Policy "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 		root * /srv/app
 		@assetLinks {
 			path /.well-known/assetlinks.json
@@ -372,7 +372,7 @@ https://{$ADMIN_HOST} {
 		X-Content-Type-Options "nosniff"
 		# Loaded as <img> / <audio> by the app and admin origins (another site than media.*, for the CORP check).
 		Cross-Origin-Resource-Policy "cross-origin"
-		Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		Content-Security-Policy "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 		# Nothing on this origin may use a device feature (Phase 07 review L5 — defence in depth: no script runs here).
 		Permissions-Policy "camera=(), geolocation=(), accelerometer=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), bluetooth=()"
 		Referrer-Policy "no-referrer"

@@ -24,7 +24,11 @@ export interface SecurityHeaderOptions {
 export function securityHeaders({ noindex }: SecurityHeaderOptions): RequestHandler[] {
   return [
     helmet({
-      contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+      contentSecurityPolicy: {
+        useDefaults: false,
+        // The link previews are HTML, and base-uri and form-action do not fall back to default-src.
+        directives: { defaultSrc: ["'none'"], baseUri: ["'none'"], formAction: ["'none'"], frameAncestors: ["'none'"] },
+      },
       strictTransportSecurity: HSTS,
       xContentTypeOptions: true,
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },

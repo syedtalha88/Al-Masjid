@@ -18,7 +18,9 @@ test('link statement: application/json with our certificates, or a plain 404 whi
   const response = await request.get(STATEMENT, { maxRedirects: 0 });
   const headers = response.headers();
   expect(headers['x-content-type-options']).toBe('nosniff');
-  expect(headers['content-security-policy']).toBe("default-src 'none'; frame-ancestors 'none'");
+  expect(headers['content-security-policy']).toBe(
+    "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  );
   if (ANDROID_APP.fingerprints.length === 0) {
     expect(response.status()).toBe(404);
     expect(await response.text()).toBe('');

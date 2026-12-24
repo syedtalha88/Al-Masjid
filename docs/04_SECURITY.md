@@ -107,7 +107,7 @@ X-Frame-Options: DENY
 - HSTS is sent **without `preload`** until the owner has decided and every subdomain is checked: hard to undo (DECISIONS #29; `docs/runbooks/PRODUCTION_SETUP.md` part 9). The media origin sends HSTS too.
 - Search engines: `X-Robots-Tag` decides, `robots.txt` allows everything on purpose. Shared posts `/p/*` are `noindex, nofollow` in production too, because dua requests name ill and deceased people (DECISIONS #244).
 - Admin origin: same, minus YouTube/Turnstile entries where unused, plus `X-Robots-Tag: noindex, nofollow`.
-- API JSON responses additionally: `Cache-Control` per 01 §5.2 (default `no-store`), `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`.
+- API JSON responses additionally: `Cache-Control` per 01 §5.2 (default `no-store`), `Content-Security-Policy: default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.
 - Caddy removes the `Server` header; Express `x-powered-by` disabled.
 - No inline scripts/styles in `index.html` (Vite build config ensures this; theme-color via meta tag). If a hash is unavoidable, use a build-time computed hash, never `'unsafe-inline'`.
 - Cloudflare must not inject scripts (Rocket Loader, Email Obfuscation, Web Analytics auto-inject, etc. **off**) — they would break CSP.

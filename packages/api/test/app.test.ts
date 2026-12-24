@@ -96,7 +96,7 @@ describe('security headers (04 §7 — API JSON responses)', () => {
   it('sets the exact API header set and nothing that reveals the stack', async () => {
     const response = await request(publicApp()).get('/api/v1/health');
     expect(response.headers).toMatchObject({
-      'content-security-policy': "default-src 'none';frame-ancestors 'none'",
+      'content-security-policy': "default-src 'none';base-uri 'none';form-action 'none';frame-ancestors 'none'",
       'strict-transport-security': 'max-age=63072000; includeSubDomains',
       'x-content-type-options': 'nosniff',
       'referrer-policy': 'strict-origin-when-cross-origin',
@@ -417,6 +417,13 @@ describe('JSON bodies', () => {
     );
     expect(nested['errors']).toEqual([{ path: 'body.tags[0].label.$ne', code: 'unsafe_key' }]);
     expectProblem(await request(app()).post('/api/v1/things').send({ 'profile.name': 'x' }), 400, 'UNSAFE_INPUT');
+  });
+
+  // ZAP scan, 24 Dec 2026: a search with a NUL character reached a database pattern, which cannot hold one → 500.
+  it('rejects a NUL character in any value, in the body and in the query', async () => {
+    expectProblem(await request(app()).post('/api/v1/things').send({ name: 'a\0b' }), 400, 'UNSAFE_INPUT');
+    const query = expectProblem(await request(app()).get('/api/v1/health?q=a%00b'), 400, 'UNSAFE_INPUT');
+    expect(query['errors']).toEqual([{ path: 'query.q', code: 'unsafe_key' }]);
   });
 
   it('rejects unknown body fields (mass assignment) with field paths', async () => {

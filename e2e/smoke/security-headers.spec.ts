@@ -124,7 +124,9 @@ test.describe('static responses (Caddy)', () => {
     const response = await request.get(`${MEDIA_URL}/`);
     const headers = response.headers();
     expect(headers['permissions-policy']?.replace(/\s/g, '')).toBe(MEDIA_PERMISSIONS.replace(/\s/g, ''));
-    expect(headers['content-security-policy']).toBe("default-src 'none'; frame-ancestors 'none'");
+    expect(headers['content-security-policy']).toBe(
+      "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    );
     expect(headers['x-content-type-options']).toBe('nosniff');
     expect(headers['x-robots-tag']).toBe('noindex');
     expect(headers['strict-transport-security']).toBe(COMMON['strict-transport-security']);
