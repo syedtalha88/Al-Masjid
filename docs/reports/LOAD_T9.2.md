@@ -12,8 +12,22 @@ the version storm). The cause was in our app and its settings, not in this PC, a
 | p95 of the API ≤ 150 ms on cache misses | **Met at the agreed sizes:** read mix 39 ms (repeat: 22 ms), version storm 7 ms, origin misses 9 ms. Not met at 300 cache misses a second while the API restarts, see "Limits found" |
 | Error rate < 0.1 % | **Met:** 0 failed of about 98,000 requests in the ten tests |
 | MongoDB connections below the pool and tier limits | **Partly.** All processes together had at most 67 open. But at 300 requests/s each copy of the public API opened all 20 connections of its pool. At 50/s it stayed below. A pool of 40 did not make it faster (OPEN, DECISIONS #235) |
-| (f) Resilience: no lost notification, no 5xx burst over 30 s | **Met:** five disturbances, 0 lost, no failed request at all |
+| (f) Resilience: no lost notification, no 5xx burst over 30 s | **Met:** five disturbances, 0 lost. No failed request on 23 Dec; the API restart *with* notifications (24 Dec) has no request figures, see below |
 | Plans of the 10 hottest queries | **Met:** every one uses an index, none reads more documents than it needs |
+
+## Corrected on 24 Dec 2026
+
+The phase check read this report against the raw results. Three things were wrong or missing:
+
+- **Restarting the API copies was not tested with notifications.** The first version said "five disturbances, 0 lost". On 23 Dec only four of them had a notification on its way: Redis restarted, worker restarted, worker killed,
+  published without Redis. The API restart had readers only. The test sends a notification now. It ran five times on 24 Dec: all four API
+  containers restarted one by one in the middle of a fan-out, and every job completed with all its notifications sent and none failed. In the last run each of the 4,975 phones got exactly one (the counts of the earlier runs are not kept). The restarts began when a fifth of the phones had been
+  reached; the last of the four copies came back a few seconds after the last notification.
+  **Not measured:** response times and failed requests beside it. Another program used this PC's memory, and the load script stopped its readers each time (less than 500 MB free). The 23 Dec run without
+  notifications had 0 failed requests.
+- **The code changed after the runs.** The main runs ended at 20:39. At 20:24 the API copies still had 0.75 CPU (now 1.00), and at 21:17 `d2a30dec` stopped sharing feed pages with a cursor or a page size.
+  The load scripts never ask for such a page, so the measured requests take the same way as before, but the tables were not measured again.
+- **The raw results were not in the repository.** They are now: [raw](evidence/PHASE_09_T9.2_load/raw/).
 
 ## What this does not prove
 
@@ -181,6 +195,7 @@ not flattered by the change.
 | restart-worker | 4975 | completed | 4975 | 0 | 0 | 0 | 0 | 22.1 |
 | kill-worker | 4975 | completed | 4975 | 0 | 0 | 0 | 163 | 40 |
 | publish-without-redis | 4975 | completed | 4975 | 0 | 0 | 0 | 0 | 146.4 |
+| restart-api (24 Dec, last of five) | 4975 | completed | 4975 | 0 | 0 | 0 | 0 | 24.1 |
 
 "Doubled" are extra copies of the same notification. The disturbed runs used a slower push service (200 to 600 ms), so that there was a middle to restart in.
 

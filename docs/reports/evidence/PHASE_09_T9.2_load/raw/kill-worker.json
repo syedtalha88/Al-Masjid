@@ -1,0 +1,800 @@
+{
+ "load": {
+  "startedAt": "2026-12-23T15:05:04.791Z",
+  "seconds": 90,
+  "settings": {
+   "RATE": "50",
+   "DURATION": "90"
+  },
+  "requests": 4823,
+  "perSecond": 53.6,
+  "failed": 0,
+  "dropped": 0,
+  "thresholdsPassed": true,
+  "kinds": {
+   "read": {
+    "count": 4823,
+    "p50": 6.8,
+    "p95": 9.7,
+    "p99": 28.6,
+    "max": 95.9
+   }
+  },
+  "names": {
+   "versions": {
+    "count": 1392,
+    "p50": 3.9,
+    "p95": 5.2,
+    "p99": 27.2,
+    "max": 94.6
+   },
+   "bundle": {
+    "count": 1531,
+    "p50": 7.9,
+    "p95": 10.3,
+    "p99": 32.8,
+    "max": 75.6
+   },
+   "feed": {
+    "count": 1429,
+    "p50": 7,
+    "p95": 9.8,
+    "p99": 48.8,
+    "max": 95.9
+   },
+   "item": {
+    "count": 471,
+    "p50": 6.5,
+    "p95": 9.5,
+    "p99": 11.4,
+    "max": 71.2
+   }
+  },
+  "statuses": {
+   "200": 4501,
+   "302": 322
+  },
+  "timeline": [
+   {
+    "second": 0,
+    "requests": 53,
+    "p95": 10.7,
+    "failed": 0
+   },
+   {
+    "second": 1,
+    "requests": 52,
+    "p95": 11.2,
+    "failed": 0
+   },
+   {
+    "second": 2,
+    "requests": 52,
+    "p95": 8.9,
+    "failed": 0
+   },
+   {
+    "second": 3,
+    "requests": 52,
+    "p95": 9.4,
+    "failed": 0
+   },
+   {
+    "second": 4,
+    "requests": 55,
+    "p95": 11.3,
+    "failed": 0
+   },
+   {
+    "second": 5,
+    "requests": 54,
+    "p95": 10.9,
+    "failed": 0
+   },
+   {
+    "second": 6,
+    "requests": 56,
+    "p95": 10,
+    "failed": 0
+   },
+   {
+    "second": 7,
+    "requests": 51,
+    "p95": 50.4,
+    "failed": 0
+   },
+   {
+    "second": 8,
+    "requests": 54,
+    "p95": 13.9,
+    "failed": 0
+   },
+   {
+    "second": 9,
+    "requests": 52,
+    "p95": 9.3,
+    "failed": 0
+   },
+   {
+    "second": 10,
+    "requests": 56,
+    "p95": 10.2,
+    "failed": 0
+   },
+   {
+    "second": 11,
+    "requests": 56,
+    "p95": 11,
+    "failed": 0
+   },
+   {
+    "second": 12,
+    "requests": 56,
+    "p95": 9.3,
+    "failed": 0
+   },
+   {
+    "second": 13,
+    "requests": 52,
+    "p95": 55.3,
+    "failed": 0
+   },
+   {
+    "second": 14,
+    "requests": 56,
+    "p95": 11.4,
+    "failed": 0
+   },
+   {
+    "second": 15,
+    "requests": 54,
+    "p95": 10.3,
+    "failed": 0
+   },
+   {
+    "second": 16,
+    "requests": 55,
+    "p95": 14.2,
+    "failed": 0
+   },
+   {
+    "second": 17,
+    "requests": 52,
+    "p95": 11.3,
+    "failed": 0
+   },
+   {
+    "second": 18,
+    "requests": 53,
+    "p95": 9.1,
+    "failed": 0
+   },
+   {
+    "second": 19,
+    "requests": 51,
+    "p95": 8.8,
+    "failed": 0
+   },
+   {
+    "second": 20,
+    "requests": 52,
+    "p95": 10.1,
+    "failed": 0
+   },
+   {
+    "second": 21,
+    "requests": 52,
+    "p95": 8.8,
+    "failed": 0
+   },
+   {
+    "second": 22,
+    "requests": 58,
+    "p95": 9.1,
+    "failed": 0
+   },
+   {
+    "second": 23,
+    "requests": 52,
+    "p95": 8.8,
+    "failed": 0
+   },
+   {
+    "second": 24,
+    "requests": 53,
+    "p95": 10,
+    "failed": 0
+   },
+   {
+    "second": 25,
+    "requests": 57,
+    "p95": 10.1,
+    "failed": 0
+   },
+   {
+    "second": 26,
+    "requests": 56,
+    "p95": 7.9,
+    "failed": 0
+   },
+   {
+    "second": 27,
+    "requests": 53,
+    "p95": 8.6,
+    "failed": 0
+   },
+   {
+    "second": 28,
+    "requests": 55,
+    "p95": 49.5,
+    "failed": 0
+   },
+   {
+    "second": 29,
+    "requests": 55,
+    "p95": 9.6,
+    "failed": 0
+   },
+   {
+    "second": 30,
+    "requests": 57,
+    "p95": 8.8,
+    "failed": 0
+   },
+   {
+    "second": 31,
+    "requests": 55,
+    "p95": 8.9,
+    "failed": 0
+   },
+   {
+    "second": 32,
+    "requests": 56,
+    "p95": 8.7,
+    "failed": 0
+   },
+   {
+    "second": 33,
+    "requests": 55,
+    "p95": 10.3,
+    "failed": 0
+   },
+   {
+    "second": 34,
+    "requests": 53,
+    "p95": 9.6,
+    "failed": 0
+   },
+   {
+    "second": 35,
+    "requests": 54,
+    "p95": 9.7,
+    "failed": 0
+   },
+   {
+    "second": 36,
+    "requests": 51,
+    "p95": 7.9,
+    "failed": 0
+   },
+   {
+    "second": 37,
+    "requests": 53,
+    "p95": 8.7,
+    "failed": 0
+   },
+   {
+    "second": 38,
+    "requests": 52,
+    "p95": 8.7,
+    "failed": 0
+   },
+   {
+    "second": 39,
+    "requests": 55,
+    "p95": 9.6,
+    "failed": 0
+   },
+   {
+    "second": 40,
+    "requests": 57,
+    "p95": 12.1,
+    "failed": 0
+   },
+   {
+    "second": 41,
+    "requests": 51,
+    "p95": 38.3,
+    "failed": 0
+   },
+   {
+    "second": 42,
+    "requests": 51,
+    "p95": 8.1,
+    "failed": 0
+   },
+   {
+    "second": 43,
+    "requests": 55,
+    "p95": 8.8,
+    "failed": 0
+   },
+   {
+    "second": 44,
+    "requests": 54,
+    "p95": 45,
+    "failed": 0
+   },
+   {
+    "second": 45,
+    "requests": 52,
+    "p95": 12.3,
+    "failed": 0
+   },
+   {
+    "second": 46,
+    "requests": 55,
+    "p95": 9.6,
+    "failed": 0
+   },
+   {
+    "second": 47,
+    "requests": 52,
+    "p95": 8.2,
+    "failed": 0
+   },
+   {
+    "second": 48,
+    "requests": 54,
+    "p95": 9.2,
+    "failed": 0
+   },
+   {
+    "second": 49,
+    "requests": 54,
+    "p95": 8.8,
+    "failed": 0
+   },
+   {
+    "second": 50,
+    "requests": 52,
+    "p95": 9.4,
+    "failed": 0
+   },
+   {
+    "second": 51,
+    "requests": 53,
+    "p95": 9.1,
+    "failed": 0
+   },
+   {
+    "second": 52,
+    "requests": 52,
+    "p95": 8.5,
+    "failed": 0
+   },
+   {
+    "second": 53,
+    "requests": 54,
+    "p95": 12,
+    "failed": 0
+   },
+   {
+    "second": 54,
+    "requests": 52,
+    "p95": 10.2,
+    "failed": 0
+   },
+   {
+    "second": 55,
+    "requests": 53,
+    "p95": 9.8,
+    "failed": 0
+   },
+   {
+    "second": 56,
+    "requests": 54,
+    "p95": 9.2,
+    "failed": 0
+   },
+   {
+    "second": 57,
+    "requests": 53,
+    "p95": 8.4,
+    "failed": 0
+   },
+   {
+    "second": 58,
+    "requests": 50,
+    "p95": 8.6,
+    "failed": 0
+   },
+   {
+    "second": 59,
+    "requests": 54,
+    "p95": 9.1,
+    "failed": 0
+   },
+   {
+    "second": 60,
+    "requests": 50,
+    "p95": 8.7,
+    "failed": 0
+   },
+   {
+    "second": 61,
+    "requests": 52,
+    "p95": 9.2,
+    "failed": 0
+   },
+   {
+    "second": 62,
+    "requests": 54,
+    "p95": 9.2,
+    "failed": 0
+   },
+   {
+    "second": 63,
+    "requests": 50,
+    "p95": 8,
+    "failed": 0
+   },
+   {
+    "second": 64,
+    "requests": 53,
+    "p95": 9.6,
+    "failed": 0
+   },
+   {
+    "second": 65,
+    "requests": 54,
+    "p95": 15.2,
+    "failed": 0
+   },
+   {
+    "second": 66,
+    "requests": 54,
+    "p95": 10.5,
+    "failed": 0
+   },
+   {
+    "second": 67,
+    "requests": 54,
+    "p95": 8.4,
+    "failed": 0
+   },
+   {
+    "second": 68,
+    "requests": 55,
+    "p95": 8.4,
+    "failed": 0
+   },
+   {
+    "second": 69,
+    "requests": 52,
+    "p95": 8.5,
+    "failed": 0
+   },
+   {
+    "second": 70,
+    "requests": 53,
+    "p95": 8.6,
+    "failed": 0
+   },
+   {
+    "second": 71,
+    "requests": 54,
+    "p95": 9.3,
+    "failed": 0
+   },
+   {
+    "second": 72,
+    "requests": 56,
+    "p95": 9.3,
+    "failed": 0
+   },
+   {
+    "second": 73,
+    "requests": 54,
+    "p95": 17.9,
+    "failed": 0
+   },
+   {
+    "second": 74,
+    "requests": 55,
+    "p95": 8.9,
+    "failed": 0
+   },
+   {
+    "second": 75,
+    "requests": 53,
+    "p95": 40.1,
+    "failed": 0
+   },
+   {
+    "second": 76,
+    "requests": 55,
+    "p95": 8.1,
+    "failed": 0
+   },
+   {
+    "second": 77,
+    "requests": 54,
+    "p95": 9.3,
+    "failed": 0
+   },
+   {
+    "second": 78,
+    "requests": 53,
+    "p95": 8.2,
+    "failed": 0
+   },
+   {
+    "second": 79,
+    "requests": 53,
+    "p95": 8.8,
+    "failed": 0
+   },
+   {
+    "second": 80,
+    "requests": 53,
+    "p95": 8.7,
+    "failed": 0
+   },
+   {
+    "second": 81,
+    "requests": 55,
+    "p95": 8.7,
+    "failed": 0
+   },
+   {
+    "second": 82,
+    "requests": 51,
+    "p95": 9.2,
+    "failed": 0
+   },
+   {
+    "second": 83,
+    "requests": 54,
+    "p95": 8.5,
+    "failed": 0
+   },
+   {
+    "second": 84,
+    "requests": 56,
+    "p95": 8.8,
+    "failed": 0
+   },
+   {
+    "second": 85,
+    "requests": 52,
+    "p95": 9.6,
+    "failed": 0
+   },
+   {
+    "second": 86,
+    "requests": 53,
+    "p95": 14.8,
+    "failed": 0
+   },
+   {
+    "second": 87,
+    "requests": 58,
+    "p95": 9.1,
+    "failed": 0
+   },
+   {
+    "second": 88,
+    "requests": 51,
+    "p95": 8.9,
+    "failed": 0
+   },
+   {
+    "second": 89,
+    "requests": 54,
+    "p95": 8.5,
+    "failed": 0
+   }
+  ],
+  "containers": {
+   "mc-dev-api-admin-1": {
+    "cpuMean": 2.4,
+    "cpuMax": 23.5,
+    "memoryMaxMb": 146,
+    "loopP99Median": 0.3,
+    "loopP99Max": 1,
+    "loopMax": 41.3,
+    "loopUseMean": 0.003
+   },
+   "mc-dev-worker-1": {
+    "cpuMean": 16.2,
+    "cpuMax": 76.9,
+    "memoryMaxMb": 170,
+    "loopP99Median": 0.4,
+    "loopP99Max": 253.2,
+    "loopMax": 253.2,
+    "loopUseMean": 0.166
+   },
+   "mc-dev-push-service-1": {
+    "cpuMean": 1.7,
+    "cpuMax": 13.7,
+    "memoryMaxMb": 60
+   },
+   "mc-dev-api-public-2": {
+    "cpuMean": 15.1,
+    "cpuMax": 44.9,
+    "memoryMaxMb": 145,
+    "loopP99Median": 1,
+    "loopP99Max": 49.6,
+    "loopMax": 79.7,
+    "loopUseMean": 0.11
+   },
+   "mc-dev-api-admin-2": {
+    "cpuMean": 2.5,
+    "cpuMax": 23.7,
+    "memoryMaxMb": 104,
+    "loopP99Median": 0.3,
+    "loopP99Max": 39.6,
+    "loopMax": 59.9,
+    "loopUseMean": 0.004
+   },
+   "mc-dev-api-public-1": {
+    "cpuMean": 12.6,
+    "cpuMax": 45.1,
+    "memoryMaxMb": 137,
+    "loopP99Median": 0.8,
+    "loopP99Max": 47.4,
+    "loopMax": 78.8,
+    "loopUseMean": 0.095
+   },
+   "mc-dev-caddy-1": {
+    "cpuMean": 5.2,
+    "cpuMax": 7.9,
+    "memoryMaxMb": 66
+   },
+   "mc-dev-mailpit-1": {
+    "cpuMean": 0.2,
+    "cpuMax": 6.3,
+    "memoryMaxMb": 31
+   },
+   "mc-dev-redis-1": {
+    "cpuMean": 2.4,
+    "cpuMax": 7.9,
+    "memoryMaxMb": 28
+   },
+   "mc-dev-mongo-1": {
+    "cpuMean": 35.9,
+    "cpuMax": 85.8,
+    "memoryMaxMb": 2118
+   },
+   "mc-load-k6": {
+    "cpuMean": 6.4,
+    "cpuMax": 10.1,
+    "memoryMaxMb": 49
+   }
+  },
+  "mongo": {
+   "connectionsMax": 54,
+   "byProcess": {
+    "api-public": 31,
+    "api-admin": 8,
+    "worker": 7
+   },
+   "opsPerSecond": {
+    "query": 223.3,
+    "insert": 0,
+    "update": 0.5,
+    "delete": 0,
+    "getmore": 0.6,
+    "command": 4.7
+   }
+  },
+  "host": {
+   "cpuMean": 21.5,
+   "cpuMax": 44.7,
+   "freeMemoryMinMb": 366,
+   "cores": 12
+  }
+ },
+ "fanout": {
+  "phones": 4975,
+  "status": "completed",
+  "targeted": 4975,
+  "sent": 4975,
+  "failed": 0,
+  "pruned": 0,
+  "lost": 0,
+  "doubled": 163,
+  "seconds": 40,
+  "perSecond": [
+   {
+    "second": 1,
+    "accepted": 353
+   },
+   {
+    "second": 2,
+    "accepted": 262
+   },
+   {
+    "second": 3,
+    "accepted": 298
+   },
+   {
+    "second": 4,
+    "accepted": 143
+   },
+   {
+    "second": 6,
+    "accepted": 12
+   },
+   {
+    "second": 7,
+    "accepted": 189
+   },
+   {
+    "second": 8,
+    "accepted": 299
+   },
+   {
+    "second": 9,
+    "accepted": 250
+   },
+   {
+    "second": 10,
+    "accepted": 285
+   },
+   {
+    "second": 11,
+    "accepted": 362
+   },
+   {
+    "second": 12,
+    "accepted": 269
+   },
+   {
+    "second": 13,
+    "accepted": 321
+   },
+   {
+    "second": 14,
+    "accepted": 295
+   },
+   {
+    "second": 15,
+    "accepted": 323
+   },
+   {
+    "second": 16,
+    "accepted": 365
+   },
+   {
+    "second": 17,
+    "accepted": 295
+   },
+   {
+    "second": 18,
+    "accepted": 154
+   },
+   {
+    "second": 36,
+    "accepted": 232
+   },
+   {
+    "second": 37,
+    "accepted": 165
+   },
+   {
+    "second": 38,
+    "accepted": 137
+   },
+   {
+    "second": 39,
+    "accepted": 100
+   },
+   {
+    "second": 40,
+    "accepted": 29
+   }
+  ]
+ }
+}

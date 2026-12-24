@@ -1,0 +1,14 @@
+{
+ "note": "Five runs on 24 Dec 2026. All four API containers were restarted one by one in the middle of a fan-out. The load script stopped its readers in each run because the PC had less than 500 MB free, so there are no response times. From notification_jobs in the scratch database, and from the stand-in push service for the last run (it forgets the earlier ones).",
+ "jobs": [
+  { "created": "2026-12-24T01:27:40.111Z", "completed": "2026-12-24T01:28:04.096Z", "status": "completed", "targeted": 5000, "sent": 4975, "failed": 0, "pruned": 25 },
+  { "created": "2026-12-24T01:32:29.070Z", "completed": "2026-12-24T01:32:52.738Z", "status": "completed", "targeted": 4975, "sent": 4975, "failed": 0, "pruned": 0 },
+  { "created": "2026-12-24T01:35:48.018Z", "completed": "2026-12-24T01:36:11.775Z", "status": "completed", "targeted": 4975, "sent": 4975, "failed": 0, "pruned": 0 },
+  { "created": "2026-12-24T01:44:35.300Z", "completed": "2026-12-24T01:45:00.244Z", "status": "completed", "targeted": 4975, "sent": 4975, "failed": 0, "pruned": 0 },
+  { "created": "2026-12-24T01:50:21.518Z", "completed": "2026-12-24T01:50:45.583Z", "status": "completed", "targeted": 4975, "sent": 4975, "failed": 0, "pruned": 0 }
+ ],
+ "lastRun": {
+  "containersStarted": ["2026-12-24T01:50:29.608Z", "2026-12-24T01:50:36.153Z", "2026-12-24T01:50:43.356Z", "2026-12-24T01:50:49.659Z"],
+  "pushService": { "requests": 4975, "phones": 4975, "doubled": 0 }
+ }
+}

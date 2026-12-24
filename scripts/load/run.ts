@@ -83,6 +83,7 @@ async function fanoutWith(db: TestDatabase, n: number, seconds: number, disturb:
 
 const WORKER = 'mc-dev-worker-1';
 const REDIS = 'mc-dev-redis-1';
+const APIS = ['mc-dev-api-public-1', 'mc-dev-api-public-2', 'mc-dev-api-admin-1', 'mc-dev-api-admin-2'];
 
 const TESTS: Readonly<Record<string, Test>> = {
   'read-mix': async (db) => ({ load: await measure(db, dir, 'read-mix', withSettings()) }),
@@ -101,16 +102,14 @@ const TESTS: Readonly<Record<string, Test>> = {
     return { load, fanout };
   },
   'origin-misses': async (db) => ({ load: await measure(db, dir, 'origin-misses', withSettings()) }),
-  // (f) One after the other, as a deploy does it (infra/vps/deploy.sh).
-  'restart-api': async (db) => ({
-    load: await measure(db, dir, 'origin-misses', background(75), async () => {
-      await sleep(10_000);
-      for (const container of ['mc-dev-api-public-1', 'mc-dev-api-public-2']) {
+  // (f) One after the other, as a deploy does it (infra/vps/deploy.sh), in the middle of a fan-out.
+  'restart-api': (db) =>
+    fanoutWith(db, 7, 90, async () => {
+      for (const container of APIS) {
         docker(['restart', '-t', '30', container]);
         await healthy(container);
       }
     }),
-  }),
   'restart-redis': (db) =>
     fanoutWith(db, 2, 60, async () => {
       docker(['restart', REDIS]);

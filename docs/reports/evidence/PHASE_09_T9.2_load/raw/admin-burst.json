@@ -1,0 +1,343 @@
+{
+ "load": {
+  "startedAt": "2026-12-23T14:58:28.176Z",
+  "seconds": 30,
+  "settings": {},
+  "requests": 594,
+  "perSecond": 19.8,
+  "failed": 0,
+  "dropped": 0,
+  "thresholdsPassed": true,
+  "kinds": {
+   "admin-read": {
+    "count": 173,
+    "p50": 7.6,
+    "p95": 12.7,
+    "p99": 27.2,
+    "max": 78.5
+   },
+   "write": {
+    "count": 421,
+    "p50": 14.8,
+    "p95": 22.2,
+    "p99": 51,
+    "max": 76.3
+   }
+  },
+  "names": {
+   "open timings": {
+    "count": 173,
+    "p50": 7.6,
+    "p95": 12.7,
+    "p99": 27.2,
+    "max": 78.5
+   },
+   "timings": {
+    "count": 173,
+    "p50": 13.6,
+    "p95": 20.1,
+    "p99": 32.2,
+    "max": 54.1
+   },
+   "notice": {
+    "count": 164,
+    "p50": 17.2,
+    "p95": 34.4,
+    "p99": 63.8,
+    "max": 76.3
+   },
+   "profile": {
+    "count": 84,
+    "p50": 12.7,
+    "p95": 16.8,
+    "p99": 25.9,
+    "max": 25.9
+   }
+  },
+  "statuses": {
+   "200": 430,
+   "201": 164
+  },
+  "timeline": [
+   {
+    "second": 0,
+    "requests": 21,
+    "p95": 35.2,
+    "failed": 0
+   },
+   {
+    "second": 1,
+    "requests": 20,
+    "p95": 27.8,
+    "failed": 0
+   },
+   {
+    "second": 2,
+    "requests": 21,
+    "p95": 20.1,
+    "failed": 0
+   },
+   {
+    "second": 3,
+    "requests": 20,
+    "p95": 21.5,
+    "failed": 0
+   },
+   {
+    "second": 4,
+    "requests": 20,
+    "p95": 18.2,
+    "failed": 0
+   },
+   {
+    "second": 5,
+    "requests": 18,
+    "p95": 63.8,
+    "failed": 0
+   },
+   {
+    "second": 6,
+    "requests": 22,
+    "p95": 16.4,
+    "failed": 0
+   },
+   {
+    "second": 7,
+    "requests": 21,
+    "p95": 17.2,
+    "failed": 0
+   },
+   {
+    "second": 8,
+    "requests": 22,
+    "p95": 17.2,
+    "failed": 0
+   },
+   {
+    "second": 9,
+    "requests": 21,
+    "p95": 17.7,
+    "failed": 0
+   },
+   {
+    "second": 10,
+    "requests": 17,
+    "p95": 19.8,
+    "failed": 0
+   },
+   {
+    "second": 11,
+    "requests": 20,
+    "p95": 21.9,
+    "failed": 0
+   },
+   {
+    "second": 12,
+    "requests": 19,
+    "p95": 18.4,
+    "failed": 0
+   },
+   {
+    "second": 13,
+    "requests": 20,
+    "p95": 18.9,
+    "failed": 0
+   },
+   {
+    "second": 14,
+    "requests": 19,
+    "p95": 18.6,
+    "failed": 0
+   },
+   {
+    "second": 15,
+    "requests": 19,
+    "p95": 76.3,
+    "failed": 0
+   },
+   {
+    "second": 16,
+    "requests": 20,
+    "p95": 19.4,
+    "failed": 0
+   },
+   {
+    "second": 17,
+    "requests": 21,
+    "p95": 17.4,
+    "failed": 0
+   },
+   {
+    "second": 18,
+    "requests": 19,
+    "p95": 19.5,
+    "failed": 0
+   },
+   {
+    "second": 19,
+    "requests": 22,
+    "p95": 16.8,
+    "failed": 0
+   },
+   {
+    "second": 20,
+    "requests": 20,
+    "p95": 18.6,
+    "failed": 0
+   },
+   {
+    "second": 21,
+    "requests": 19,
+    "p95": 24.6,
+    "failed": 0
+   },
+   {
+    "second": 22,
+    "requests": 19,
+    "p95": 21.5,
+    "failed": 0
+   },
+   {
+    "second": 23,
+    "requests": 19,
+    "p95": 17.5,
+    "failed": 0
+   },
+   {
+    "second": 24,
+    "requests": 18,
+    "p95": 17.4,
+    "failed": 0
+   },
+   {
+    "second": 25,
+    "requests": 20,
+    "p95": 62.7,
+    "failed": 0
+   },
+   {
+    "second": 26,
+    "requests": 21,
+    "p95": 18,
+    "failed": 0
+   },
+   {
+    "second": 27,
+    "requests": 18,
+    "p95": 19.2,
+    "failed": 0
+   },
+   {
+    "second": 28,
+    "requests": 18,
+    "p95": 22.6,
+    "failed": 0
+   },
+   {
+    "second": 29,
+    "requests": 20,
+    "p95": 18,
+    "failed": 0
+   }
+  ],
+  "containers": {
+   "mc-dev-api-admin-1": {
+    "cpuMean": 18,
+    "cpuMax": 38.1,
+    "memoryMaxMb": 116,
+    "loopP99Median": 1.1,
+    "loopP99Max": 36.5,
+    "loopMax": 60.3,
+    "loopUseMean": 0.135
+   },
+   "mc-dev-worker-1": {
+    "cpuMean": 5.9,
+    "cpuMax": 18.3,
+    "memoryMaxMb": 196,
+    "loopP99Median": 0.7,
+    "loopP99Max": 1.4,
+    "loopMax": 34.2,
+    "loopUseMean": 0.039
+   },
+   "mc-dev-push-service-1": {
+    "cpuMean": 0.1,
+    "cpuMax": 2.3,
+    "memoryMaxMb": 47
+   },
+   "mc-dev-api-public-2": {
+    "cpuMean": 1.8,
+    "cpuMax": 21.6,
+    "memoryMaxMb": 122,
+    "loopP99Median": 0.3,
+    "loopP99Max": 0.7,
+    "loopMax": 29.3,
+    "loopUseMean": 0.003
+   },
+   "mc-dev-api-admin-2": {
+    "cpuMean": 2.9,
+    "cpuMax": 26.4,
+    "memoryMaxMb": 146,
+    "loopP99Median": 0.4,
+    "loopP99Max": 36.3,
+    "loopMax": 38.3,
+    "loopUseMean": 0.003
+   },
+   "mc-dev-api-public-1": {
+    "cpuMean": 1.9,
+    "cpuMax": 21.9,
+    "memoryMaxMb": 113,
+    "loopP99Median": 0.3,
+    "loopP99Max": 6.4,
+    "loopMax": 40.7,
+    "loopUseMean": 0.005
+   },
+   "mc-dev-caddy-1": {
+    "cpuMean": 2.4,
+    "cpuMax": 4.6,
+    "memoryMaxMb": 74
+   },
+   "mc-dev-mailpit-1": {
+    "cpuMean": 0.2,
+    "cpuMax": 3.2,
+    "memoryMaxMb": 29
+   },
+   "mc-dev-redis-1": {
+    "cpuMean": 1.9,
+    "cpuMax": 5.9,
+    "memoryMaxMb": 35
+   },
+   "mc-dev-mongo-1": {
+    "cpuMean": 23.1,
+    "cpuMax": 71.7,
+    "memoryMaxMb": 2095
+   },
+   "mc-load-k6": {
+    "cpuMean": 2.4,
+    "cpuMax": 4.1,
+    "memoryMaxMb": 38
+   }
+  },
+  "mongo": {
+   "connectionsMax": 43,
+   "byProcess": {
+    "api-public": 22,
+    "api-admin": 8,
+    "worker": 4
+   },
+   "opsPerSecond": {
+    "query": 155.9,
+    "insert": 26.5,
+    "update": 44,
+    "delete": 0,
+    "getmore": 0,
+    "command": 18.4
+   }
+  },
+  "host": {
+   "cpuMean": 15.1,
+   "cpuMax": 38.3,
+   "freeMemoryMinMb": 758,
+   "cores": 12
+  }
+ }
+}

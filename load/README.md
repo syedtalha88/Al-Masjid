@@ -26,7 +26,7 @@ command. It must not have a `data` folder in it yet: `up` makes one and `down` d
 | `admin-burst`           | Many admins save timings and publish at once                            | `WRITES`, `DURATION`                    |
 | `fan-out`               | One notice goes to every follower of a big masjid                       | `up --followers`                        |
 | `origin-misses`         | Only cache misses, straight at the servers                              | `RATE`, `DURATION`                      |
-| `restart-api`           | The API replicas restart one by one under load                          |                                         |
+| `restart-api`           | All four API replicas restart one by one in the middle of a fan-out     |                                         |
 | `restart-redis`         | Redis restarts in the middle of a fan-out                               |                                         |
 | `restart-worker`        | The worker restarts in the middle of a fan-out, as in a deploy          |                                         |
 | `kill-worker`           | The worker is killed in the middle of a fan-out, without time to finish |                                         |

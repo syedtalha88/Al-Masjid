@@ -55,7 +55,7 @@ Night mode is on again. T9.2 and T9.3 are measured and reported; each has someth
 - **T9.3** ([report](reports/PERF_T9.3.md), #236): both apps start with three files instead of 14 and 23 (188.1 and 201.4 kB); F79, the late incident banner and the late login buttons are fixed; lite motion is tested in the browser.
   **Open:** opening a masjid is at the 50 ms limit, on a busy PC over it, as before (F98); the trace of a cheap Android phone (O96).
 - **T9.2** ([report](reports/LOAD_T9.2.md), #234): at the agreed sizes reads p95 39 ms (read mix), 7 ms (version storm), 9 ms (origin misses), 0 failed requests, no lost notification in 5
-  disturbances. Earlier p95 of 2.3 s came from the app: every request built its own bundle, and 0.75 CPU per API copy was too little. Fixed. **Open:** the API's 20 database connections are all used at
+  disturbances (the API restart was first tested without notifications; repeated with them on 24 Dec, five times, but without response times). Earlier p95 of 2.3 s came from the app: every request built its own bundle, and 0.75 CPU per API copy was too little. Fixed. **Open:** the API's 20 database connections are all used at
   peaks of 300 requests/s, and the acceptance says "below the pool limit" (#235, O95; recommended: keep). Not shown here: the real server, Cloudflare (O94).
 - **CI:** `10089dec` is green on `ci/phase-09` (run 51339855096); nothing after it has been green yet. Run 51426591403 (`d7ec3ad7`) failed on the Telugu login, fixed since; the run on `2482251f` on a script without its executable bit, fixed in f950f78e. Done here on round E's code: `verify:quick`, the coverage gates, bundle budgets and scans,
   `test:perf` (15 passed, plus the 3 admin INP tests that need the test hooks), Lighthouse with 5 runs (passed; musalli cold LCP 2520 ms, 20 over the target and inside the tolerance of 100; admin warm 999 of 1000 ms), the test-hook specs
@@ -662,7 +662,7 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
   `check.sh`, `--verify-roles`, Atlas IP list on production (T9.6); secrets-rotation dry run (T9.5); owner MFA; pen test
   O42; F72 (owner device check); F76. Tests at close: db int 449, api int 549, api unit 264, server 30, shared 211.
 - [ ] T9.2 — Load & resilience tests — **measured 23 Dec 2026** ([report](reports/LOAD_T9.2.md); #228, #234): p95, error rate, resilience and query plans met at the agreed
-  sizes. Not ticked: "connections below the pool limit" is not met to the letter at 300 requests/s (OPEN #235, O95). Staging run = O94
+  sizes (corrected 24 Dec, see the report). Not ticked: "connections below the pool limit" is not met to the letter at 300 requests/s (OPEN #235, O95). Staging run = O94
 - [ ] T9.3 — Performance & motion pass — **Claude Code's side done 23 Dec 2026** ([report](reports/PERF_T9.3.md); #236). Budgets measured, F79, late banner and login buttons fixed, lite-motion triggers proven in the browser.
   Close to the limit: cold LCP of the musalli app (2.41 to 2.63 s) and opening a masjid (F98).
   Not ticked: "motion traces pass" holds only on a quiet PC (F98); profiling on a real cheap Android phone, and whether it chooses lite motion by itself, wait for the owner's trace (**O96**).

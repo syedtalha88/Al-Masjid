@@ -1,0 +1,175 @@
+{
+ "load": {
+  "startedAt": "2026-12-23T14:59:04.297Z",
+  "seconds": 15.2,
+  "settings": {},
+  "requests": 0,
+  "perSecond": 0,
+  "failed": 0,
+  "dropped": 0,
+  "thresholdsPassed": true,
+  "kinds": {},
+  "names": {},
+  "statuses": {},
+  "timeline": [],
+  "containers": {
+   "mc-dev-api-admin-1": {
+    "cpuMean": 3,
+    "cpuMax": 22.2,
+    "memoryMaxMb": 115,
+    "loopP99Median": 0.3,
+    "loopP99Max": 0.5,
+    "loopMax": 1.6,
+    "loopUseMean": 0.006
+   },
+   "mc-dev-worker-1": {
+    "cpuMean": 53.1,
+    "cpuMax": 79.3,
+    "memoryMaxMb": 213,
+    "loopP99Median": 98,
+    "loopP99Max": 259.2,
+    "loopMax": 259.2,
+    "loopUseMean": 0.687
+   },
+   "mc-dev-push-service-1": {
+    "cpuMean": 6.2,
+    "cpuMax": 12,
+    "memoryMaxMb": 51
+   },
+   "mc-dev-api-public-2": {
+    "cpuMean": 1.9,
+    "cpuMax": 21.8,
+    "memoryMaxMb": 122,
+    "loopP99Median": 0.4,
+    "loopP99Max": 0.6,
+    "loopMax": 0.7,
+    "loopUseMean": 0.003
+   },
+   "mc-dev-api-admin-2": {
+    "cpuMean": 1.9,
+    "cpuMax": 21.5,
+    "memoryMaxMb": 102,
+    "loopP99Median": 0.4,
+    "loopP99Max": 0.8,
+    "loopMax": 41.7,
+    "loopUseMean": 0.004
+   },
+   "mc-dev-api-public-1": {
+    "cpuMean": 2,
+    "cpuMax": 22.9,
+    "memoryMaxMb": 112,
+    "loopP99Median": 0.4,
+    "loopP99Max": 0.5,
+    "loopMax": 1.1,
+    "loopUseMean": 0.003
+   },
+   "mc-dev-caddy-1": {
+    "cpuMean": 0.6,
+    "cpuMax": 2.6,
+    "memoryMaxMb": 70
+   },
+   "mc-dev-mailpit-1": {
+    "cpuMean": 0,
+    "cpuMax": 0.4,
+    "memoryMaxMb": 28
+   },
+   "mc-dev-redis-1": {
+    "cpuMean": 2.8,
+    "cpuMax": 5.3,
+    "memoryMaxMb": 36
+   },
+   "mc-dev-mongo-1": {
+    "cpuMean": 13.9,
+    "cpuMax": 52,
+    "memoryMaxMb": 2113
+   }
+  },
+  "mongo": {
+   "connectionsMax": 44,
+   "byProcess": {
+    "worker": 7,
+    "api-admin": 8,
+    "api-public": 22
+   },
+   "opsPerSecond": {
+    "query": 21.2,
+    "insert": 0.3,
+    "update": 3.2,
+    "delete": 0,
+    "getmore": 3,
+    "command": 5
+   }
+  },
+  "host": {
+   "cpuMean": 17.7,
+   "cpuMax": 31.1,
+   "freeMemoryMinMb": 812,
+   "cores": 12
+  }
+ },
+ "fanout": {
+  "phones": 4975,
+  "status": "completed",
+  "targeted": 4975,
+  "sent": 4975,
+  "failed": 0,
+  "pruned": 0,
+  "lost": 0,
+  "doubled": 0,
+  "seconds": 12,
+  "perSecond": [
+   {
+    "second": 0,
+    "accepted": 61
+   },
+   {
+    "second": 1,
+    "accepted": 369
+   },
+   {
+    "second": 2,
+    "accepted": 392
+   },
+   {
+    "second": 3,
+    "accepted": 524
+   },
+   {
+    "second": 4,
+    "accepted": 411
+   },
+   {
+    "second": 5,
+    "accepted": 499
+   },
+   {
+    "second": 6,
+    "accepted": 356
+   },
+   {
+    "second": 7,
+    "accepted": 463
+   },
+   {
+    "second": 8,
+    "accepted": 429
+   },
+   {
+    "second": 9,
+    "accepted": 469
+   },
+   {
+    "second": 10,
+    "accepted": 556
+   },
+   {
+    "second": 11,
+    "accepted": 405
+   },
+   {
+    "second": 12,
+    "accepted": 41
+   }
+  ]
+ }
+}

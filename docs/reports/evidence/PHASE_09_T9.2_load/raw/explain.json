@@ -1,0 +1,228 @@
+{
+ "queries": [
+  {
+   "collection": "v_pub_masjid_status",
+   "operation": "find",
+   "shape": "{_id: {$in: […]}}",
+   "count": 1287,
+   "process": "api-public",
+   "stages": [
+    "PROJECTION_SIMPLE",
+    "FETCH",
+    "IXSCAN"
+   ],
+   "indexes": [
+    "_id_"
+   ],
+   "returned": 2,
+   "docsExamined": 2,
+   "keysExamined": 4,
+   "msP95": 0,
+   "ok": true
+  },
+  {
+   "collection": "v_pub_masjids",
+   "operation": "find",
+   "shape": "{_id}",
+   "count": 307,
+   "process": "api-public",
+   "stages": [
+    "LIMIT",
+    "PROJECTION_SIMPLE",
+    "FETCH",
+    "IXSCAN"
+   ],
+   "indexes": [
+    "_id_"
+   ],
+   "returned": 1,
+   "docsExamined": 1,
+   "keysExamined": 1,
+   "msP95": 0,
+   "ok": true
+  },
+  {
+   "collection": "v_pub_library",
+   "operation": "find",
+   "shape": "{_id: {$in: […]}}",
+   "count": 280,
+   "process": "api-public",
+   "stages": [
+    "PROJECTION_SIMPLE",
+    "FETCH",
+    "IXSCAN"
+   ],
+   "indexes": [
+    "_id_"
+   ],
+   "returned": 4,
+   "docsExamined": 4,
+   "keysExamined": 7,
+   "msP95": 1,
+   "ok": true
+  },
+  {
+   "collection": "v_pub_items",
+   "operation": "find",
+   "shape": "{masjid_id, audience: {$in: […]}}",
+   "count": 217,
+   "process": "api-public",
+   "stages": [
+    "LIMIT",
+    "PROJECTION_SIMPLE",
+    "FETCH",
+    "IXSCAN"
+   ],
+   "indexes": [
+    "feed_status"
+   ],
+   "returned": 31,
+   "docsExamined": 31,
+   "keysExamined": 31,
+   "msP95": 1,
+   "ok": true
+  },
+  {
+   "collection": "v_pub_contacts",
+   "operation": "find",
+   "shape": "{masjid_id}",
+   "count": 174,
+   "process": "api-public",
+   "stages": [
+    "SORT",
+    "PROJECTION_SIMPLE",
+    "FETCH",
+    "IXSCAN"
+   ],
+   "indexes": [
+    "masjid_status_audience_sort"
+   ],
+   "returned": 2,
+   "docsExamined": 2,
+   "keysExamined": 2,
+   "msP95": 1,
+   "ok": true
+  },
+  {
+   "collection": "v_pub_beneficiaries",
+   "operation": "aggregate",
+   "shape": "[{$match: {masjid_id}}, {$group: {_id, n: {$sum}}}]",
+   "count": 174,
+   "process": "api-public",
+   "stages": [
+    "GROUP",
+    "SORT",
+    "FETCH",
+    "IXSCAN",
+    "project",
+    "group",
+    "sort",
+    "filter",
+    "nlj",
+    "ixseek",
+    "limit",
+    "seek"
+   ],
+   "indexes": [
+    "masjid_status_funded"
+   ],
+   "returned": 0,
+   "docsExamined": 0,
+   "keysExamined": 0,
+   "msP95": 3,
+   "ok": true
+  },
+  {
+   "collection": "v_pub_ruqyah",
+   "operation": "aggregate",
+   "shape": "[{$match: {masjid_id}}, {$group: {_id, n: {$sum}}}]",
+   "count": 174,
+   "process": "api-public",
+   "stages": [
+    "GROUP",
+    "SORT",
+    "PROJECTION_DEFAULT",
+    "FETCH",
+    "IXSCAN",
+    "project",
+    "group",
+    "sort",
+    "filter",
+    "nlj",
+    "ixseek",
+    "limit",
+    "seek"
+   ],
+   "indexes": [
+    "masjid_status_category_sort"
+   ],
+   "returned": 2,
+   "docsExamined": 4,
+   "keysExamined": 4,
+   "msP95": 2,
+   "ok": true
+  },
+  {
+   "collection": "v_pub_payment_profiles",
+   "operation": "find",
+   "shape": "{masjid_id}",
+   "count": 174,
+   "process": "api-public",
+   "stages": [
+    "PROJECTION_SIMPLE",
+    "FETCH",
+    "IXSCAN"
+   ],
+   "indexes": [
+    "one_per_masjid"
+   ],
+   "returned": 0,
+   "docsExamined": 0,
+   "keysExamined": 0,
+   "msP95": 2,
+   "ok": true
+  },
+  {
+   "collection": "v_pub_items",
+   "operation": "find",
+   "shape": "{masjid_id, type, campaign.status}",
+   "count": 174,
+   "process": "api-public",
+   "stages": [
+    "LIMIT",
+    "PROJECTION_SIMPLE",
+    "FETCH",
+    "IXSCAN"
+   ],
+   "indexes": [
+    "feed_type"
+   ],
+   "returned": 0,
+   "docsExamined": 0,
+   "keysExamined": 0,
+   "msP95": 1,
+   "ok": true
+  },
+  {
+   "collection": "v_pub_special_timings",
+   "operation": "find",
+   "shape": "{masjid_id, date: {$gte}}",
+   "count": 174,
+   "process": "api-public",
+   "stages": [
+    "PROJECTION_SIMPLE",
+    "SORT",
+    "FETCH",
+    "IXSCAN"
+   ],
+   "indexes": [
+    "masjid_date"
+   ],
+   "returned": 1,
+   "docsExamined": 1,
+   "keysExamined": 1,
+   "msP95": 1,
+   "ok": true
+  }
+ ]
+}
