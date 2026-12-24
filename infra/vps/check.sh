@@ -159,6 +159,20 @@ for file in "$ENV_ROOT"/staging/*.env "$ENV_ROOT"/production/*.env; do
   if [ "$mode" = "600 root" ]; then ok "env file $file is 600 root"; else bad "env file $file is 600 root (is $mode)"; fi
 done
 [ "$found_env" -eq 1 ] || bad "env files present under $ENV_ROOT/<environment>/"
+# --- One Cloudinary cloud per environment (T9.6): web shows the photos that api-admin uploads. Only the name is printed. ---
+for env in staging production; do
+  [ -s "${MC_STATE_ROOT:-/var/lib/masjid-connect}/$env/releases.log" ] || continue
+  [ -s "$ENV_ROOT/$env/web.env" ] && [ -s "$ENV_ROOT/$env/api-admin.env" ] && [ -s "$ENV_ROOT/$env/worker.env" ] || continue
+  clouds=$(for file in web api-admin worker; do
+    name=$(sed -n 's/^CLOUDINARY_CLOUD_NAME=//p' "$ENV_ROOT/$env/$file.env" | tail -n 1)
+    echo "${name:-(empty in $file.env)}"
+  done | sort -u)
+  if [ "$(wc -l <<<"$clouds")" -eq 1 ] && [[ "$clouds" != "(empty"* ]]; then
+    ok "$env: web, api-admin and worker use the same Cloudinary cloud"
+  else
+    bad "$env: web, api-admin and worker use the same Cloudinary cloud (found: $(tr '\n' ' ' <<<"$clouds"))"
+  fi
+done
 # --- Origin TLS files per environment (PROGRESS F34): Caddy refuses to start on a malformed file --------------------
 STATE_ROOT=${MC_STATE_ROOT:-/var/lib/masjid-connect}
 for env in staging production; do

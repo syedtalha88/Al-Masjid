@@ -19,6 +19,17 @@ echo "2026-10-16T00:00:00Z abc def" >/var/lib/masjid-connect/staging/releases.lo
 printf 'APP_HOST=app-staging.example.test\n' >/etc/masjid-connect/staging/web.env
 chmod 600 /etc/masjid-connect/staging/web.env
 
+# One Cloudinary cloud in the three files (T9.6)
+label="staging: web, api-admin and worker use the same Cloudinary cloud"
+echo 'CLOUDINARY_CLOUD_NAME=cloud-a' >>/etc/masjid-connect/staging/web.env
+for file in api-admin worker; do install -m 600 <(echo 'CLOUDINARY_CLOUD_NAME=cloud-a') "/etc/masjid-connect/staging/$file.env"; done
+expect "one cloud in web, api-admin and worker" PASS "$label"
+echo 'CLOUDINARY_CLOUD_NAME=cloud-b' >/etc/masjid-connect/staging/worker.env
+expect "another cloud in one file is reported" FAIL "$label"
+echo 'CLOUDINARY_CLOUD_NAME=' >/etc/masjid-connect/staging/worker.env
+expect "an empty name is reported" FAIL "$label"
+echo 'CLOUDINARY_CLOUD_NAME=cloud-a' >/etc/masjid-connect/staging/worker.env
+
 # Recorded failures
 expect "no failure markers" PASS "no recorded deploy / log-archive failures"
 mkdir -p /var/lib/masjid-connect/failures

@@ -120,6 +120,8 @@ cp "$root/admin.before" "$root/staging/api-admin.env"
 gen production; got=$?
 check "production: written; external services EMPTY (no placeholders, no test secret)" \
   '[ "$got" -eq 0 ] && [ -z "$(val "$root/production/api-public.env" TURNSTILE_SECRET)" ] && [ -z "$(val "$root/production/api-admin.env" MONGODB_URI_ADMIN)" ] && [ -z "$(val "$root/production/worker.env" CF_ZONE_ID)" ] && ! grep -rq "not-set\|NOT-SET" "$root/production"'
+check "production: the Cloudinary cloud is empty in all three files, never staging's by default" \
+  '[ "$(cat "$root"/production/{api-admin,worker,web}.env | grep -cx "CLOUDINARY_CLOUD_NAME=")" -eq 3 ] && ! grep -rqF "$(val "$root/staging/web.env" CLOUDINARY_CLOUD_NAME)" "$root/production"'
 check "production: grievance sealing lines present and EMPTY (owner step O53)" \
   'grep -qx "GRIEVANCE_SEAL_PUBLIC_KEY=" "$root/production/api-public.env" && grep -qx "GRIEVANCE_SEAL_KEY_ID=" "$root/production/api-public.env" && grep -qx "GRIEVANCE_SEAL_PRIVATE_KEY=" "$root/production/api-admin.env" && grep -qx "GRIEVANCE_SEAL_KEY_ID=" "$root/production/api-admin.env" && ! grep -q "^GRIEVANCE_SEAL_OLD_KEYS" "$root/production/api-admin.env"'
 check "production: 24 h payment hold, indexable app, own encryption key id" \

@@ -135,9 +135,11 @@ TRUSTED_PROXY_MODE=cloudflare"
 encryption="FIELD_ENCRYPTION_KEY=$encryption_key
 FIELD_ENCRYPTION_KEY_ID=$encryption_id${encryption_old:+
 FIELD_ENCRYPTION_OLD_KEYS=$encryption_old}"
+# The cloud name is not a secret, but production's is the owner's decision (DECISIONS #243): never staging's by default.
+cloud_name() { external "$1" CLOUDINARY_CLOUD_NAME g0ytozsb; }
 cloudinary() { # <file>
   printf 'CLOUDINARY_CLOUD_NAME=%s\nCLOUDINARY_API_KEY=%s\nCLOUDINARY_API_SECRET=%s' \
-    "$(keep "$1" CLOUDINARY_CLOUD_NAME g0ytozsb)" \
+    "$(cloud_name "$1")" \
     "$(external "$1" CLOUDINARY_API_KEY 000000)" \
     "$(external "$1" CLOUDINARY_API_SECRET PHASE3-cloudinary-not-set)"
 }
@@ -176,7 +178,7 @@ ADMIN_HOST=admin$prefix.$DOMAIN
 MEDIA_ORIGIN=$media_origin
 MEDIA_HOST=media$prefix.$DOMAIN
 MEDIA_BACKEND=cloudinary
-CLOUDINARY_CLOUD_NAME=$(keep web.env CLOUDINARY_CLOUD_NAME g0ytozsb)
+CLOUDINARY_CLOUD_NAME=$(cloud_name web.env)
 CSP_CONNECT_EXTRA=$(old web.env CSP_CONNECT_EXTRA)
 APP_ROBOTS=$robots
 CADDY_TLS=origin"
@@ -244,6 +246,7 @@ echo "  VITE_PUBLIC_MEDIA_ORIGIN=$media_origin"
 if [ "$ENVIRONMENT" = production ]; then
   echo "Still EMPTY until the owner fills them (production refuses to boot without them): MongoDB URIs,"
   echo "  TURNSTILE_SECRET, CLOUDINARY_API_KEY/SECRET, CF_API_TOKEN_PURGE, CF_ZONE_ID (PROGRESS F31),"
+  echo "  CLOUDINARY_CLOUD_NAME (the same in api-admin, worker and web; without it in web.env no photo is shown),"
   echo "  GRIEVANCE_SEAL_* (api-public: public key + id, api-admin: private key + id — owner step O53)."
 else
   echo "Placeholders to replace later (PROGRESS F31): MongoDB URIs (Phase 1), TURNSTILE_SECRET (Phase 1),"
