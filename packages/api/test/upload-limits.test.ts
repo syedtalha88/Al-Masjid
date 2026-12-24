@@ -368,3 +368,44 @@ describe('who holds a place', () => {
     expect(reports()).toHaveLength(1);
   });
 });
+
+describe('rights are checked again when the file has arrived', () => {
+  it.each([
+    ['the session was ended', () => null, 401, 'SESSION_REQUIRED'],
+    ['the admin left this masjid', (admin: string) => sessionOf(admin, { masjid: '2' }), 404, 'MASJID_NOT_FOUND'],
+    ['read-only mode was switched on', (admin: string) => sessionOf(admin, { readOnly: true }), 503, 'READ_ONLY_MODE'],
+  ] as const)('%s meanwhile → refused, nothing is done with the file', async (_name, later, status, code) => {
+    const { open, path, upload, seen, access } = await start();
+    const request = open(path(OWN), HEAD.length + 1 + END.length);
+    request.send(HEAD);
+    await sleep(60);
+    access.of = later;
+    request.send(`x${END}`);
+    expect(await request.answered()).toMatchObject({ status, code });
+    expect(seen.handled).toBe(0);
+    access.of = sessionOf;
+    expect(await upload('3')).toBe(201); // the place was given back
+  });
+
+  it('the rate limits count an upload once', async () => {
+    const { upload, seen } = await start();
+    expect(await upload('3')).toBe(201);
+    expect(seen).toEqual({ handled: 1, limited: 1 });
+  });
+});
+
+describe('an upload route for a session names its masjid', () => {
+  it.each(['/files', '/masjids/:id/files', '/masjids/:masjidIdOther/files'])('%s → refused when defined', (path) => {
+    expect(() =>
+      defineRoute({
+        method: 'post',
+        path,
+        summary: 'test',
+        auth: 'session',
+        upload: { maxBytes: 1 },
+        responses: { 204: z.undefined() },
+        handler: ({ reply }) => reply(204, undefined),
+      }),
+    ).toThrow(/:masjidId/);
+  });
+});

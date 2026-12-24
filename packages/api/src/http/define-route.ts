@@ -193,15 +193,16 @@ const clockOf = (req: Request): Clock => {
   return isClock(value) ? value : systemClock;
 };
 
+/** Does the path name the masjid an upload is for? Every upload route for masjid admins must (checked when defined). */
+const NAMES_MASJID = /\/:masjidId(?:\/|$)/;
+
 /**
- * An upload to `/masjids/:masjidId/…` must be for one of the session's own masjids.
+ * An upload by a session goes to `/masjids/:masjidId/…` and must be for one of the session's own masjids.
  *
  * @throws the same 404 `MASJID_NOT_FOUND` as the handler for any other id, also a malformed one.
  */
 function requireOwnUploadTarget(req: Request, { scope }: AuthedSession): void {
-  const target = req.params['masjidId'];
-  if (target === undefined) return;
-  const id = parseId(target.toString());
+  const id = parseId(String(req.params['masjidId']));
   if (!id) throw new ApiProblem(404, 'MASJID_NOT_FOUND');
   requireOwnMasjid(scope, id);
 }
@@ -220,6 +221,7 @@ export const toOpenApiPath = (path: string): string => path.replace(/:([A-Za-z0-
  * 2. rejects `$`/`.` keys anywhere in params/query/body (R11),
  * 3. validates params/query/body with strict Zod objects → 400 `VALIDATION_FAILED` with field paths (never the raw
  *    input),
+ *    An `upload` is read only now; step 0 is then repeated, because the file may have taken two minutes to arrive,
  * 4. calls the handler and validates its body against the declared response schema — undeclared fields
  *    are stripped, so internal fields can't leak; a contract violation is a 500 (logged),
  * 5. sets `Cache-Control` (default `no-store`).
@@ -242,9 +244,14 @@ export function defineRoute<
   const declared = spec.rateLimit !== undefined && spec.rateLimit.length > 0;
   const rateLimit: readonly RateLimitRule[] = declared ? spec.rateLimit : [defaultRouteRule(spec.method, spec.path)];
   if (spec.upload && spec.request?.body) throw new Error('defineRoute: `upload` and `request.body` exclude each other');
+  // Super Admins may write to every masjid; their routes name it `:id`.
+  const ownMasjidOnly = spec.upload !== undefined && (spec.auth === 'session' || spec.auth === 'session_step_up');
+  if (ownMasjidOnly && !NAMES_MASJID.test(spec.path)) {
+    throw new Error('defineRoute: an upload route for a session must name its masjid as `:masjidId`');
+  }
 
-  const handle: RequestHandler = async (req, res) => {
-    const clock = clockOf(req);
+  /** Who asks, and may they do this now (step 0)? */
+  const admit = async (req: Request, clock: Clock) => {
     const device = isDeviceAuth(spec.auth) ? await authenticateDevice(req, spec.auth) : undefined;
     const authed = isDeviceAuth(spec.auth) ? undefined : await authenticateRequest(req, spec.auth, clock.now());
     if (
@@ -263,6 +270,13 @@ export function defineRoute<
     ) {
       throw new ApiProblem(503, 'READ_ONLY_MODE');
     }
+    return { device, authed };
+  };
+
+  const handle: RequestHandler = async (req, res) => {
+    const clock = clockOf(req);
+    const admitted = await admit(req, clock);
+    const { device, authed } = admitted;
     await enforceRateLimits(
       req,
       rateLimit,
@@ -276,9 +290,9 @@ export function defineRoute<
     const params = parsePart('params', paramsSchema, req.params) as z.output<P>; // parsed by P's schema
     const query = parsePart('query', querySchema, req.query) as z.output<Q>; // parsed by Q's schema
     if (!spec.upload && isMultipart(req)) throw new ApiProblem(415, 'UNSUPPORTED_MEDIA_TYPE');
-    // authenticateRequest returns a session exactly for the session modes, authenticateDevice a device for 'device'.
-    const auth = (device ?? authed) as AuthFor<A>;
-    const run = async (file: Upload | undefined) => {
+    const run = async (file: Upload | undefined, { device, authed } = admitted) => {
+      // authenticateRequest returns a session exactly for the session modes, authenticateDevice a device for 'device'.
+      const auth = (device ?? authed) as AuthFor<A>;
       const body = parsePart('body', bodySchema, req.body) as z.core.output<B>; // parsed by B's schema
       return spec.handler({
         auth,
@@ -294,9 +308,17 @@ export function defineRoute<
       });
     };
     const receive = async (limits: UploadLimits) => {
-      // Before a byte of the body is read; the handler's own checks come after it.
-      if (authed) requireOwnUploadTarget(req, authed);
-      return withUpload(req, limits, run, {
+      const checkTarget = (by: AuthedSession | undefined) => {
+        if (by && ownMasjidOnly) requireOwnUploadTarget(req, by);
+      };
+      checkTarget(authed); // before a byte of the body is read; the handler's own checks come after it
+      const use = async (file: Upload) => {
+        // The rate limits have counted this request already; who asks is looked up again, as it is now.
+        const now = await admit(req, clock);
+        checkTarget(now.authed);
+        return run(file, now);
+      };
+      return withUpload(req, limits, use, {
         holder: authed?.session.adminId.toHexString(),
         onHandlerStuck: () => {
           loggerOf(req).error({ route: spec.path }, 'upload: the handler does not finish; its place stays taken');
