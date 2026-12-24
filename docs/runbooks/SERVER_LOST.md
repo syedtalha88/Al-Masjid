@@ -255,23 +255,18 @@ Before you go on to step 8 of part A2:
 12. **Do donors really see what stands in `payment_live`?** The app reads this list through a window in the database (a "view"). With the stolen passwords a stranger can change the window: then
     the list is right, but donors see another UPI ID. A new server does **not** repair that. This test finds it, and every other change of the same kind.
 
-    On the new server, after step 10. First `sudo -i`. Then copy the whole block (`<commit>` = the version that ran last, from part A2, step 2). It takes some minutes and only reads:
+    On the new server, after step 10. It only reads and starts nothing:
 
     ```bash
-    cd "$(mktemp -d)" && git clone --quiet https://github.com/syedtalha88/Al-Masjid.git . && git checkout --quiet --detach <commit>
-    NODE=$(grep -oE 'node:[0-9][^ ]+' infra/docker/server.Dockerfile | head -n 1)
-    docker run --rm -v "$PWD:/w" -w /w -e COREPACK_ENABLE_DOWNLOAD_PROMPT=0 "$NODE" sh -c 'corepack enable && pnpm install --frozen-lockfile --ignore-scripts --filter . --filter "@mc/db..."'
-    docker run --rm -v "$PWD:/w:ro" -w /w --env-file /etc/masjid-connect/staging/migrate.env "$NODE" node scripts/db-migrate.ts --check
+    sudo /usr/local/lib/masjid-connect/deploy.sh staging --check-schema
     ```
 
-    - Good: the last line is `db:schema:check — masjid_connect matches the schema`. Go on, and leave this window open for step 15.
-    - It says `drifted:` with lines below it, for example `v_pub_payment_profiles: view definition differs`? **Don't start the server.** Make a screenshot and call Claude Code: the
+    - Good: the last line is `check-schema: the database matches release …`. Go on.
+    - It says `the database differs`, with lines above it, for example `v_pub_payment_profiles: view definition differs`? **Don't start the server.** Make a screenshot and call Claude Code: the
       database must be put right first. Then do this step again.
-    - Any other error: the test did not run. Don't start the server. Call Claude Code.
+    - `the schema check did not run`, or any other error: nothing is known. Don't start the server. Call Claude Code.
 
-    🧪 Tried on a PC with a test database (a changed window was found). Never tried with Atlas.
-    The live app: the same with `production`, and its version from
-    <https://github.com/syedtalha88/Al-Masjid/releases/download/production-current/release-manifest.json>.
+    🧪 Tried on a PC with the real program and a test database (a changed window was found). Never tried on the server or with Atlas. The live app: the same with `production`.
 13. **Only the live app, with Claude Code: compare with a copy from before the break-in** 🧪. It works only if the backup is on (O85). Atlas keeps the minutes only for a limited time, so do the first point
     **today**.
     - Atlas → **Backup** → the live cluster → **Point in Time Restore** → a minute **before** the first strange thing → into a **new** cluster. The steps are 1 to 3 of O86 in
@@ -285,9 +280,13 @@ Before you go on to step 8 of part A2:
 15. **Always, also when steps 11 to 14 found nothing: make every phone load everything again.** A phone keeps what it saw during the break-in, also a stranger's UPI ID, and takes it for right as long as the
     masjid has the same version number. A repair in the database does not change that number. This gives every masjid a new, much higher one:
 
-    In the window of step 12 (closed? `sudo -i`, then the first three lines of its block again):
+    On the new server, first `sudo -i`, then copy the whole block (`<commit>` = the version that ran last, from part A2, step 2; for the live app from
+    <https://github.com/syedtalha88/Al-Masjid/releases/download/production-current/release-manifest.json>). It takes some minutes:
 
     ```bash
+    cd "$(mktemp -d)" && git clone --quiet https://github.com/syedtalha88/Al-Masjid.git . && git checkout --quiet --detach <commit>
+    NODE=$(grep -oE 'node:[0-9][^ ]+' infra/docker/server.Dockerfile | head -n 1)
+    docker run --rm -v "$PWD:/w" -w /w -e COREPACK_ENABLE_DOWNLOAD_PROMPT=0 "$NODE" sh -c 'corepack enable && pnpm install --frozen-lockfile --ignore-scripts --filter . --filter "@mc/db..."'
     docker run --rm -v "$PWD:/w:ro" -w /w --env-file /etc/masjid-connect/staging/worker.env "$NODE" node scripts/raise-versions.ts
     ```
 

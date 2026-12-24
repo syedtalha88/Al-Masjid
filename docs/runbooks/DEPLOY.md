@@ -3,7 +3,7 @@
 > For the owner. How a change gets from GitHub to staging and production, how to undo it, and where secrets live.
 > Background: DECISIONS #21, #27, #42, #49, #55, #57, #59. **Status (16 Oct 2026): staging is live** —
 > https://app-staging.almasjids.com and https://admin-staging.almasjids.com, deployed automatically from `main`.
-> Production goes live in Phase 9.
+> Production goes live in Phase 9: [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md).
 > **Something is wrong right now?** Start with the [runbook index](README.md): what is wrong → which page.
 
 **Reaching the server:** WireGuard app → activate `masjid-server` → `ssh talha@10.66.0.1`. Public SSH is closed. If
@@ -35,9 +35,13 @@ push to main ──► CI (5 checks) ──► all green? ──► "Release to 
 2. GitHub → **Actions** → **Deploy production** → **Run workflow** → paste the commit SHA that runs on staging.
 3. GitHub asks **you** to approve (Environments → `production` → required reviewer — guide check 0.17).
 4. The workflow re-uses the exact server image staging ran (same digest, never rebuilt), builds the production web
-   image and writes the production manifest. The production VPS picks it up (**T0.14 / Phase 9**).
+   image and writes the production manifest. The server picks it up within a minute, like staging.
 
-Database migrations will also need your approval in production (Phase 1 adds them).
+Your approval in step 3 covers the database changes of that version too: the server runs them by itself just before the new version starts.
+The very first time: [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md).
+
+⚠ **Server scripts are shared by staging and production.** After `provision.sh host <commit>` for a new staging version, production keeps running, but its `--restart`, `--rollback`, `--verify-roles` and `--check-schema`
+refuse until production has a version with the same server files. So release that version to production soon afterwards. In a hurry? Run the `provision.sh host …` command that the error prints; then staging waits instead (PROGRESS F102).
 
 ### What is running, and why did a deploy fail?
 
@@ -120,7 +124,9 @@ commit — a staging release always follows a green CI run on `main`).
 | New host scripts / router config / systemd units (a commit Claude Code tells you about) | `curl -fsSLO …/<sha>/infra/vps/provision.sh` + sha256 check, then `sudo bash provision.sh host <sha>` — the host layer never updates itself from a release (DECISIONS #59) |
 | Cloudflare e-mails "Authenticated Origin Pulls certificate expires" (30 and 14 days before; the client certificate is valid 2 years from 14 Oct 2026) | As root in `/etc/masjid-connect/aop/`: create a new key + CSR and sign it with `ca.key` exactly as in DECISIONS #57 / `infra/cloudflare/README.md` §2, upload it in **SSL/TLS → Origin Server → Authenticated Origin Pulls → Zone-level**, delete the new `leaf.key` from the server. The server side (our CA) does not change. **After a break-in this is not enough**, because `ca.key` was on the server: [KEY_ROTATION.md, certificates after a break-in](KEY_ROTATION.md#certificates-after-a-break-in) |
 | Origin CA certificate (valid until Oct 2041) | Create a new one in **SSL/TLS → Origin Server**, replace `certs/origin.pem` + `origin-key.pem` (root:1000, 640) — **including the `-----BEGIN …-----` and `-----END …-----` lines** (on 16 Oct 2026 they were missing and Caddy refused to start). Run `check.sh` (it now checks that both files parse and match), then `deploy.sh <env> --restart`. After a break-in also **revoke** the old one: [KEY_ROTATION.md](KEY_ROTATION.md#certificates-after-a-break-in) |
-| Production goes live (Phase 9) | Production signing key exactly like staging's (T0.14 plan step B) but with `masjid-connect-production` and the `production` environment (secret `RELEASE_SIGNING_KEY`, deployment branches = `main`, required reviewer = you); `make-env.sh production`; fill the external values it leaves empty; `systemctl enable --now mc-deploy@production.timer` |
+| Production goes live (Phase 9) | [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md), step by step |
+| Is the database still built as it should be? After repairs in Atlas, after a restore, or when in doubt | `sudo /usr/local/lib/masjid-connect/deploy.sh <env> --check-schema`. It only reads. Good: `the database matches release …`. `differs`: change nothing, call Claude Code |
+| Is the app all right, seen from outside? After every production release | On the PC: `pnpm smoke:production --app … --admin … --media … --release <commit>` ([how](PRODUCTION_SETUP.md#part-8--is-it-really-good--30-min)). It only reads |
 
 ## 6. If something goes wrong
 

@@ -104,6 +104,8 @@ Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Resource-Policy: same-site
 X-Frame-Options: DENY
 ```
+- HSTS is sent **without `preload`** until the owner has decided and every subdomain is checked: hard to undo (DECISIONS #29; `docs/runbooks/PRODUCTION_SETUP.md` part 9). The media origin sends HSTS too.
+- Search engines: `X-Robots-Tag` decides, `robots.txt` allows everything on purpose. Shared posts `/p/*` are `noindex, nofollow` in production too, because dua requests name ill and deceased people (DECISIONS #244).
 - Admin origin: same, minus YouTube/Turnstile entries where unused, plus `X-Robots-Tag: noindex, nofollow`.
 - API JSON responses additionally: `Cache-Control` per 01 §5.2 (default `no-store`), `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`.
 - Caddy removes the `Server` header; Express `x-powered-by` disabled.
@@ -163,7 +165,8 @@ X-Frame-Options: DENY
 ## 13. Incident response (implementation hooks; procedure in owner docs)
 - Kill switches (Super Admin): suspend masjid, stop showing one UPI ID (★, #233), revoke admin, global "pause all push" flag, maintenance banner, global read-only mode flag (admin writes return 503 with friendly message; approved UPI changes wait — #233).
 - Infrastructure switches (runbook): Cloudflare "Under Attack" mode, scale API replicas, stop `worker` (halts all pushes), rotate a process's DB password in Atlas (cuts that process off instantly).
-- Alerting: Sentry error spike, job failure rate > 5%, push success < 90%, 5xx rate > 1%, SLA timers, Atlas alerts, VPS resource alerts → Super Admin push + email (via Sentry/uptime tool).
+- The live database can be compared with the release's schema without changing anything: `deploy.sh <env> --check-schema` (a changed view could show donors another UPI ID).
+- Alerting (what exists and what is missing: PROGRESS F89): Sentry error spike, job failure rate > 5%, push success < 90%, 5xx rate > 1%, SLA timers, Atlas alerts, VPS resource alerts → Super Admin push + email (via Sentry/uptime tool).
 - Forensics: audit log + request ids + 180-day logs (encrypted VPS archive, DECISIONS #40; search by date with `infra/vps/log-search.sh`) + Atlas audit/access logs.
 - Data repaired in the database itself, or restored: `scripts/raise-versions.ts` before anybody uses the app again, or phones keep what they loaded meanwhile (UPI IDs too; DECISIONS #231).
 - Breach → owner follows `owner/LEGAL_THINGS_I_NEED_TO_DO_MYSELF.md §Incident` (CERT-In 6h, DPDP Board/principals).

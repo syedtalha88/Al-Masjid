@@ -1,0 +1,80 @@
+# Launch checklist (PHASE_09 T9.9)
+
+> Started 24 Dec 2026. A box is ticked only with its proof beside it. "Waits for" names the owner task ([list](../owner/MY_PENDING_TASKS.md)), follow-up (F…, [PROGRESS](PROGRESS.md)) or decision (#…, [DECISIONS](DECISIONS.md)).
+> **Part A** must be complete before the first pilot masjid uses the live app. **Part B** comes on top before everybody may use it.
+> A tick from staging does not count for a line that says "production".
+
+## Part A — before the pilot (2–3 masjids)
+
+### A1. Security (Claude Code proves, you sign)
+
+- [x] ASVS level 2 checklist and abuse tests written, findings fixed or accepted — [checklist](security/ASVS_L2_CHECKLIST.md), [abuse tests](security/ABUSE_TESTS.md)
+- [ ] Its open lines (§18) closed: scan of staging with a logged-in admin (ZAP full), header grades on production — waits for: Phase 9 on staging, T9.6
+- [ ] Security review of the **whole** code, no HIGH or MEDIUM — waits for: end of Phase 9 (exit criterion)
+- [ ] CI completely green on the commit that goes live — run: …
+- [ ] Production set up, `check.sh` 0 FAIL, `--verify-roles` PASS, `--check-schema` matches — [guide](runbooks/PRODUCTION_SETUP.md), waits for: O105
+- [ ] Production smoke test complete (13 lines, [template](phases/_REPORT_TEMPLATE.md)) — waits for: O105
+- [x] The live build refuses draft legal texts, test keys and staging addresses — `packages/i18n/src/legal.test.ts`, `packages/shared/src/env.test.ts`
+- [ ] Production keys are all new, offline copy made, signing key only in GitHub — waits for: O105, O89
+- [ ] Super Admin with two passkeys on two devices, and a backup person — waits for: O41 (production: O105)
+- [ ] Changing keys practised once — waits for: O91
+- [ ] Decided: one server for both (pilot), Cloudinary for production, repository public or private — waits for: O104 (#243, #245), O40
+- [ ] **Signed by the owner:** name of the version, date
+
+### A2. Legal (you and your lawyer)
+
+- [ ] Privacy, terms, content policy, grievance page and undertaking reviewed; Hindi, Urdu, Telugu by a person — waits for: O55
+- [ ] Legal list, stage B, done — waits for: O34 ([list](../owner/LEGAL_THINGS_I_NEED_TO_DO_MYSELF.md))
+- [ ] Grievance Officer with name, e-mail and address in the live app, reachable every day — waits for: O33
+- [ ] Urgent complaints through the contact form: decided and built — waits for: O79 (#222)
+- [ ] Paperwork of each pilot masjid: authorization letter, UPI proof, signed undertaking — waits for: O34 (B3)
+- [ ] Quran, hadith and duas: licensed and checked by a scholar, imported on production — waits for: O32, O63, O73
+- [ ] Notice templates and app texts checked by translators — waits for: O30, O31
+- [ ] CERT-In contact saved, 6-hour rule read — waits for: O34 (B7), O90
+- [ ] **Signed by the owner:** date, name of the lawyer's letter
+
+### A3. The app works and somebody watches
+
+- [x] Phases 00, 01 and 02 accepted by the owner — [reports](reports/)
+- [ ] Phases 03 to 08 tested by the owner on real phones — waits for: O25, O26, O28, O29, O38, O49 to O51, O54, O56 to O58
+- [ ] Errors reach you: Sentry with e-mail — waits for: O6, O52
+- [ ] Somebody notices when it is down: uptime monitor on the production addresses — waits for: O84
+- [ ] The server watches itself and sends alerts — built and tested in CI; on the server: O83, O45
+- [ ] Known gaps in the alerts accepted (5xx rate, push success rate, SSH login, CPU) — F89
+- [ ] Database backup to any minute is on, for production — waits for: O85
+- [x] Restore tried with a local copy — [drill](reports/DRILL_2026-12-23_LOCAL_RESTORE.md)
+- [ ] Restore tried on Atlas — waits for: O86
+- [x] Emergency pages written, every step doable without code knowledge — [index](runbooks/README.md)
+- [ ] Emergency pages read, contact card on paper, incident text translated — waits for: O90
+- [ ] Offline copy of the server's settings opens with the key on the stick — waits for: O87, O89
+- [ ] Quick-start guide for masjid admins approved — waits for: O76
+
+## Part B — before the public launch (on top of part A)
+
+### B1. Security
+
+- [ ] Independent penetration test, findings fixed — waits for: O42
+- [ ] One server or two decided again, with what the pilot showed — #245
+- [ ] Server rebuilt from nothing in a drill, with the time — waits for: O88
+- [ ] Alerts complete — F89
+- [ ] After a break-in: live data can be compared with a copy by command — F96
+- [ ] HSTS preload: decided yes or no (hard to undo; not needed for the launch) — O106
+- [ ] **Signed by the owner:** date
+
+### B2. Legal
+
+- [ ] Texts still right after the pilot (new services, new data?) — lawyer
+- [ ] Google Play: Data safety form equals what the app does — waits for: O102
+- [ ] **Signed by the owner:** date
+
+### B3. Speed, access, store, pilot
+
+- [ ] Speed signed off: cheap phone measured, opening a masjid inside the limit, database connections decided — [report](reports/PERF_T9.3.md), waits for: O96, F98, O95 (#235)
+- [ ] Load measured on the real server with Cloudflare — [local report](reports/LOAD_T9.2.md), waits for: O94
+- [x] Large letters, contrast, focus and screen reader checked automatically — [report](reports/A11Y_T9.4.md)
+- [ ] Screen reader and large letters on real phones — waits for: O80 (#226), O81
+- [ ] Android app: installs, links open in it, notifications arrive, no address bar — waits for: O97 to O101
+- [ ] Closed test done, store page approved — waits for: O102, O103
+- [ ] Pilot feedback read, everything serious fixed — waits for: the pilot (O78)
+- [ ] `almasjids.com` without `app.` leads to the app — with O106 or earlier
+- [ ] **Signed by the owner:** date. Then the launch may start.

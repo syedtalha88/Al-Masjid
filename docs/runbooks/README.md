@@ -16,6 +16,7 @@ Never put a password, a key, a phone number or the server's address in these pag
 | Notifications do not arrive, alert "Background work is late" | [PUSH_OUTAGE.md](PUSH_OUTAGE.md) |
 | Photos or voice notes do not load, "Media storage 70% / 90% used" | [CLOUDINARY.md](CLOUDINARY.md) |
 | A password or key was seen by someone, or it is time to change them | [KEY_ROTATION.md](KEY_ROTATION.md) |
+| The live app is set up for the first time | [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) |
 | The app is broken since the last update | [DEPLOY.md §3](DEPLOY.md#3-rollback) (go back one version) |
 | Someone asks: "delete my data" | [DATA_DELETION.md](DATA_DELETION.md) |
 | Alert "A server part keeps failing" or "Server memory almost full" | [SERVER_PART_FAILING.md](SERVER_PART_FAILING.md) |

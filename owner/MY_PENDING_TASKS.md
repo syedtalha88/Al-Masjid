@@ -2,10 +2,14 @@
 
 > Things only I can do. Tick them as I go and tell Claude Code "O<n> done".
 > The same list is kept in `docs/PROGRESS.md` → "Waiting for the owner".
-> Last updated: 19 Dec 2026 — **O60 done; the demo build is merged into `main` → staging. Next: O62 / O61 / O48 Part 2 in one SSH session.** Earlier 19 Dec: O65, O64 (bayans) and Part 1 of O62 / O61 / O48 done. 15 Dec 2026 — **O53 done (grievance seal key g1 on staging; both APIs healthy). Next: O8.** 14 Dec 2026 — **O59 done (17/17 PASS). Phase 9 started; T9.1 (security hardening) done on Claude Code's side.
-> New setup task O60 (Atlas roles for Phase 9) — needed before Phase 9 reaches staging.** Earlier, 13 Dec 2026: **New split (my rule, DECISIONS #183):** **A — Setup** I do now, one by one, in the
-> order below (starting with **O59**). **B — Checks, testing and reviews** are moved to one verification pass after
-> Phase 9 / post-launch; Claude Code doesn't ask for them before then. Phase 9 waits until I say "start Phase 9".
+> Last updated: 24 Dec 2026. Setup tasks I do now, one by one. Checks, testing and reviews come in one pass after Phase 9 (my rule, DECISIONS #183).
+>
+> **What first:**
+> 1. **O83**, as soon as Claude Code says the build is on `main`. Until then staging keeps the old version. Then O74.
+> 2. **Start early, others need days or weeks:** O55 (lawyer), O31 and O32 (translators, scholar), O97 (Google checks your ID).
+> 3. **Decide, a few minutes each:** O104, O79, O40, O98, O95.
+> 4. **Setup:** O6 and O52, O8, O84, O89, O87, O90, O91, O41.
+> 5. **The live app:** O105, when O55, O6 and O104 are done. What is still missing for the pilot: [launch checklist](../docs/LAUNCH_CHECKLIST.md).
 >
 > **Safety rules for every step:** never paste a private key or password into chat or send one to anyone.
 > Public keys (they start with `ssh-ed25519`, `age1…` or a WireGuard *public* key) are fine to share.
@@ -55,23 +59,21 @@
 > translations, legal review, pen test. They move to **one verification pass after Phase 9 / post-launch**; Claude Code
 > doesn't ask for them before then. Tell Claude Code "O<n> done" and it checks.
 
-### ★ 0 — Your 7 post-demo fixes (20 Dec 2026) — they are on staging after the push
+### ★ 0 — Right after the next staging update
 
 | # | What | Time |
 |---|---|---|
+| O83 | **Server scripts update. First thing after the merge to `main`:** Claude Code gives you the commit and the fingerprint. Staging keeps running the old version until this is done. One run covers everything since 22 Dec (server watch, log search, Redis settings, live app before staging, database check). Steps in "O83" below. Before O84 and O87 | 10 min |
+| O74 | **Quick look on staging after the deploy (about 10 min, on your phone):** ① a masjid photo and a notice photo look sharp in the musalli app; ② a voice note plays: record a short one in the admin app first (this was O71); ③ Super Admin → Add masjid → paste a `maps.app.goo.gl` link → the location is read; ④ open a notification → the unread number goes down; ⑤ admin → Hadith/Ayah → **Only a voice note** → publish without a title; ⑥ the library is small now (40 ayat, 50 hadith — your 20 Dec request): search "2:255", "surah 112", a word in Urdu. Nothing to set up: migration 0032 and the search-text refresh run by themselves, with no new Atlas role. | 10 min |
 | O73 | **Decide the adhkar source** (DECISIONS #215): get written permission for *Hisn al-Muslim* from binwahaf.com, IslamHouse / Rowwad, or the hisnmuslim.com operator (recommended); **or** send a scholar-checked adhkar spreadsheet; **or** tell Claude Code to move the paragraph-long "adhkar" into hadith for now (the Adhkar screen would then be empty). Claude Code may not write adhkar itself. | your call |
-| ~~O75~~ | ✅ **Done 23 Dec 2026** — GitHub CLI installed on this PC and signed in | – |
-| O74 | **Quick look on staging after the deploy (about 10 min, on your phone):** ① a masjid photo and a notice photo look sharp in the musalli app; ② a voice note plays (this also closes O71); ③ Super Admin → Add masjid → paste a `maps.app.goo.gl` link → the location is read; ④ open a notification → the unread number goes down; ⑤ admin → Hadith/Ayah → **Only a voice note** → publish without a title; ⑥ the library is small now (40 ayat, 50 hadith — your 20 Dec request): search "2:255", "surah 112", a word in Urdu. Nothing to set up: migration 0032 and the search-text refresh run by themselves, with no new Atlas role. | 10 min |
 
-### ★ 1 — Before the client demo on 19 Dec 2026 — do these now, in this order (DECISIONS #202)
+### ★ 1 — Left over from the demo, on staging
 
 | # | What | Time |
 |---|---|---|
 | O72 | **Clear the red banner before the demo**: Super Admin → Settings → **Incident banner** — it says "Assalamualaikum" in all 4 languages and shows as a red warning on every musalli Home. Empty all 4 fields → Save. (Only for outages.) | 1 min |
-| O71 | **One voice note on staging**: in the admin app (demo masjid) record a short voice note on any post and publish; tell Claude Code — it checks the recording plays through `media-staging` (AAC, `audio_m4a`) | 3 min |
 | O33 | **Not done yet (staging still shows "NOT SET", checked 19 Dec 15:40)** — **Grievance Officer details**: name, email and address in Super Admin → Settings (the app hides the contact link while the "NOT SET" placeholders are there) | 5 min |
 | O45 | **Open the admin app once on each phone that should get alerts.** This links the phone to the new alert setup (F65) | 1 min |
-| — | **The demo phone:** install both apps from staging and do the dry run with `owner/DEMO_SCRIPT.md` ("Before the demo" first) | 30 min |
 
 **Done 19 Dec 2026:** ✅ O70 (strict transformations ON — ad-hoc sizes 401, named sizes 200, checked 20:50) · ✅ O62 · O61 · O48 Part 2 (SMTP + Google in api-admin.env, Cloudflare purge in worker.env; login shows e-mail + "Continue with Google") · ✅ O68 (Atlas roles from `27ed54f`, #208; `--verify-roles` all PASS on the new build) · ✅ O69 (`provision.sh host 7d10851`, #209 — `web` joins `egress`; all 6 photo sizes 200 through media-staging) · ✅ Cloudinary: new worker key; both keys given upload (create) rights; the demo masjid with its photo exists · ✅ O30 (starter notice templates added, translations reviewed, activated — Claude Code checks the 4 languages incl. "No water supply" in the D9 dry run) · ✅ O25 (Cloudinary `g0ytozsb`: the 7 named transformations, all allowed for strict; strict transformations ON; `media-staging` DNS proxied, same IP as `app-staging` — Claude Code saw the same Cloudflare addresses. **Still to tell Claude Code: the Cloudinary data region** (for O55). After the deploy Claude Code checks the 6 photo variants of the demo masjid through `media-staging` and that an ad-hoc transformation is refused) · ✅ O66 (#204 accepted: option A, staging runs the demo profile) · ✅ O60 (Atlas roles from `cb5c11d`, health db + redis ok, `o60-temp` deleted; the old staging
 build's `--verify-roles` listed only the expected *extra* privileges — `masjid_registrations` and `payment_live` for
@@ -93,9 +95,10 @@ client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 | ~~O23~~ | ✅ **Done 15 Dec 2026** — the app rule's path had a hidden leading space (`" /api/v1/"`); fixed. Admin rule changed to **Bypass cache**. Test: app `GET /api/v1/config` MISS → HIT, `/health` BYPASS, admin DYNAMIC, POST DYNAMIC. Production: same two rules with the production hostnames | – |
 | O6 | **Sentry error reporting (0.18)** — steps in the "O6" section below. Required before the pilot. Also note Sentry's data **region** (part of O55) | 15 min |
 | O52 | **Sentry e-mail alert**: Sentry → Settings → your project → Alerts. Keep (or add) the rule that e-mails you about **new issues**. A report past its deadline is sent there as "SLA deadline passed" (DECISIONS #172) | 5 min |
-| O83 | **Server scripts update** (T9.5: watches disk, memory and containers; log search). **Wait until Claude Code says the build is on `main` and gives you the commit. Then do it soon: staging keeps running the old version until this is done** (the Redis settings and the container file changed too, #232; one run covers everything). Steps in "O83" below. Do it before O84 and O87 | 10 min |
 | O84 | **Uptime monitor**: an outside service that tells you when the app is down. Needs a free account, your choice. Steps in "O84" below. O6 and O52 matter here too: without Sentry, a dead background worker can only reach you through this monitor | 20 min |
-| O85 | **Production database backups + Atlas alerts**: with the production setup (T9.6), because it needs the paid production cluster (M10). Steps in "O85" below | 15 min |
+| O104 | **Two decisions for the live app.** (1) Photos (DECISIONS #243): recommended is to ask Cloudinary's support by e-mail: "May we open a second free account that is used only for testing?" Tell Claude Code the answer. (2) One server for staging and the live app (#245): recommended is yes for the pilot, and decide again before the public launch. Say "O104: one server" or "O104: two" | 10 min |
+| O105 | **Set up the live app**: [the guide](../docs/runbooks/PRODUCTION_SETUP.md), step by step with Claude Code. O85 is part of it. **It costs money from the first part on** (database, from about 57 US dollars a month, backup extra). After O55, O6 and O104 | an afternoon |
+| O85 | **Production database backups + Atlas alerts**: inside O105. Steps in "O85" below | 15 min |
 | O86 | **Restore drill on Atlas**: practise getting the database back to a chosen minute. After O85. Costs a little, because a second cluster runs for an hour or two. Steps in "O86" below | 1–2 h |
 | O87 | **Test the log key**: prove that both copies of `masjid-logs.key` (USB stick, password manager) open the server's logs, then delete the one on the PC. After O83. Steps in "O87" below | 15 min |
 | O88 | **Rebuild drill on an empty server**: practise losing the server. Needs a **second server rented for one day**, because staging and production share your only one (DECISIONS #42). After O89. Steps in "O88" below | about 2 h |
@@ -108,7 +111,8 @@ client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 | O100 | **Copy the fingerprints** from the Play Console into the chat (public, not secret; Google may show three: all of them). Right after O99. [Step 5](GOOGLE_PLAY.md) | 5 min |
 | O102 | **Store page and Data safety form.** Only with production (T9.6), after the lawyer (O55) and the native speakers (O31). The answers are drafted. [Step 7](GOOGLE_PLAY.md) | 1–2 h |
 | O103 | **Closed test with 12 people for 14 days** (personal account only), then ask Google for production. After O102. [Step 8](GOOGLE_PLAY.md) | 14 days |
-| O40 | **GitHub repository is public**: decide whether to make it private, or keep it public and let Claude Code move the `owner/` notes (host names, SSH user name) out. Check first what going private changes on your GitHub plan (deploy approvals) | 10 min |
+| O106 | **HSTS preload: yes or no.** After the public launch, not needed for it, **hard to undo**. [Part 9 of the guide](../docs/runbooks/PRODUCTION_SETUP.md#part-9--last-and-not-in-a-hurry-hsts-preload-) says what must be true first | 10 min |
+| O40 | **GitHub repository is public**: decide whether to make it private, or keep it public and let Claude Code move the `owner/` notes (host names, SSH user name) out. **Going private on the free plan would switch off your approval step for the live app** and the protected settings (GitHub's pages, 24 Dec 2026). Recommended: stay public, move the notes out | 10 min |
 | O79 | **Decide: urgent complaints sent through the contact form** (DECISIONS #222). A complaint about an intimate picture or impersonation must be handled in 2 hours, but the contact form gives every message 24 h / 72 h, and you get the first alert only after 12 hours. Recommended: a separate choice in the form that starts the 2-hour clock and alerts you at once, plus a "treat as content report" button in Super Admin → Grievances. Tell Claude Code "O79: 1, 2, 3 or 3 + 1", and ask your lawyer whether the 2 hours run from filing. **Until then:** open Grievances several times a day and handle such complaints first; to remove the post, report it yourself in the musalli app, then remove it in Super Admin → Reports. Needed before the pilot | 10 min |
 | O41 | **Second Super Admin passkey** on another phone (My account → Add another phone), and **a backup person for grievances** | 15 min |
 | O67 | **Staging seed back (DECISIONS #204)**: after the demo, add `STAGING_SEED=test` to `/etc/masjid-connect/staging/worker.env` and restart the worker if you want the Test masjids back for testing (or leave it out to keep staging demo-only) | 2 min |
@@ -135,7 +139,7 @@ client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 | O80 | **Large letters on a real phone (T9.4), then decide #226:** (1) Android: in Chrome → Settings → Accessibility, set the largest text size or zoom, then open both apps on staging. iPhone: Safari → "Aa" → 200 %. Can you read every line on Home, Prayer Timings, a donation, and in the admin app Prayer Times and Notice? (2) Set large letters in the phone's own settings and open the installed app: today the letters stay normal. Decide whether the app should follow the phone (DECISIONS #226, recommended: yes, after this look) | 15 min |
 | O81 | **Screen reader test (T9.4):** follow `owner/SCREEN_READER_TEST.md` with TalkBack on an Android phone and VoiceOver on an iPhone: 10 short flows on staging, each with what to do and what you should hear. The automatic checks passed, but only a phone can tell you how it sounds. Most important: flow 7 (do you hear "You are facing the Qibla"?) and flow 9 (does a swipe change the time wheel?). Send your list of problems, or "O81 done, none" (DECISIONS #227) | 75 min |
 | O93 | **Switch off a UPI ID (F82, after the next staging update):** Super Admin → Masjids → a test masjid → "UPI IDs shown to donors" → **Stop showing this UPI ID**. On another phone: the UPI ID and the pay button are gone after about a minute, and the masjid's owner gets an alert. Then **Show this UPI ID again**. Also: open a donation drive, switch on flight mode: the UPI ID must disappear and a line asks you to connect to the internet (DECISIONS #233) | 10 min |
-| O94 | **Load test on staging: say yes or no (T9.2, #228).** The tests on this PC passed, but only the real server shows how fast the database answers over the network and how much Cloudflare takes off it. It needs your go, a quiet hour, and an exception in Cloudflare and the firewall for one address for that hour. **Not before Claude Code has solved F94** (the live app must have priority over staging on the shared server). Tell Claude Code "O94: yes" with a time | 15 min + 1 h waiting |
+| O94 | **Load test on staging: say yes or no (T9.2, #228).** The tests on this PC passed, but only the real server shows how fast the database answers over the network and how much Cloudflare takes off it. It needs your go, a quiet hour, and an exception in Cloudflare and the firewall for one address for that hour. **After O83** (it brings the priority of the live app over staging). Tell Claude Code "O94: yes" with a time | 15 min + 1 h waiting |
 | O95 | **Small decision (T9.2, #235):** the public API may use all 20 of its database connections at peak times. Recommended: keep it so (A). Tell Claude Code "O95: A" or "B" | 1 min |
 | O96 | **Speed test on a cheap Android phone (T9.3), after the next staging update.** Needs a phone of about ₹8,000, its USB cable and your PC with Chrome. **Phone:** (1) Settings → About phone → tap "Build number" 7 times. (2) Settings → search "USB debugging" → turn it on. (3) Connect the cable, unlock the phone. **PC:** (4) In Chrome open `chrome://inspect#devices`, tick "Discover USB devices". The phone asks "Allow USB debugging?": tap Allow. (5) On the phone open the staging musalli app in Chrome, with 3 masjids followed. On the PC click **Inspect** under its name. (6) Tab **Console**: type `[navigator.hardwareConcurrency, navigator.deviceMemory]`, press Enter, note the two numbers. (7) Tab **Performance** → the round **Record** button. On the phone, slowly: open a masjid, swipe back, tap all tabs, scroll Updates, open Add Masjid and pull it down, open Qibla. Press **Stop**. (8) Click **Download** (arrow down) → **Save trace**; leave "Include resource content" off. (9) Tell Claude Code "O96 done", the phone's model, the two numbers, where the file is, and whether anything stuttered. (10) Turn USB debugging off again. If the phone does not appear: another cable, or the phone maker's USB driver for Windows | 25 min |
 | O101 | **Android app from Google Play on a phone (T9.7):** 8 short checks, the first is "no address bar on top". After O100 and the staging update that follows it. [Step 6](GOOGLE_PLAY.md) | 20 min |
@@ -174,7 +178,13 @@ sudo bash provision.sh host <commit>
 ```
 
 Wait 10 minutes, then run `sudo /usr/local/lib/masjid-connect/check.sh` and send Claude Code the summary line and any
-FAIL / WARN lines. From now on the server looks at itself every 5 minutes. A full disk, low memory or a stopped container
+FAIL / WARN lines. When staging runs the new version, also run this and send the last lines (it only reads the database, #242):
+
+```bash
+sudo /usr/local/lib/masjid-connect/deploy.sh staging --check-schema
+```
+
+From now on the server looks at itself every 5 minutes. A full disk, low memory or a stopped container
 sends an alert to the phones linked for Super Admin alerts (O45).
 
 If you stop staging on purpose, you get one such alert a day. That is normal. Another problem, for example in the live app, still sends its own
@@ -212,7 +222,7 @@ Tell Claude Code "O84 done" and which service you chose. Never send the password
 
 ## O85 — step by step (production backups + Atlas alerts, about 15 min)
 
-1. Atlas → the **production** project → create or scale the cluster to **M10** (paid; T9.6 decides the size).
+1. Atlas → the **production** project (`mc-prod`) → the **M10** cluster from [part 1 of the guide](../docs/runbooks/PRODUCTION_SETUP.md).
 2. In the cluster's create / edit page turn on **Cloud Backup** and **Continuous Cloud Backup**.
 3. **Backup** (left menu, under Database) → your cluster → the backup policy: note how many days you can go back to any minute.
    Recommended: 7 days. It can't be longer than the hourly snapshots are kept.
@@ -268,7 +278,7 @@ Staging uses the free cluster. It has **no** such backup. That is accepted for t
    O89 first: without it a lost server means making every password and key again.
 3. Rent a second small server for one day (paid; same provider, Ubuntu version and size as now). Don't touch the current server.
 4. Follow the runbook with a clock. Goal: less than one hour. The live addresses stay on the current server during the drill.
-   Also try **part B, step 12** there (the test of the database's windows). It only reads. It must say `matches the schema`; if not, send Claude Code the lines.
+   Also try **part B, step 12** there (the test of the database's windows). It only reads. It must say `the database matches release`; if not, send Claude Code the lines.
 5. Delete the rented server at the end. The settings files were on it, so choose "delete" and not only "stop".
 
 ## O62 — step by step (e-mail sending with Brevo's free plan, staging, about 20 min)

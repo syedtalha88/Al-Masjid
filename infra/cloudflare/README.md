@@ -8,12 +8,12 @@
 
 ## 1. DNS (staging now, production in Phase 9)
 
-| Type | Name                      | Content  | Proxy                      |
-| ---- | ------------------------- | -------- | -------------------------- |
-| A    | `app-staging`             | VPS IPv4 | **Proxied** (orange cloud) |
-| A    | `admin-staging`           | VPS IPv4 | Proxied                    |
-| A    | `media-staging`           | VPS IPv4 | Proxied                    |
-| A    | `app` / `admin` / `media` | VPS IPv4 | Proxied — Phase 9          |
+| Type | Name                      | Content  | Proxy                                                                   |
+| ---- | ------------------------- | -------- | ----------------------------------------------------------------------- |
+| A    | `app-staging`             | VPS IPv4 | **Proxied** (orange cloud)                                              |
+| A    | `admin-staging`           | VPS IPv4 | Proxied                                                                 |
+| A    | `media-staging`           | VPS IPv4 | Proxied                                                                 |
+| A    | `app` / `admin` / `media` | VPS IPv4 | Proxied — production ([steps](../../docs/runbooks/PRODUCTION_SETUP.md)) |
 
 No record may be "DNS only" (grey cloud): the origin accepts only Cloudflare (firewall + client certificate).
 `media-staging` has no Caddy site until Phase 3 (Cloudinary-backed media origin): until then its requests fail the
@@ -75,8 +75,9 @@ by URL with a scoped API token (`CF_API_TOKEN_PURGE`, Phase 3/8).
       (DECISIONS #237); a challenge there brings the address bar back and stops links from opening in the app.
 - [x] **"Under Attack" mode** is the incident switch (DEPLOY runbook §5) — off normally. (Security Level, where the
       dashboard still shows it: default.)
-- [ ] Block AI crawlers / verified bots? The admin origin is `noindex`; the app has no public content worth crawling
-      — leave defaults, decide in Phase 9.
+- [x] Block AI crawlers / verified bots? **No, leave the defaults** (T9.6, DECISIONS #244): admin, media, staging and every
+      shared post say `noindex`, and the app has nothing else worth crawling. Don't switch on Cloudflare's own `robots.txt`: ours is
+      served by Caddy, and a crawler that may not fetch a page never sees its `noindex`.
 
 ## 6. Turnstile (Phase 1)
 

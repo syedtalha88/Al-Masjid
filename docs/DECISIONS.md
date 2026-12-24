@@ -4689,3 +4689,37 @@ storage with the first; the first was not slower (11 bad of 60, second 18, third
 for tab switches (36 runs each) and about 50 ms for both when opening a masjid (30 each). Compare builds only in short pairs, with the order changing.
 
 **Limit:** opening a masjid stays close to its limit (F98). A runner that is busy for a whole minute can still turn it red; then read the printed runs before repeating. The Updates fling counts only 5 to 12 frames, before and after: F100.
+
+### #242 — The live app goes before staging when the CPU is short; the live database can be compared with the release — ACCEPTED (Claude Code, 24 Dec 2026, T9.6, F94 and F95)
+
+- **CPU (F94).** `deploy.sh` gives every container a weight: production 4096, staging 128 (`cpu_shares`). It reserves nothing: with free CPU both use what they need; the limits of #234 stay. Tried with real containers sharing one CPU
+  (`infra/vps/test/cpu-priority.test.sh`, in CI): one busy production container against eight busy staging ones got 71 % (11 % with equal weights); staging alone used all of the free CPU. Docker says itself that shares are no guarantee.
+  Not covered: memory (own limits), disk and network, and the router, which both share. The server uses another cgroup driver than this PC (`systemd`), so look once there.
+- **Schema check (F95).** `deploy.sh <env> --check-schema` runs the release's own comparison (validators, indexes, views) with the migrator's login and changes nothing: exit 0 only when all is equal, "did not run" is never "good". It works
+  before the first start on a new server too, with the published, signature-checked release. Tried with the real image and the local database: a changed `v_pub_payment_profiles` was found, and gone after the repair.
+  It does not refuse a start by itself yet: first it must have run on staging (F95).
+- Both are part of the host layer (#61): they arrive with O83.
+
+### #243 — Which Cloudinary account does the live app use? — OPEN (found in T9.6, 24 Dec 2026; owner, O104)
+
+**Problem.** #42 wants separate folders and keys, so that staging can never reach live photos. The Free plan has one environment per account, its keys reach everything in it, and both would share the 25 free credits. Cloudinary's rules
+forbid opening several accounts "to bypass usage restrictions". `make-env.sh production` therefore leaves the cloud name empty instead of taking staging's.
+
+- **A: the same account**, own keys. Free. A leaked or wrong staging key could delete live photos; test uploads use up live credits.
+- **B: a paid plan** with two environments: Plus, $99 a month or $89 paid yearly (their price page, 24 Dec 2026).
+- **C (recommended first): ask Cloudinary's support in writing** whether a second free account only for tests is allowed. If yes: take it for staging. If no: A for the pilot with 2–3 masjids, B before the public launch.
+
+### #244 — Search engines: shared posts are never indexed; `robots.txt` allows all; HSTS on the media host — ACCEPTED (Claude Code, 24 Dec 2026, T9.6)
+
+- **Shared posts `/p/*` say `noindex, nofollow` in production too.** The app origin says `all` there, so dua requests with the names of ill and deceased people would have become findable, and a removed post would live on in search results.
+  The preview in WhatsApp does not use this header. Home, legal pages and `/m/*` (masjid name and area) stay findable.
+- **`/robots.txt` is a real file** on the app and admin origin; before, the app's page answered. It allows everything on purpose: a crawler that may not fetch a page never reads its `noindex`.
+- **The media host sends HSTS** like the others. `preload` stays off (#29); the conditions stand in `docs/runbooks/PRODUCTION_SETUP.md`, part 9.
+- Tests: `infra/caddy/test/production.test.sh` (Caddy with production's settings) and `e2e/smoke/security-headers.spec.ts`.
+
+### #245 — One server for staging and the live app, also after the pilot? — OPEN (revisit asked for by #59; 24 Dec 2026; owner, O104)
+
+Both run on one server, strictly separated, but somebody who breaks out of a staging container would be on the live server too, and an update of the system restarts both.
+
+- **A (recommended): one server for the pilot, decide again before the public launch.** No new cost. Staging can be stopped any time. CPU priority is solved (#242).
+- **B: a second server now**, one more monthly bill and one more machine to look after. No code changes needed (#42).
