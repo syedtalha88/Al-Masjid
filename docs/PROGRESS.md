@@ -21,20 +21,25 @@
 
 ## ▶ CHECKPOINT 24 Dec 2026, ~09:40 IST — START HERE (newest; the blocks below are older history)
 
-Stopped on the owner's word, everything closed. **Night mode is off, no timers, no helper running.** Details of the night: the 04:51 block at the top of `docs/progress-archive/HANDOFFS_2026-11_to_12.md`.
+**Night mode is on again since 24 Dec, about 17:40 IST.** Details of the night before: the 04:51 block at the top of `docs/progress-archive/HANDOFFS_2026-11_to_12.md`.
 
-- **State:** branch `feat/phase-09`, pushed, last code commit `a6180cf8`. Clean tree except the owner's `.claude/settings.json`. **Nothing of this night is on `main` or staging** (`main` = `9fad0066`). A CI run of this
-  commit was started on `ci/phase-09` with the push of this checkpoint: look at it first. No stash.
+- **State:** branch `feat/phase-09`; pushed up to `ad95d3c7`, later commits are only local until the coordinator pushes. Clean tree except the owner's `.claude/settings.json`. **Nothing of the nights from 23 Dec on is on `main` or staging** (`main` = `9fad0066`). No stash.
 - **In progress:** nothing.
+- **Done tonight (24/25 Dec):** security review of `6156808a..a6180cf8` done: no HIGH, one MEDIUM (M1), 5 LOW · **M1 with L3 and L5** b16c7d8d: a second way in which a broken upload ended the admin API (#247). LOW still open: L1, L2, L4 (see NEXT).
 - **Done in the night of 23/24 Dec:** T9.2 load tests (#234) · T9.3 performance (#236) · T9.7 Android project (#237) · T9.6 + T9.9 preparation (#242 to #245) · emergency guides, rounds C to E (#231, #239, #240, #246) · phase check, gaps part 1
   (6c9ba589 to a6180cf8, #247). Of Phase 9 only T9.4 and T9.8 are ticked; T9.1 was ticked wrongly before and is open again.
-- **Last checks**, on a6180cf8: `verify:quick`, coverage gates, builds, `check:dist`, `size`, `scan:bundles` pass; on 6115e550: complete visual suite (52 passed, 4 skipped) and `i18n:check`; e2e on Pixel 7, 6 areas: 43 passed; "Security scans" steps on 9c41bd7d pass.
+- **Checks of the M1 fix** (b16c7d8d): `verify:quick` and `test:coverage` pass with `TURBO_CONCURRENCY=1`; with all packages in parallel `packages/ui/test/focus.test.tsx` failed in both (it waits 1 s; passes alone 3 of 3).
+  API integration suite only in parts: two runs with two workers lost 3 and 2 files to the native Node crash (no test failed), those 5 files pass alone; all 820 tests passed, 1 skipped, joined coverage 96.67 % lines, 86.85 % branches. Not run: e2e, DB suite (nothing there changed).
+- **Checks before that**, on a6180cf8: `verify:quick`, coverage gates, builds, `check:dist`, `size`, `scan:bundles` pass; on 6115e550: complete visual suite (52 passed, 4 skipped) and `i18n:check`; e2e on Pixel 7, 6 areas: 43 passed; "Security scans" steps on 9c41bd7d pass.
   **No single fully green run of the API integration suite here:** 794 passed, 1 skipped, then Node ended without a message in `kill-switches` (its 14 tests pass alone). Not run on the last commits: complete e2e suite, iPhone 14 except visual, Lighthouse, DB integration suite.
-- **CI so far:** 51478574963 on `6156808a` was green except 8 pictures of the privacy page, renewed in 6115e550. Last fully green run: `10089dec`. `gh` is not on PATH in Git Bash: `"/c/Program Files/GitHub CLI/gh.exe"`.
+- **CI so far:** run 51505825475 on `ad95d3c7` is **completely green** (without the M1 fix). Before it, 51478574963 on `6156808a` was green except 8 pictures of the privacy page, renewed in 6115e550. `gh` is not on PATH in Git Bash: `"/c/Program Files/GitHub CLI/gh.exe"`.
   `gh run watch` followed by another command hides the exit code: read `conclusion` with `gh run view <id> --json conclusion,jobs`.
-- **Known fault on staging until the next deploy (MEDIUM):** a cut-off upload ends the admin API; any signed-in admin can cause it. Fixed in 5bda974b.
+- **Known fault on `main` and staging until the merge and the next deploy (MEDIUM):** a broken upload ends the admin API; any signed-in admin can cause it. Fixed on this branch: 5bda974b (one part of it) and b16c7d8d (the rest).
 - **NEXT, in this order:**
-  1. **Security review of `6156808a..a6180cf8`** (`security-reviewer`; not done yet: uploads, NUL check, API policy header, Caddyfile, `check.sh`, `nightly.yml`, legal gate). Fix HIGH and MEDIUM first.
+  1. **The LOW findings of the security review**, one commit each:
+     - **L1** `infra/vps/check.sh:180-188`: compares too little, and says PASS when a file can't be read.
+     - **L2** `scripts/nightly-issue.mjs:26-27`: finds the issue by its title only.
+     - **L4** `Onboarding.tsx:492-497`: the "draft translation" mark is missing.
   2. **CI fully green, then merge to `main`** (fast-forward; the owner agreed on 23 Dec). Give the owner the commit and the fingerprint of `provision.sh` for **O83**; staging refuses the new version until then. Look at the first nightly run after it (F104).
   3. **Gaps of the phase check, part 2**, one commit each, in this order (full text of each: follow-up table below):
      - **F99** Urdu notices that start with a time stand in the wrong word order (before the pilot; `ContentCards.tsx`, `TimelineList.tsx` and other places with `dir="auto"` on admin texts; unit test and an Urdu picture).
@@ -47,7 +52,7 @@ Stopped on the owner's word, everything closed. **Night mode is off, no timers, 
        notification), F108 (dry run of the retention job counts everything).
   4. **Phase-end protocol** (CLAUDE.md §5): `pnpm verify`, phase-verifier again, **security review of the whole code** (not only the diff; includes the #181 fixes and tonight's upload, NUL and policy-header changes, `check.sh`, `nightly.yml`), then
      **`docs/reports/PHASE_09_REPORT.md`**. T9.1, T9.6 and T9.9 stay open for the owner.
-- **Notes for the next helper:** **A changed legal text or public page needs `pnpm test:visual` before the push** (that was the red CI step); renew only the pictures you changed on purpose, then `pnpm db:reset`, because the visual run leaves a seed with a fixed date
+- **Notes for the next helper:** **Never `req.pipe()` into the upload parser** and never tell it the end of a refused body (`upload.ts`, #247). The images of the local stack are older than the M1 fix: rebuild before testing uploads there. **A changed legal text or public page needs `pnpm test:visual` before the push** (that was the red CI step); renew only the pictures you changed on purpose, then `pnpm db:reset`, because the visual run leaves a seed with a fixed date
   and other specs fail on it. Semgrep on a fresh clone: give `git clone` a Windows path (`C:/…`); with `MSYS_NO_PATHCONV=1` a `/c/…` path makes a folder `C:\c`. A ZAP scan needs its own test device and login per run, because it deletes and logs out what it finds;
   the plans and how to repeat it are in `ABUSE_TESTS.md`. **Node 24.15 on this PC sometimes ends a test process without a message** (`Worker exited unexpectedly with exit code 3221226505`, seen in `app.test.ts` after 280 requests in a row, now fewer, and once in the unchanged `kill-switches.int.test.ts`; never in 25 runs
   of `app.test.ts` on Linux with Node 24.20; cause not found): run that file alone first. The API integration suite failed once with 28 setup hooks over 30 s, straight after other heavy checks, and not when repeated minutes later. Next free numbers: F109, O110, #248. Compare two builds for speed only in short pairs taken in turns: in longer blocks the PC's own load looked like a slowdown to twice the time (#241). A new Playwright run empties `test-results`: keep the trace of a
