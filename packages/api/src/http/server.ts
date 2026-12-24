@@ -11,7 +11,7 @@ export const SERVER_TIMEOUTS = {
   requestTimeoutMs: BODY_TIME_MS,
   /**
    * For a server with upload routes. Node's limit counts for the whole server, so here it is only the last resort behind
-   * the timers per request: a little later than an upload's own limit, whose 408 would otherwise never be sent.
+   * the timers per request: a little later than an upload's own limit, whose answer would otherwise never be sent.
    */
   uploadRequestTimeoutMs: UPLOAD_TIME_MS + BODY_TIME_MS,
   headersTimeoutMs: 10_000,
@@ -66,6 +66,12 @@ export async function startHttpServer(
       listener(req, res);
     },
   );
+
+  // Node answers an expectation it doesn't know without a 'request' event, so without a limit for the body, and keeps the
+  // connection open. Our clients never send one: refuse it and close.
+  server.on('checkExpectation', (_req, res) => {
+    res.writeHead(417, { Connection: 'close', 'Content-Length': 0 }).end();
+  });
 
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);

@@ -6,7 +6,7 @@ import { connect, type Socket } from 'node:net';
 import { adminScope, parseId } from '@mc/db';
 import { UPLOAD_TIMEOUT_MS } from '@mc/shared/http';
 import type { Logger } from 'pino';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { z } from 'zod';
 
 import { createAdminApp } from '../src/app.ts';
@@ -26,8 +26,8 @@ const OWN = id('1').toHexString();
 const OTHER = id('2').toHexString();
 
 /** The session of the admin named in the test's own header; every one belongs to the masjid OWN. */
-const sessionOf = (admin: string): AuthedSession => {
-  const masjids = [{ id: id('1'), role: 'owner' as const }];
+const sessionOf = (admin: string, { masjid = '1', readOnly = false } = {}): AuthedSession => {
+  const masjids = [{ id: id(masjid), role: 'owner' as const }];
   return {
     scope: adminScope({ adminId: id(admin), masjids }),
     session: {
@@ -40,7 +40,7 @@ const sessionOf = (admin: string): AuthedSession => {
       undertakingCurrent: true,
       stepUpAt: undefined,
       masjids,
-      readOnly: false,
+      readOnly,
       maintenanceBanner: undefined,
     },
   };
@@ -61,10 +61,12 @@ afterEach(async () => {
   running = undefined;
 });
 
-async function start(logger: Logger = silentLogger()) {
+async function start(logger: Logger = silentLogger(), { env = 'test' } = {}) {
   let release: () => void = () => undefined;
   const released = new Promise<void>((resolve) => (release = resolve));
-  const seen = { handled: 0 };
+  const seen = { handled: 0, limited: 0 };
+  /** What the server knows about the admin; a test changes it while an upload is on its way. */
+  const access: { of: (admin: string) => AuthedSession | null | Promise<null> } = { of: sessionOf };
   const files = defineRoute({
     method: 'post',
     path: '/masjids/:masjidId/files',
@@ -96,14 +98,25 @@ async function start(logger: Logger = silentLogger()) {
     routes: [files, things],
     authenticate: (req) => {
       const admin = req.get('x-test-admin');
-      return Promise.resolve(admin === undefined ? null : sessionOf(admin));
+      return Promise.resolve(admin === undefined ? null : access.of(admin));
+    },
+    rateLimiter: {
+      consume: () => {
+        seen.limited += 1;
+        return Promise.resolve({ allowed: true });
+      },
     },
   });
+  app.set('env', env);
   running = await startHttpServer(app, 0, '127.0.0.1', logger, { uploads: true, bodyTimeMs: BODY_MS });
   const { port } = running;
 
   /** Opens a POST that announces `length` bytes; the test sends them itself. */
-  const open = (path: string, length: number, { admin = '3', type = 'multipart/form-data; boundary=b' } = {}) => {
+  const open = (
+    path: string,
+    length: number,
+    { admin = '3', type = 'multipart/form-data; boundary=b', headers = '' } = {},
+  ) => {
     const socket = connect(port, '127.0.0.1');
     sockets.push(socket);
     const state = { answer: '' };
@@ -113,7 +126,7 @@ async function start(logger: Logger = silentLogger()) {
     socket.write(
       `POST /api/admin${path} HTTP/1.1\r\nHost: test\r\nOrigin: ${ORIGIN}\r\nX-MC-CSRF: 1\r\n` +
         (admin === '' ? '' : `X-Test-Admin: ${admin}\r\n`) +
-        `Content-Type: ${type}\r\nContent-Length: ${String(length)}\r\n\r\n`,
+        `${headers}Content-Type: ${type}\r\nContent-Length: ${String(length)}\r\n\r\n`,
     );
     const opened = performance.now();
     return {
@@ -140,7 +153,7 @@ async function start(logger: Logger = silentLogger()) {
     request.send(body);
     return (await request.answered()).status;
   };
-  return { open, upload, path: files_, release, seen };
+  return { open, upload, path: files_, release, seen, access };
 }
 
 describe('how long a body may take', () => {
@@ -159,7 +172,7 @@ describe('how long a body may take', () => {
     expect(ms).toBeGreaterThan(BODY_MS * 2);
   });
 
-  it('an upload of which nothing more arrives → 408, the connection is closed and the place is free', async () => {
+  it('an upload of which nothing more arrives → 400, the connection is closed and the place is free', async () => {
     const { open, path, upload } = await start();
     const stalled = ['3', '4'].map((admin) => {
       const request = open(path(OWN), 500, { admin });
@@ -170,7 +183,7 @@ describe('how long a body may take', () => {
     expect(await upload('5')).toBe(503); // both places are taken
     for (const request of stalled) {
       const { status, code, ms } = await request.answered();
-      expect([status, code]).toEqual([408, 'REQUEST_TIMEOUT']);
+      expect([status, code]).toEqual([400, 'REQUEST_TIMEOUT']);
       expect(ms).toBeGreaterThan(STALL_MS - 20);
       expect(ms).toBeLessThan(TOTAL_MS);
       await request.closed();
@@ -180,14 +193,14 @@ describe('how long a body may take', () => {
     expect(await upload('3')).toBe(201);
   });
 
-  it('an upload that never ends, however steadily it sends → 408 at the limit for the whole', async () => {
+  it('an upload that never ends, however steadily it sends → 400 at the limit for the whole', async () => {
     const { open, path, upload } = await start();
     const request = open(path(OWN), 900);
     request.send(HEAD);
     const drip = setInterval(() => request.send('x'), 50);
     const { status, code, ms } = await request.answered();
     clearInterval(drip);
-    expect([status, code]).toEqual([408, 'REQUEST_TIMEOUT']);
+    expect([status, code]).toEqual([400, 'REQUEST_TIMEOUT']);
     expect(ms).toBeGreaterThan(TOTAL_MS - 50);
     expect(await upload('3')).toBe(201);
   });
@@ -199,9 +212,54 @@ describe('how long a body may take', () => {
     const { status, code, ms } = await request.answered();
     await request.closed();
     clearInterval(drip);
-    expect([status, code]).toEqual([408, 'REQUEST_TIMEOUT']);
+    expect([status, code]).toEqual([400, 'REQUEST_TIMEOUT']);
     expect(ms).toBeGreaterThan(BODY_MS - 20);
     expect(ms).toBeLessThan(TOTAL_MS);
+  });
+
+  it('the answer names the request, like every other problem', async () => {
+    const { open } = await start();
+    const request = open('/things', 200, { type: 'application/json', headers: 'X-Request-Id: test-request-1\r\n' });
+    await request.answered();
+    await request.closed();
+    expect(request.text()).toMatch(/\r\nX-Request-Id: test-request-1\r\n/i);
+    expect(request.text()).toContain('"requestId":"test-request-1"');
+  });
+
+  it('what fails after that answer goes to the log, never as raw text to stderr', async () => {
+    const stderr = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onTestFinished(() => {
+      stderr.mockRestore();
+    });
+    const { logger, lines } = captureLogger();
+    const { open, path, access } = await start(logger, { env: 'production' }); // Express prints nothing in 'test'
+    access.of = () => sleep(BODY_MS * 2).then(() => null); // the login check outlasts the limit, and then refuses
+    const request = open(path(OWN), 200, { headers: 'X-Request-Id: test-request-2\r\n' });
+    expect((await request.answered()).status).toBe(400);
+    await request.closed();
+    await vi.waitFor(() => {
+      expect(lines().filter((line) => line['msg'] === 'error after the answer was sent')).toMatchObject([
+        { level: 'warn', requestId: 'test-request-2' },
+      ]);
+    });
+    expect(stderr).not.toHaveBeenCalled();
+  });
+
+  it('an expectation the server does not know → 417, and the connection is closed', async () => {
+    const { open, seen } = await start();
+    const request = open('/things', 200, { type: 'application/json', headers: 'Expect: something\r\n' });
+    expect((await request.answered()).status).toBe(417);
+    expect(await request.closed()).toBeLessThan(BODY_MS);
+    expect(request.text()).toMatch(/\r\nConnection: close\r\n/i);
+    expect(seen.limited).toBe(0);
+  });
+
+  it('100-continue is still answered, and the body then has the same limit', async () => {
+    const { open } = await start();
+    const request = open('/things', 200, { type: 'application/json', headers: 'Expect: 100-continue\r\n' });
+    await request.closed();
+    expect(request.text()).toMatch(/^HTTP\/1\.1 100 Continue\r\n\r\nHTTP\/1\.1 400 /);
+    expect(request.text()).toContain('"code":"REQUEST_TIMEOUT"');
   });
 
   it('so is the rest of a body whose request was refused: no login, or no multipart route', async () => {

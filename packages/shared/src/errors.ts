@@ -11,7 +11,7 @@ export const API_ERRORS = {
   UNSAFE_INPUT: 400,
   INVALID_JSON: 400,
   PAYLOAD_TOO_LARGE: 413,
-  REQUEST_TIMEOUT: 408, // the body took too long to arrive, or stopped (DECISIONS #247)
+  REQUEST_TIMEOUT: 400, // the body took too long to arrive, or stopped; not 408: browsers send that again by themselves (DECISIONS #247)
   UNSUPPORTED_MEDIA_TYPE: 415,
   UPLOAD_INVALID: 400, // multipart: no file, extra parts or fields (Phase 3)
   CORS_NOT_ALLOWED: 403,

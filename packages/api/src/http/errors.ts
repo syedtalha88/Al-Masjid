@@ -145,12 +145,15 @@ function isBodyParserError(error: unknown): error is BodyParserError {
 export type ErrorReporter = (error: unknown, context: { readonly requestId: string | undefined }) => void;
 
 export function errorMapper(logger: Logger, reportError?: ErrorReporter): ErrorRequestHandler {
-  return (error: unknown, _req, res, next) => {
+  return (error: unknown, req, res, _next) => {
+    const requestId = getRequestId(res);
     if (res.headersSent) {
-      next(error);
+      // The client has its answer already, for example that its body took too long (body-time.ts). Not `next(error)`:
+      // Express would print the raw error to stderr, past the logger and what it leaves out.
+      logger.warn({ err: error, requestId }, 'error after the answer was sent');
+      req.socket.destroy();
       return;
     }
-    const requestId = getRequestId(res);
 
     if (error instanceof ApiProblem) {
       res.set(error.headers);

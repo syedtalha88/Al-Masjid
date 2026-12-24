@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 import type { RequestHandler, Response } from 'express';
 
-const HEADER = 'X-Request-Id';
+/** The response header that names the request (03 header). */
+export const REQUEST_ID_HEADER = 'X-Request-Id';
 /** Incoming ids are accepted only in this conservative shape (prevents log injection). */
 const VALID_ID = /^[A-Za-z0-9-]{8,64}$/;
 
@@ -12,10 +13,10 @@ const VALID_ID = /^[A-Za-z0-9-]{8,64}$/;
  */
 export function requestId(): RequestHandler {
   return (req, res, next) => {
-    const incoming = req.get(HEADER);
+    const incoming = req.get(REQUEST_ID_HEADER);
     const id = incoming !== undefined && VALID_ID.test(incoming) ? incoming : randomUUID();
     res.locals['requestId'] = id;
-    res.set(HEADER, id);
+    res.set(REQUEST_ID_HEADER, id);
     next();
   };
 }

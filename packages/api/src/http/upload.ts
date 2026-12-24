@@ -97,7 +97,7 @@ function takePlace(holder: string | undefined): (() => void) | undefined {
  * @returns what `use` returns; what `use` throws is passed on.
  * @throws ApiProblem 415 UNSUPPORTED_MEDIA_TYPE (not multipart), 413 PAYLOAD_TOO_LARGE (file over `maxBytes`), 400
  *   UPLOAD_INVALID (no file, a second part, any other field, a file under another field name, a malformed body, a client
- *   that left), 408 REQUEST_TIMEOUT (nothing arrived for `stallMs`, or not everything within `timeMs`), 503
+ *   that left), 400 REQUEST_TIMEOUT (nothing arrived for `stallMs`, or not everything within `timeMs`), 503
  *   SERVICE_UNAVAILABLE with `Retry-After` (all places are taken, or this holder has one).
  */
 export async function withUpload<T>(
@@ -257,7 +257,7 @@ async function parseOneFile(
     if ((await within(written, parserWaitMs)) === LATE) fail(invalid());
   }
   if (piece === 'cut') fail(invalid());
-  if (piece === 'slow') fail(new ApiProblem(408, 'REQUEST_TIMEOUT'));
+  if (piece === 'slow') fail(new ApiProblem(400, 'REQUEST_TIMEOUT'));
   if (!result.failure) {
     busboy.end();
     if ((await within(parsed, parserWaitMs)) === LATE) fail(invalid());

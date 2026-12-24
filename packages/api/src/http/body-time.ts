@@ -4,6 +4,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 import { problemBody } from './problem.ts';
+import { REQUEST_ID_HEADER } from './request-id.ts';
 
 /** A body must have arrived in full this long after its headers. */
 export const BODY_TIME_MS = 15_000;
@@ -15,8 +16,9 @@ const hasBody = (req: IncomingMessage): boolean =>
   req.headers['transfer-encoding'] !== undefined || Number(req.headers['content-length'] ?? '0') > 0;
 
 /**
- * Starts the timer for the body of `req`. When it runs out before the body is complete, the client gets 408
- * `REQUEST_TIMEOUT` (unless it has an answer already) and the connection is closed.
+ * Starts the timer for the body of `req`. When it runs out before the body is complete, the client gets 400
+ * `REQUEST_TIMEOUT` (unless it has an answer already) and the connection is closed. Not 408: browsers answer that by
+ * sending the whole request again by themselves, which costs the person mobile data and counts against the rate limits.
  */
 export function limitBodyTime(req: IncomingMessage, res: ServerResponse, ms: number): void {
   if (!hasBody(req)) return;
@@ -26,12 +28,17 @@ export function limitBodyTime(req: IncomingMessage, res: ServerResponse, ms: num
       req.socket.destroy(); // answered already, only the rest of the body was still coming
       return;
     }
-    res.writeHead(408, {
+    const requestId = res.getHeader(REQUEST_ID_HEADER); // set by the app's first middleware
+    res.writeHead(400, {
       'Content-Type': 'application/problem+json; charset=utf-8',
       'Cache-Control': 'no-store',
       Connection: 'close',
     });
-    res.end(JSON.stringify(problemBody(408, 'REQUEST_TIMEOUT')));
+    res.end(
+      JSON.stringify(
+        problemBody(400, 'REQUEST_TIMEOUT', { requestId: typeof requestId === 'string' ? requestId : undefined }),
+      ),
+    );
   }, ms);
   timer.unref();
   timers.set(req, timer);
