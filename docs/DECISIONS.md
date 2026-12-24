@@ -4759,7 +4759,7 @@ Both run on one server, strictly separated, but somebody who breaks out of a sta
 - **T9.1 is not ticked any more.** It was ticked on 14 Dec although its acceptance asks for a full ZAP scan, the abuse tests by hand, A+ on all addresses and two-step login. Scan and abuse tests ran on the local stack now
   ([results](security/ABUSE_TESTS.md)). Left: the same on staging (O107), the live app's grades and checks (O105), two-step login (O109), and the owner's sign-off.
 - **Legal texts.** The live build refused only texts marked as draft. Now it also refuses a Hindi, Urdu or Telugu text without `translation: reviewed` in its header. English needs no such line. The owner's part stays O55.
-- **Keys.** `check.sh` compares the live app's keys with staging's and prints names only, never values. A shared key is an error, a missing optional one a warning. It also checks that the web apps carry their own server's notification key;
+- **Keys.** `check.sh` compares the live app's keys with staging's and prints names only, never values. A shared key is an error, a missing optional one a warning. Of a database address the password counts, and a file it can't read gives a warning, never a pass (25 Dec, a1cbf5c9). It also checks that the web apps carry their own server's notification key;
   a wrong one would only show when no notification arrives.
 - **Nightly run.** It was red for 66 nights (F104). A last job now opens an issue in the repository, assigned to the owner, and closes it after a green run. GitHub sends the mail. No new service. Only that job may write, and only issues.
   *Rejected:* a mail of our own (needs the mail password in GitHub) and Sentry (not set up, O6).

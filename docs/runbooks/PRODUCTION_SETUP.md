@@ -125,12 +125,13 @@ printf 'GOOGLE_CLIENT_ID=%s\nGOOGLE_CLIENT_SECRET=%s\n' "$GID" "$GSECRET" >> $E/
 
 ```bash
 grep -HoE '^[A-Z0-9_]+=$' /etc/masjid-connect/production/*.env
-/usr/local/lib/masjid-connect/check.sh | grep -E '^[A-Z]+ +production: (no key|not set|e-mail)'
+/usr/local/lib/masjid-connect/check.sh | grep -E '^[A-Z]+ +production: (no key|keys|not set|e-mail)'
 ```
 
 - The first shows names that are still empty. Only `CSP_CONNECT_EXTRA` may be in the list.
 - The second shows exactly two lines, both `PASS`. "the same: …" names a key that was copied from staging (or written into staging's file): make a new one. "not set: …" names what is missing: without the `SMTP_…` lines nobody can log in
   by e-mail, without `SENTRY_DSN` errors on the server don't reach you.
+  "keys not fully compared with staging …" names a file that is missing, empty or not readable: that part was **not** checked. If staging is on another server, this line is normal.
 
 ## Part 4 — GitHub 👤 (10 min)
 
