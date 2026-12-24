@@ -1,3 +1,5 @@
+import { once } from 'node:events';
+import { type AddressInfo, connect } from 'node:net';
 import { gzipSync } from 'node:zlib';
 
 import { problemSchema } from '@mc/shared/contracts';
@@ -507,36 +509,61 @@ describe('uploads (04 §6 "Files")', () => {
     for (const response of await Promise.all(cases)) expectProblem(response, 400, 'UPLOAD_INVALID');
   });
 
-  // ZAP scan, 24 Dec 2026: such a body ended the whole process (an 'error' event of the file's stream without a listener).
-  it('a body that ends anywhere before its last boundary → 400, and the next upload works', async () => {
-    const boundary = 'testboundary';
-    // One server and every 7th byte: with 280 requests in a row Node 24.15 on Windows sometimes ended without a message
-    // (exit code 0xC0000409). On Linux, 25 runs with every byte were clean.
-    const server = app().listen(0);
+  // ZAP scan and security review, 24 Dec 2026 (DECISIONS #247): such bodies ended the whole process. A few chosen cuts over
+  // real connections; upload.test.ts cuts at every byte without a server. Keep the number of requests small here: with
+  // 280 in a row Node 24.15 on Windows sometimes ended without a message (exit code 0xC0000409).
+  it('a body cut in its first or second part → 400, a cut connection → no answer, and the next upload works', async () => {
+    const uncaught: unknown[] = [];
+    const onUncaught = (error: unknown) => {
+      uncaught.push(error);
+    };
+    process.on('uncaughtException', onUncaught);
+    const server = app().listen(0, '127.0.0.1');
     onTestFinished(() => {
+      process.off('uncaughtException', onUncaught);
       server.close();
     });
-    const send = (body: string) =>
-      request(server)
-        .post('/api/v1/files')
-        .set('Content-Type', `multipart/form-data; boundary=${boundary}`)
-        .send(Buffer.from(body));
-    const whole = (field: string) =>
-      `--${boundary}\r\nContent-Disposition: form-data; name="${field}"; filename="a.json"\r\n` +
-      `Content-Type: application/json\r\n\r\n{"ok":true}\r\n--${boundary}--\r\n`;
-    for (const field of ['file', 'other']) {
-      const body = whole(field);
-      const end = body.indexOf('--\r\n', body.indexOf('{')); // from here on the last boundary is complete
-      for (let length = 1; length < end; length += 7) {
-        const response = await send(body.slice(0, length));
-        expect([length, response.status, (response.body as { code?: string }).code]).toEqual([
-          length,
-          400,
-          'UPLOAD_INVALID',
-        ]);
-      }
+    await once(server, 'listening');
+    const { port } = server.address() as AddressInfo; // a TCP server's address is an object
+    const boundary = 'testboundary';
+    const part = (disposition: string, content: string) =>
+      `--${boundary}\r\nContent-Disposition: form-data; ${disposition}\r\nContent-Type: text/plain\r\n\r\n${content}\r\n`;
+    /** Sends `body` as it is; `reset` announces more bytes than it sends and then cuts the connection. */
+    const send = (body: string, ending: 'end' | 'reset') =>
+      new Promise<string>((resolve) => {
+        const socket = connect(port, '127.0.0.1');
+        let answer = '';
+        socket.on('data', (chunk) => (answer += chunk.toString()));
+        socket.on('error', () => undefined);
+        socket.on('close', () => {
+          resolve(answer);
+        });
+        const length = body.length + (ending === 'reset' ? 100 : 0);
+        socket.write(
+          `POST /api/v1/files HTTP/1.1\r\nHost: test\r\nConnection: close\r\nContent-Type: multipart/form-data; ` +
+            `boundary=${boundary}\r\nContent-Length: ${String(length)}\r\n\r\n${body}`,
+        );
+        if (ending === 'reset') setTimeout(() => socket.resetAndDestroy(), 20);
+      });
+    const file = part('name="file"; filename="a.txt"', 'first content');
+    const seconds = [part('name="file"; filename="b.txt"', 'second content'), part('name="note"', 'second content')];
+    const cuts = [
+      file.slice(0, file.indexOf('name=')),
+      file.slice(0, file.indexOf('content')),
+      ...seconds.flatMap((second) => [
+        file + second.slice(0, second.indexOf('name=')),
+        file + second.slice(0, second.indexOf('content')),
+      ]),
+    ];
+    for (const cut of cuts) {
+      const answer = await send(cut, 'end');
+      expect([cut, answer.split('\r\n')[0]]).toEqual([cut, 'HTTP/1.1 400 Bad Request']);
+      expect(answer).toContain('application/problem+json');
+      expect(answer).toContain('"code":"UPLOAD_INVALID"');
+      expect(await send(cut, 'reset')).toBe('');
     }
-    expect((await send(whole('file'))).status).toBe(201);
+    expect(await send(`${file}--${boundary}--\r\n`, 'end')).toContain('HTTP/1.1 201 Created');
+    expect(uncaught).toEqual([]);
   });
 
   it('a JSON body to an upload route, or multipart to a JSON route → 415', async () => {

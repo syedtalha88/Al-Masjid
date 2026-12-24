@@ -54,58 +54,82 @@ export function readUpload(req: Request, limits: { readonly maxBytes: number }):
   };
   if (req.res) req.res.once('close', release);
   else req.once('close', release);
-  return new Promise((resolve, reject) => {
-    let busboy: BusboyInstance;
-    try {
-      busboy = new Busboy({
-        headers: { ...req.headers, 'content-type': req.get('content-type') ?? '' },
-        limits: { files: 1, fields: 0, parts: 1, fileSize: limits.maxBytes, headerPairs: 20 },
-      });
-    } catch {
-      reject(new ApiProblem(415, 'UNSUPPORTED_MEDIA_TYPE', 'Send the file as multipart/form-data.'));
+  let busboy: BusboyInstance;
+  try {
+    busboy = new Busboy({
+      headers: { ...req.headers, 'content-type': req.get('content-type') ?? '' },
+      limits: { files: 1, fields: 0, parts: 1, fileSize: limits.maxBytes, headerPairs: 20 },
+    });
+  } catch {
+    return Promise.reject(new ApiProblem(415, 'UNSUPPORTED_MEDIA_TYPE', 'Send the file as multipart/form-data.'));
+  }
+  return parseOneFile(req, busboy);
+}
+
+/**
+ * Feeds the body to the parser piece by piece and returns the one file, or throws the ApiProblem described above.
+ *
+ * The parser gets no more bytes, and is never told that the body ended, once the upload is refused: it skips the parts
+ * after its limit without an 'error' listener, and a body that ends inside such a part would end the whole process
+ * (DECISIONS #247). Hence no `req.pipe(busboy)`, which always passes the end on. The rest of the body is read and
+ * dropped, so the client finishes sending and gets the answer.
+ */
+async function parseOneFile(req: Request, busboy: BusboyInstance): Promise<Upload> {
+  const result: { upload?: Upload; failure?: ApiProblem } = {};
+  const fail = (problem: ApiProblem) => {
+    result.failure ??= problem;
+  };
+  busboy.on('file', (field, stream, filename, _encoding, mimeType) => {
+    // First of all, whatever the field: a body that ends inside the file emits 'error' on the file's own stream, and
+    // without a listener that ends the whole process too.
+    stream.on('error', () => {
+      fail(invalid());
+    });
+    if (field !== UPLOAD_FIELD) {
+      fail(invalid());
+      stream.resume();
       return;
     }
-    let upload: Upload | undefined;
-    let failure: ApiProblem | undefined;
-    const fail = (problem: ApiProblem) => {
-      failure ??= problem;
-    };
-    busboy.on('file', (field, stream, filename, _encoding, mimeType) => {
-      // First of all, whatever the field: a body that ends inside the file emits 'error' on the file's own stream, and
-      // without a listener that ends the whole process (found by the ZAP scan, DECISIONS #247).
-      stream.on('error', () => {
-        reject(failure ?? invalid());
-      });
-      if (field !== UPLOAD_FIELD) {
-        fail(invalid());
-        stream.resume();
-        return;
-      }
-      const chunks: Buffer[] = [];
-      stream.on('data', (chunk: Buffer) => chunks.push(chunk));
-      stream.on('limit', () => {
-        fail(new ApiProblem(413, 'PAYLOAD_TOO_LARGE'));
-      });
-      stream.on('end', () => {
-        if (!stream.truncated) upload = { bytes: Buffer.concat(chunks), filename, mimeType };
-      });
+    const chunks: Buffer[] = [];
+    stream.on('data', (chunk: Buffer) => chunks.push(chunk));
+    stream.on('limit', () => {
+      fail(new ApiProblem(413, 'PAYLOAD_TOO_LARGE'));
     });
-    for (const event of ['field', 'partsLimit', 'filesLimit', 'fieldsLimit'] as const) {
-      busboy.on(event, () => {
-        fail(invalid());
+    stream.on('end', () => {
+      if (!stream.truncated) result.upload = { bytes: Buffer.concat(chunks), filename, mimeType };
+    });
+  });
+  for (const event of ['field', 'partsLimit', 'filesLimit', 'fieldsLimit'] as const) {
+    busboy.on(event, () => {
+      fail(invalid());
+    });
+  }
+  const parsed = new Promise<void>((resolve) => {
+    busboy.on('error', () => {
+      fail(invalid());
+      resolve();
+    });
+    busboy.on('finish', resolve);
+  });
+  try {
+    for await (const chunk of req as AsyncIterable<Buffer>) {
+      // No encoding is set on the request, so its chunks are Buffers.
+      if (result.failure) continue;
+      // One piece at a time: a limit is known before the next piece, or the end, reaches the parser.
+      await new Promise<void>((next) => {
+        busboy.write(chunk, () => {
+          next();
+        });
       });
     }
-    busboy.on('error', () => {
-      reject(failure ?? invalid());
-    });
-    busboy.on('finish', () => {
-      if (failure) reject(failure);
-      else if (upload) resolve(upload);
-      else reject(invalid());
-    });
-    req.on('error', () => {
-      reject(invalid());
-    });
-    req.pipe(busboy);
-  });
+  } catch {
+    fail(invalid()); // the connection was cut
+  }
+  if (!result.failure) {
+    busboy.end();
+    await parsed;
+  }
+  if (result.failure) throw result.failure;
+  if (!result.upload) throw invalid();
+  return result.upload;
 }
