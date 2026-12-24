@@ -124,8 +124,26 @@ export async function awaitNewestJob(
   return newest;
 }
 
-/** Delivers `data` to the musalli app's service worker as a push message (CDP — Chromium only). */
-export async function deliverPush(page: Page, data: string): Promise<void> {
+/** Longer than the worker's own wait (`BADGE_DELAY_MS` in `apps/app/src/sw/push.ts`, 3 s). */
+const TRAY_SETTLED_MS = 4_000;
+
+/**
+ * Delivers each of `pushes` to the musalli app's service worker as a push message, all at once (CDP — Chromium only),
+ * and waits until the worker has shown them (it then says so to the open app, `PUSH_RECEIVED`) and would have counted the
+ * tray for the badge. Looking at `getNotifications()` any earlier is not harmless: Chromium forgets a notification that is
+ * stored but not yet on the screen when somebody asks for the list, so a test that polled the list removed what it was
+ * waiting for (F109). Nothing tells when a notification is on the screen, hence the fixed wait.
+ */
+export async function deliverPush(page: Page, ...pushes: string[]): Promise<void> {
+  await page.evaluate(() => {
+    const counter = window as unknown as { e2ePushes?: number };
+    if (counter.e2ePushes === undefined) {
+      navigator.serviceWorker.addEventListener('message', (event: MessageEvent<{ type?: unknown } | null>) => {
+        if (event.data?.type === 'PUSH_RECEIVED') counter.e2ePushes = (counter.e2ePushes ?? 0) + 1;
+      });
+    }
+    counter.e2ePushes = 0;
+  });
   const cdp = await page.context().newCDPSession(page);
   const registrationId = new Promise<string>((resolve) => {
     cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
@@ -134,12 +152,13 @@ export async function deliverPush(page: Page, data: string): Promise<void> {
     });
   });
   await cdp.send('ServiceWorker.enable');
-  await cdp.send('ServiceWorker.deliverPushMessage', {
-    origin: new URL(APP_URL).origin,
-    registrationId: await registrationId,
-    data,
-  });
+  const target = { origin: new URL(APP_URL).origin, registrationId: await registrationId };
+  await Promise.all(pushes.map((data) => cdp.send('ServiceWorker.deliverPushMessage', { ...target, data })));
   await cdp.detach();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { e2ePushes: number }).e2ePushes))
+    .toBe(pushes.length);
+  await page.waitForTimeout(TRAY_SETTLED_MS);
 }
 
 export interface ShownNotification {
@@ -151,7 +170,7 @@ export interface ShownNotification {
   readonly data: unknown;
 }
 
-/** The notifications the service worker shows now. */
+/** The notifications the service worker shows now. Only after {@link deliverPush} has returned (see there). */
 export async function shownNotifications(page: Page): Promise<ShownNotification[]> {
   return page.evaluate(async () => {
     const registration = await navigator.serviceWorker.ready;

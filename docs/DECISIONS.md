@@ -3969,6 +3969,11 @@ follow) **and** not opened (`isUnseen`, used by the tab badge, the bell, My Masj
 Updates dots). Opening an item marks it read and closes its notification; the Updates visit marks everything seen even
 with an empty list and closes every notification of ours; the page applies the badge again whenever it comes to the front.
 **Tests:** app read-items (+2), push-bridge (+1: badge re-applied on visibility, listener removed on unmount).
+**Note, 25 Dec 2026 (F109):** the worker counts the tray for the badge 3 seconds after the last push, once for all of them; the notification
+itself and the refresh of an open app don't wait. Chromium forgets a notification that is stored but not yet on the screen when
+somebody asks for the list (`getNotifications()`); by its source a tap on it then does nothing (not tried on a phone). When several pushes arrive at
+once, as after a time without network, the count for one push hit the next one. It concerns browsers with an app badge; by MDN Chrome on Android
+has none. An app in front sets the badge itself, as before. *Rejected:* one push after the other (a hanging one would hold back the rest).
 
 ### #213 — A voice note needs no title; today's hadith / ayah may be the masjid's voice note alone — ACCEPTED (owner request, 20 Dec 2026: "no title needed for voice note"; "I should be able to only select audio as well if I don't want to select any from the default ones")
 **Decision — title:** the contract, the data layer and the `items` validator no longer require a title with a voice

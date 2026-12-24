@@ -194,8 +194,9 @@ test.describe('push end to end (T4.9)', () => {
 
       // The push service hands the sister's push to her phone: her service worker shows it, in Telugu.
       await deliverPush(musalli, toSister?.payload ?? '');
-      await expect.poll(async () => (await shownNotifications(musalli)).length).toBe(1);
-      const [shown] = await shownNotifications(musalli);
+      const notifications = await shownNotifications(musalli);
+      expect(notifications).toHaveLength(1);
+      const [shown] = notifications;
       expect(shown).toMatchObject({
         title: sisterPayload.t,
         body: sisterPayload.b,
@@ -204,6 +205,11 @@ test.describe('push end to end (T4.9)', () => {
         dir: 'ltr',
       });
       expect(JSON.stringify(shown?.data)).toContain(`/items/${publicId}`);
+
+      // A phone that comes back online gets all waiting pushes at once: every one stays in the tray (F109).
+      const more = [1, 2, 3, 4].map((n) => `testPush000${String(n)}`);
+      await deliverPush(musalli, ...more.map((tag) => JSON.stringify({ ...sisterPayload, tag, u: `/items/${tag}` })));
+      expect((await shownNotifications(musalli)).map((entry) => entry.tag).sort()).toEqual([publicId, ...more].sort());
 
       // ★ Kill switch (T4.7): paused, a notifying notice publishes but its notification waits.
       await page.goto(`${ADMIN_URL}/super/settings`);

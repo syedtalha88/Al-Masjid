@@ -81,6 +81,7 @@ export function notificationFor(payload: PushPayload | null, fallbackLocale: Loc
 /** The window clients, as much of them as used here. */
 export interface WindowClientLike {
   readonly url: string;
+  readonly visibilityState: DocumentVisibilityState;
   focus(): Promise<unknown>;
   postMessage(message: PushMessage): void;
 }
@@ -98,16 +99,32 @@ export interface PushWorker {
   readDevice(): Promise<unknown>;
 }
 
-/** `push`: show the notification, update the badge, let open apps refresh that masjid. */
+/**
+ * How long after the last push the tray is counted for the badge. Chromium forgets a notification that is stored but not
+ * yet on the screen when somebody asks for the list, and a forgotten one can no longer be tapped (F109).
+ * `showNotification` may resolve before the notification is on the screen and nothing says when it is, so we wait.
+ */
+export const BADGE_DELAY_MS = 3000;
+let pushes = 0;
+
+/**
+ * `push`: show the notification, let open apps refresh that masjid, then update the badge. Of several pushes at once (a
+ * phone that comes back online) only the last one counts, for all of them; an app in front sets the badge itself.
+ */
 export async function handlePush(worker: PushWorker, data: { json(): unknown } | null | undefined): Promise<void> {
   const payload = parsePushPayload(data);
   const fallbackLocale = payload ? payload.l : deviceLocale(await worker.readDevice().catch(() => null));
   const spec = notificationFor(payload, fallbackLocale);
+  pushes += 1;
+  const own = pushes;
   await worker.showNotification(spec.title, spec.options);
-  await worker.setBadge?.(await worker.notificationCount()).catch(() => undefined);
   if (payload) {
     for (const client of await worker.windows()) client.postMessage({ type: PUSH_RECEIVED, masjidId: payload.m });
   }
+  if (!worker.setBadge) return;
+  await new Promise((resolve) => setTimeout(resolve, BADGE_DELAY_MS));
+  if (own !== pushes || (await worker.windows()).some((client) => client.visibilityState === 'visible')) return;
+  await worker.setBadge(await worker.notificationCount()).catch(() => undefined);
 }
 
 /**
