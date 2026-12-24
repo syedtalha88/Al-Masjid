@@ -248,6 +248,11 @@ export type RamadanSave = z.infer<typeof ramadanSaveSchema>;
 
 // --- Photos (01 §5.5, 03 §4 `POST /images`, PHASE_03 T3.6) ----------------------------------------------------------
 
+/** 01 §5.5: a photo has at most 10 MB. The API refuses more; the admin app says so before it sends anything. */
+export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+/** 01 §5.5: a recording has at most 25 MB (same rule). */
+export const AUDIO_MAX_BYTES = 25 * 1024 * 1024;
+
 /**
  * Query of `POST /masjids/:masjidId/images` (the body is the photo, multipart field `file`): what it is for, and the
  * admin's confirmation that the masjid may publish it (B5 ownership checkbox — recorded in the audit log).

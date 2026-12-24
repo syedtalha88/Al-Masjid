@@ -7,7 +7,9 @@ import {
   changedSchema,
   countSchema,
   dismissedSchema,
+  IMAGE_MAX_BYTES,
   inviteLinkSchema,
+  LIBRARY_IMPORT_MAX_BYTES,
   type LIBRARY_KINDS,
   type LIBRARY_STATUSES,
   libraryBatchesSchema,
@@ -59,6 +61,7 @@ import {
   grievanceResolvedSchema,
 } from '@mc/shared/contracts/grievances';
 import {
+  LEGAL_DOCUMENT_MAX_BYTES,
   type LegalOrderCreate,
   legalOrderCreatedSchema,
   legalOrderDocumentSavedSchema,
@@ -69,6 +72,7 @@ import {
 import { ProblemError, ResponseError } from '@mc/shared/http';
 
 import { call } from '../../auth/api/auth-api.ts';
+import { fileForm } from '../../upload/lib/file-form.ts';
 
 export const SUPER_API = '/api/super';
 
@@ -82,13 +86,6 @@ export type MasjidStatusFilter = 'pending' | 'active' | 'suspended' | 'deleted';
 export type Transition = 'activate' | 'suspend' | 'unsuspend' | 'delete';
 export type LibraryStatus = (typeof LIBRARY_STATUSES)[number];
 export type LibraryKind = (typeof LIBRARY_KINDS)[number];
-
-/** The import file as one multipart part named `file` (DECISIONS #107). */
-const fileForm = (file: Blob, name: string) => {
-  const form = new FormData();
-  form.append('file', file, name);
-  return form;
-};
 
 export const superApi = {
   dashboard: (signal?: AbortSignal) => call(`${SUPER_API}/dashboard`, superDashboardSchema, signal ? { signal } : {}),
@@ -187,10 +184,10 @@ export const superApi = {
   updateLegalOrder: (orderId: string, body: LegalOrderPatch) =>
     call(`${SUPER_API}/legal-orders/${id(orderId)}`, legalOrderUpdatedSchema, { method: 'PATCH', body }),
   /** ★ The order's document (encrypted on the server before it is stored). */
-  uploadLegalDocument: (orderId: string, file: Blob, name: string) =>
+  uploadLegalDocument: async (orderId: string, file: Blob, name: string) =>
     call(`${SUPER_API}/legal-orders/${id(orderId)}/document`, legalOrderDocumentSavedSchema, {
       method: 'POST',
-      form: fileForm(file, name),
+      form: fileForm(file, LEGAL_DOCUMENT_MAX_BYTES, name),
     }),
   /** ★ The decrypted document, as a download (fetched with the session cookie; no storage URL reaches the browser). */
   async legalDocument(orderId: string): Promise<{ readonly blob: Blob; readonly filename: string }> {
@@ -284,24 +281,27 @@ export const superApi = {
   libraryEntry: (entryId: string, signal?: AbortSignal) =>
     call(`${SUPER_API}/library/${id(entryId)}`, superLibraryEntryResponseSchema, signal ? { signal } : {}),
   /** Checks a library file; nothing is written. */
-  libraryDryRun: (file: Blob, name: string) =>
+  libraryDryRun: async (file: Blob, name: string) =>
     call(`${SUPER_API}/library/import/dry-run`, libraryImportReportSchema, {
       method: 'POST',
-      form: fileForm(file, name),
+      form: fileForm(file, LIBRARY_IMPORT_MAX_BYTES, name),
     }),
   /** ★ Imports a library file as draft — all entries or none. */
-  libraryImport: (file: Blob, name: string) =>
-    call(`${SUPER_API}/library/import`, libraryImportReportSchema, { method: 'POST', form: fileForm(file, name) }),
+  libraryImport: async (file: Blob, name: string) =>
+    call(`${SUPER_API}/library/import`, libraryImportReportSchema, {
+      method: 'POST',
+      form: fileForm(file, LIBRARY_IMPORT_MAX_BYTES, name),
+    }),
   verifyLibraryEntry: (entryId: string, verifiedBy: string) =>
     call(`${SUPER_API}/library/${id(entryId)}/verify`, superLibraryEntryResponseSchema, {
       method: 'POST',
       body: { verifiedBy },
     }),
   /** Sets or replaces a masjid's photo (C3; the owner confirmed the masjid may share it — DECISIONS #198). */
-  uploadMasjidPhoto: (masjidId: string, file: Blob, name: string) =>
+  uploadMasjidPhoto: async (masjidId: string, file: Blob, name: string) =>
     call(`${SUPER_API}/masjids/${id(masjidId)}/photo?rightsConfirmed=true`, noContentSchema, {
       method: 'POST',
-      form: fileForm(file, name),
+      form: fileForm(file, IMAGE_MAX_BYTES, name),
     }),
   /** Import batches with their review progress (demo plan D2, DECISIONS #196). */
   libraryBatches: (signal?: AbortSignal) =>

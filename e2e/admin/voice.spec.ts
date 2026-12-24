@@ -122,9 +122,22 @@ test.describe('B14 voice notes (T3.13)', () => {
       const chooser = admin.waitForEvent('filechooser');
       await ask.getByRole('button', { name: "Yes, it's ours" }).click();
       await expect(voice.getByRole('checkbox', { name: 'This masjid recorded this or may share it' })).toBeChecked();
-      await (await chooser).setFiles({ name: 'voice.wav', mimeType: 'audio/wav', buffer: toneWav() });
+      // A file over the limit is refused on the phone: nothing is sent (DECISIONS #247).
+      const sent: string[] = [];
+      admin.on('request', (request) => {
+        if (new URL(request.url()).pathname.endsWith('/audio')) sent.push(request.method());
+      });
+      await (
+        await chooser
+      ).setFiles({ name: 'long.wav', mimeType: 'audio/wav', buffer: Buffer.alloc(25 * 1024 * 1024 + 1) });
+      await expect(admin.getByText('That is too large to send. Please try something smaller.').first()).toBeVisible();
+      expect(sent).toEqual([]);
+      const again = admin.waitForEvent('filechooser');
+      await chooseFile.click();
+      await (await again).setFiles({ name: 'voice.wav', mimeType: 'audio/wav', buffer: toneWav() });
       await expect(voice.getByRole('button', { name: 'Remove voice note' })).toBeVisible();
       await expect(voice.locator('[data-voice-note]')).toBeVisible();
+      expect(sent).toEqual(['POST']);
       await admin.getByRole('button', { name: 'Next: Preview' }).click();
       await admin.getByRole('switch', { name: 'Notify followers' }).click();
       await admin.getByRole('button', { name: 'Publish', exact: true }).click();

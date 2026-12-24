@@ -4,8 +4,6 @@
 // for its own preview (Web Audio); the server bounds both, and where the storage measures the duration itself
 // (Cloudinary) that value decides. Cloudinary re-encodes to one AAC rendition, so no original is ever served.
 
-/** 01 §5.5: recordings up to 25 MB. */
-export const AUDIO_MAX_BYTES = 25 * 1024 * 1024;
 /** 00 §4.13 / 04 R14: at most ten minutes. */
 export const AUDIO_MAX_SECONDS = 600;
 /** The waveform: 48 peaks, 0…255 (decorative — A18). */

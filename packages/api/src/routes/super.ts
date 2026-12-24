@@ -68,6 +68,7 @@ import {
   countSchema,
   dismissReportRequestSchema,
   type hijriOffsetSchema,
+  IMAGE_MAX_BYTES,
   inviteLinkSchema,
   invitePurposeSchema,
   mapLinkResolvedSchema,
@@ -128,7 +129,7 @@ import { defineRoute, fileBodySchema, type RouteDefinition } from '../http/defin
 import { ApiProblem } from '../http/problem.ts';
 import type { AccessEndedNotice } from '../mail/access-ended.ts';
 import { type MapLinkFetch, resolveMapShortLink } from '../maps/short-link.ts';
-import { IMAGE_MAX_BYTES, ImageRejected, sanitizeImage } from '../media/image.ts';
+import { ImageRejected, sanitizeImage } from '../media/image.ts';
 import { newLegalDocumentKey, type PrivateFileStore } from '../media/private-store.ts';
 import { type MediaStore, newImageKey } from '../media/store.ts';
 import type { AlertService } from '../queue/alerts.ts';

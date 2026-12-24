@@ -21,6 +21,7 @@ import {
   adminMasjidStatsSchema,
   adminScheduleSchema,
   adminSpecialDatesSchema,
+  AUDIO_MAX_BYTES,
   audioUploadedSchema,
   imageUploadedSchema,
   itemEditedSchema,
@@ -43,7 +44,6 @@ import { sessionAuthenticator } from '../src/auth/session.ts';
 import { type FieldKeyRing, hashToken, newToken } from '../src/crypto/field.ts';
 import { memoryRateLimiter } from '../src/http/rate-limit.ts';
 import { bootstrapSuperAdminInvite } from '../src/jobs/bootstrap-super-admin.ts';
-import { AUDIO_MAX_BYTES } from '../src/media/audio.ts';
 import { fileMediaStore, type MediaStore } from '../src/media/store.ts';
 import { adminRoutes } from '../src/routes/index.ts';
 import { passkeyDeps, silentLogger } from './helpers.ts';

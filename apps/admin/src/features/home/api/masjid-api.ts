@@ -17,6 +17,7 @@ import {
   adminSpecialDatesSchema,
   adminVideoListSchema,
   type AnnouncementPublish,
+  AUDIO_MAX_BYTES,
   audioUploadedSchema,
   beneficiaryPrivateResultSchema,
   beneficiaryReceivedResultSchema,
@@ -33,6 +34,7 @@ import {
   contactSavedSchema,
   type DailyContentPublish,
   type DuaPublish,
+  IMAGE_MAX_BYTES,
   imageUploadedSchema,
   type ItemEditBody,
   itemEditedSchema,
@@ -58,6 +60,7 @@ import {
 } from '@mc/shared/contracts';
 
 import { ADMIN_API, call } from '../../auth/api/auth-api.ts';
+import { fileForm } from '../../upload/lib/file-form.ts';
 
 const base = (masjidId: string) => `${ADMIN_API}/masjids/${encodeURIComponent(masjidId)}`;
 const withSignal = (signal?: AbortSignal) => (signal ? { signal } : {});
@@ -101,14 +104,11 @@ export const masjidApi = {
   templates: (masjidId: string, signal?: AbortSignal) =>
     call(`${base(masjidId)}/templates`, templateListSchema, withSignal(signal)),
   /** A notice photo (multipart `file`); the caller has the ownership tick (it is sent as `rightsConfirmed`). */
-  uploadImage: (masjidId: string, file: Blob, purpose: 'announcement' | 'campaign' = 'announcement') => {
-    const form = new FormData();
-    form.append('file', file);
-    return call(`${base(masjidId)}/images?purpose=${purpose}&rightsConfirmed=true`, imageUploadedSchema, {
+  uploadImage: async (masjidId: string, file: Blob, purpose: 'announcement' | 'campaign' = 'announcement') =>
+    call(`${base(masjidId)}/images?purpose=${purpose}&rightsConfirmed=true`, imageUploadedSchema, {
       method: 'POST',
-      form,
-    });
-  },
+      form: fileForm(file, IMAGE_MAX_BYTES),
+    }),
   publishAnnouncement: (masjidId: string, body: AnnouncementPublish) =>
     call(`${base(masjidId)}/items/announcement`, itemPublishedSchema, { method: 'POST', body }),
   /** B6 (T3.7): today's hadith / ayah suggestion and whether one of the kind went out today. */
@@ -249,15 +249,14 @@ export const masjidApi = {
   setHijriOffset: (masjidId: string, hijriOffset: number | null) =>
     call(base(masjidId), adminMasjidProfileSchema, { method: 'PATCH', body: { hijriOffset } }),
   /** A new masjid photo (multipart `file`); the caller has the ownership tick. */
-  uploadMasjidPhoto: (masjidId: string, file: Blob) => {
-    const form = new FormData();
-    form.append('file', file);
-    return call(`${base(masjidId)}/photo?rightsConfirmed=true`, adminMasjidProfileSchema, { method: 'POST', form });
-  },
+  uploadMasjidPhoto: async (masjidId: string, file: Blob) =>
+    call(`${base(masjidId)}/photo?rightsConfirmed=true`, adminMasjidProfileSchema, {
+      method: 'POST',
+      form: fileForm(file, IMAGE_MAX_BYTES),
+    }),
   /** B14 (T3.13): a voice note with the length and peaks this browser measured; the caller has the ownership tick. */
-  uploadAudio: (masjidId: string, file: Blob, durationS: number, peaks: readonly number[]) => {
-    const form = new FormData();
-    form.append('file', file);
+  uploadAudio: async (masjidId: string, file: Blob, durationS: number, peaks: readonly number[]) => {
+    const form = fileForm(file, AUDIO_MAX_BYTES);
     const query = new URLSearchParams({
       rightsConfirmed: 'true',
       durationS: durationS.toFixed(3),

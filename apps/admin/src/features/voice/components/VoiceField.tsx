@@ -4,12 +4,14 @@
 // audio file"; play the recording back, "Use this" (measured and uploaded) or "Record again". An attached note shows the
 // player, "Remove voice note" and — for a Ruqyah recording only — its title field (posts ask for none: DECISIONS #213).
 import { useTranslation } from '@mc/i18n/react';
+import { AUDIO_MAX_BYTES } from '@mc/shared/contracts';
 import { Button, Checkbox, Dialog, Spinner, TextField, useToast, VoiceNote } from '@mc/ui/components';
 import { useMutation } from '@tanstack/react-query';
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useErrorText } from '../../auth/hooks/use-session.ts';
 import { masjidApi } from '../../home/api/masjid-api.ts';
+import { requireSize } from '../../upload/lib/file-form.ts';
 import { useRecorder } from '../hooks/use-recorder.ts';
 import { measureRecording, VOICE_MAX_SECONDS } from '../lib/measure.ts';
 import { type AttachedVoice, VOICE_TITLE_MAX } from '../lib/voice.ts';
@@ -46,6 +48,7 @@ export function VoiceField({ masjidId, voice, onVoice, title }: VoiceFieldProps)
   const upload = useMutation({
     mutationFn: async (file: Blob) => {
       if (!masjidId) throw new Error('noMasjid');
+      requireSize(file, AUDIO_MAX_BYTES); // before the phone decodes all of it into memory
       const measured = await measureRecording(file).catch(() => {
         throw new Error('unreadable');
       });

@@ -9,8 +9,6 @@ import sharp, { type Metadata } from 'sharp';
 
 import { containsQrCode } from './qr.ts';
 
-/** 01 §5.5: uploads up to 10 MB. */
-export const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
 /** 01 §5.5: decoding stops above 40 megapixels (a decompression bomb is refused before it is decoded). */
 export const IMAGE_MAX_PIXELS = 40_000_000;
 /** The delivery widths (Cloudinary named transformations, DECISIONS #40). */
