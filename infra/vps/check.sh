@@ -173,6 +173,49 @@ for env in staging production; do
     bad "$env: web, api-admin and worker use the same Cloudinary cloud (found: $(tr '\n' ' ' <<<"$clouds"))"
   fi
 done
+# --- Production's keys (T9.6, review M1): its own, all there. Also before the first release. Only names are printed. --------
+env_value() { sed -n "s/^$3=//p" "$ENV_ROOT/$1/$2.env" 2>/dev/null | { grep -v '^$' || true; } | tail -n 1; } # <env> <file> <NAME>
+if [ -s "$ENV_ROOT/production/api-admin.env" ]; then
+  same='' unset_names=''
+  for entry in api-public:{MONGODB_URI_PUBLIC,REDIS_URL_PUBLIC,TURNSTILE_SECRET,GRIEVANCE_SEAL_PUBLIC_KEY} \
+    api-admin:{MONGODB_URI_ADMIN,REDIS_URL_ADMIN,SESSION_PEPPER,FIELD_ENCRYPTION_KEY,TURNSTILE_SECRET,VAPID_PUBLIC_KEY} \
+    api-admin:{CLOUDINARY_API_KEY,CLOUDINARY_API_SECRET,GRIEVANCE_SEAL_PRIVATE_KEY,SMTP_PASS,GOOGLE_CLIENT_SECRET} \
+    worker:{MONGODB_URI_SYSTEM,REDIS_URL_WORKER,FIELD_ENCRYPTION_KEY,VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY} \
+    worker:{CLOUDINARY_API_KEY,CLOUDINARY_API_SECRET,CF_API_TOKEN_PURGE}; do
+    value=$(env_value production "${entry%%:*}" "${entry#*:}")
+    if [ -n "$value" ] && [ "$value" = "$(env_value staging "${entry%%:*}" "${entry#*:}")" ]; then same+="${same:+, }${entry%%:*}.env ${entry#*:}"; fi
+  done
+  if [ -z "$same" ]; then ok "production: no key is the same as on staging"; else bad "production: no key is the same as on staging (the same: $same)"; fi
+  # The apps start without these, and make-env.sh writes no empty line for them.
+  for entry in api-admin:{SMTP_HOST,SMTP_PORT,SMTP_USER,SMTP_PASS,MAIL_FROM,GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET} \
+    {api-public,api-admin,worker}:SENTRY_DSN; do
+    [ -n "$(env_value production "${entry%%:*}" "${entry#*:}")" ] || unset_names+="${unset_names:+, }${entry%%:*}.env ${entry#*:}"
+  done
+  if [ -z "$unset_names" ]; then
+    ok "production: e-mail login, Google login and error reports are set"
+  else
+    note "production: not set: $unset_names (e-mail login, Google login or error reports stay off)"
+  fi
+fi
+# The key inside the web apps comes from GitHub, the server's from its own files. Different keys: no phone gets a notification.
+if has docker; then
+  for env in staging production; do
+    web=$(docker ps -q --filter "label=com.docker.compose.project=mc-$env" \
+      --filter "label=com.docker.compose.service=web" 2>/dev/null | head -n 1)
+    key=$(env_value "$env" worker VAPID_PUBLIC_KEY)
+    [ -n "$web" ] && [ -n "$key" ] || continue
+    without=''
+    for app in app admin; do
+      # grep reads to the end (no -q): docker must not see a closed pipe.
+      [ "$(docker cp "$web:/srv/$app" - 2>/dev/null | grep -acF -- "$key")" -gt 0 ] || without+=" $app"
+    done
+    if [ -z "$without" ]; then
+      ok "$env: the web apps carry this server's notification key"
+    else
+      bad "$env: the web apps carry this server's notification key (not in:$without; compare VITE_PUBLIC_VAPID_PUBLIC_KEY in GitHub)"
+    fi
+  done
+fi
 # --- Origin TLS files per environment (PROGRESS F34): Caddy refuses to start on a malformed file --------------------
 STATE_ROOT=${MC_STATE_ROOT:-/var/lib/masjid-connect}
 for env in staging production; do

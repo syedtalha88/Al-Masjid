@@ -30,6 +30,45 @@ echo 'CLOUDINARY_CLOUD_NAME=' >/etc/masjid-connect/staging/worker.env
 expect "an empty name is reported" FAIL "$label"
 echo 'CLOUDINARY_CLOUD_NAME=cloud-a' >/etc/masjid-connect/staging/worker.env
 
+# Keys of its own for the live app, names that are missing, and the notification key inside the web apps (T9.6, review M1, L1)
+prod=/etc/masjid-connect/production
+expect "no production files: nothing said about its keys" "" "production: no key is the same as on staging"
+mkdir -p "$prod"
+for file in api-admin worker; do install -m 600 <(echo 'VAPID_PUBLIC_KEY=staging-public-key') "/etc/masjid-connect/staging/$file.env.vapid"; done
+for file in api-admin worker; do cat "/etc/masjid-connect/staging/$file.env.vapid" >>"/etc/masjid-connect/staging/$file.env"; rm "/etc/masjid-connect/staging/$file.env.vapid"; done
+printf 'SMTP_PASS=staging-mail-key\nGOOGLE_CLIENT_SECRET=\n' >>/etc/masjid-connect/staging/api-admin.env
+for file in api-public api-admin worker; do install -m 600 <(echo 'SENTRY_DSN=https://k@example.invalid/1') "$prod/$file.env"; done
+echo 'VAPID_PUBLIC_KEY=production-public-key' | tee -a "$prod/api-admin.env" >>"$prod/worker.env"
+printf 'SMTP_HOST=h\nSMTP_PORT=587\nSMTP_USER=u\nMAIL_FROM=f\nGOOGLE_CLIENT_ID=g\nGOOGLE_CLIENT_SECRET=\n' >>"$prod/api-admin.env"
+expect "different keys, two empty ones: pass" PASS "production: no key is the same as on staging"
+expect "a missing and an empty name are both named" WARN "production: not set: api-admin.env SMTP_PASS, api-admin.env GOOGLE_CLIENT_SECRET (e-mail"
+printf 'SMTP_PASS=staging-mail-key\nGOOGLE_CLIENT_SECRET=s\n' >>"$prod/api-admin.env"
+expect "staging's mail key on production is named" FAIL "production: no key is the same as on staging (the same: api-admin.env SMTP_PASS)"
+if bash /vps/check.sh 2>/dev/null | grep -qE 'staging-mail-key|(staging|production)-public-key|example.invalid'; then
+  echo "FAIL  no value is printed"; failures=$((failures + 1))
+else
+  echo "PASS  no value is printed"
+fi
+sed -i 's/^SMTP_PASS=.*/SMTP_PASS=production-mail-key/' "$prod/api-admin.env"
+expect "all names set: pass" PASS "production: e-mail login, Google login and error reports are set"
+mkdir -p /var/lib/masjid-connect/production /tmp/web/app /tmp/web/admin
+echo "2026-10-16T00:00:00Z abc def" >/var/lib/masjid-connect/production/releases.log
+cat >/usr/local/bin/docker <<'EOF'
+#!/usr/bin/env bash
+case "$*" in
+  *project=mc-production*service=web*) echo web1 ;;
+  "cp web1:/srv/app -") tar -C /tmp/web -cf - app ;;
+  "cp web1:/srv/admin -") tar -C /tmp/web -cf - admin ;;
+esac
+EOF
+chmod +x /usr/local/bin/docker
+label="production: the web apps carry this server's notification key"
+echo 'const k="production-public-key"' | tee /tmp/web/app/a.js >/tmp/web/admin/a.js
+expect "both apps carry the server's key" PASS "$label"
+echo 'const k="staging-public-key"' >/tmp/web/admin/a.js
+expect "one app was built with staging's key" FAIL "$label"
+rm -rf /usr/local/bin/docker /tmp/web "$prod" /var/lib/masjid-connect/production
+
 # Recorded failures
 expect "no failure markers" PASS "no recorded deploy / log-archive failures"
 mkdir -p /var/lib/masjid-connect/failures
