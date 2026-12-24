@@ -71,6 +71,11 @@ export function readUpload(req: Request, limits: { readonly maxBytes: number }):
       failure ??= problem;
     };
     busboy.on('file', (field, stream, filename, _encoding, mimeType) => {
+      // First of all, whatever the field: a body that ends inside the file emits 'error' on the file's own stream, and
+      // without a listener that ends the whole process (found by the ZAP scan, DECISIONS #247).
+      stream.on('error', () => {
+        reject(failure ?? invalid());
+      });
       if (field !== UPLOAD_FIELD) {
         fail(invalid());
         stream.resume();

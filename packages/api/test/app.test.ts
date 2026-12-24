@@ -500,6 +500,32 @@ describe('uploads (04 §6 "Files")', () => {
     for (const response of await Promise.all(cases)) expectProblem(response, 400, 'UPLOAD_INVALID');
   });
 
+  // ZAP scan, 24 Dec 2026: such a body ended the whole process (an 'error' event of the file's stream without a listener).
+  it('a body that ends anywhere before its last boundary → 400, and the next upload works', async () => {
+    const boundary = 'testboundary';
+    const send = (body: string) =>
+      request(app())
+        .post('/api/v1/files')
+        .set('Content-Type', `multipart/form-data; boundary=${boundary}`)
+        .send(Buffer.from(body));
+    const whole = (field: string) =>
+      `--${boundary}\r\nContent-Disposition: form-data; name="${field}"; filename="a.json"\r\n` +
+      `Content-Type: application/json\r\n\r\n{"ok":true}\r\n--${boundary}--\r\n`;
+    for (const field of ['file', 'other']) {
+      const body = whole(field);
+      const end = body.indexOf('--\r\n', body.indexOf('{')); // from here on the last boundary is complete
+      for (let length = 1; length < end; length += 1) {
+        const response = await send(body.slice(0, length));
+        expect([length, response.status, (response.body as { code?: string }).code]).toEqual([
+          length,
+          400,
+          'UPLOAD_INVALID',
+        ]);
+      }
+    }
+    expect((await send(whole('file'))).status).toBe(201);
+  });
+
   it('a JSON body to an upload route, or multipart to a JSON route → 415', async () => {
     expectProblem(await request(app()).post('/api/v1/files').send({ name: 'x' }), 415, 'UNSUPPORTED_MEDIA_TYPE');
     expectProblem(
