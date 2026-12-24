@@ -302,6 +302,25 @@ https://{$ADMIN_HOST} {
 		copy_response
 	}
 }
+# What Cloudinary gets to know: which file, and what is needed to send it (Range, If-…, Accept). Nothing about the person
+# who looks: no address (Cloudflare and Caddy add it in several headers), browser, page before, cookie or login
+# (DECISIONS #246; infra/caddy/test/media-privacy.test.sh fails when any other header arrives).
+(cloudinary-request) {
+	header_up Host res.cloudinary.com
+	header_up -Cookie
+	header_up -Authorization
+	header_up User-Agent "media-proxy"
+	header_up -Referer
+	header_up -Origin
+	header_up -Accept-Language
+	header_up -Forwarded
+	header_up -True-Client-Ip
+	header_up -Via
+	header_up -Cf-*
+	header_up -Cdn-*
+	header_up -X-*
+	header_up -Sec-*
+}
 (media-files) {
 	root * /srv/media
 	rewrite * /i/{re.media.1}/{re.media.2}/m/{re.media.3}/{re.media.4}.{re.media.2}
@@ -310,9 +329,7 @@ https://{$ADMIN_HOST} {
 (media-cloudinary) {
 	rewrite * /{$CLOUDINARY_CLOUD_NAME:not-configured}/image/upload/t_mc_{re.media.1}_{re.media.2}/m/{re.media.3}/{re.media.4}
 	reverse_proxy https://res.cloudinary.com {
-		header_up Host res.cloudinary.com
-		header_up -Cookie
-		header_up -Authorization
+		import cloudinary-request
 		import media-upstream-failure
 		# Cloudinary's own cookies, caching, timing and server headers never reach the browser (one Cache-Control: ours).
 		header_down -Cache-Control
@@ -334,9 +351,7 @@ https://{$ADMIN_HOST} {
 (audio-cloudinary) {
 	rewrite * /{$CLOUDINARY_CLOUD_NAME:not-configured}/video/private/t_audio_m4a/m/{re.audio.1}/a/{re.audio.2}.m4a
 	reverse_proxy https://res.cloudinary.com {
-		header_up Host res.cloudinary.com
-		header_up -Cookie
-		header_up -Authorization
+		import cloudinary-request
 		import media-upstream-failure
 		header_down -Cache-Control
 		# The media site sets its own CORS headers for audio (one value each).

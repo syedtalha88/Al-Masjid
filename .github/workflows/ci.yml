@@ -143,6 +143,8 @@ jobs:
         run: bash infra/caddy/test/log-privacy.test.sh
       - name: Caddy set up like production — robots.txt, shared posts not indexed, HSTS on every host (PHASE_09 T9.6)
         run: bash infra/caddy/test/production.test.sh
+      - name: Cloudinary learns nothing about who looks — photos and voice notes, stand-in upstream (DECISIONS #246)
+        run: bash infra/caddy/test/media-privacy.test.sh
       - name: Production before staging when the CPU is busy — real containers (DECISIONS #242)
         run: bash infra/vps/test/cpu-priority.test.sh
       - name: VPS env files — generation, --force keeps values, valid against the env schemas (review S-M2/S-M3)
