@@ -478,7 +478,7 @@ function PrivacyPage({ onContinue }: { readonly onContinue: () => void }) {
   );
 }
 
-/** The full (draft) privacy notice — legal reader with the draft badge (05 §10); full reader in Settings (A15). */
+/** The full (draft) privacy notice — legal reader with both draft marks (05 §10); full reader in Settings (A15). */
 function PrivacyPolicySheet({ open, onClose }: { readonly open: boolean; readonly onClose: () => void }) {
   const { t } = useTranslation('onboarding');
   const { locale } = useLocale();
@@ -490,10 +490,11 @@ function PrivacyPolicySheet({ open, onClose }: { readonly open: boolean; readonl
   });
   return (
     <Sheet open={open} onClose={onClose} title={t('privacy.policy')} snaps={['full']}>
-      {doc.data?.status === 'draft' ? (
-        <Tag tone="danger" className="mb-3">
-          {t('privacy.draft')}
-        </Tag>
+      {doc.data ? (
+        <div className="mb-3 flex flex-wrap gap-2 empty:hidden" data-legal-marks>
+          {doc.data.status === 'draft' ? <Tag tone="danger">{t('privacy.draft')}</Tag> : null}
+          {doc.data.draftTranslation ? <Tag tone="sun">{t('privacy.draftTranslation')}</Tag> : null}
+        </div>
       ) : null}
       <ul className="flex list-disc flex-col gap-3 ps-5 pb-6 type-callout text-text">
         {doc.data?.points.map((point) => (

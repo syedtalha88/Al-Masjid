@@ -18,6 +18,13 @@ const LOCALES = [
   { code: 'te', native: 'తెలుగు', dir: 'ltr', start: 'ప్రారంభించండి' },
 ] as const;
 
+const DRAFT_MARKS = {
+  en: 'Draft — under legal review',
+  hi: 'मसौदा — कानूनी समीक्षा बाकीड्राफ़्ट अनुवाद',
+  ur: 'مسودہ — قانونی جائزہ باقیڈرافٹ ترجمہ',
+  te: 'ముసాయిదా — న్యాయ సమీక్ష పెండింగ్డ్రాఫ్ట్ అనువాదం',
+} as const;
+
 /** Taps the primary action at the bottom of the current page. */
 const next = (page: Page) => page.locator('[data-page][aria-hidden="false"] section').getByRole('button').last();
 
@@ -32,6 +39,16 @@ async function throughPrivacy(page: Page, locale: (typeof LOCALES)[number]) {
   await expect(continueButton).toBeDisabled(); // a choice is required
   await page.locator('[data-page][aria-hidden="false"] label').first().click();
   await continueButton.click(); // → privacy
+}
+
+/** Opens the privacy text from its page: it carries the draft marks, like the one in Settings (05 §10). */
+async function openPrivacyText(page: Page, code: (typeof LOCALES)[number]['code']) {
+  // Under the three points: Privacy Policy, Grievance Officer, then the page's own action.
+  await page.locator('[data-page][aria-hidden="false"] section').getByRole('button').first().click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByRole('listitem').first()).toBeVisible();
+  await expect(sheet.locator('[data-legal-marks]')).toHaveText(DRAFT_MARKS[code]);
+  return sheet;
 }
 
 async function finishRemaining(page: Page) {
@@ -52,11 +69,18 @@ for (const locale of LOCALES) {
   test(`journey 1 (${locale.code}): onboarding registers the device and lands on Home`, async ({
     page,
     expectAxeClean,
+    capture,
   }) => {
     await page.goto(APP_URL);
     await expect(page.getByRole('heading', { name: 'Assalamu Alaikum' })).toBeVisible();
     await expectAxeClean();
     await throughPrivacy(page, locale);
+    const sheet = await openPrivacyText(page, locale.code);
+    await capture(`onboarding-privacy-${locale.code}`);
+    // F110: a sheet with only text in it has nothing the keyboard could focus (the shared Sheet, not this text).
+    await expectAxeClean({ disableRules: ['scrollable-region-focusable'] });
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
     const registered = page.waitForResponse(
       (response) => response.url().endsWith('/api/v1/devices') && response.request().method() === 'POST',
     );

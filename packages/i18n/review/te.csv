@@ -1752,6 +1752,7 @@ onboarding,privacy.stored,"We store only: a random app ID, your language, brothe
 onboarding,privacy.policy,Privacy Policy,గోప్యతా విధానం,no
 onboarding,privacy.grievance,Grievance Officer,ఫిర్యాదుల అధికారి,no
 onboarding,privacy.draft,Draft — under legal review,ముసాయిదా — న్యాయ సమీక్ష పెండింగ్,no
+onboarding,privacy.draftTranslation,DRAFT TRANSLATION,డ్రాఫ్ట్ అనువాదం,no
 onboarding,privacy.offline,You’re offline. The app will finish setting up when you’re back online.,మీరు ఆఫ్‌లైన్‌లో ఉన్నారు. ఇంటర్నెట్ వచ్చాక యాప్ సెటప్ పూర్తి చేస్తుంది.,no
 onboarding,masjid.title,Add your first masjid,మీ మొదటి మస్జిద్‌ను జోడించండి,no
 onboarding,masjid.body,"Scan the QR code on the poster at your masjid, or type the code written under it.","మీ మస్జిద్ పోస్టర్‌పై ఉన్న QR కోడ్‌ను స్కాన్ చేయండి, లేదా దాని కింద రాసిన కోడ్‌ను నమోదు చేయండి.",no
