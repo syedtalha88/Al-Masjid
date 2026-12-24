@@ -152,6 +152,7 @@ client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 | O49 | Phase 06 bayans: one Unlisted video for Sisters only and one Public video for Everyone. A brothers phone sees only the Public one. Also play on a weak network | 20 min |
 | O29 | Qibla arrow compared with a mihrab, on one Android phone and one iPhone | 10 min |
 | O38 | Real-phone notifications (Phase 04 4.1–4.4, 4.12) on the Poco F7 and the installed iPhone app | 20 min |
+| O110 | **Five notifications after flight mode (F109), together with O38, after the next staging update.** On the Android phone, with notifications on: (1) close the app and switch on flight mode. (2) On another device publish 5 notices with different titles for a masjid that phone follows, each with "Notify followers" on. (3) Wait a minute, then switch flight mode off. All 5 notifications must arrive within a few seconds of each other, and each must open its own notice when you tap it. If you like, the same on the iPhone. Tell Claude Code "O110: all 5" or what was missing | 5 min |
 | O26 | Usability check (T3.12): a real imam or mutawalli does the 5-task script without help | 30 min |
 | – | Photos (3.7) and voice notes (3.14) on staging, after O25 | 10 min |
 
