@@ -3981,7 +3981,8 @@ of that same event. WebKit's `getNotifications()` only reads.
 **Decision:** the push event shows the notification, tells open apps, and ends; no push waits on a timer. In Chromium browsers (known by `navigator.userAgentData`)
 the badge is counted once, 3 seconds after the last push, outside the event; an idle worker lives about 30 seconds, and if it is stopped earlier only the
 number is old until the app is opened. On Android the badge call does nothing, so that needs no case of its own. In Safari the event itself counts, because
-its worker may be stopped with the event. An app in front sets the badge itself, as before. *Rejected:* taking c4652ae0 back completely (leaves the
+its worker may be stopped with the event. An app in front sets the badge itself, as before. A push that fails is counted for as well, because it
+has called off the count of the push before; the error is still reported. Left, on computers: a push that arrives while the count is running (F109). *Rejected:* taking c4652ae0 back completely (leaves the
 open case on computers); waiting in the event.
 
 ### #213 — A voice note needs no title; today's hadith / ayah may be the masjid's voice note alone — ACCEPTED (owner request, 20 Dec 2026: "no title needed for voice note"; "I should be able to only select audio as well if I don't want to select any from the default ones")
