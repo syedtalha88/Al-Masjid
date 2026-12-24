@@ -178,6 +178,7 @@ pnpm test:coverage     # unit tests + coverage gates (domain 100%) — CI runs t
 pnpm test:int          # API + job integration tests against local MongoDB/Redis
 pnpm test:e2e          # Playwright (mobile Chrome + mobile WebKit) against the local compose stack
 pnpm i18n:check        # missing/extra keys, ICU syntax, placeholder parity
+pnpm smoke:production  # read-only look at a running environment from outside (--app --admin --media [--release]; T9.6)
 pnpm size              # bundle budgets (size-limit)
 pnpm lhci              # Lighthouse CI against the built stack
 pnpm stack:up          # full production-like stack locally (caddy + apis + worker + mongo + redis)

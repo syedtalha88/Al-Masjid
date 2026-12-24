@@ -141,6 +141,10 @@ jobs:
         run: bash infra/caddy/test/assetlinks.test.sh
       - name: Caddy's own log — failures stay visible, without addresses, headers or queries (DECISIONS #240)
         run: bash infra/caddy/test/log-privacy.test.sh
+      - name: Caddy set up like production — robots.txt, shared posts not indexed, HSTS on every host (PHASE_09 T9.6)
+        run: bash infra/caddy/test/production.test.sh
+      - name: Production before staging when the CPU is busy — real containers (DECISIONS #242)
+        run: bash infra/vps/test/cpu-priority.test.sh
       - name: VPS env files — generation, --force keeps values, valid against the env schemas (review S-M2/S-M3)
         run: |
           out="$RUNNER_TEMP/make-env"
@@ -209,6 +213,8 @@ jobs:
         run: pnpm --filter @mc/app --filter @mc/admin build
       - name: No dev-only code in production builds
         run: pnpm check:dist
+      - name: Production smoke script finds every planted fault (PHASE_09 T9.6)
+        run: pnpm smoke:production --self-test
       - name: Client bundles contain only VITE_PUBLIC_* (self-test, then scan)
         run: pnpm scan:bundles
       - name: Bundle budgets (01 §9, DECISIONS #47)
