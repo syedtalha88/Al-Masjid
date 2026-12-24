@@ -68,6 +68,7 @@ http://:8081 {
 (robots-txt) {
 	@robots path /robots.txt
 	handle @robots {
+		import security-headers
 		header Content-Type "text/plain; charset=utf-8"
 		header Cache-Control "public, max-age=3600"
 		respond "User-agent: *

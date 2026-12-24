@@ -49,6 +49,8 @@ for host in app admin; do
   check "$host /robots.txt: 200" "$answer" '^HTTP/1.1 200'
   check "$host /robots.txt: text, not the shell" "$answer" '^content-type: text/plain'
   check "$host /robots.txt: not the shell" "$answer" 'shell' not
+  check "$host /robots.txt: https only" "$answer" '^strict-transport-security: max-age=63072000'
+  check "$host /robots.txt: the type is final" "$answer" '^x-content-type-options: nosniff'
   # The noindex headers only work when crawlers may read the pages.
   check "$host /robots.txt: forbids nothing" "$answer" '^Disallow:$'
 done
