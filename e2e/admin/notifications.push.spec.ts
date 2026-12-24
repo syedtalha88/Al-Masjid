@@ -192,8 +192,17 @@ test.describe('push end to end (T4.9)', () => {
       expect(toSister).toMatchObject({ ttl: '86400', urgency: 'normal' }); // 01 §5.3 step 3
       expect(toSister?.topic).toBeUndefined(); // no item id for the push service (DECISIONS #142)
 
-      // The push service hands the sister's push to her phone: her service worker shows it, in Telugu.
+      // The push service hands the sister's push to her phone: her service worker shows it, in Telugu, and tells the open
+      // app which masjid has news.
+      await musalli.evaluate(() => {
+        const messages: unknown[] = [];
+        Object.assign(window, { e2eWorkerMessages: messages });
+        navigator.serviceWorker.addEventListener('message', (event) => messages.push(event.data));
+      });
       await deliverPush(musalli, toSister?.payload ?? '');
+      await expect
+        .poll(() => musalli.evaluate(() => Reflect.get(window, 'e2eWorkerMessages') as unknown))
+        .toEqual([{ type: 'PUSH_RECEIVED', masjidId }]);
       const notifications = await shownNotifications(musalli);
       expect(notifications).toHaveLength(1);
       const [shown] = notifications;

@@ -118,20 +118,24 @@ export async function handlePush(worker: PushWorker, data: { json(): unknown } |
   const payload = parsePushPayload(data);
   const fallbackLocale = payload ? payload.l : deviceLocale(await worker.readDevice().catch(() => null));
   const spec = notificationFor(payload, fallbackLocale);
-  pushes += 1;
+  pushes += 1; // from here on the count of the push before is off, so this one must bring its own, also when it fails
   const own = pushes;
-  await worker.showNotification(spec.title, spec.options);
-  if (payload) {
-    for (const client of await worker.windows()) client.postMessage({ type: PUSH_RECEIVED, masjidId: payload.m });
+  try {
+    await worker.showNotification(spec.title, spec.options);
+    if (payload) {
+      for (const client of await worker.windows()) client.postMessage({ type: PUSH_RECEIVED, masjidId: payload.m });
+    }
+  } finally {
+    if (worker.countsLate) setTimeout(() => void updateBadge(worker, own), BADGE_DELAY_MS);
+    else await updateBadge(worker, own);
   }
-  if (worker.countsLate) setTimeout(() => void updateBadge(worker, own), BADGE_DELAY_MS);
-  else await updateBadge(worker, own);
 }
 
 /**
  * Sets the badge to the number of notifications in the tray, unless a newer push came (it counts for both) or an app is
  * in front (it sets the badge itself). Never throws: the badge is an extra. Nothing may be awaited between the look at
- * `pushes` and the count, or the count could meet the notification of a push that came in between.
+ * `pushes` and the count: a push that came in between would meet it. One that comes while the count is already running
+ * still can; that is a few milliseconds, only on computers, and accepted (F109).
  */
 async function updateBadge(worker: PushWorker, own: number): Promise<void> {
   if (!worker.setBadge) return;

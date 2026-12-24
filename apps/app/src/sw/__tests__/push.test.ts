@@ -210,6 +210,21 @@ describe('the badge after a push', () => {
     expect(shown).toHaveLength(2);
   });
 
+  it.each([
+    ['Chromium, showing it fails', true, 'showNotification', 1],
+    ['Chromium, telling open apps fails', true, 'windows', 2],
+    ['Safari, showing it fails', false, 'showNotification', 1],
+    ['Safari, telling open apps fails', false, 'windows', 2],
+  ] as const)('%s: the push reports it, the tray is counted all the same', async (_label, countsLate, part, count) => {
+    const { mock, badges } = worker([], countsLate);
+    await handlePush(mock, data({ ...PAYLOAD, tag: 'seedA0000001' }));
+    badges.length = 0; // Safari has counted the first one already; in Chromium its count is still to come
+    vi.spyOn(mock, part).mockRejectedValueOnce(new Error('broken'));
+    await expect(handlePush(mock, data({ ...PAYLOAD, tag: 'seedA0000002' }))).rejects.toThrow('broken');
+    await vi.runAllTimersAsync();
+    expect(badges).toEqual([count]);
+  });
+
   it('a browser without a badge: the tray is never counted', async () => {
     const { mock, shown } = worker();
     const counting = vi.fn(() => Promise.resolve(1));
