@@ -189,7 +189,20 @@ test.describe('My data and the deletion request (F84)', () => {
       await remove();
       const refusal = boss.getByRole('alertdialog').getByRole('alert');
       await expect(refusal).toContainText('only owner');
+      await expect(boss.getByRole('alertdialog')).toContainText('asked on');
       await boss.screenshot({ path: test.info().outputPath('c2-only-owner.png') });
+
+      // They take the request back while this list is open: nobody is removed. Then they ask again.
+      await boss.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+      await boss.keyboard.press('Escape');
+      await keep.click();
+      await expect(ask).toBeVisible();
+      await remove();
+      await expect(refusal).toContainText('took the request back');
+      await boss.screenshot({ path: test.info().outputPath('c2-request-taken-back.png') });
+      await ask.click();
+      await question.getByRole('button', { name: text('myData.confirmYes') }).click();
+      await expect(keep).toBeVisible();
 
       // Another owner joins; now the removal goes through and the first owner is out.
       const next = await newOwner(boss, masjidId, 'Test Second Owner');
