@@ -14,6 +14,7 @@ import { CONTACTS_MAX, E164_PATTERN } from '../schema/sections.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText, newId } from '../values.ts';
+import { refusePaymentDetails } from './free-text.ts';
 
 /** A contact as the admin saves it (the contracts checked lengths and the number). */
 export interface ContactInput {
@@ -39,6 +40,7 @@ const E164 = new RegExp(E164_PATTERN);
 /** The stored fields of a contact, and the optional ones it does not have (to `$unset` on a replacement). */
 function fieldsOf(contact: ContactInput) {
   if (!contact.consentConfirmed || !E164.test(contact.whatsapp)) throw new StateError('CONTACT_INVALID');
+  refusePaymentDetails(contact.name, contact.role, contact.topics);
   const set = {
     name: contact.name,
     ...(contact.role === undefined ? {} : { role: contact.role }),
@@ -71,7 +73,7 @@ const auditMeta = (contact: ContactInput) => ({ audience: contact.audience, cons
  *
  * @returns the new contact's id.
  * @throws StateError MASJID_NOT_FOUND (outside the scope), CONTACT_INVALID (no consent, or a number not in E.164),
- *   CONTACT_LIMIT_REACHED (10 active).
+ *   PAYMENT_DETAILS_IN_TEXT (a UPI ID in the name, role or topics), CONTACT_LIMIT_REACHED (10 active).
  */
 export async function addContact(
   handle: DbHandle,
@@ -117,7 +119,7 @@ export async function addContact(
  * Replaces a contact (its place stays; a role or topics left out is removed). The consent is confirmed again with
  * every save.
  *
- * @throws StateError MASJID_NOT_FOUND, CONTACT_NOT_FOUND (unknown or deleted), CONTACT_INVALID.
+ * @throws StateError MASJID_NOT_FOUND, CONTACT_NOT_FOUND (unknown or deleted), CONTACT_INVALID, PAYMENT_DETAILS_IN_TEXT.
  */
 export async function updateContact(
   handle: DbHandle,

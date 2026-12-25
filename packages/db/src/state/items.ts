@@ -59,7 +59,8 @@ async function contentOf(ctx: TxContext, masjidId: UUID, edit: ItemEdit, now: Da
  * @throws StateError MASJID_NOT_FOUND (outside the scope), ITEM_NOT_FOUND (unknown, another masjid's, deleted or
  *   removed), ITEM_NOT_EDITABLE (a timing update or another type than `edit.type`), EDIT_WINDOW_CLOSED (more than
  *   24 h after publishing), PRECONDITION_FAILED (saved meanwhile), and the publish checks of the type
- *   (ANNOUNCEMENT_INVALID, TEMPLATE_NOT_FOUND, LIBRARY_ENTRY_NOT_FOUND, DUA_INVALID) — nothing is written.
+ *   (ANNOUNCEMENT_INVALID, TEMPLATE_NOT_FOUND, LIBRARY_ENTRY_NOT_FOUND, DUA_INVALID, PAYMENT_DETAILS_IN_TEXT)
+ *   — nothing is written.
  */
 export async function editItem(
   handle: DbHandle,

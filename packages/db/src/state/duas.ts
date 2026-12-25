@@ -11,6 +11,7 @@ import { numberOf } from '../repos/read.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
+import { refusePaymentDetails } from './free-text.ts';
 import {
   enqueueNotification,
   insertPublishedItem,
@@ -48,7 +49,8 @@ export interface DuaRequestPublished {
  * A dua request's content, checked as at publish: a janaza only with inteqal and from a day ago to 30 days ahead, a
  * verified dua (read through the admin cell in the caller's transaction). Shared by publishing and editing (T3.9).
  *
- * @throws StateError DUA_INVALID, LIBRARY_ENTRY_NOT_FOUND, VOICE_INVALID.
+ * @throws StateError DUA_INVALID, LIBRARY_ENTRY_NOT_FOUND, VOICE_INVALID, PAYMENT_DETAILS_IN_TEXT (a UPI ID in the
+ *   message, the name, the janaza place or the voice note's title).
  */
 export async function duaContent(
   ctx: TxContext,
@@ -66,6 +68,7 @@ export async function duaContent(
   ) {
     throw new StateError('DUA_INVALID');
   }
+  refusePaymentDetails(dua.message, dua.personName, dua.janazaPlace); // the message is in the push as well
   // The admin cell reads verified entries only.
   const entry = await scoped(ctx, 'content_library').findOne({ _id: dua.libraryId, kind: 'dua' });
   if (!entry) throw new StateError('LIBRARY_ENTRY_NOT_FOUND');
@@ -93,7 +96,7 @@ export async function duaContent(
  * @returns the item's ids and, when notifying, the notifications left today.
  * @throws StateError MASJID_NOT_FOUND (outside the scope), LIBRARY_ENTRY_NOT_FOUND (unknown, draft or retired entry, or
  *   not a dua), DUA_INVALID (a janaza on another category, or its time more than a day ago or over 30 days ahead),
- *   NOTIFY_QUOTA_EXCEEDED (nothing is published).
+ *   PAYMENT_DETAILS_IN_TEXT, NOTIFY_QUOTA_EXCEEDED (nothing is published).
  */
 export async function publishDuaRequest(
   handle: DbHandle,

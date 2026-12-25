@@ -10,6 +10,7 @@ import { quotaUsageId } from '../repos/admin.ts';
 import { numberOf } from '../repos/read.ts';
 import { scoped } from '../scoped.ts';
 import { newId, newPublicId } from '../values.ts';
+import { refusePaymentDetails } from './free-text.ts';
 
 export type ItemAudience = 'everyone' | 'brothers' | 'sisters';
 
@@ -55,7 +56,7 @@ export interface VoiceInput {
  * A title is optional (DECISIONS #213): the post's own text's, or `input.title` when given.
  *
  * @param ownTitle - the title the content already has (a free-text notice), if any.
- * @throws StateError VOICE_INVALID.
+ * @throws StateError VOICE_INVALID, PAYMENT_DETAILS_IN_TEXT (a UPI ID in the title).
  */
 export function voiceContent(
   masjidId: string,
@@ -64,6 +65,7 @@ export function voiceContent(
 ): { readonly voice?: VoiceNote; readonly title?: string } {
   if (!input.voice) return {}; // a title comes with a voice note only (the contract refuses it alone)
   if (!input.voice.key.startsWith(`m/${masjidId}/a/`)) throw new StateError('VOICE_INVALID');
+  refusePaymentDetails(input.title);
   return { voice: input.voice, ...(ownTitle === undefined && input.title !== undefined ? { title: input.title } : {}) };
 }
 

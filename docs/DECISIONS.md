@@ -2694,6 +2694,13 @@ T5.7 pass the 4-locale admin screenshots found two display bugs (Urdu amounts, a
   needy name / reason and free-text notices.
   (25 Dec 2026, F113: the check reads the text as a reader does, without invisible characters and with other forms of a
   letter, digit or "@" as the plain one. Only for the check; the text is stored as typed.)
+  (26 Dec 2026, review of #250 to #255, M1: **every text a masjid writes and followers read** is checked now, when it is
+  added and when it is changed, through `refusePaymentDetails` (`packages/db/src/state/free-text.ts`). New: dua message,
+  name and janaza place; the note of a hadith / ayah / dua; the title of a voice note; what is typed into a notice
+  template (blood camp place); bayan title, speaker and description; special-date label, slot labels and note; contact
+  name, role and topics; Ruqyah title, note and own text; the payee name of the masjid's own UPI details. A new field
+  that followers read calls it too. Not checked: what the Super Admin writes or approves (masjid name and address, library,
+  notice templates) or reads (change requests, notes on UPI requests). Posts stored before this are not re-checked.)
 - **L6** — the `v_pub_items` chanda filter fails closed (`type ≠ chanda_update OR chanda.visible = true`), same
   migration.
 - **Urdu amounts (T5.7 screenshots):** after Urdu words the bidi algorithm turned "₹12,500" into "12,500₹" and "25%"

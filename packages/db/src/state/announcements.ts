@@ -2,7 +2,6 @@
 // its params (checked against the template's declared params) or the admin's own title + body, an optional photo of
 // the admin's own masjid, the version bump, the audit entry and — with "Notify followers" — the quota count and the
 // pending outbox job. One transaction.
-import { mentionsPaymentAddress } from '@mc/domain/upi';
 import { templateValueProblems } from '@mc/i18n/template-args';
 import type { Document, UUID } from 'mongodb';
 
@@ -14,6 +13,7 @@ import { TEMPLATE_PARAM_TYPE } from '../schema/enums.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
+import { refusePaymentDetails } from './free-text.ts';
 import {
   enqueueNotification,
   insertPublishedItem,
@@ -70,7 +70,8 @@ const paramsOf = (template: Document) =>
  * and editing (T3.9).
  *
  * @throws StateError ANNOUNCEMENT_INVALID, TEMPLATE_NOT_FOUND, VOICE_INVALID (another masjid's recording, a voice
- *   note without a title).
+ *   note without a title), PAYMENT_DETAILS_IN_TEXT (a UPI ID in the title, the text, a template's value or the voice
+ *   note's title).
  */
 export async function announcementContent(
   ctx: TxContext,
@@ -87,15 +88,15 @@ export async function announcementContent(
     throw new StateError('ANNOUNCEMENT_INVALID');
   }
   // A notice never names a payee: followers pay only the masjid's change-locked UPI details (04 R1, #160).
-  if (content.kind === 'text' && (mentionsPaymentAddress(content.title) || mentionsPaymentAddress(content.body))) {
-    throw new StateError('PAYMENT_DETAILS_IN_TEXT');
-  }
+  if (content.kind === 'text') refusePaymentDetails(content.title, content.body);
   if (content.kind === 'template') {
     const template = await scoped(ctx, 'notice_templates').findOne({ _id: content.key });
     if (!template) throw new StateError('TEMPLATE_NOT_FOUND');
     if (templateValueProblems(content.params, paramsOf(template)).length > 0) {
       throw new StateError('ANNOUNCEMENT_INVALID');
     }
+    // What the admin typed into the template (a place, a name …); times, dates and numbers can't hold one.
+    refusePaymentDetails(...Object.values(content.params).filter((value) => typeof value === 'string'));
   }
   const voice = voiceContent(idText(masjidId), announcement, content.kind === 'text' ? content.title : undefined);
   return {
@@ -115,7 +116,7 @@ export async function announcementContent(
  * @returns the item's ids and, when notifying, the notifications left today.
  * @throws StateError MASJID_NOT_FOUND (outside the scope), TEMPLATE_NOT_FOUND (unknown, draft, retired or system
  *   template), ANNOUNCEMENT_INVALID (params that do not fit the template, a photo of another masjid, an event time
- *   more than a day ago or over 400 days ahead), NOTIFY_QUOTA_EXCEEDED (nothing is published).
+ *   more than a day ago or over 400 days ahead), PAYMENT_DETAILS_IN_TEXT, NOTIFY_QUOTA_EXCEEDED (nothing is published).
  */
 export async function publishAnnouncement(
   handle: DbHandle,

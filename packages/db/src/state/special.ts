@@ -14,6 +14,7 @@ import type { SPECIAL_TYPE } from '../schema/enums.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText, newId } from '../values.ts';
+import { refusePaymentDetails } from './free-text.ts';
 import { publishTimingUpdate } from './publish.ts';
 
 /** The system template a special date is announced with (`@mc/i18n/templates`; param `date`). */
@@ -77,7 +78,8 @@ function adminOf(scope: Scope, masjidId: UUID): UUID {
  * @param input.notify - "Notify followers": publishes a `timing_update` item for the date and its pending outbox job.
  * @returns the entry's id and, when notifying, the item's public id.
  * @throws StateError MASJID_NOT_FOUND (outside the scope), SPECIAL_DATE_NOT_FOUND (unknown or deleted `id`),
- *   SPECIAL_DATE_INVALID (a `@mc/domain/special` rule fails), NOTIFY_QUOTA_EXCEEDED.
+ *   SPECIAL_DATE_INVALID (a `@mc/domain/special` rule fails), PAYMENT_DETAILS_IN_TEXT (a UPI ID in a
+ *   label or the note), NOTIFY_QUOTA_EXCEEDED.
  */
 export async function saveSpecialDate(
   handle: DbHandle,
@@ -88,6 +90,7 @@ export async function saveSpecialDate(
   const now = input.now ?? new Date();
   if (validateSpecialDate(input.entry, calendarDateInZone(now)).length > 0)
     throw new StateError('SPECIAL_DATE_INVALID');
+  refusePaymentDetails(input.entry.label, input.entry.note, ...input.entry.times.map((slot) => slot.label));
   const { set, unset } = fieldsOf(input.entry);
 
   return withTransaction(handle, scope, async (ctx) => {

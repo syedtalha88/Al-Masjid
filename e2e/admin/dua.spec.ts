@@ -119,6 +119,18 @@ test.describe('B7 dua request creator (T3.8)', () => {
       const hindi = await message.inputValue();
       const name = top.getByRole('textbox', { name: /^Name/ });
       await name.click();
+      await name.fill('Pay other.person@okexample');
+      await admin.getByRole('button', { name: 'Next: Choose the dua' }).click();
+      await top.locator('[data-entry]').first().click();
+      await expect(admin).toHaveURL(`${ADMIN_URL}/dua/preview`);
+      // No UPI ID in any text followers read (04 R1, DECISIONS #160): refused in words the admin can act on.
+      await admin.getByRole('button', { name: 'Publish', exact: true }).click();
+      await expect(admin.getByText('Please remove the UPI ID or payment link from the text.')).toBeVisible();
+      await admin.goBack();
+      await expect(admin).toHaveURL(`${ADMIN_URL}/dua/attach`);
+      await admin.goBack();
+      await expect(admin).toHaveURL(`${ADMIN_URL}/dua/details`);
+      await expect(message).toHaveValue(hindi); // nothing typed is lost
       await name.fill(NAME);
       await expect(admin.getByRole('switch', { name: /^Keep name private/ })).toHaveAttribute('aria-checked', 'true');
       await admin.getByRole('button', { name: 'Next: Choose the dua' }).click();

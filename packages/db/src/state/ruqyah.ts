@@ -14,6 +14,7 @@ import { RUQYAH_MAX } from '../schema/sections.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText, newId } from '../values.ts';
+import { refusePaymentDetails } from './free-text.ts';
 
 type Locale = (typeof LOCALE)[number];
 
@@ -60,6 +61,10 @@ const OPTIONAL = ['title', 'library_id', 'text', 'audio', 'instructions', 'instr
 
 /** The stored fields of an entry, and the optional ones it does not have (to `$unset` on a replacement). */
 function fieldsOf(entry: RuqyahEntryInput, masjidId: UUID) {
+  refusePaymentDetails(entry.title, entry.instructions?.text);
+  if (entry.source === 'text') {
+    refusePaymentDetails(entry.text.arabic, entry.text.translation, entry.text.reference);
+  }
   const content = (() => {
     switch (entry.source) {
       case 'library':
@@ -137,7 +142,8 @@ const auditMeta = (entry: RuqyahEntryInput) => ({
  *
  * @returns the new entry's id.
  * @throws StateError MASJID_NOT_FOUND (outside the scope), RUQYAH_INVALID (a recording that is not the masjid's own, has
- *   no ownership tick or no title), LIBRARY_ENTRY_NOT_FOUND (not a verified entry), RUQYAH_LIMIT_REACHED (50 active).
+ *   no ownership tick or no title), PAYMENT_DETAILS_IN_TEXT (a UPI ID in one of its texts),
+ *   LIBRARY_ENTRY_NOT_FOUND (not a verified entry), RUQYAH_LIMIT_REACHED (50 active).
  */
 export async function addRuqyahEntry(
   handle: DbHandle,
@@ -184,7 +190,8 @@ export async function addRuqyahEntry(
  * Replaces an entry (its place in the list stays; a title, instruction or reference left out is removed; the source
  * may change).
  *
- * @throws StateError MASJID_NOT_FOUND, RUQYAH_NOT_FOUND (unknown or deleted), RUQYAH_INVALID, LIBRARY_ENTRY_NOT_FOUND.
+ * @throws StateError MASJID_NOT_FOUND, RUQYAH_NOT_FOUND (unknown or deleted), RUQYAH_INVALID,
+ *   PAYMENT_DETAILS_IN_TEXT, LIBRARY_ENTRY_NOT_FOUND.
  */
 export async function updateRuqyahEntry(
   handle: DbHandle,

@@ -16,6 +16,7 @@ import { numberOf, text } from '../repos/read.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText, newId } from '../values.ts';
+import { refusePaymentDetails } from './free-text.ts';
 import { requireSuper } from './guards.ts';
 import { insertPublishedItem } from './publish.ts';
 
@@ -64,8 +65,9 @@ async function requestableMasjid(ctx: TxContext, masjidId: UUID): Promise<{ visi
  * @returns the request's id and the masjid's owners — every one is alerted, the requester too (their other phones are
  *   exactly who should hear about a hijacked session — review #161 L2).
  * @throws StateError MASJID_NOT_FOUND (not this admin's masjid, not an admin scope, a suspended or deleted masjid),
- *   PAYMENT_OWNER_ONLY (an editor), PAYMENT_INVALID (VPA, payee name 1–100 or note ≤ 300), PAYMENT_UNCHANGED (same
- *   as the active details), PAYMENT_REQUEST_OPEN (a request is already pending or on hold — also when requests race).
+ *   PAYMENT_OWNER_ONLY (an editor), PAYMENT_INVALID (VPA, payee name 1–100 or note ≤ 300), PAYMENT_DETAILS_IN_TEXT
+ *   (a UPI ID in the payee name), PAYMENT_UNCHANGED (same as the active details), PAYMENT_REQUEST_OPEN (a request is
+ *   already pending or on hold — also when requests race).
  */
 export async function requestPaymentChange(
   handle: DbHandle,
@@ -91,6 +93,7 @@ export async function requestPaymentChange(
   if (!isValidVpa(vpa) || payeeName.length < 1 || payeeName.length > 100 || note.length > 300) {
     throw new StateError('PAYMENT_INVALID');
   }
+  refusePaymentDetails(payeeName); // followers read it on the payment screen; the UPI ID has its own field
   const now = input.now ?? new Date();
   const id = newId();
 

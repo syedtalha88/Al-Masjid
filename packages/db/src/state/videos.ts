@@ -12,6 +12,7 @@ import { numberOf } from '../repos/read.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
+import { refusePaymentDetails } from './free-text.ts';
 import { EDIT_WINDOW_MS } from './items.ts';
 import { enqueueNotification, insertPublishedItem, type ItemAudience } from './publish.ts';
 
@@ -47,7 +48,7 @@ function adminOf(scope: Scope, masjidId: UUID): UUID {
   return scope.adminId;
 }
 
-/** The texts of a bayan, checked (VIDEO_INVALID otherwise). */
+/** The texts of a bayan, checked (VIDEO_INVALID otherwise; PAYMENT_DETAILS_IN_TEXT for a UPI ID in one). */
 function texts(input: { title: string; speaker?: string | undefined; description?: string | undefined }) {
   const title = input.title.trim();
   const speaker = trimmed(input.speaker);
@@ -58,6 +59,7 @@ function texts(input: { title: string; speaker?: string | undefined; description
     (speaker === undefined || speaker.length <= VIDEO_SPEAKER_MAX) &&
     (description === undefined || description.length <= VIDEO_DESCRIPTION_MAX);
   if (!ok) throw new StateError('VIDEO_INVALID');
+  refusePaymentDetails(title, speaker, description);
   return { title, speaker, description };
 }
 
@@ -66,7 +68,7 @@ function texts(input: { title: string; speaker?: string | undefined; description
  *
  * @returns the item ids and the outbox job (when notifying).
  * @throws StateError MASJID_NOT_FOUND, VIDEO_INVALID (id / start / texts / audience / a thumbnail of another masjid),
- *   NOTIFY_QUOTA_EXCEEDED.
+ *   PAYMENT_DETAILS_IN_TEXT, NOTIFY_QUOTA_EXCEEDED.
  */
 export async function publishVideo(
   handle: DbHandle,
@@ -153,8 +155,8 @@ export async function publishVideo(
  *
  * @param input.ifMatch - the item's `updated_at` as last read (ISO 8601).
  * @returns the new `updated_at`.
- * @throws StateError MASJID_NOT_FOUND, VIDEO_INVALID, ITEM_NOT_FOUND (unknown, another masjid's, not a bayan, deleted
- *   or removed), EDIT_WINDOW_CLOSED, PRECONDITION_FAILED.
+ * @throws StateError MASJID_NOT_FOUND, VIDEO_INVALID, PAYMENT_DETAILS_IN_TEXT, ITEM_NOT_FOUND (unknown, another
+ *   masjid's, not a bayan, deleted or removed), EDIT_WINDOW_CLOSED, PRECONDITION_FAILED.
  */
 export async function editVideo(
   handle: DbHandle,

@@ -11,6 +11,7 @@ import { DAILY_KIND, type DailyKind } from '../schema/enums.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
+import { refusePaymentDetails } from './free-text.ts';
 import {
   enqueueNotification,
   insertPublishedItem,
@@ -46,7 +47,8 @@ export interface DailyContentPublished {
  * typed hadith / ayah text). Shared by publishing and editing (T3.9).
  *
  * @throws StateError LIBRARY_ENTRY_NOT_FOUND (unknown, draft or retired entry, or a dhikr), VOICE_INVALID
- *   (a recording of another masjid, or neither an entry nor a voice note with its kind).
+ *   (a recording of another masjid, or neither an entry nor a voice note with its kind), PAYMENT_DETAILS_IN_TEXT (a UPI
+ *   ID in the note or the voice note's title).
  */
 export async function dailyContent(
   ctx: TxContext,
@@ -54,6 +56,7 @@ export async function dailyContent(
   masjidId: UUID,
 ): Promise<{ content: ItemContent; kind: DailyKind }> {
   const { libraryId, note } = daily;
+  refusePaymentDetails(note);
   if (libraryId === undefined) {
     if (!daily.voice || daily.kind === undefined) throw new StateError('VOICE_INVALID');
     return {
@@ -88,7 +91,7 @@ export async function dailyContent(
  *
  * @returns the item's ids, the entry's kind and, when notifying, the notifications left today.
  * @throws StateError MASJID_NOT_FOUND (outside the scope), LIBRARY_ENTRY_NOT_FOUND (unknown, draft or retired entry, or
- *   a dhikr — not daily content), NOTIFY_QUOTA_EXCEEDED (nothing is published).
+ *   a dhikr — not daily content), PAYMENT_DETAILS_IN_TEXT, NOTIFY_QUOTA_EXCEEDED (nothing is published).
  */
 export async function publishDailyContent(
   handle: DbHandle,
