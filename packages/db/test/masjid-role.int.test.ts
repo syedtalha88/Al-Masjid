@@ -10,11 +10,15 @@ import type { DbHandle } from '../src/client.ts';
 import { StateError } from '../src/effects.ts';
 import { runMigrations } from '../src/migrate/index.ts';
 import { adminScope, publicScope, superScope, systemScope } from '../src/scope.ts';
+import { buildDevSeed } from '../src/seed/index.ts';
 import {
+  activateDuePaymentProfiles,
+  approvePaymentChange,
   changeMasjidRole,
   changeMasjidStatus,
   createAdminForMasjid,
   createMasjid,
+  PAYMENT_NOTICE_TEMPLATE,
   registerCredential,
   removeAdminFromMasjid,
   requestAccountDeletion,
@@ -30,6 +34,8 @@ type Raw = { _id: UUID } & Record<string, unknown>;
 
 let test: TestDatabase | undefined;
 let user: Awaited<ReturnType<typeof processUserHandle>> | undefined;
+/** The worker's own database user: only it makes an approved UPI change live. */
+let worker: Awaited<ReturnType<typeof processUserHandle>> | undefined;
 const h = (): DbHandle => {
   if (!user) throw new Error('no handle');
   return user.handle;
@@ -113,9 +119,19 @@ beforeAll(async () => {
   test = await createTestDatabase('masjid-role');
   await runMigrations(test.db, MIGRATIONS);
   user = await processUserHandle(test, 'mc_admin');
+  worker = await processUserHandle(test, 'mc_system');
+  // A UPI change is approved and goes live only with its notice (DECISIONS #160).
+  const notice = buildDevSeed({ now: new Date(), today: '2026-12-26' }).templates.find(
+    (template) => template['_id'] === PAYMENT_NOTICE_TEMPLATE,
+  );
+  if (!notice) throw new Error('no payment notice in the seed');
+  await test.db
+    .collection<{ _id: string }>('notice_templates')
+    .replaceOne({ _id: PAYMENT_NOTICE_TEMPLATE }, { ...notice, status: 'active' }, { upsert: true });
 });
 afterAll(async () => {
   await user?.dispose();
+  await worker?.dispose();
   await test?.dispose();
 });
 
@@ -262,6 +278,48 @@ describe('changeMasjidRole (F119)', () => {
     });
     // The masjid is free for a new request.
     expect(await code(ask(second, here))).toBe('ok');
+  });
+
+  it('a step down during the 24 hour hold: the approved UPI change is closed and never goes live', async () => {
+    if (!worker) throw new Error('no worker handle');
+    /** A masjid with two owners and an approved change of the first one, on hold. */
+    const onHold = async () => {
+      const masjidId = await masjid();
+      const owner = await admin(masjidId, 'owner');
+      await admin(masjidId, 'owner');
+      await raw('masjids').updateOne({ _id: masjidId }, { $set: { status: 'active' } });
+      const scope = adminScope({ adminId: owner.adminId, masjids: [{ id: masjidId, role: 'owner' }] });
+      await requestPaymentChange(h(), scope, {
+        masjidId,
+        vpa: 'test.masjid@okexample',
+        payeeName: 'Test Committee',
+        sessionId: owner.sessionId,
+      });
+      const asked = await raw('payment_profiles').findOne({ masjid_id: masjidId });
+      if (!asked) throw new Error('no request');
+      await approvePaymentChange(h(), boss(), { profileId: asked._id, holdMinutes: 24 * 60 });
+      return { masjidId, owner };
+    };
+    const profiles = (masjidId: UUID) => raw('payment_profiles').find({ masjid_id: masjidId }).toArray();
+    const [stepped, control] = [await onHold(), await onHold()];
+    const [held] = await profiles(stepped.masjidId);
+    expect(held).toMatchObject({ status: 'approved_on_hold', open: true });
+
+    await change(stepped.masjidId, stepped.owner.adminId, 'member');
+    const closed = { status: 'rejected', open: false, reject_code: 'requester_removed' };
+    expect(await profiles(stepped.masjidId)).toMatchObject([closed]);
+    expect(await raw('audit_log').findOne({ action: 'payment.reject', masjid_id: stepped.masjidId })).toMatchObject({
+      meta: { from: 'approved_on_hold', code: 'requester_removed' },
+    });
+
+    // The worker's run after the hold: only the masjid whose owner stayed gets its new details.
+    const due = held?.['effective_at'];
+    if (!(due instanceof Date)) throw new Error('no end of the hold');
+    const now = new Date(due.getTime() + 60 * 60_000);
+    const { activated } = await activateDuePaymentProfiles(worker.handle, systemScope(), { now });
+    expect(activated.map((entry) => entry.masjidId.toHexString())).toEqual([control.masjidId.toHexString()]);
+    expect(await profiles(stepped.masjidId)).toMatchObject([closed]);
+    expect(await profiles(control.masjidId)).toMatchObject([{ status: 'active' }]);
   });
 });
 
