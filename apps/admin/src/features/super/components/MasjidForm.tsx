@@ -6,7 +6,8 @@ import {
   type SuperMasjidCreate,
   type SuperMasjidDetail,
 } from '@mc/shared/contracts';
-import { Button, InfoNote, SectionHeader, Select, TextField } from '@mc/ui/components';
+import { Button, Checkbox, InfoNote, SectionHeader, Select, TextField } from '@mc/ui/components';
+import { MapPinIcon } from '@mc/ui/icons';
 import { type SyntheticEvent, useId, useState } from 'react';
 
 import { useMapLocation } from '../hooks/use-map-location.ts';
@@ -42,7 +43,8 @@ const inIndia = (lat: number, lng: number) =>
 
 /**
  * C2 masjid form (create and edit): names in 4 scripts, area/city/state/address, location from typed coordinates or a
- * pasted Google Maps link (checked to be inside India, 02 §2), calculation method, Asr madhab, Hijri adjustment.
+ * pasted Google Maps link (checked to be inside India, 02 §2; a position read from a place's id is only approximate and
+ * must be ticked as checked on the map, DECISIONS #250), calculation method, Asr madhab, Hijri adjustment.
  */
 export function MasjidForm({ initial, draft, submitLabel, busy, error, onSubmit }: MasjidFormProps) {
   const { t } = useTranslation('super');
@@ -67,6 +69,11 @@ export function MasjidForm({ initial, draft, submitLabel, busy, error, onSubmit 
 
   const place = useMapLocation(location);
   const coordinates = place.status === 'found' ? place.coordinates : null;
+  const point = coordinates ? `${String(coordinates.lat)},${String(coordinates.lng)}` : null;
+  const approximate = place.status === 'found' && place.approximate;
+  // The point the Super Admin ticked as checked; another link asks again.
+  const [checkedPoint, setCheckedPoint] = useState<string | null>(null);
+  const unchecked = approximate && checkedPoint !== point;
   const locationError = (() => {
     switch (place.status) {
       case 'empty':
@@ -88,7 +95,7 @@ export function MasjidForm({ initial, draft, submitLabel, busy, error, onSubmit 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
     setTouched(true);
-    if (!name.trim() || !city.trim() || !state.trim() || !coordinates || locationError) return;
+    if (!name.trim() || !city.trim() || !state.trim() || !coordinates || locationError || unchecked) return;
     onSubmit({
       name: name.trim(),
       nameI18n: {
@@ -203,6 +210,37 @@ export function MasjidForm({ initial, draft, submitLabel, busy, error, onSubmit 
           setLocation(e.target.value);
         }}
       />
+      {approximate && point && !locationError ? (
+        <div className="flex flex-col gap-3" data-approximate-location>
+          <InfoNote>{t('form.locationApproximate')}</InfoNote>
+          <Button
+            variant="outline"
+            fullWidth
+            leadingIcon={<MapPinIcon />}
+            onPress={() => {
+              window.open(
+                `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(point)}`,
+                '_blank',
+                'noopener,noreferrer',
+              );
+            }}
+          >
+            {t('form.locationCheck')}
+          </Button>
+          <Checkbox
+            checked={!unchecked}
+            onChange={(on) => {
+              setCheckedPoint(on ? point : null);
+            }}
+            label={t('form.locationChecked')}
+          />
+          {touched && unchecked ? (
+            <p role="alert" className="type-footnote text-danger">
+              {t('form.locationCheckFirst')}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <SectionHeader title={t('form.calcMethod')} level={2} className="mt-2" />
       <Select<CalcMethod>

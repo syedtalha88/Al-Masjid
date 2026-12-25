@@ -27,7 +27,7 @@ describe('resolveMapShortLink (DECISIONS #211)', () => {
     });
     await expect(
       resolveMapShortLink('Masjid-e-Noor\nhttps://maps.app.goo.gl/AbC123?g_st=aw', google.fetchImpl),
-    ).resolves.toEqual({ found: true, lat: 17.3616, lng: 78.4747 });
+    ).resolves.toEqual({ found: true, lat: 17.3616, lng: 78.4747, approximate: false });
     expect(google.asked).toEqual(['https://maps.app.goo.gl/AbC123?g_st=aw']);
   });
 
@@ -40,6 +40,7 @@ describe('resolveMapShortLink (DECISIONS #211)', () => {
       found: true,
       lat: 17.385,
       lng: 78.4867,
+      approximate: false,
     });
   });
 
@@ -97,5 +98,35 @@ describe('resolveMapShortLink (DECISIONS #211)', () => {
       reason: 'not_a_short_link',
     });
     expect(google.asked).toEqual([]);
+  });
+
+  const PLACE = 'https://www.google.com/maps/place/Masjid/data=!4m2!3m1!1s0x3bcb978a6e1a939b:0xdeb37b2e3ed9efe5';
+
+  it('a link that names a place gives the approximate position in its id (DECISIONS #250)', async () => {
+    const google = fakeGoogle({ 'https://maps.app.goo.gl/P': PLACE, [PLACE]: 200 });
+    await expect(resolveMapShortLink('https://maps.app.goo.gl/P', google.fetchImpl)).resolves.toEqual({
+      found: true,
+      lat: 17.361389,
+      lng: 78.474444,
+      approximate: true,
+    });
+  });
+
+  it('prefers exact coordinates of a later hop; keeps the place when a later hop fails or leaves Google', async () => {
+    const exact = fakeGoogle({ 'https://maps.app.goo.gl/P': PLACE, [PLACE]: '/maps/@17.3616,78.4747,17z' });
+    await expect(resolveMapShortLink('https://maps.app.goo.gl/P', exact.fetchImpl)).resolves.toEqual({
+      found: true,
+      lat: 17.3616,
+      lng: 78.4747,
+      approximate: false,
+    });
+    for (const later of [undefined, 'https://evil.example/maps/@1,1,15z', 'http://[broken']) {
+      const google = fakeGoogle({ 'https://maps.app.goo.gl/P': PLACE, ...(later ? { [PLACE]: later } : {}) });
+      await expect(resolveMapShortLink('https://maps.app.goo.gl/P', google.fetchImpl)).resolves.toMatchObject({
+        found: true,
+        approximate: true,
+      });
+      expect(google.asked.some((url) => url.includes('evil'))).toBe(false);
+    }
   });
 });

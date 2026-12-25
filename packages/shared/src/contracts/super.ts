@@ -63,7 +63,13 @@ export const mapLinkResolveSchema = z.strictObject({ text: z.string().trim().min
 });
 export const mapLinkResolvedSchema = z
   .discriminatedUnion('found', [
-    z.object({ found: z.literal(true), lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }),
+    z.object({
+      found: z.literal(true),
+      lat: z.number().min(-90).max(90),
+      lng: z.number().min(-180).max(180),
+      /** Read from the place's id, not from coordinates: a person checks it on the map first (DECISIONS #250). */
+      approximate: z.boolean(),
+    }),
     z.object({ found: z.literal(false), reason: z.enum(['not_a_short_link', 'no_coordinates', 'unreachable']) }),
   ])
   .meta({ id: 'MapLinkResolved' });

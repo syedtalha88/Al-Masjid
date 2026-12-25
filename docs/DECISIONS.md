@@ -4827,3 +4827,11 @@ Both run on one server, strictly separated, but somebody who breaks out of a sta
   - **B:** 180 days after the removal for those who asked. A small change (one more rule in the retention job).
   - **C:** at once with the removal.
   - *Why not simply C:* DPDP Rules 2025, rule 8(3) (from May 2027) asks for one year of retention for certain purposes, and commentators disagree how far it reaches; the IT Rules 2021 are said to ask for 180 days for registration data after an account ends (not checked at the source). So this is a question for the lawyer, and the app promises no date to the admin: it says that the team will look at the request, and that some records stay for some time.
+
+### #250 — Map links that only name a place: the position inside Google's place id, checked by a person — ACCEPTED (Claude Code, 25 Dec 2026, owner report "map link is still not working when I add a masjid")
+- **Fault.** #211 read a link only when it, or its redirect, carried coordinates. "Share" on a *place* (a masjid that Google Maps knows) gives a link with the name and Google's id of the place, and no coordinates. The form refused it, a long link of that kind even with "No location found in this text".
+- **Decision.** The first half of the id (`!1s0x…:0x…`, `ftid=0x…:0x…`) is an S2 cell. `approximatePlace` (`@mc/domain/geo`) decodes it on the device, without a request. Checked with four public places in India (within 300 m); the Eiffel Tower's id is about 2.5 km off. So the position is only **approximate**: the form says so, opens it on Google Maps, and saves only after the tick "I checked: the pin is on the masjid". Another link asks again.
+- **api-admin** follows the redirects as before (#211: Google's hosts only, `Location` headers only) and prefers exact coordinates of any hop; `approximate` in the answer says which it was.
+- **Also:** a link without `https://` is read; a Google Maps link without any position says "only the place's name" instead of "no location found".
+- **Not proven:** a real `maps.app.goo.gl` link through the staging server. The network this was built on answers that name with an address that does not respond, so the redirect was only tested with a pretended Google. The owner tries it on staging.
+- *Rejected again:* reading Google's HTML, and the paid Places API (#211).

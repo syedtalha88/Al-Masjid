@@ -4846,12 +4846,16 @@
                 "type": "number",
                 "minimum": -180,
                 "maximum": 180
+              },
+              "approximate": {
+                "type": "boolean"
               }
             },
             "required": [
               "found",
               "lat",
-              "lng"
+              "lng",
+              "approximate"
             ]
           },
           {

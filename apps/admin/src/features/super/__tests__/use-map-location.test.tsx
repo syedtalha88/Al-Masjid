@@ -28,21 +28,35 @@ describe('useMapLocation', () => {
     expect(renderHook(() => useMapLocation('17.385, 78.4867'), { wrapper }).result.current).toEqual({
       status: 'found',
       coordinates: { lat: 17.385, lng: 78.4867 },
-      fromShortLink: false,
+      approximate: false,
     });
     expect(renderHook(() => useMapLocation('Tolichowki'), { wrapper }).result.current).toEqual({ status: 'invalid' });
     expect(resolve).not.toHaveBeenCalled();
   });
 
+  it('a pasted long link with only a place: its approximate position, or "place only" (DECISIONS #250)', () => {
+    const id = '0x3bcb978a6e1a939b:0xdeb37b2e3ed9efe5';
+    const long = `https://www.google.com/maps/place/Masjid/data=!4m2!3m1!1s${id}`;
+    expect(renderHook(() => useMapLocation(long), { wrapper }).result.current).toEqual({
+      status: 'found',
+      coordinates: { lat: 17.361389, lng: 78.474444 },
+      approximate: true,
+    });
+    expect(
+      renderHook(() => useMapLocation('https://www.google.com/maps/place/Masjid'), { wrapper }).result.current,
+    ).toEqual({ status: 'place_only' });
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
   it('asks api-admin for a short link inside shared text', async () => {
-    resolve.mockResolvedValue({ found: true, lat: 17.3616, lng: 78.4747 });
+    resolve.mockResolvedValue({ found: true, lat: 17.3616, lng: 78.4747, approximate: false });
     const { result } = renderHook(() => useMapLocation('Masjid-e-Noor\nhttps://maps.app.goo.gl/AbC'), { wrapper });
     expect(result.current).toEqual({ status: 'reading' });
     await waitFor(() => {
       expect(result.current).toEqual({
         status: 'found',
         coordinates: { lat: 17.3616, lng: 78.4747 },
-        fromShortLink: true,
+        approximate: false,
       });
     });
     expect(resolve).toHaveBeenCalledWith('https://maps.app.goo.gl/AbC', expect.anything());

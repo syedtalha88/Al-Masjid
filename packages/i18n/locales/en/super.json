@@ -85,6 +85,10 @@
     "locationReading": "Reading the location from the link…",
     "locationPlaceOnly": "This link has only the place's name, not its position. In Google Maps, touch and hold the masjid's roof to drop a pin, tap Share, and paste that link here.",
     "locationLinkFailed": "Could not open this link. Check the internet and try again, or type the location like 17.3850, 78.4867.",
+    "locationApproximate": "This position is approximate, because the link names the place but doesn't give its exact point. Check it on the map. If it is wrong: in Google Maps touch and hold the masjid's roof, copy the two numbers that appear, and paste them here.",
+    "locationCheck": "Check on Google Maps",
+    "locationChecked": "I checked: the pin is on the masjid",
+    "locationCheckFirst": "Check the position on the map first, then tick the box.",
     "calcMethod": "Prayer time calculation",
     "calcMethods": {
       "karachi": "Karachi (University of Islamic Sciences)",

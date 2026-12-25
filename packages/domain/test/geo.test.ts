@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { findMapUrl, isMapRedirectHost, parseCoordinates, shortMapLink } from '../src/geo.ts';
+import {
+  approximatePlace,
+  findMapUrl,
+  isGoogleMapsLink,
+  isMapRedirectHost,
+  parseCoordinates,
+  shortMapLink,
+} from '../src/geo.ts';
 
 describe('parseCoordinates (C2 coordinates input)', () => {
   it('reads plain pairs', () => {
@@ -133,5 +140,57 @@ describe('findMapUrl / shortMapLink / isMapRedirectHost', () => {
     expect(isMapRedirectHost(new URL('https://www.google.com:8443/maps'))).toBe(false);
     expect(isMapRedirectHost(new URL('https://google.com.evil.example/maps'))).toBe(false);
     expect(isMapRedirectHost(new URL('https://169.254.169.254/latest'))).toBe(false);
+  });
+});
+
+describe('approximatePlace / isGoogleMapsLink — links that only name a place (DECISIONS #250)', () => {
+  /** Public landmarks: Google's place id and the known position of the pin. */
+  const PLACES = [
+    ['0x3bcb978a6e1a939b:0xdeb37b2e3ed9efe5', 17.3616, 78.4747],
+    ['0x39747121d702ff6d:0xdd2ae4803f767dde', 27.1751, 78.0422],
+    ['0x390ce2daa9eb4d0b:0x717971125923e5d', 28.6129, 77.2295],
+    ['0x3be7d1c73a0d5cad:0xc70a25a7209c733c', 18.922, 72.8347],
+  ] as const;
+
+  it.each(PLACES)('reads the position inside the place id %s', (id, lat, lng) => {
+    for (const link of [
+      `https://www.google.com/maps/place/Some+Place/data=!4m2!3m1!1s${id}?entry=gps`,
+      `https://www.google.com/maps/place/Some+Place/data=%214m2%213m1%211s${id}`,
+      `Some Place\nhttps://maps.google.com/?q=Some+Place&ftid=${id}&hl=en`,
+    ]) {
+      const found = approximatePlace(link);
+      expect(Math.abs((found?.lat ?? 0) - lat)).toBeLessThan(0.003);
+      expect(Math.abs((found?.lng ?? 0) - lng)).toBeLessThan(0.003);
+    }
+  });
+
+  it('reads nothing from other links, other ids or plain text', () => {
+    expect(approximatePlace('no link here')).toBeNull();
+    expect(approximatePlace('https://maps.google.com/?q=Masjid&ftid=0x3bcb:0x1')).toBeNull();
+    // Eiffel Tower: another face of the globe
+    expect(approximatePlace('https://maps.google.com/?ftid=0x47e66e2964e34e2d:0x8ddca9ee380ef7e0')).toBeNull();
+    expect(approximatePlace('https://evil.example/maps/?ftid=0x3bcb978a6e1a939b:0x1')).toBeNull();
+  });
+
+  it('knows a Google Maps link, whatever it says about the position', () => {
+    for (const link of [
+      'https://maps.app.goo.gl/AbC',
+      'https://www.google.com/maps/place/Masjid+e+Noor',
+      'https://www.google.co.in/maps?q=Masjid',
+      'https://maps.google.com/?cid=123',
+    ]) {
+      expect(isGoogleMapsLink(link)).toBe(true);
+    }
+    for (const text of ['Tolichowki', 'https://www.google.com/search?q=masjid', 'https://example.org/maps/1']) {
+      expect(isGoogleMapsLink(text)).toBe(false);
+    }
+  });
+
+  it('accepts a map link that lost its https://', () => {
+    expect(findMapUrl('Masjid maps.app.goo.gl/AbC123.')).toBe('https://maps.app.goo.gl/AbC123');
+    expect(shortMapLink('maps.app.goo.gl/AbC123')).toBe('https://maps.app.goo.gl/AbC123');
+    expect(parseCoordinates('www.google.com/maps/@17.385,78.4867,17z')).toEqual({ lat: 17.385, lng: 78.4867 });
+    expect(findMapUrl('evil.maps.app.goo.gl/AbC')).toBeNull();
+    expect(findMapUrl('google.com/search?q=x')).toBeNull();
   });
 });

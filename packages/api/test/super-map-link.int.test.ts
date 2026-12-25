@@ -21,7 +21,7 @@ describe('POST /api/super/geo/resolve-link', () => {
   it('answers the coordinates behind a short link in shared text', async () => {
     const response = await asSuper('post', '/geo/resolve-link').send({ text: 'Masjid\nhttps://maps.app.goo.gl/AbC' });
     expect(response.status).toBe(200);
-    expect(response.body).toEqual({ found: true, lat: 17.3616, lng: 78.4747 });
+    expect(response.body).toEqual({ found: true, lat: 17.3616, lng: 78.4747, approximate: false });
   });
 
   it('does not follow a redirect off Google; asks nothing without a short link', async () => {
