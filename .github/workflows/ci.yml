@@ -196,7 +196,8 @@ jobs:
     runs-on: ubuntu-22.04
     # 60: Phase 03 added ~40 e2e specs (4-locale admin screens alone take ~6 min); a green run took 34 min (6 Nov 2026).
     # 75: a green run took 54 min (19 Dec 2026) — one retried spec or a slow download then hit the limit.
-    timeout-minutes: 75
+    # 100: green runs took 71 to 74 min (25 Dec 2026), and one on main was cut off in its last step. Better: split the job.
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
