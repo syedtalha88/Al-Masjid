@@ -151,7 +151,9 @@ export function parseUpiUri(text: string): ScannedUpi | null {
 }
 
 // A UPI-ID-shaped token: user part, "@", then the handle (bank handles have no dot: `@ybl`, `@okaxis`, `@paytm`).
-const ADDRESS_LIKE = /[a-zA-Z0-9._-]{2,256}@([a-zA-Z][a-zA-Z0-9.-]{1,64})/g;
+// Every "@" is looked at on its own, with the two characters before it.
+const HANDLE_LIKE = /@([a-zA-Z][a-zA-Z0-9.-]{1,64})/g;
+const USER_END = /[a-zA-Z0-9._-]{2}$/;
 
 // Not seen by a reader: format characters, whatever Unicode says to draw as nothing (joiners, direction marks, soft
 // hyphen, variation selectors …), control characters except line breaks and tabs, and marks on top of a letter.
@@ -173,7 +175,8 @@ function asRead(text: string): string {
 
 function namesPayee(text: string): boolean {
   if (/upi:/i.test(text)) return true;
-  for (const match of text.matchAll(ADDRESS_LIKE)) {
+  for (const match of text.matchAll(HANDLE_LIKE)) {
+    if (!USER_END.test(text.slice(Math.max(0, match.index - 2), match.index))) continue;
     // Group 1 always takes part. Two dots in a row are the sentence's, never part of a domain.
     const handle = String(match[1])
       .replace(/\.{2}.*$/, '')

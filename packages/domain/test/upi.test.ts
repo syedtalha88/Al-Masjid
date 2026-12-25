@@ -311,6 +311,18 @@ describe('mentionsPaymentAddress (DECISIONS #160)', () => {
       expect(mentionsPaymentAddress(text), JSON.stringify(text)).toBe(true);
   });
 
+  it('looks at every address in a text', () => {
+    for (const text of [
+      'info@example.org test.person@okexample',
+      'info@example.org,test.person@okexample',
+      'me@test.person@okexample',
+      '@@test.person@okexample',
+    ])
+      expect(mentionsPaymentAddress(text), text).toBe(true);
+    for (const text of ['@testmasjid', 'a @testmasjid', 'x@testmasjid', 'me@example.org@example.com'])
+      expect(mentionsPaymentAddress(text), text).toBe(false);
+  });
+
   it('lets ordinary text in the four languages, e-mail addresses and times through', () => {
     for (const text of [
       'Jamaat 5:15\u202FPM @ the main hall',
