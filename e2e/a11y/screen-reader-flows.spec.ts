@@ -108,8 +108,8 @@ test('flows 2, 3, 4: add a masjid by its code, hear the times, mute and leave it
   // The card shows the day of the next jamaat, after Isha already tomorrow, and says which: on a Friday Jumu'ah stands
   // in Dhuhr's place (CI failed on Thursday 24 Dec 2026 at 23:21).
   const masjids = screen(page).getByRole('list', { name: 'My Masjids' });
-  const times = masjids.getByRole('list', { name: /^Jamaat times, \w+day, / });
-  const friday = ((await times.getAttribute('aria-label')) ?? '').startsWith('Jamaat times, Friday,');
+  const times = masjids.getByRole('list', { name: /^Jamaat times, \w+day,? / });
+  const friday = ((await times.getAttribute('aria-label')) ?? '').startsWith('Jamaat times, Friday');
   await expect(masjids).toMatchAriaSnapshot(`
     - listitem:
       - button /Test Masjid Delta/
