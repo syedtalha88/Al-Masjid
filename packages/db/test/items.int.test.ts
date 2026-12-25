@@ -4,6 +4,8 @@
 // with the 180-day purge marker (musallis stop seeing it — acceptance; the e2e covers the poll), removed posts left
 // alone, and the list (statuses, type filter, edit window, private name for the masjid only, moderation reason, pages,
 // tenant fence). Placeholder library entries and fake texts only (10 §Fixtures).
+import { randomBytes } from 'node:crypto';
+
 import type { Long, UUID } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -357,5 +359,65 @@ describe('listItemsForAdmin', () => {
     }
     expect(await code(listItemsForAdmin(adm(), own, BETA, { now: at }))).toBe('MASJID_NOT_FOUND');
     expect(await code(listItemsForAdmin(adm(), own, ALPHA, { cursor: 'nonsense', now: at }))).toBe('INVALID_CURSOR');
+  });
+
+  it('the author, for who runs the masjid: names of today’s admins, else a former admin; nothing for a member (F120)', async () => {
+    const at = new Date(NOW.getTime() + 8 * HOUR);
+    const superId = newId();
+    /** A real account with a membership, straight into the database. */
+    const person = async (name: string, ...memberships: (readonly [UUID, 'owner' | 'editor' | 'member'])[]) => {
+      const id = newId();
+      await raw('admin_users').insertOne(
+        {
+          _id: id,
+          display_name: name,
+          role: 'masjid_admin',
+          status: 'active',
+          ui_locale: 'en',
+          user_handle: randomBytes(32),
+          created_at: NOW,
+        },
+        { bypassDocumentValidation: true },
+      );
+      for (const [masjidId, role] of memberships) {
+        await raw('masjid_admins').insertOne({
+          _id: newId(),
+          masjid_id: masjidId,
+          admin_id: id,
+          role,
+          added_by: superId,
+          created_at: NOW,
+        });
+      }
+      const masjids = memberships.map(([masjid, role]) => ({ id: masjid, role }));
+      return { id, scope: adminScope({ adminId: id, masjids }) };
+    };
+    const owner = await person('Test Owner One', [ALPHA, 'owner'], [BETA, 'owner']);
+    const editor = await person('Test Editor One', [ALPHA, 'editor']);
+    const member = await person('Test Member One', [ALPHA, 'member']);
+    // Works beside the owner in Beta still; Alpha they have left. The policy lets the owner read both names.
+    const moved = await person('Test Moved One', [ALPHA, 'editor'], [BETA, 'editor']);
+    const post = async (who: typeof owner) =>
+      (await publishAnnouncement(adm(), who.scope, { masjidId: ALPHA, announcement: OWN_TEXT, now: at })).item;
+    const [byOwner, byMember, byMoved] = [await post(owner), await post(member), await post(moved)];
+    await raw('masjid_admins').deleteOne({ masjid_id: ALPHA, admin_id: moved.id });
+
+    for (const reader of [owner, editor]) {
+      const { rows } = await listItemsForAdmin(adm(), reader.scope, ALPHA, { now: at });
+      const authorOf = (id: string) => rows.find((row) => row.id === id)?.author;
+      expect(authorOf(byOwner.id)).toEqual({ name: 'Test Owner One' });
+      expect(authorOf(byMember.id)).toEqual({ name: 'Test Member One' });
+      expect(authorOf(byMoved.id)).toEqual({ name: null });
+      expect(JSON.stringify(rows)).not.toContain('Test Moved One');
+    }
+    const theirs = await listItemsForAdmin(adm(), member.scope, ALPHA, { now: at });
+    expect(theirs.rows.map((row) => row.id)).toEqual([byMember.id]);
+    expect(theirs.rows[0]).not.toHaveProperty('author');
+    // The post itself, which musallis get, never carries it.
+    for (const item of [byMember, await getPublicItem(pub(), byMember.publicId, ['everyone'])]) {
+      expect(item).not.toBeNull();
+      expect(JSON.stringify(item)).not.toContain('Test Member One');
+      expect(JSON.stringify(item)).not.toContain(idText(member.id));
+    }
   });
 });

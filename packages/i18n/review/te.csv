@@ -516,6 +516,8 @@ admin,posts.status.deleted,Deleted,తొలగించబడింది,no
 admin,posts.status.removed,Removed by moderation,మోడరేషన్ తొలగించింది,no
 admin,posts.removedReason,Reason: {reason},కారణం: {reason},no
 admin,posts.removedHint,Posts that break the content policy are removed. Followers no longer see them.,కంటెంట్ విధానానికి విరుద్ధమైన పోస్ట్‌లు తొలగించబడతాయి. ఫాలోవర్లు వాటిని ఇక చూడరు.,no
+admin,posts.by,By {name},పోస్ట్ చేసినది: {name},no
+admin,posts.byFormer,By a former admin,పోస్ట్ చేసినది: మాజీ అడ్మిన్,no
 admin,posts.editUntil,You can change it until {time},మీరు దీన్ని {time} వరకు మార్చవచ్చు,no
 admin,posts.view,View,చూడండి,no
 admin,posts.edit,Edit,మార్చండి,no

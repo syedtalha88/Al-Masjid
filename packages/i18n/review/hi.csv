@@ -516,6 +516,8 @@ admin,posts.status.deleted,Deleted,हटाई गई,no
 admin,posts.status.removed,Removed by moderation,मॉडरेशन ने हटाई,no
 admin,posts.removedReason,Reason: {reason},कारण: {reason},no
 admin,posts.removedHint,Posts that break the content policy are removed. Followers no longer see them.,"जो पोस्ट सामग्री नीति के ख़िलाफ़ हों, वे हटा दी जाती हैं। फ़ॉलोअर्स उन्हें अब नहीं देखते।",no
+admin,posts.by,By {name},{name} ने पोस्ट किया,no
+admin,posts.byFormer,By a former admin,पूर्व एडमिन ने पोस्ट किया,no
 admin,posts.editUntil,You can change it until {time},आप इसे {time} तक बदल सकते हैं,no
 admin,posts.view,View,देखें,no
 admin,posts.edit,Edit,बदलें,no

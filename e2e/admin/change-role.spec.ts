@@ -16,7 +16,7 @@ import {
 
 // F119 (DECISIONS #253), through the real admin app: the Super Admin hands a masjid over by changing two roles. Nobody is
 // removed or invited again, both phones stay logged in, and each one's Home follows its new role. The last owner can't step
-// down. Races, the UPI request and the refusals over HTTP are in packages/db and packages/api. Placeholders only.
+// down. In My Posts the owner sees who posted what, a member doesn't (F120). Races, the UPI request and the refusals over HTTP are in packages/db and packages/api. Placeholders only.
 
 const run = Date.now().toString(36);
 const text = (key: string, locale: Locale = 'en') => label(locale, 'super', key);
@@ -71,9 +71,35 @@ test.describe('change role (F119)', () => {
     const first = await adminOn(browser, await invite('Test First', 'owner'), 'Test First');
     const second = await adminOn(browser, await invite('Test Second', 'member'), 'Test Second');
     const groups = (phone: Page) => phone.locator('[data-group]');
+    /** One notice each, sent as the app does; then what My Posts says about the author of `title`. */
+    const post = async (phone: Page, title: string) => {
+      const published = await phone.request.post(`${ADMIN_URL}/api/admin/masjids/${masjidId}/items/announcement`, {
+        headers: CSRF,
+        data: {
+          content: { kind: 'text', title, body: 'Test message.', locale: 'en' },
+          category: 'general',
+          isImportant: false,
+          notify: false,
+        },
+      });
+      expect(published.status()).toBe(201);
+    };
+    const card = (phone: Page, title: string) => phone.locator('[data-post]').filter({ hasText: title });
+    const author = (phone: Page, title: string) => card(phone, title).locator('[data-post-author]');
     try {
       await expect(groups(first).first()).toBeVisible();
       await expect(groups(second)).toHaveCount(0);
+
+      await post(first, 'Test notice one');
+      await post(second, 'Test notice two');
+      await first.goto(`${ADMIN_URL}/posts`);
+      await expect(author(first, 'Test notice one')).toContainText('Test First');
+      await expect(author(first, 'Test notice two')).toContainText('Test Second');
+      expect(await axeViolations(first)).toEqual([]);
+      await second.goto(`${ADMIN_URL}/posts`);
+      await expect(card(second, 'Test notice two')).toBeVisible();
+      await expect(second.locator('[data-post]')).toHaveCount(1);
+      await expect(second.locator('[data-post-author]')).toHaveCount(0);
 
       await page.goto(`${ADMIN_URL}/super/masjids/${masjidId}`);
       const choose = async (name: string, role: string) => {
@@ -129,6 +155,30 @@ test.describe('change role (F119)', () => {
         await page.getByRole('radio', { name: text('admin.roles.editor', locale) }).click();
         await expect(translated.getByRole('button', { name: text('admin.saveRole', locale) })).toBeVisible();
         await capture(`c2-role-${locale}`);
+      }
+
+      // Removed from the masjid: the new owner reads "a former admin" on their post, in four languages.
+      await stepUp(page);
+      const { admins } = (await (
+        await page.request.get(`${ADMIN_URL}/api/super/admins?masjidId=${masjidId}`)
+      ).json()) as { admins: { id: string; displayName: string }[] };
+      const gone = admins.find((entry) => entry.displayName === 'Test First')?.id ?? '';
+      const removed = await page.request.delete(`${ADMIN_URL}/api/super/admins/${gone}/masjids/${masjidId}`, {
+        headers: CSRF,
+      });
+      expect(removed.status()).toBe(204);
+      for (const locale of ['en', 'hi', 'ur', 'te'] as const) {
+        await second.goto(`${ADMIN_URL}/posts`);
+        await second.evaluate((value) => {
+          localStorage.setItem('mc.locale', value);
+        }, locale);
+        await second.reload();
+        await expect(author(second, 'Test notice one')).toHaveText(label(locale, 'admin', 'posts.byFormer'));
+        const name = locale === 'ur' ? '\u2068Test Second\u2069' : 'Test Second'; // isolated in a right-to-left sentence
+        await expect(author(second, 'Test notice two')).toHaveText(
+          label(locale, 'admin', 'posts.by').replace('{name}', name),
+        );
+        await second.screenshot({ path: test.info().outputPath(`b12-author-${locale}.png`) });
       }
     } finally {
       await first.context().close();

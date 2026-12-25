@@ -285,6 +285,7 @@ Success: check animation + "Published. 1,240 people will be notified." + buttons
 ## B12. My Posts
 - Filter chips by type; list with status (Published / Removed by moderation / Deleted); actions: Edit (≤ 24h), Delete (confirm), View.
 - Removed items show reason category and a link to the content policy.
+- Owners and editors see who posted it under each post ("By {name}", or "By a former admin"); a community member sees only their own posts, without that line (F120, DECISIONS #253).
 
 ## B13. Masjid Profile
 - Photo (change), names in 4 scripts (view; change requests go to Super Admin), area/address (view), Hijri adjust (−2…+2 with today's Hijri preview), Chanda settings, Payment (B8), Admins list (view; owners only), My account (language, sessions, passkeys list with labels — pencil = rename, bin = remove: red confirm dialog that says what happens to the e-mail login (ends too, or stays as the only way in, with the address) and, for the login of this phone, that it is logged out here and what is left to get back in (a synced login may be on a lost phone too: then a switch "Switch off the e-mail login too"), then the screen lock; the only way in answers "Add another phone first" (F81, #232) —, **"Alerts on this phone"** switch — security and job alerts as push to this admin phone, with blocked / unsupported / install-first-on-iPhone states (PHASE_04 T4.6), "What's new" (A15), "Log out", "Log out all devices"), Undertaking (view accepted version).

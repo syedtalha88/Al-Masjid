@@ -648,8 +648,13 @@ describe('another role (F119)', () => {
     expect(await chanda(victim.masjidId, memberCookie)).toBe(200);
     expect(await chanda(attacker.masjidId, attacker.cookie)).toBe(200);
     const theirs = (await send(`get ${M}/items`, victim.masjidId, victim.cookie)).body as {
-      items: { item: { type: string } }[];
+      items: { item: { type: string }; author?: unknown }[];
     };
+    // Who posted what is for owners and editors only (F120).
+    for (const row of theirs.items) expect(row).not.toHaveProperty('author');
+    const all = (await send(`get ${M}/items`, victim.masjidId, memberCookie)).body as { items: { author?: unknown }[] };
+    expect(all.items.length).toBeGreaterThan(theirs.items.length);
+    for (const row of all.items) expect(row.author).toEqual({ name: expect.any(String) as string });
     expect(theirs.items.length).toBeGreaterThan(0);
     // Of their own posts only the kinds a member may post; the campaign and the special date are out of reach.
     for (const { item } of theirs.items) expect(['announcement', 'daily_content', 'dua_request']).toContain(item.type);

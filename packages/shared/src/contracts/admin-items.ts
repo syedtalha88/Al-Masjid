@@ -11,6 +11,7 @@ const instant = z.iso.datetime();
  * One of the masjid's posts: the item as musallis receive it (`FeedItem` — "View" renders the musalli card) and what
  * only the masjid sees — status, `updatedAt` (the edit's If-Match), until when it can be edited, the attached library
  * entry's id, a private dua name, the moderation reason of a removed post (its title, body and photo are hidden).
+ * `author` (F120): who posted it, for owners and editors only; `name: null` = no admin of this masjid any more.
  */
 export const adminItemSchema = z.object({
   id: z.string(),
@@ -21,6 +22,7 @@ export const adminItemSchema = z.object({
   privateName: z.optional(z.string()),
   removedReason: z.optional(z.string()),
   deletedAt: z.optional(instant),
+  author: z.optional(z.object({ name: z.nullable(z.string()) })),
   item: feedItemSchema,
 });
 export type AdminItem = z.infer<typeof adminItemSchema>;

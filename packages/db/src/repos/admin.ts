@@ -41,11 +41,13 @@ export function requireMasjidMember(scope: Scope, masjidId: UUID): void {
   }
 }
 
+/** Whether the admin runs this masjid (owner or editor), and is not only a community member of it (DECISIONS #253). */
+export const runsMasjid = (scope: Scope, masjidId: UUID): boolean =>
+  managedMasjidIds(scope).some((id) => id.equals(masjidId));
+
 /** The filter that keeps a community member to their own posts; empty for an owner or editor of the masjid. */
 export const ownPostsOnly = (scope: Scope, masjidId: UUID): { created_by?: UUID } =>
-  scope.kind === 'admin' && !managedMasjidIds(scope).some((id) => id.equals(masjidId))
-    ? { created_by: scope.adminId }
-    : {};
+  scope.kind === 'admin' && !runsMasjid(scope, masjidId) ? { created_by: scope.adminId } : {};
 
 /**
  * Admin Home header numbers (07 B3, 03 §4 `GET /stats`).

@@ -583,6 +583,8 @@
     },
     "removedReason": "Reason: {reason}",
     "removedHint": "Posts that break the content policy are removed. Followers no longer see them.",
+    "by": "By {name}",
+    "byFormer": "By a former admin",
     "editUntil": "You can change it until {time}",
     "view": "View",
     "edit": "Edit",

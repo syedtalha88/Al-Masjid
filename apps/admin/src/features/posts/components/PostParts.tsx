@@ -64,6 +64,11 @@ export function PostCard({ row, templates, now, editable, deletable, onView, onE
             <Tag tone={STATUS_TONE[row.status]}>{t(`posts.status.${row.status}`)}</Tag>
             <span>{format.relative(new Date(item.publishedAt), now)}</span>
           </p>
+          {row.author ? (
+            <p className="type-caption break-words text-text-tertiary" data-post-author>
+              {row.author.name === null ? t('posts.byFormer') : t('posts.by', { name: row.author.name })}
+            </p>
+          ) : null}
         </div>
       </div>
       {editable && row.editableUntil ? (
