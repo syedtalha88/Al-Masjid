@@ -125,7 +125,9 @@ test.describe('B7 dua request creator (T3.8)', () => {
       await expect(admin).toHaveURL(`${ADMIN_URL}/dua/preview`);
       // No UPI ID in any text followers read (04 R1, DECISIONS #160): refused in words the admin can act on.
       await admin.getByRole('button', { name: 'Publish', exact: true }).click();
-      await expect(admin.getByText('Please remove the UPI ID or payment link from the text.')).toBeVisible();
+      const refusal = 'Please remove the UPI ID or payment link from the text.';
+      await expect(admin.locator('p', { hasText: refusal })).toBeVisible(); // the toast itself …
+      await expect(admin.getByRole('alert').filter({ hasText: refusal })).toBeAttached(); // … and what is read aloud
       await admin.goBack();
       await expect(admin).toHaveURL(`${ADMIN_URL}/dua/attach`);
       await admin.goBack();
