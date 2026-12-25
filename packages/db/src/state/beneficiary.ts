@@ -6,7 +6,7 @@
 // There is no change-lock on a person's UPI details (owner, #104) — every create / change is audited old → new (R13).
 // F82 (DECISIONS #233): the Super Admin can switch a listed person's UPI ID off (`upi_stopped`: in no public list). The
 // masjid can still correct the details, report amounts and end the person, but only the Super Admin lists them again.
-import { isValidVpa, mentionsPaymentAddress, normalizeVpa, vpaKey } from '@mc/domain/upi';
+import { cleanUpiText, isValidVpa, mentionsPaymentAddress, normalizeVpa, vpaKey } from '@mc/domain/upi';
 import type { UUID } from 'mongodb';
 
 import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
@@ -86,7 +86,7 @@ function fieldsOf(input: BeneficiaryInput) {
   // The person's UPI ID belongs in its own field (audited, shown with the payee name) — never in the reason.
   if (mentionsPaymentAddress(reason) || mentionsPaymentAddress(displayName))
     throw new StateError('PAYMENT_DETAILS_IN_TEXT'); // 04 R1, DECISIONS #160
-  const payeeName = input.payeeName.trim();
+  const payeeName = cleanUpiText(input.payeeName); // as the link builder cleans it, whichever client sent it
   // Donors read the payee name next to the UPI ID: no other ID there either (F82 — a switched-off one would be back).
   if (mentionsPaymentAddress(payeeName)) throw new StateError('PAYMENT_DETAILS_IN_TEXT');
   const vpa = normalizeVpa(input.vpa);

@@ -163,6 +163,7 @@ describe('create', () => {
       person({ reason: '' }),
       person({ reason: 'r'.repeat(301) }),
       person({ payeeName: '' }),
+      person({ payeeName: '\u200E\u200F' }),
       person({ vpa: 'not-a-upi-id' }),
       person({ vpa: 'a@b&am=1' }),
       person({ capPaise: 99 }),
@@ -405,7 +406,15 @@ describe('edit', () => {
       vpa: 'other@okexample',
       private_enc: PRIVATE_ENC, // kept: `undefined` leaves it alone
     });
-    await save(person({ displayName: 'Test Edited', vpa: 'other@okexample', payeeName: 'Other Name' }), null);
+    // The payee name is stored as the UPI link carries it: direction marks alone are no change (#248).
+    await save(
+      person({ displayName: 'Test Edited', vpa: 'other@okexample', payeeName: '\u200FOther Name\u200E' }),
+      null,
+    );
+    expect(await raw('beneficiaries').findOne({ _id: idOf(id) })).toMatchObject({ payee_name: 'Other Name' });
+    expect(
+      await raw('beneficiary_amount_history').countDocuments({ beneficiary_id: idOf(id), upi: { $exists: true } }),
+    ).toBe(2);
     expect(await raw('beneficiaries').findOne({ _id: idOf(id) })).not.toHaveProperty('private_enc');
     expect(await code(save(person({ consentConfirmed: false })))).toBe('BENEFICIARY_INVALID');
   });

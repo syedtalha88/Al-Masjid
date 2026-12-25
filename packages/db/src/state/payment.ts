@@ -12,7 +12,7 @@ import { MongoServerError, type UUID } from 'mongodb';
 import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { bumpMasjidVersion, contentWrite, StateError, writeAudit } from '../effects.ts';
 import { requireOwnMasjid } from '../repos/admin.ts';
-import { numberOf } from '../repos/read.ts';
+import { numberOf, text } from '../repos/read.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText, newId } from '../values.ts';
@@ -100,7 +100,10 @@ export async function requestPaymentChange(
       throw new StateError('PAYMENT_REQUEST_OPEN');
     }
     const active = await profiles(ctx).findOne({ masjid_id: input.masjidId, status: 'active' }, session(ctx));
-    if (active?.['vpa'] === vpa && active['payee_name'] === payeeName) throw new StateError('PAYMENT_UNCHANGED');
+    // Both names cleaned: one stored before direction marks were dropped (#248) is no change of the details.
+    if (active?.['vpa'] === vpa && cleanUpiText(text(active, 'payee_name') ?? '') === payeeName) {
+      throw new StateError('PAYMENT_UNCHANGED');
+    }
     try {
       await profiles(ctx).insertOne(
         {

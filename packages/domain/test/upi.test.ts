@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildUpiUri,
+  cleanUpiText,
   isValidVpa,
   mentionsPaymentAddress,
   normalizeVpa,
@@ -160,6 +161,16 @@ describe('buildUpiUri', () => {
     // An emoji with a skin tone is one letter of two code points: it fits exactly.
     const emoji = `${'a'.repeat(48)}👍🏽`;
     expect(parseUpiUri(buildUpiUri({ vpa: 'ab@ybl', payeeName: emoji }))?.payeeName).toBe(emoji);
+  });
+
+  it('drops direction marks from payee name and note (LRM, RLM, ALM): two names that look the same are the same', () => {
+    const marked = '\u200FTest\u200E Masjid\u061C';
+    expect(cleanUpiText(marked)).toBe('Test Masjid');
+    expect(buildUpiUri({ vpa: 'ab@ybl', payeeName: marked, note: marked })).toBe(
+      'upi://pay?pa=ab@ybl&pn=Test%20Masjid&tn=Test%20Masjid&cu=INR',
+    );
+    expect(parseUpiUri(`upi://pay?pa=ab@ybl&pn=${encodeURIComponent(marked)}`)?.payeeName).toBe('Test Masjid');
+    expect(() => buildUpiUri({ vpa: 'ab@ybl', payeeName: '\u200E\u200F\u061C' })).toThrow(RangeError);
   });
 
   it('refuses an invalid VPA or an empty payee name', () => {

@@ -17,10 +17,11 @@ const SCAN_MAX_LENGTH = 2048;
 // Same as the database validator (packages/db/src/schema/platform.ts VPA_PATTERN).
 const VPA = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9.-]{1,64}$/;
 
-// Line breaks and tabs become spaces; other control characters and the bidi overrides / isolates (which could make a
-// name read differently from what it is) are dropped. Joiners (ZWJ / ZWNJ) stay: Indic and Arabic scripts need them.
+// Line breaks and tabs become spaces; other control characters, the bidi overrides / isolates (which could make a name
+// read differently from what it is) and the invisible direction marks (LRM, RLM, ALM: with one, two names that look the
+// same would differ) are dropped. Joiners (ZWJ / ZWNJ) stay: Indic and Arabic scripts need them.
 const BREAKS = /[\t\n\v\f\r\u0085\u2028\u2029]/g;
-const INVISIBLE = /[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu;
+const INVISIBLE = /[\p{Cc}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/gu;
 
 /** Is `value` a VPA the database accepts (pattern and ≤ {@link VPA_MAX_LENGTH} characters)? */
 export function isValidVpa(value: unknown): value is string {

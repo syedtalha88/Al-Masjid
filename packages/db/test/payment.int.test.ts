@@ -325,6 +325,26 @@ describe('activation (system job)', () => {
     expect(await activate(new Date(at.getTime() + MINUTE))).toEqual([]);
   });
 
+  it('refuses the details that are live already, also when the names differ only in direction marks (#248)', async () => {
+    const same = (payeeName: string) =>
+      code(
+        requestPaymentChange(as('admin'), adminOf(GAMMA), {
+          masjidId: GAMMA,
+          vpa: 'Masjid.Gamma@okbank',
+          payeeName,
+          now: NOW,
+        }),
+      );
+    expect(await same('Test Masjid Committee')).toBe('PAYMENT_UNCHANGED');
+    expect(await same('\u200FTest Masjid\u200E Committee\u061C')).toBe('PAYMENT_UNCHANGED');
+    // A name stored with a mark, from before the marks were dropped.
+    const setName = (name: string) =>
+      raw('payment_profiles').updateOne({ masjid_id: GAMMA, status: 'active' }, { $set: { payee_name: name } });
+    await setName('\u200ETest Masjid Committee');
+    expect(await same('Test Masjid Committee')).toBe('PAYMENT_UNCHANGED');
+    await setName('Test Masjid Committee');
+  });
+
   it('a later change supersedes the active profile; one active per masjid holds in the database', async () => {
     const { id } = await request(GAMMA, 'gamma.second@okbank');
     const later = new Date(NOW.getTime() + 2 * HOLD * MINUTE);
