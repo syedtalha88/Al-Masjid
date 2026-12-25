@@ -52,7 +52,10 @@ function installBrowser({ standalone = true, userAgent = 'Mozilla/5.0 (Linux; An
   });
   vi.stubGlobal('Notification', NotificationStub);
   Object.defineProperty(navigator, 'serviceWorker', {
-    value: { ready: Promise.resolve({ pushManager }) },
+    value: {
+      ready: Promise.resolve({ pushManager }),
+      getRegistration: () => Promise.resolve({ pushManager }),
+    },
     configurable: true,
   });
   Object.defineProperty(navigator, 'userAgent', { value: userAgent, configurable: true });
@@ -185,5 +188,19 @@ describe('refreshAlertSubscription / stopAlertsOnSignOut', () => {
     expect(subscription.unsubscribe).toHaveBeenCalled();
     await stopAlertsOnSignOut(); // nothing left: no call
     expect(removePush).toHaveBeenCalledTimes(1);
+  });
+
+  it('signing out never waits for a service worker that is still installing, nor fails without one', async () => {
+    installBrowser();
+    const getRegistration = vi.fn<() => Promise<unknown>>().mockResolvedValueOnce(undefined);
+    getRegistration.mockRejectedValueOnce(new Error('service workers are switched off'));
+    Object.defineProperty(navigator, 'serviceWorker', {
+      value: { ready: new Promise(() => undefined), getRegistration },
+      configurable: true,
+    });
+    await stopAlertsOnSignOut(); // no worker yet
+    await stopAlertsOnSignOut(); // the browser refuses
+    expect(getRegistration).toHaveBeenCalledTimes(2);
+    expect(removePush).not.toHaveBeenCalled();
   });
 });

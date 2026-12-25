@@ -61,10 +61,16 @@ export async function refreshAlertSubscription(): Promise<void> {
   if (subscription) await send(subscription);
 }
 
-/** Stops alerts on this phone before signing out (best effort: the session is about to end). */
+/**
+ * Stops alerts on this phone before signing out (best effort: the session is about to end). Doesn't wait for a service
+ * worker that is still installing: without an active one there is no subscription, and logging out must always work.
+ */
 export async function stopAlertsOnSignOut(): Promise<void> {
   if (!supported()) return;
-  const subscription = await (await readyPushManager()).getSubscription().catch(() => null);
+  const subscription = await navigator.serviceWorker
+    .getRegistration()
+    .then((registration) => registration?.pushManager.getSubscription())
+    .catch(() => null);
   if (!subscription) return;
   await authApi.removePush(subscription.endpoint).catch(() => undefined);
   await subscription.unsubscribe().catch(() => false);
