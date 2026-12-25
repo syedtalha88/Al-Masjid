@@ -5,6 +5,7 @@ import {
   Card,
   Dialog,
   EmptyState,
+  FreeText,
   ReorderList,
   SectionHeader,
   SkeletonText,
@@ -130,9 +131,9 @@ function RuqyahList() {
                           {SOURCE_ICON[entry.source]}
                         </span>
                         <div className="flex min-w-0 flex-1 flex-col gap-1">
-                          <p dir="auto" className="line-clamp-2 type-callout text-text">
+                          <FreeText as="p" className="line-clamp-2 type-callout text-text">
                             {entrySummary(entry)}
-                          </p>
+                          </FreeText>
                           <span className="type-footnote text-text-secondary">
                             {t(`ruqyah.sourceLabel.${entry.source}`)}
                           </span>

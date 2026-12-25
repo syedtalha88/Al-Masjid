@@ -4,6 +4,7 @@
 // replaces it silently. The app badge shows how many notifications are waiting. A tap focuses an open app (which
 // navigates and refreshes that masjid) or opens one. A replaced subscription is sent to the server from here.
 // The worker's globals are passed in, so the handlers are unit-tested without a service worker.
+import { markDirection, textDirection } from '@mc/domain/text-direction';
 import { pushText } from '@mc/i18n/push-text';
 import { type PushPayload, pushPayloadSchema } from '@mc/shared/contracts/push';
 
@@ -67,11 +68,14 @@ export function notificationFor(payload: PushPayload | null, fallbackLocale: Loc
       options: { ...common, body: pushText('fallbackBody', locale), tag: FALLBACK_TAG, data: { url: '/updates' } },
     };
   }
+  // The masjid's own words may be in another language than the phone, and Android goes by the first letter of each line
+  // instead of `dir` (F99, DECISIONS #248).
   return {
-    title: payload.t,
+    title: markDirection(payload.t),
     options: {
       ...common,
-      body: payload.b,
+      dir: textDirection(payload.b) ?? common.dir,
+      body: markDirection(payload.b),
       tag: payload.tag,
       data: { url: payload.u, masjidId: payload.m, cv: payload.cv },
     },

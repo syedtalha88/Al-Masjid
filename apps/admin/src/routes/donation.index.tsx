@@ -5,6 +5,7 @@ import {
   Button,
   Dialog,
   EmptyState,
+  FreeText,
   InfoNote,
   NumberPad,
   ProgressBar,
@@ -145,9 +146,9 @@ function DriveCard({
       <header className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <HeartIcon size={24} filled className="mt-1 shrink-0 text-heart" />
-          <h2 className="type-headline text-text" dir="auto">
+          <FreeText as="h2" className="type-headline text-text">
             {campaign.title}
-          </h2>
+          </FreeText>
         </div>
         <Tag tone={STATUS_TONE[campaign.status]}>{t(`donation.status.${campaign.status}`)}</Tag>
       </header>

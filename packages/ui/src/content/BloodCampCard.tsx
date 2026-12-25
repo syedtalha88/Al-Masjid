@@ -6,6 +6,7 @@ import { useLocale, useTranslation } from '@mc/i18n/react';
 import { ltrIsolate } from '@mc/i18n/template-args';
 
 import { Card } from '../components/Card.tsx';
+import { FreeText } from '../components/FreeText.tsx';
 import { IconCircle } from '../components/IconCircle.tsx';
 import { DropIcon } from '../icons/glyph/DropIcon.tsx';
 import { Pressable } from '../motion/Pressable.tsx';
@@ -38,9 +39,9 @@ export function BloodCampCard({ camp, masjid, onOpen, preview = false }: BloodCa
         <h2 className="type-headline text-text">{t('ui.camp.title')}</h2>
         {masjid ? <p className="truncate type-footnote text-text-secondary">{masjid}</p> : null}
         <p className="type-subhead text-text">{when}</p>
-        <p dir="auto" className="type-subhead text-text-secondary break-words">
+        <FreeText as="p" className="type-subhead text-text-secondary break-words">
           {camp.place}
-        </p>
+        </FreeText>
       </div>
     </div>
   );

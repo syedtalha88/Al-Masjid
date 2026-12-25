@@ -7,6 +7,7 @@ import type { FeedItem } from '@mc/shared/contracts/public';
 import { useState } from 'react';
 
 import { Tag } from '../components/Badges.tsx';
+import { FreeText } from '../components/FreeText.tsx';
 import { Image } from '../components/Image.tsx';
 import { PlayIcon } from '../icons/glyph/PlayIcon.tsx';
 import { WifiOffIcon } from '../icons/glyph/WifiOffIcon.tsx';
@@ -52,13 +53,11 @@ export function VideoCard({ item, thumbSrc, onPress }: VideoCardProps) {
         <Image src={thumbSrc} alt="" thumbhash={video?.thumb.thumbhash} ratio="16/9" rounded="rounded-md" />
         <PlayGlyph />
       </span>
-      <span dir="auto" className="line-clamp-2 type-headline text-text">
-        {item.title ?? ''}
-      </span>
+      <FreeText className="line-clamp-2 type-headline text-text">{item.title ?? ''}</FreeText>
       <span className="flex flex-wrap items-center gap-2 type-caption text-text-secondary">
         {video?.speaker ? (
           <>
-            <bdi dir="auto">{video.speaker}</bdi>
+            <FreeText as="bdi">{video.speaker}</FreeText>
             <span aria-hidden>·</span>
           </>
         ) : null}

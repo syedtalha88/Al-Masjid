@@ -1,6 +1,6 @@
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import type { NoticeTemplate, NotificationJobList } from '@mc/shared/contracts';
-import { Button, Card, EmptyState, IconCircle, SkeletonText, Tag, type Tone } from '@mc/ui/components';
+import { Button, Card, EmptyState, FreeText, IconCircle, SkeletonText, Tag, type Tone } from '@mc/ui/components';
 import { BellIcon } from '@mc/ui/icons';
 import { Screen } from '@mc/ui/navigation';
 import { createFileRoute } from '@tanstack/react-router';
@@ -104,9 +104,9 @@ function JobCard({ job, templates }: { readonly job: Job; readonly templates: re
         <BellIcon />
       </IconCircle>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p dir="auto" className="line-clamp-2 type-headline text-text">
+        <FreeText as="p" className="line-clamp-2 type-headline text-text">
           {title}
-        </p>
+        </FreeText>
         <p className="flex flex-wrap items-center gap-2 type-caption text-text-tertiary">
           <Tag tone={STATUS_TONE[job.status]}>{t(`push.status.${job.status}`)}</Tag>
           <span>{format.relative(new Date(job.createdAt), now)}</span>

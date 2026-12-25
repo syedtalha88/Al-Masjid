@@ -6,6 +6,7 @@ import {
   Checkbox,
   Dialog,
   EmptyState,
+  FreeText,
   InfoNote,
   SkeletonText,
   Tag,
@@ -155,7 +156,7 @@ function RequestCard({ row }: { readonly row: SuperPaymentRow }) {
               <li key={`${entry.vpa}-${entry.at}`} className="type-callout text-text">
                 <bdi dir="ltr">{entry.vpa}</bdi>
                 {' · '}
-                <bdi dir="auto">{entry.payeeName}</bdi>
+                <FreeText as="bdi">{entry.payeeName}</FreeText>
                 <span className="block type-caption text-text-secondary">
                   {t(`payments.historyStatus.${entry.status}`, { date: format.date(new Date(entry.at), 'medium') })}
                 </span>
@@ -167,9 +168,9 @@ function RequestCard({ row }: { readonly row: SuperPaymentRow }) {
       {row.note ? (
         <div>
           <p className="type-footnote text-text-secondary">{t('payments.note')}</p>
-          <p className="type-body text-text" dir="auto">
+          <FreeText as="p" className="type-body text-text">
             {row.note}
-          </p>
+          </FreeText>
         </div>
       ) : null}
       {onHold ? null : (
@@ -255,9 +256,11 @@ function Details({
           <dd className="type-subhead-strong break-all text-text" dir="ltr">
             {vpa}
           </dd>
-          <dd className="type-body text-text" dir="auto">
-            {payee}
-          </dd>
+          {payee === undefined ? null : (
+            <FreeText as="dd" className="type-body text-text">
+              {payee}
+            </FreeText>
+          )}
         </>
       )}
     </dl>

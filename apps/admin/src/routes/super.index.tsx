@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   EmptyState,
+  FreeText,
   IconCircle,
   InfoNote,
   ListRow,
@@ -341,7 +342,7 @@ function Dashboard() {
                   <ListRow
                     className="px-4"
                     leading={<MasjidTile />}
-                    title={<span dir="auto">{m.name}</span>}
+                    title={<FreeText>{m.name}</FreeText>}
                     subtitle={[m.area, m.city].filter(Boolean).join(', ')}
                     meta={t('masjids.admins', { count: m.adminCount })}
                     chevron
@@ -370,8 +371,8 @@ function Dashboard() {
                   <ListRow
                     className="px-4"
                     leading={<MasjidTile />}
-                    title={<span dir="auto">{request.masjidName}</span>}
-                    subtitle={<span dir="auto">{request.note}</span>}
+                    title={<FreeText>{request.masjidName}</FreeText>}
+                    subtitle={<FreeText>{request.note}</FreeText>}
                     subtitleLines={3}
                     meta={format.date(new Date(request.at), 'medium')}
                     chevron

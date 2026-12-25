@@ -6,6 +6,7 @@ import {
   Button,
   Dialog,
   EmptyState,
+  FreeText,
   Select,
   SkeletonText,
   Spinner,
@@ -319,9 +320,9 @@ function OrderCard({ row }: { readonly row: Row }) {
   return (
     <article className="flex flex-col gap-3 rounded-md bg-surface p-4 shadow-e1" data-legal-order={row.referenceNo}>
       <header className="flex flex-wrap items-center gap-2">
-        <bdi dir="auto" className="type-headline wrap-anywhere text-text">
+        <FreeText as="bdi" className="type-headline wrap-anywhere text-text">
           {row.referenceNo}
-        </bdi>
+        </FreeText>
         <Tag tone={closed ? 'neutral' : 'slate'}>{t(STATUS_KEY[row.status])}</Tag>
         <Tag tone="neutral">{t(TARGET_KEY[row.targetType])}</Tag>
         {row.status === 'received' ? (
@@ -333,29 +334,29 @@ function OrderCard({ row }: { readonly row: Row }) {
         ) : null}
         {row.hasDocument ? <Tag tone="info">{t('legal.hasDocument')}</Tag> : null}
       </header>
-      <p className="type-callout text-text" dir="auto">
+      <FreeText as="p" className="type-callout text-text">
         {row.authority}
-      </p>
+      </FreeText>
       <p className="type-caption text-text-tertiary">
         {t('legal.receivedLine', { when: stamp(format, row.receivedAt) })}
       </p>
       <p className="type-footnote break-all text-text-secondary" dir="ltr">
         {row.targetId}
       </p>
-      <p className="type-body whitespace-pre-line text-text" dir="auto">
+      <FreeText as="p" className="type-body whitespace-pre-line text-text">
         {row.summary}
-      </p>
+      </FreeText>
       {row.actionTaken ? (
-        <p className="rounded-sm bg-surface-muted p-3 type-footnote whitespace-pre-line text-text" dir="auto">
+        <FreeText as="p" className="rounded-sm bg-surface-muted p-3 type-footnote whitespace-pre-line text-text">
           {row.actionTaken}
-        </p>
+        </FreeText>
       ) : null}
       <section aria-label={t('legal.log')}>
         <h3 className="mb-1 type-subhead text-text-secondary">{t('legal.log')}</h3>
         <ol className="flex flex-col gap-1 border-s-2 border-border ps-3" data-legal-log>
           {row.actionLog.map((entry, index) => (
             <li key={`${entry.at}-${String(index)}`} className="type-footnote text-text">
-              <span className="text-text-tertiary">{stamp(format, entry.at)}</span> <span dir="auto">{entry.note}</span>
+              <span className="text-text-tertiary">{stamp(format, entry.at)}</span> <FreeText>{entry.note}</FreeText>
             </li>
           ))}
         </ol>

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { FreeText } from '../components/FreeText.tsx';
 import { QR_QUIET_MODULES, qrMatrix, qrPath } from './qr.ts';
 
 export interface QrCodeViewProps {
@@ -38,9 +39,9 @@ export function QrCodeView({ value, label, size = 240, caption, className }: QrC
         <path d={path} fill="currentColor" fillRule="evenodd" />
       </svg>
       {caption ? (
-        <figcaption dir="auto" className="max-w-full truncate px-2 type-subhead-strong text-text">
+        <FreeText as="figcaption" className="max-w-full truncate px-2 type-subhead-strong text-text">
           {caption}
-        </figcaption>
+        </FreeText>
       ) : null}
     </figure>
   );

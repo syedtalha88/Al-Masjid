@@ -4,6 +4,7 @@ import { type ReactNode, useId } from 'react';
 
 import { CaretRightIcon } from '../icons/glyph/CaretRightIcon.tsx';
 import { Pressable } from '../motion/Pressable.tsx';
+import { FreeText } from './FreeText.tsx';
 import { ProgressBar } from './ProgressBar.tsx';
 
 export type CampaignStatusKind = 'active' | 'completed' | 'closed';
@@ -149,9 +150,9 @@ export function CampaignCard({
       <span className="flex w-full flex-col gap-2 p-4">
         {masjid ? <bdi className="truncate type-caption text-text-secondary">{masjid}</bdi> : null}
         <span className="flex items-start gap-2">
-          <span id={titleId} dir="auto" className="line-clamp-2 min-w-0 flex-1 type-headline text-text">
+          <FreeText id={titleId} className="line-clamp-2 min-w-0 flex-1 type-headline text-text">
             {title}
-          </span>
+          </FreeText>
           <span aria-hidden className="mt-0.5 shrink-0 text-text-tertiary">
             <CaretRightIcon size={20} className="rtl:-scale-x-100" />
           </span>

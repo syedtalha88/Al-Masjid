@@ -1,5 +1,7 @@
 // Share a post (07 A7–A9 Share): the system share sheet when available, else our sheet (WhatsApp / Copy link). The
-// link is the public landing `/p/:publicId`; the text is "<title> — <masjid>".
+// link is the public landing `/p/:publicId`; the text is "<title> — <masjid>". Other apps take the direction of a message
+// from its first letter, so an Urdu title that begins with a time gets a direction mark (F99).
+import { markDirection } from '@mc/domain/text-direction';
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import type { FeedItem, MasjidSummary } from '@mc/shared/contracts/public';
 import { itemKind, itemTitle } from '@mc/ui/content';
@@ -22,12 +24,12 @@ export function useShareItem() {
 
   const open = useCallback(
     (item: FeedItem, masjid: MasjidSummary | null) => {
-      const title = itemTitle(item, locale, templates, tc(`item.${itemKind(item)}`));
+      const title = markDirection(itemTitle(item, locale, templates, tc(`item.${itemKind(item)}`)));
       const name = masjid ? masjidName(masjid, locale) : '';
       const next: ShareTarget = {
         name: title,
         url: itemLink(window.location.origin, item.publicId),
-        text: name ? t('shareItemText', { title, masjid: name }) : title,
+        text: name ? markDirection(t('shareItemText', { title, masjid: name })) : title,
       };
       void shareNatively(next).then((shared) => {
         if (!shared) setTarget(next);

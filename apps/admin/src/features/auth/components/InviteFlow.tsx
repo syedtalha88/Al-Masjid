@@ -1,7 +1,7 @@
 import { isLocale } from '@mc/i18n';
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import { ProblemError } from '@mc/shared/http';
-import { Button, EmptyState, InfoNote, SkeletonText } from '@mc/ui/components';
+import { Button, EmptyState, FreeText, InfoNote, SkeletonText } from '@mc/ui/components';
 import { EnvelopeIcon, FingerprintIcon, MasjidTile } from '@mc/ui/icons';
 import { SuccessCheck } from '@mc/ui/motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -234,9 +234,7 @@ export function InviteFlow({ token, onDone }: InviteFlowProps) {
               {masjidNames.map((name) => (
                 <li key={name} className="flex items-center gap-3 rounded-md bg-surface p-3 shadow-e1">
                   <MasjidTile />
-                  <span className="type-headline text-text" dir="auto">
-                    {name}
-                  </span>
+                  <FreeText className="type-headline text-text">{name}</FreeText>
                 </li>
               ))}
             </ul>

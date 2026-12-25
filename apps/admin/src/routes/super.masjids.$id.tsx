@@ -5,6 +5,7 @@ import {
   Card,
   Dialog,
   EmptyState,
+  FreeText,
   InfoNote,
   ListRow,
   SectionHeader,
@@ -129,7 +130,7 @@ function Body({ data }: { readonly data: SuperMasjidDetail }) {
               { transition: 'delete', label: t('detail.delete'), variant: 'danger' },
             ]
           : [];
-  const names = [masjid.nameI18n.ur, masjid.nameI18n.hi, masjid.nameI18n.te].filter(Boolean);
+  const names = [masjid.nameI18n.ur, masjid.nameI18n.hi, masjid.nameI18n.te].flatMap((name) => name || []);
 
   return (
     <div className="flex flex-col gap-8">
@@ -145,9 +146,9 @@ function Body({ data }: { readonly data: SuperMasjidDetail }) {
               </span>
             </div>
             {names.map((name) => (
-              <span key={name} dir="auto" className="type-callout text-text-secondary">
+              <FreeText key={name} className="type-callout text-text-secondary">
                 {name}
-              </span>
+              </FreeText>
             ))}
           </div>
         </div>
@@ -269,7 +270,7 @@ function Body({ data }: { readonly data: SuperMasjidDetail }) {
               <li key={admin.id}>
                 <ListRow
                   className="px-4"
-                  title={<span dir="auto">{admin.displayName}</span>}
+                  title={<FreeText>{admin.displayName}</FreeText>}
                   subtitle={`${t(`admin.roles.${admin.role}`)} · ${t(`admin.statuses.${admin.status}`)}`}
                   {...(admin.lastLoginAt ? { meta: format.relative(new Date(admin.lastLoginAt), new Date()) } : {})}
                   trailing={

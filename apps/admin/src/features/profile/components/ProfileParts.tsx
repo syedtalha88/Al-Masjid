@@ -6,7 +6,18 @@ import { calendarDateInZone } from '@mc/domain/time';
 import { LOCALES, NATIVE_NAME } from '@mc/i18n/locales';
 import { useHijriLabel, useTranslation } from '@mc/i18n/react';
 import type { AdminMasjidProfile } from '@mc/shared/contracts';
-import { Button, Card, Checkbox, Image, SegmentedControl, Sheet, Spinner, TextArea, useToast } from '@mc/ui/components';
+import {
+  Button,
+  Card,
+  Checkbox,
+  FreeText,
+  Image,
+  SegmentedControl,
+  Sheet,
+  Spinner,
+  TextArea,
+  useToast,
+} from '@mc/ui/components';
 import { type ChangeEvent, useRef, useState } from 'react';
 
 import { useErrorText } from '../../auth/hooks/use-session.ts';
@@ -116,9 +127,9 @@ export function NamesSection({
                 {NATIVE_NAME[locale]}
               </span>
               {name ? (
-                <span lang={locale} dir="auto" className="type-body text-text">
+                <FreeText lang={locale} className="type-body text-text">
                   {name}
-                </span>
+                </FreeText>
               ) : (
                 <span className="type-body text-text-tertiary">{t('profile.notSet')}</span>
               )}
@@ -128,14 +139,8 @@ export function NamesSection({
       </Card>
       <h2 className="type-headline text-text">{t('profile.place')}</h2>
       <Card className="flex flex-col gap-1">
-        <span dir="auto" className="type-body text-text">
-          {[profile.area, profile.city, profile.state].join(', ')}
-        </span>
-        {profile.address ? (
-          <span dir="auto" className="type-callout text-text-secondary">
-            {profile.address}
-          </span>
-        ) : null}
+        <FreeText className="type-body text-text">{[profile.area, profile.city, profile.state].join(', ')}</FreeText>
+        {profile.address ? <FreeText className="type-callout text-text-secondary">{profile.address}</FreeText> : null}
       </Card>
       <Button
         variant="outline"

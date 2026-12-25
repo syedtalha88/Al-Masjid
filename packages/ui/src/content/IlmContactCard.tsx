@@ -6,6 +6,7 @@ import { useTranslation } from '@mc/i18n/react';
 import type { IlmContact } from '@mc/shared/contracts/public';
 
 import { Card } from '../components/Card.tsx';
+import { FreeText } from '../components/FreeText.tsx';
 import { IconCircle } from '../components/IconCircle.tsx';
 import { WhatsAppButton } from './WhatsAppButton.tsx';
 
@@ -35,18 +36,18 @@ export function IlmContactCard({ contact, preview = false }: IlmContactCardProps
           <span className="type-headline">{initialOf(contact.name)}</span>
         </IconCircle>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p dir="auto" className="type-headline text-text break-words">
+          <FreeText as="p" className="type-headline text-text break-words">
             {contact.name}
-          </p>
+          </FreeText>
           {contact.role ? (
-            <p dir="auto" className="type-subhead text-text-secondary break-words">
+            <FreeText as="p" className="type-subhead text-text-secondary break-words">
               {contact.role}
-            </p>
+            </FreeText>
           ) : null}
           {contact.topics ? (
-            <p dir="auto" className="type-footnote text-text-secondary break-words">
+            <FreeText as="p" className="type-footnote text-text-secondary break-words">
               {contact.topics}
-            </p>
+            </FreeText>
           ) : null}
         </div>
       </div>

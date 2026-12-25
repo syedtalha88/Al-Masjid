@@ -4,6 +4,7 @@
 // and the full parser is present, so the same module parses them on first use. Same behaviour as i18next-icu 2.5
 // (memoized per language/namespace/key — and message text, see createIcuFormat —, `ignoreTag`, a message that fails to
 // format is returned as written).
+import { markDirection } from '@mc/domain/text-direction';
 import type { I18nFormatModule } from 'i18next';
 import { IntlMessageFormat } from 'intl-messageformat';
 
@@ -20,7 +21,8 @@ const PDI = '\u2069';
 
 /**
  * In a right-to-left language every string argument becomes a first-strong isolate: its direction comes from its own
- * first letter, and it cannot reorder the sentence around it. Without it, an amount after Urdu words reads "12,500₹"
+ * first letter (marked where that would be wrong: a title that begins with "10:00 AM", F99), and it cannot reorder the
+ * sentence around it. Without it, an amount after Urdu words reads "12,500₹"
  * and "%25" — the digits turn into Arabic numbers and the ₹ / % signs move to the other side (DECISIONS #160). A Latin
  * name or a time keeps its order; an Urdu name or date is still right to left. Numbers (plurals) are left alone;
  * text that is already isolated is not wrapped again. Invisible on screen.
@@ -33,7 +35,9 @@ export function isolateArguments(
   const out: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(options))
     out[name] =
-      typeof value === 'string' && value !== '' && !/^[\u2066-\u2068]/.test(value) ? `${FSI}${value}${PDI}` : value;
+      typeof value === 'string' && value !== '' && !/^[\u2066-\u2068]/.test(value)
+        ? `${FSI}${markDirection(value)}${PDI}`
+        : value;
   return out;
 }
 

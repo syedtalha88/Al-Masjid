@@ -2,6 +2,7 @@ import { useLocale, useTranslation } from '@mc/i18n/react';
 import {
   Button,
   EmptyState,
+  FreeText,
   InfoNote,
   SectionHeader,
   Sheet,
@@ -142,11 +143,11 @@ function RegistrationBody({ id }: { readonly id: string }) {
           <dl className="flex flex-col gap-4 rounded-md bg-surface p-4 shadow-e1">
             {data.address ? (
               <Field label={t('form.address')}>
-                <span dir="auto">{data.address}</span>
+                <FreeText>{data.address}</FreeText>
               </Field>
             ) : null}
             <Field label={t('registrations.applicant')}>
-              <span dir="auto">{data.applicantName}</span> · {t(`registrations.roles.${data.applicantRole}`)}
+              <FreeText>{data.applicantName}</FreeText> · {t(`registrations.roles.${data.applicantRole}`)}
             </Field>
             <Field label={t('registrations.language')}>{LANGUAGE[data.uiLocale]}</Field>
             <Field label={t('registrations.received')}>{format.date(new Date(data.createdAt), 'medium')}</Field>
@@ -155,14 +156,12 @@ function RegistrationBody({ id }: { readonly id: string }) {
             ) : null}
             {data.note ? (
               <Field label={t('registrations.note')}>
-                <span dir="auto" className="whitespace-pre-line">
-                  {data.note}
-                </span>
+                <FreeText className="whitespace-pre-line">{data.note}</FreeText>
               </Field>
             ) : null}
             {data.rejectReason ? (
               <Field label={t('registrations.reason')}>
-                <span dir="auto">{data.rejectReason}</span>
+                <FreeText>{data.rejectReason}</FreeText>
               </Field>
             ) : null}
           </dl>

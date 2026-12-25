@@ -4,7 +4,7 @@
 // app's entry (PHASE_05 T5.7 budgets).
 import { buildUpiUri } from '@mc/domain/upi';
 import { useLocale, useTranslation } from '@mc/i18n/react';
-import { Button, IconButton, InfoNote, Sheet, useToast } from '@mc/ui/components';
+import { Button, FreeText, IconButton, InfoNote, Sheet, useToast } from '@mc/ui/components';
 import { paymentChangedRecently } from '@mc/ui/content';
 import { CheckIcon, CopyIcon, DownloadIcon, WarningIcon } from '@mc/ui/icons';
 import { settleIn, useMotionPrefs } from '@mc/ui/motion';
@@ -94,9 +94,9 @@ export default function UpiQrSheet({ open, onClose, payment, note }: UpiQrSheetP
     <Sheet open={open} onClose={onClose} title={t('campaign.qr.title')}>
       <div className="flex flex-col items-center gap-4 pb-2 text-center" data-upi-sheet>
         <div className="flex w-full flex-col items-center gap-1">
-          <p dir="auto" className="type-headline text-text">
+          <FreeText as="p" className="type-headline text-text">
             {payment.payeeName}
-          </p>
+          </FreeText>
           <p className="flex items-center gap-1 type-callout text-text-secondary">
             <bdi data-vpa className="min-w-0 wrap-anywhere">
               {payment.vpa}

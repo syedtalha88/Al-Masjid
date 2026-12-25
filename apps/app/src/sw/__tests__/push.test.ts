@@ -2,6 +2,7 @@
 // it describes (tag, lang/dir, same-origin data, badge, open apps told to refresh), an invalid one still shows the
 // generic notification in the device's language; a tap focuses an open window (which navigates) or opens one, never
 // another origin; a replaced subscription is sent with the device's credentials.
+import { PUSH_BODY_MAX } from '@mc/shared/contracts/push';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { pushMessageOf } from '../../lib/sw-protocol.ts';
@@ -107,13 +108,39 @@ describe('push event', () => {
           tag: 'seedA0000001',
           renotify: false,
           lang: 'ur',
-          dir: 'rtl',
+          dir: 'ltr', // the notice is English, whatever the language of the phone (F99)
           data: { url: '/items/seedA0000001', masjidId: MASJID, cv: 9 },
         },
       },
     ]);
     expect(badges).toEqual([1]);
     expect(open.messages).toEqual([{ type: 'PUSH_RECEIVED', masjidId: MASJID }]);
+  });
+
+  it('lays an Urdu notice that begins with a time out right to left, also on a phone in English (F99)', async () => {
+    const { mock, shown } = worker();
+    await push(mock, data({ ...PAYLOAD, l: 'en', t: 'Test Masjid Alpha', b: '10:00 AM سے پانی بند\nکل صبح تک' }));
+    expect(shown[0]).toMatchObject({
+      title: 'Test Masjid Alpha',
+      options: { lang: 'en', dir: 'rtl', body: '\u200F\u206610:00 AM\u2069 سے پانی بند\nکل صبح تک' },
+    });
+  });
+
+  it('the longest text a push may carry is shown whole, only with the marks added; tag and link stay', async () => {
+    const { mock, shown } = worker();
+    const start = '10:00 AM سے ';
+    const b = start + 'پ'.repeat(PUSH_BODY_MAX - start.length);
+    await push(mock, data({ ...PAYLOAD, b }));
+    expect(shown).toHaveLength(1);
+    const { options } = shown[0] as { options: { body: string } };
+    expect(options.body.replace(/[\u200F\u2066\u2069]/gu, '')).toBe(b);
+    expect(options).toMatchObject({ tag: PAYLOAD.tag, renotify: false, data: { url: PAYLOAD.u } });
+  });
+
+  it('a body with nothing to go by keeps the direction of the phone', async () => {
+    const { mock, shown } = worker();
+    await push(mock, data({ ...PAYLOAD, b: '📢' }));
+    expect(shown[0]).toMatchObject({ options: { dir: 'rtl', body: '📢' } });
   });
 
   it.each([

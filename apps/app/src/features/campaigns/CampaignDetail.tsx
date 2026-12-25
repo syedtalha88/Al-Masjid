@@ -10,7 +10,17 @@ import { useLocale, useTranslation } from '@mc/i18n/react';
 import { ltrIsolate } from '@mc/i18n/template-args';
 import { BRAND } from '@mc/shared/brand';
 import type { FeedItem } from '@mc/shared/contracts/public';
-import { AmountPair, Button, Card, InfoNote, MetaRow, ProgressBar, StatusPill, useToast } from '@mc/ui/components';
+import {
+  AmountPair,
+  Button,
+  Card,
+  FreeText,
+  InfoNote,
+  MetaRow,
+  ProgressBar,
+  StatusPill,
+  useToast,
+} from '@mc/ui/components';
 import { CampaignCover, campaignProgress, campaignStarted, PurposeIcon } from '@mc/ui/content';
 import { CalendarIcon, CheckCircleIcon, ClockIcon, HeartIcon, QrCodeIcon } from '@mc/ui/icons';
 import { CountUp } from '@mc/ui/motion';
@@ -128,13 +138,13 @@ export function CampaignDetail({ item, masjidName, share, more, footer }: Campai
 
         <div className="relative -mt-6 flex flex-col gap-4 rounded-xl bg-surface p-4 shadow-e1">
           <header className="flex flex-col gap-1">
-            <h2 dir="auto" className="type-title1 text-text">
+            <FreeText as="h2" className="type-title1 text-text">
               {title}
-            </h2>
+            </FreeText>
             {description ? (
-              <p dir="auto" className="line-clamp-2 type-callout text-text-secondary">
+              <FreeText as="p" className="line-clamp-2 type-callout text-text-secondary">
                 {description}
-              </p>
+              </FreeText>
             ) : null}
           </header>
 
@@ -190,9 +200,9 @@ export function CampaignDetail({ item, masjidName, share, more, footer }: Campai
               <h3 id="campaign-about" className="type-headline text-text">
                 {t('campaign.about')}
               </h3>
-              <p dir="auto" className="type-body whitespace-pre-line text-text">
+              <FreeText as="p" className="type-body whitespace-pre-line text-text">
                 {description}
-              </p>
+              </FreeText>
             </section>
           ) : null}
 

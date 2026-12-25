@@ -7,6 +7,7 @@ import {
   Button,
   Dialog,
   Divider,
+  FreeText,
   IconButton,
   InfoNote,
   NumberPad,
@@ -80,7 +81,9 @@ function MyZakat() {
               {label === '' ? null : (
                 <>
                   {' · '}
-                  <bdi data-zakat-label>{label}</bdi>
+                  <FreeText as="bdi" data-zakat-label>
+                    {label}
+                  </FreeText>
                 </>
               )}
             </p>
@@ -147,7 +150,7 @@ function MyZakat() {
                           {payment.note === undefined ? null : (
                             <>
                               {' · '}
-                              <bdi>{payment.note}</bdi>
+                              <FreeText as="bdi">{payment.note}</FreeText>
                             </>
                           )}
                         </span>

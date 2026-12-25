@@ -5,7 +5,7 @@
 // link — the browser was never asked, and push can be offered here: Android any mode, iPhone installed only;
 // PHASE_04 T4.2). Lazy-loaded: returning users never download it.
 import { loadLegalDoc } from '@mc/i18n/legal';
-import { type Locale, LOCALES, NATIVE_NAME } from '@mc/i18n/locales';
+import { directionOf, type Locale, LOCALES, NATIVE_NAME } from '@mc/i18n/locales';
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import { BRAND } from '@mc/shared/brand';
 import { MosqueIllustration, QrPosterIllustration } from '@mc/ui';
@@ -350,7 +350,12 @@ function LanguagePage({ onNext }: { readonly onNext: () => void }) {
         {titles
           .filter((title) => title.code !== locale && title.text !== '')
           .map((title) => (
-            <span key={title.code} lang={title.code} dir="auto" className="type-footnote text-text-tertiary">
+            <span
+              key={title.code}
+              lang={title.code}
+              dir={directionOf(title.code)}
+              className="type-footnote text-text-tertiary"
+            >
               {title.text}
             </span>
           ))}

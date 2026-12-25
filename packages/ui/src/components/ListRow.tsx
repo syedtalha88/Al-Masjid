@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { CaretRightIcon } from '../icons/glyphs.tsx';
 import { Pressable } from '../motion/Pressable.tsx';
+import { FreeText } from './FreeText.tsx';
 
 export interface ListRowProps {
   /** Leading icon circle / thumbnail (decorative). */
@@ -19,10 +20,10 @@ export interface ListRowProps {
   /** Clamp the subtitle to this many lines (default 2). */
   readonly subtitleLines?: 1 | 2 | 3;
   /**
-   * `auto` when the title is text the user did not choose the language of (an admin-written notice): an English title
-   * in the Urdu UI then reads left-to-right and its "…" lands at its end, not its start (T2.11, T2.14).
+   * The title is text the user did not choose the language of (an admin-written notice): an English title in the Urdu
+   * UI then reads left-to-right and its "…" lands at its end, not its start (T2.11, T2.14; {@link FreeText}).
    */
-  readonly textDir?: 'auto';
+  readonly freeTitle?: boolean;
   readonly className?: string;
 }
 
@@ -41,7 +42,7 @@ export function ListRow({
   chevron,
   onPress,
   subtitleLines = 2,
-  textDir,
+  freeTitle = false,
   className,
 }: ListRowProps) {
   const showChevron = chevron ?? onPress !== undefined;
@@ -49,9 +50,11 @@ export function ListRow({
     <>
       {leading ? <span className="inline-flex shrink-0">{leading}</span> : null}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5 large:basis-3/5">
-        <span dir={textDir} className="type-subhead-strong text-text">
-          {title}
-        </span>
+        {freeTitle && typeof title === 'string' ? (
+          <FreeText className="type-subhead-strong text-text">{title}</FreeText>
+        ) : (
+          <span className="type-subhead-strong text-text">{title}</span>
+        )}
         {subtitle ? (
           <span className={`type-footnote text-text-secondary ${CLAMP[subtitleLines]}`}>{subtitle}</span>
         ) : null}

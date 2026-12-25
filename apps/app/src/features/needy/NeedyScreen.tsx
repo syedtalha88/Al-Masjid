@@ -15,6 +15,7 @@ import {
   Button,
   ChipGroup,
   EmptyState,
+  FreeText,
   IconButton,
   IconCircle,
   InfoNote,
@@ -236,9 +237,7 @@ function NeedyList({ masjidId }: { readonly masjidId: string }) {
                       </span>
                       {person.zakatEligible ? <Tag tone="primary">{t('needy.zakat')}</Tag> : null}
                     </span>
-                    <span dir="auto" className="line-clamp-2 type-callout text-text-secondary">
-                      {person.reason}
-                    </span>
+                    <FreeText className="line-clamp-2 type-callout text-text-secondary">{person.reason}</FreeText>
                     <ProgressBar value={fraction} label={t('needy.progressLabel')} decorative />
                     <span className="type-subhead-strong tabular-nums text-text">
                       {t('needy.amounts', {
@@ -434,9 +433,9 @@ function PaySheet({ person, upi, masjid, open, onClose, onShowQr, onLogZakat }: 
           {t(`needy.category.${person.category}`)}
           {person.zakatEligible ? <Tag tone="primary">{t('needy.zakat')}</Tag> : null}
         </p>
-        <p dir="auto" className="type-body whitespace-pre-line text-text">
+        <FreeText as="p" className="type-body whitespace-pre-line text-text">
           {person.reason}
-        </p>
+        </FreeText>
         <div className="flex flex-col gap-2">
           <ProgressBar
             value={fraction}
@@ -467,9 +466,9 @@ function PaySheet({ person, upi, masjid, open, onClose, onShowQr, onLogZakat }: 
         ) : null}
         {upi === 'ready' ? (
           <div className="flex flex-col gap-1 rounded-md bg-surface-muted p-3">
-            <p dir="auto" className="type-headline text-text">
+            <FreeText as="p" className="type-headline text-text">
               {person.payeeName}
-            </p>
+            </FreeText>
             <p className="flex items-center gap-1 type-callout text-text-secondary">
               <bdi data-vpa>{person.vpa}</bdi>
               <IconButton

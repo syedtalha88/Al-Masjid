@@ -1,6 +1,6 @@
 import { useTranslation } from '@mc/i18n/react';
 import { Bdi } from '@mc/i18n/react';
-import { Button, ChipGroup, EmptyState, ListRow, SearchField, SkeletonText, Tag } from '@mc/ui/components';
+import { Button, ChipGroup, EmptyState, FreeText, ListRow, SearchField, SkeletonText, Tag } from '@mc/ui/components';
 import { MasjidTile, PlusIcon } from '@mc/ui/icons';
 import { useNavigator, useScreen } from '@mc/ui/navigation';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -95,7 +95,7 @@ function Masjids() {
                   <ListRow
                     className="px-4"
                     leading={<MasjidTile />}
-                    title={<span dir="auto">{m.name}</span>}
+                    title={<FreeText>{m.name}</FreeText>}
                     subtitle={[m.area, m.city].filter(Boolean).join(', ')}
                     meta={<Bdi>{m.followCode}</Bdi>}
                     trailing={

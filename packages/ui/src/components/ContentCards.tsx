@@ -5,6 +5,7 @@ import { ClockIcon } from '../icons/glyph/ClockIcon.tsx';
 import { Pressable } from '../motion/Pressable.tsx';
 import { ArabicText } from './ArabicText.tsx';
 import { Tag } from './Badges.tsx';
+import { FreeText } from './FreeText.tsx';
 import type { Tone } from './tone.ts';
 
 export interface CardTag {
@@ -53,16 +54,12 @@ export function AnnouncementCard({ icon, title, time, body, tags, eventDate, mas
       <span className="shrink-0">{icon}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         {masjid ? <bdi className="truncate type-caption text-text-secondary">{masjid}</bdi> : null}
-        <span id={titleId} dir="auto" className="line-clamp-2 type-headline text-text">
+        <FreeText id={titleId} className="line-clamp-2 type-headline text-text">
           {title}
-        </span>
+        </FreeText>
         <span id={detailId} className="flex flex-col gap-1">
           <span className="type-caption text-text-tertiary">{time}</span>
-          {body ? (
-            <span dir="auto" className="line-clamp-3 type-callout text-text-secondary">
-              {body}
-            </span>
-          ) : null}
+          {body ? <FreeText className="line-clamp-3 type-callout text-text-secondary">{body}</FreeText> : null}
           {tags.length > 0 || eventDate ? (
             <span className="mt-1 flex flex-wrap items-center gap-2">
               {tags.map((tag) => (
@@ -102,11 +99,7 @@ export function DuaBox({ arabic, transliteration, translation, translationTag, s
   return (
     <span className={`flex flex-col gap-2 rounded-md bg-mint-50 p-4 text-center ${className ?? ''}`}>
       <ArabicText variant={size === 'lg' ? 'hero' : 'body'}>{arabic}</ArabicText>
-      {transliteration ? (
-        <span dir="auto" className="type-callout text-text-secondary">
-          {transliteration}
-        </span>
-      ) : null}
+      {transliteration ? <FreeText className="type-callout text-text-secondary">{transliteration}</FreeText> : null}
       {translation ? (
         <span className="type-callout text-text">
           {/* Isolated: a fallback translation in another script keeps its punctuation in place (F49). */}
@@ -188,9 +181,7 @@ export function DuaRequestCard({
             </span>
             <span id={detailId} className="flex flex-col gap-1">
               {person ? <span className="type-subhead-strong text-text">{person}</span> : null}
-              <span dir="auto" className="line-clamp-3 type-callout text-text-secondary">
-                {message}
-              </span>
+              <FreeText className="line-clamp-3 type-callout text-text-secondary">{message}</FreeText>
             </span>
           </span>
           <Chevron />

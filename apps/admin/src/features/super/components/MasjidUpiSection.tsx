@@ -10,6 +10,7 @@ import {
   Button,
   Dialog,
   EmptyState,
+  FreeText,
   InfoNote,
   SectionHeader,
   Sheet,
@@ -163,21 +164,17 @@ export function MasjidUpiSection({ masjidId }: { readonly masjidId: string }) {
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-0.5">
-                  <span className="type-caption text-text-secondary" dir="auto">
-                    {entry.name ?? t('upi.masjidOwn')}
-                  </span>
+                  <FreeText className="type-caption text-text-secondary">{entry.name ?? t('upi.masjidOwn')}</FreeText>
                   <span className="type-headline break-all text-text" dir="ltr">
                     {entry.vpa}
                   </span>
-                  <span className="type-callout text-text-secondary" dir="auto">
-                    {entry.payeeName}
-                  </span>
+                  <FreeText className="type-callout text-text-secondary">{entry.payeeName}</FreeText>
                 </div>
                 {entry.stopped ? <Tag tone="danger">{t('upi.off')}</Tag> : null}
               </div>
               {entry.stopped ? (
                 <div className="flex flex-col gap-0.5 type-callout text-text-secondary">
-                  <span dir="auto">
+                  <span>
                     {t('upi.offReason', {
                       date: format.date(new Date(entry.stopped.at), 'medium'),
                       reason: entry.stopped.reason,

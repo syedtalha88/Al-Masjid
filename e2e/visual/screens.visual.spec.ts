@@ -36,6 +36,17 @@ test.afterAll(async ({ request }) => {
   await request.put(API_CLOCK, { data: { reset: true } });
 });
 
+/** Neutral texts (10 §5: nothing religious). The first one is also shown on the detail screen. */
+const MIXED_NOTICES = [
+  {
+    title: '10:00 AM سے پانی بند رہے گا',
+    body: '10:00 AM سے 2:00 PM تک پانی بند رہے گا۔ براہ کرم پہلے سے پانی بھر لیں۔\n\nNo water from 10:00 AM to 2:00 PM. Please store some before.',
+  },
+  { title: 'Test Hall میں کل اجلاس ہے', body: '📢 5 PM پر Test Hall میں اجلاس ہے۔ سب آئیں۔' },
+  { title: '10:00 AM: water supply is back.', body: 'The tank is full again. Thank you for your patience.' },
+  { title: '10:00 AM से पानी नहीं आएगा।', body: 'कृपया पहले से पानी भर लें।' },
+] as const;
+
 const LOCALES = ['en', 'hi', 'ur', 'te'] as const;
 
 /**
@@ -180,6 +191,51 @@ for (const locale of LOCALES) {
       await expect(page.locator('[data-qibla-status="none"]')).toBeVisible({ timeout: 5000 });
       await shot(page, locale, 'qibla');
     });
+
+    // F99 (DECISIONS #248): notices as admins type them, in another language than the screen or beginning with a time, a
+    // Latin name or an emoji. They stand in place of the seed's notices only in this test's answers, so no other picture
+    // changes. Urdu and English screens: the two directions.
+    if (locale === 'ur' || locale === 'en')
+      test(`notices in both directions (${locale})`, async ({ page }) => {
+        await pinClock(page);
+        const put = (item: Record<string, unknown>, notice: (typeof MIXED_NOTICES)[number]) => {
+          delete item['templateKey'];
+          delete item['templateParams'];
+          Object.assign(item, notice);
+        };
+        await page.route('**/api/v1/masjids/*/feed*', async (route) => {
+          const response = await route.fetch();
+          const json = (await response.json()) as { items: Record<string, unknown>[] };
+          const notices = json.items.filter((item) => item['type'] === 'announcement');
+          MIXED_NOTICES.forEach((notice, index) => {
+            const item = notices[index];
+            if (item) put(item, notice);
+          });
+          const headers = { ...response.headers() };
+          delete headers['date'];
+          await route.fulfill({ response, headers, json });
+        });
+        await page.route('**/api/v1/items/*', async (route) => {
+          const response = await route.fetch();
+          const json = (await response.json()) as { item: Record<string, unknown> };
+          put(json.item, MIXED_NOTICES[0]);
+          const headers = { ...response.headers() };
+          delete headers['date'];
+          await route.fulfill({ response, headers, json });
+        });
+        await page.goto(APP_URL);
+        const [alpha] = await followByCode(page, APP_URL, ['TESTA001']);
+        if (alpha === undefined) throw new Error('seed masjid missing');
+        for (const [name, path] of [
+          ['mixed-announcements', `/masjid/${alpha}/announcements`],
+          ['mixed-notice', '/items/seedA0000000'],
+          ['mixed-updates', '/updates'],
+        ] as const) {
+          await gotoAfterStart(page, `${APP_URL}${path}`);
+          await expect(page.getByText('سے پانی بند رہے گا').first()).toBeVisible();
+          await shot(page, locale, name);
+        }
+      });
 
     // PHASE_08 T8.11: what a musalli sees of moderation and the law — the report sheet on a post ("…" → Report; not
     // sent), the grievance form and the legal readers (DRAFT texts until the owner's review — O55).

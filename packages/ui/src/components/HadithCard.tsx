@@ -5,6 +5,7 @@ import { ShareIcon } from '../icons/glyph/ShareIcon.tsx';
 import { ArabicText } from './ArabicText.tsx';
 import { Tag } from './Badges.tsx';
 import { Button, IconButton } from './Button.tsx';
+import { FreeText } from './FreeText.tsx';
 
 export interface HadithCardProps {
   /** `hero`: today's item with the picture header (07 A8, ref-2/2); `regular`: older items (ref-3/2). */
@@ -96,9 +97,9 @@ export function HadithCard({
       ) : null}
       {heading ? <p className={`type-headline text-text ${hero ? '' : 'pe-8'}`}>{heading}</p> : null}
       {transliteration ? (
-        <p dir="auto" className="type-callout text-text-secondary">
+        <FreeText as="p" className="type-callout text-text-secondary">
           {transliteration}
-        </p>
+        </FreeText>
       ) : null}
       {translation ? (
         <p className={`type-body text-text ${italic ? 'italic' : ''}`}>
@@ -118,9 +119,9 @@ export function HadithCard({
       {note ? (
         <figure className="rounded-sm bg-mint-50 p-3 text-start">
           <figcaption className="type-caption font-semibold text-primary-700">{note.label}</figcaption>
-          <blockquote dir="auto" className="mt-1 type-footnote text-text">
+          <FreeText as="blockquote" className="mt-1 type-footnote text-text">
             {note.text}
-          </blockquote>
+          </FreeText>
         </figure>
       ) : null}
       {voice}

@@ -397,4 +397,15 @@ describe('useShareItem', () => {
     });
     expect(result.current.target).toBeNull();
   });
+
+  it('an Urdu title that begins with a time: a direction mark in front, for apps that go by the first letter (F99)', async () => {
+    const { wrapper } = await setup();
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    const { result } = renderHook(() => useShareItem(), { wrapper });
+    const notice: FeedItem = { ...NOTICE, title: '10:00 AM سے پانی بند' };
+    await waitFor(() => {
+      result.current.open(notice, profile(A, 'Test Masjid Alpha'));
+      expect(result.current.target?.text).toBe('\u200F\u206610:00 AM\u2069 سے پانی بند — Test Masjid Alpha');
+    });
+  });
 });

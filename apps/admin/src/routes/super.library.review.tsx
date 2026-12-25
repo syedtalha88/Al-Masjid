@@ -5,7 +5,7 @@
 import { NATIVE_NAME } from '@mc/i18n/locales';
 import { Bdi, useTranslation } from '@mc/i18n/react';
 import type { SuperLibraryEntry } from '@mc/shared/contracts';
-import { ArabicText, Button, EmptyState, InfoNote, SkeletonText } from '@mc/ui/components';
+import { ArabicText, Button, EmptyState, FreeText, InfoNote, SkeletonText } from '@mc/ui/components';
 import { BookOpenIcon } from '@mc/ui/icons';
 import { useScreen } from '@mc/ui/navigation';
 import { useInfiniteQuery } from '@tanstack/react-query';
@@ -36,9 +36,9 @@ function ReviewEntry({ entry, index }: { readonly entry: SuperLibraryEntry; read
         return text ? (
           <div key={language} className="flex flex-col gap-1">
             <p className="type-caption text-text-tertiary">{NATIVE_NAME[language]}</p>
-            <p lang={language} dir="auto" className="type-callout whitespace-pre-line text-text">
+            <FreeText as="p" lang={language} className="type-callout whitespace-pre-line text-text">
               {text}
-            </p>
+            </FreeText>
           </div>
         ) : null;
       })}

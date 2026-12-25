@@ -6,7 +6,7 @@ import { chandaWeekEnd } from '@mc/domain/chanda';
 import { calendarDateInZone } from '@mc/domain/time';
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import { MosqueIllustration } from '@mc/ui';
-import { Button, ChandaChart, EmptyState, InfoNote, Skeleton, SkeletonText } from '@mc/ui/components';
+import { Button, ChandaChart, EmptyState, FreeText, InfoNote, Skeleton, SkeletonText } from '@mc/ui/components';
 import { CountUp } from '@mc/ui/motion';
 import { Screen, useNavigator, useScreen } from '@mc/ui/navigation';
 import { useCallback, useMemo } from 'react';
@@ -119,9 +119,9 @@ function Chanda({ masjidId }: { readonly masjidId: string }) {
           </p>
           <p className="type-footnote text-text-secondary">{range(headline.weekStart)}</p>
           {headline.note ? (
-            <p dir="auto" className="mt-2 type-body text-text">
+            <FreeText as="p" className="mt-2 type-body text-text">
               {headline.note}
-            </p>
+            </FreeText>
           ) : null}
         </section>
         <ChandaChart

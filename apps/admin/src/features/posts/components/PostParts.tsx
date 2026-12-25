@@ -4,7 +4,7 @@ import { wallClockInZone } from '@mc/domain/time';
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import { MODERATION_CATEGORIES, type ModerationCategory } from '@mc/shared/compliance';
 import type { AdminItem, NoticeTemplate } from '@mc/shared/contracts';
-import { Button, Card, Sheet, Tag, type Tone } from '@mc/ui/components';
+import { Button, Card, FreeText, Sheet, Tag, type Tone } from '@mc/ui/components';
 import { FeedItemCard, ItemIcon, itemKind, itemTitle } from '@mc/ui/content';
 import { useNavigator } from '@mc/ui/navigation';
 
@@ -57,9 +57,9 @@ export function PostCard({ row, templates, now, editable, deletable, onView, onE
       <div className="flex items-start gap-3">
         <ItemIcon item={item} size={44} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p dir="auto" className="line-clamp-2 type-headline text-text">
+          <FreeText as="p" className="line-clamp-2 type-headline text-text">
             {row.status === 'removed' ? fallback : itemTitle(item, locale, templates, fallback)}
-          </p>
+          </FreeText>
           <p className="flex flex-wrap items-center gap-2 type-caption text-text-tertiary">
             <Tag tone={STATUS_TONE[row.status]}>{t(`posts.status.${row.status}`)}</Tag>
             <span>{format.relative(new Date(item.publishedAt), now)}</span>

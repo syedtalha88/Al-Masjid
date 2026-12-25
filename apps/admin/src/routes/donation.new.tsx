@@ -11,6 +11,7 @@ import { PublishBar } from '@mc/ui/admin';
 import {
   Button,
   DatePickerSheet,
+  FreeText,
   NumberPad,
   ProgressBar,
   RadioCardGroup,
@@ -158,9 +159,9 @@ function NewDriveScreen() {
               {t('donation.preview')}
             </h2>
             <div className="flex flex-col gap-3 rounded-md bg-surface p-4 shadow-e1">
-              <h3 className="type-headline text-text" dir="auto">
+              <FreeText as="h3" className="type-headline text-text">
                 {body.title}
-              </h3>
+              </FreeText>
               <ProgressBar value={0} label={t('donation.receivedLabel')} valueText="0%" />
               <p className="type-body text-text">
                 {t('donation.amounts', { received: format.money(0), target: format.money(body.targetPaise) })}

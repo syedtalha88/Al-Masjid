@@ -1,6 +1,6 @@
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import { REGISTRATION_STATUSES } from '@mc/shared/contracts';
-import { ChipGroup, EmptyState, ListRow, SkeletonText, Tag } from '@mc/ui/components';
+import { ChipGroup, EmptyState, FreeText, ListRow, SkeletonText, Tag } from '@mc/ui/components';
 import { MasjidTile } from '@mc/ui/icons';
 import { useNavigator } from '@mc/ui/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -57,11 +57,11 @@ function Registrations() {
                 <ListRow
                   className="px-4"
                   leading={<MasjidTile />}
-                  title={<span dir="auto">{row.masjidName}</span>}
+                  title={<FreeText>{row.masjidName}</FreeText>}
                   subtitle={[row.area, row.city, row.state].filter(Boolean).join(', ')}
                   meta={
                     <span>
-                      <span dir="auto">{row.applicantName}</span> · {t(`registrations.roles.${row.applicantRole}`)} ·{' '}
+                      <FreeText>{row.applicantName}</FreeText> · {t(`registrations.roles.${row.applicantRole}`)} ·{' '}
                       {format.date(new Date(row.createdAt), 'medium')}
                     </span>
                   }

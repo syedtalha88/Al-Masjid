@@ -255,6 +255,20 @@ describe('mc/no-physical-direction', () => {
   });
 });
 
+describe('mc/no-auto-direction', () => {
+  const file = 'apps/app/src/features/home/Note.tsx';
+
+  it('rejects dir="auto" on an element', async () => {
+    expect(await ruleIds(file, 'export const A = () => <p dir="auto">x</p>;\n')).toContain('mc/no-auto-direction');
+  });
+
+  it('allows a known direction, and dir="auto" on our fields', async () => {
+    const code =
+      'declare const TextField: any;\nexport const A = () => <p dir="rtl"><TextField dir="auto" /><bdi dir={\'ltr\'} /></p>;\n';
+    expect(await ruleIds(file, code)).not.toContain('mc/no-auto-direction');
+  });
+});
+
 describe('mc/no-adhoc-motion', () => {
   const file = 'apps/app/src/features/home/Card.tsx';
 

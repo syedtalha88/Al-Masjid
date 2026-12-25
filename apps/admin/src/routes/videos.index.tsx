@@ -5,6 +5,7 @@ import {
   Button,
   Dialog,
   EmptyState,
+  FreeText,
   Image,
   Sheet,
   SkeletonText,
@@ -122,13 +123,13 @@ function VideoRow({ masjidId, video }: { readonly masjidId: string | undefined; 
         <Tag tone={STATUS_TONE[video.status]}>{t(`video.status.${video.status}`)}</Tag>
         <Tag tone={AUDIENCE_TONE[video.audience]}>{t(`video.audience.${video.audience}`)}</Tag>
       </div>
-      <h2 className="type-headline text-text" dir="auto">
+      <FreeText as="h2" className="type-headline text-text">
         {video.title}
-      </h2>
+      </FreeText>
       <p className="type-footnote text-text-secondary">
         {video.speaker ? (
           <>
-            <bdi dir="auto">{video.speaker}</bdi>
+            <FreeText as="bdi">{video.speaker}</FreeText>
             {' · '}
           </>
         ) : null}

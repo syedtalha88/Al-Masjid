@@ -63,7 +63,7 @@ export const ItemList = memo(
                   (item.type === 'chanda_update' ? summary(item) : undefined) ??
                   itemTitle(item, locale, templates, t(`item.${itemKind(item)}`))
                 }
-                textDir="auto"
+                freeTitle
                 subtitle={meta}
                 chevron
                 onPress={() => {

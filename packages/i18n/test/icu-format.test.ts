@@ -119,6 +119,12 @@ describe('right-to-left arguments (DECISIONS #160)', () => {
     );
   });
 
+  it('Urdu: a title that begins with a time is marked, so that its isolate runs right to left (F99)', () => {
+    expect(isolateArguments({ title: '10:00 AM سے پانی بند' }, 'ur')).toEqual({
+      title: `${FSI}\u200F\u206610:00 AM${PDI} سے پانی بند${PDI}`,
+    });
+  });
+
   it('numbers (plurals), empty and already isolated text stay as they are; left-to-right languages untouched', () => {
     expect(isolateArguments({ count: 3, name: '', time: '\u20668:45 PM\u2069' }, 'ur')).toEqual({
       count: 3,

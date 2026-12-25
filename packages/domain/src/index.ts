@@ -9,6 +9,7 @@ export * from './prayer.ts';
 export * from './qibla.ts';
 export * from './rotation.ts';
 export * from './search.ts';
+export * from './text-direction.ts';
 export * from './thumbhash.ts';
 export * from './time.ts';
 export * from './upi.ts';

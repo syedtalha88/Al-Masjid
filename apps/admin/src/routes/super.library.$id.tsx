@@ -7,6 +7,7 @@ import {
   Card,
   Dialog,
   EmptyState,
+  FreeText,
   InfoNote,
   SectionHeader,
   Sheet,
@@ -83,9 +84,9 @@ function PerLanguage({
             <div key={language} className="flex flex-col gap-1">
               <p className="type-caption text-text-tertiary">{NATIVE_NAME[language]}</p>
               {text ? (
-                <p lang={language} dir="auto" className="type-body whitespace-pre-line text-text">
+                <FreeText as="p" lang={language} className="type-body whitespace-pre-line text-text">
                   {text}
-                </p>
+                </FreeText>
               ) : (
                 <p className="type-body text-text-tertiary">{t('library.missing')}</p>
               )}
@@ -175,10 +176,10 @@ function Body({ entry }: { readonly entry: SuperLibraryEntry }) {
               <Bdi>{entry.reference}</Bdi>
             </Fact>
             <Fact label={t('library.source')}>
-              <span dir="auto">{entry.sourceName}</span>
+              <FreeText>{entry.sourceName}</FreeText>
             </Fact>
             <Fact label={t('library.license')}>
-              <span dir="auto">{entry.sourceLicense}</span>
+              <FreeText>{entry.sourceLicense}</FreeText>
             </Fact>
             {entry.tags.length > 0 ? (
               <Fact label={t('library.tags')}>

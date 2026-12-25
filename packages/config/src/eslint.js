@@ -269,6 +269,7 @@ export function createConfig({ tsconfigRootDir, typeAware = true }) {
       rules: {
         'mc/no-physical-direction': 'error',
         'mc/no-adhoc-motion': 'error',
+        'mc/no-auto-direction': 'error',
         'no-restricted-globals': [
           'error',
           {

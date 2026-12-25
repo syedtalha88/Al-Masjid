@@ -1,6 +1,6 @@
 import { useTranslation } from '@mc/i18n/react';
 import type { SuperTemplate } from '@mc/shared/contracts';
-import { Button, EmptyState, ListRow, SkeletonText, Tag, type Tone, useToast } from '@mc/ui/components';
+import { Button, EmptyState, FreeText, ListRow, SkeletonText, Tag, type Tone, useToast } from '@mc/ui/components';
 import { MegaphoneIcon, PlusIcon, TemplateIcon } from '@mc/ui/icons';
 import { useNavigator } from '@mc/ui/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -71,7 +71,7 @@ function Templates() {
                 <ListRow
                   className="px-4"
                   leading={<TemplateIcon name={template.icon} className="text-primary-700" />}
-                  title={<span dir="auto">{template.title.en}</span>}
+                  title={<FreeText>{template.title.en}</FreeText>}
                   subtitle={t(`templates.categories.${template.category}`)}
                   meta={template.system ? t('templates.system') : undefined}
                   trailing={<Tag tone={TONE[template.status]}>{t(`templates.statuses.${template.status}`)}</Tag>}

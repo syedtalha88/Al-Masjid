@@ -11,6 +11,7 @@ import {
   Button,
   Card,
   DatePickerSheet,
+  FreeText,
   IconButton,
   IconCircle,
   InfoNote,
@@ -72,9 +73,9 @@ export function SpecialRow({ entry, onPress }: { readonly entry: AdminSpecialDat
           <span className="type-headline text-text">
             {t(`special.type.${entry.type}`)}
             {entry.label ? (
-              <span dir="auto" className="type-callout text-text-secondary">
+              <span className="type-callout text-text-secondary">
                 {' · '}
-                {entry.label}
+                <FreeText>{entry.label}</FreeText>
               </span>
             ) : null}
           </span>

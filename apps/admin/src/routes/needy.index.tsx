@@ -6,6 +6,7 @@ import {
   ChipGroup,
   Dialog,
   EmptyState,
+  FreeText,
   InfoNote,
   NumberPad,
   ProgressBar,
@@ -112,9 +113,9 @@ function NeedyScreen() {
                   >
                     <header className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 flex-col gap-1">
-                        <h2 className="type-headline text-text" dir="auto">
+                        <FreeText as="h2" className="type-headline text-text">
                           {person.displayName}
-                        </h2>
+                        </FreeText>
                         <p className="type-footnote text-text-secondary">
                           {t(`needy.category.${person.category}`)}
                           {person.zakatEligible ? ` · ${t('needy.zakat')}` : ''}
@@ -122,9 +123,9 @@ function NeedyScreen() {
                       </div>
                       <Tag tone={STATUS_TONE[person.status]}>{t(`needy.status.${person.status}`)}</Tag>
                     </header>
-                    <p className="line-clamp-2 type-callout text-text-secondary" dir="auto">
+                    <FreeText as="p" className="line-clamp-2 type-callout text-text-secondary">
                       {person.reason}
-                    </p>
+                    </FreeText>
                     <ProgressBar
                       value={person.capPaise > 0 ? person.receivedPaise / person.capPaise : 0}
                       label={t('needy.receivedLabel')}

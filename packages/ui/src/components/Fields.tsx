@@ -1,3 +1,4 @@
+import { directionRuns } from '@mc/domain/text-direction';
 import { useTranslation } from '@mc/i18n/react';
 import {
   type ComponentPropsWithoutRef,
@@ -87,6 +88,17 @@ function FieldShell({ id, label, hideLabel, optional, hint, error, aside, classN
   );
 }
 
+/**
+ * `dir="auto"` of a field: the direction of what was typed so far (F99, DECISIONS #248 — the browser's own `auto` goes by
+ * the first letter). Empty text and paragraphs in different directions are left to the browser, which lays out each
+ * paragraph of a text area by itself.
+ */
+function fieldDirection(dir: string | undefined, value: unknown): string | undefined {
+  if (dir !== 'auto' || typeof value !== 'string') return dir;
+  const [first, ...more] = directionRuns(value);
+  return more.length === 0 ? (first?.dir ?? 'auto') : 'auto';
+}
+
 const INPUT =
   'w-full min-w-0 rounded-sm border bg-surface px-4 type-body text-text transition-state placeholder:text-text-tertiary focus:border-primary-600 focus:outline-2 focus:outline-offset-0 focus:outline-focus disabled:opacity-40';
 
@@ -117,6 +129,7 @@ export function TextField({ label, hideLabel, optional, hint, error, className, 
     >
       <input
         {...rest}
+        dir={fieldDirection(rest.dir, rest.value)}
         ref={input}
         id={id}
         aria-invalid={error ? true : undefined}
@@ -184,6 +197,7 @@ export function TextArea({
     >
       <textarea
         {...rest}
+        dir={fieldDirection(rest.dir, value)}
         ref={area}
         id={id}
         rows={rows}

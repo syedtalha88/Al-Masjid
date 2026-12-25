@@ -6,6 +6,7 @@ import {
   Button,
   Dialog,
   EmptyState,
+  FreeText,
   InfoNote,
   SkeletonText,
   Tag,
@@ -171,13 +172,13 @@ function GrievanceCard({ row }: { readonly row: Row }) {
         )}
       </header>
       <p className="type-caption text-text-tertiary">{format.relative(new Date(row.createdAt), now)}</p>
-      <p className="type-body whitespace-pre-line text-text" dir="auto">
+      <FreeText as="p" className="type-body whitespace-pre-line text-text">
         {row.description}
-      </p>
+      </FreeText>
       {row.resolution ? (
-        <p className="rounded-sm bg-surface-muted p-3 type-footnote whitespace-pre-line text-text" dir="auto">
+        <FreeText as="p" className="rounded-sm bg-surface-muted p-3 type-footnote whitespace-pre-line text-text">
           {row.resolution}
-        </p>
+        </FreeText>
       ) : null}
       {contact !== null ? (
         <p className="type-callout text-text" data-grievance-contact>

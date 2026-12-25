@@ -8,6 +8,7 @@ import {
   Button,
   Dialog,
   EmptyState,
+  FreeText,
   SegmentedControl,
   Select,
   SkeletonText,
@@ -240,9 +241,9 @@ function TargetCard({ target, open }: { readonly target: QueueTargetView; readon
         {itemStatus && isStatus(itemStatus) ? <Tag tone="slate">{t(STATUS_KEY[itemStatus])}</Tag> : null}
       </header>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="type-headline text-text" dir="auto">
+        <FreeText as="h2" className="type-headline text-text">
           {target.masjid.name}
-        </h2>
+        </FreeText>
         <span className={`type-footnote ${target.masjid.removals90d > 0 ? 'text-danger' : 'text-text-secondary'}`}>
           {t('reports.removals', { count: format.number(target.masjid.removals90d) })}
         </span>
@@ -278,9 +279,9 @@ function TargetCard({ target, open }: { readonly target: QueueTargetView; readon
               </span>
             </p>
             {report.details ? (
-              <p className="type-footnote whitespace-pre-line text-text-secondary" dir="auto">
+              <FreeText as="p" className="type-footnote whitespace-pre-line text-text-secondary">
                 {report.details}
-              </p>
+              </FreeText>
             ) : null}
             {open ? (
               <Button

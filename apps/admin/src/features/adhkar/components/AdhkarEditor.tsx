@@ -5,7 +5,7 @@ import type { Locale } from '@mc/i18n/locales';
 import { Bdi, useLocale, useTranslation } from '@mc/i18n/react';
 import { ADHKAR_MAX, type AdminAdhkar, type AdminLibraryEntry } from '@mc/shared/contracts';
 import { PreviewFrame, PublishBar } from '@mc/ui/admin';
-import { ArabicText, Button, Card, EmptyState, ReorderList, Switch, Tag, useToast } from '@mc/ui/components';
+import { ArabicText, Button, Card, EmptyState, FreeText, ReorderList, Switch, Tag, useToast } from '@mc/ui/components';
 import { AdhkarCard, libraryText } from '@mc/ui/content';
 import { MoonStarsIcon, PlusIcon } from '@mc/ui/icons';
 import { useMemo, useState } from 'react';
@@ -152,9 +152,9 @@ function DhikrRow({
   return (
     <Card className="flex min-w-0 flex-1 flex-col gap-2" data-dhikr={entry.id}>
       <ArabicText className="line-clamp-2">{entry.arabic}</ArabicText>
-      <p dir="auto" className="line-clamp-2 type-callout text-text">
+      <FreeText as="p" className="line-clamp-2 type-callout text-text">
         {text.translation}
-      </p>
+      </FreeText>
       <div className="flex flex-wrap items-center gap-2">
         <Tag tone="primary">{t('adhkar.repeat', { count: entry.repeat ?? 1 })}</Tag>
         <span className="type-footnote text-text-secondary">

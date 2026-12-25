@@ -15,6 +15,7 @@ import {
   Card,
   DuaBox,
   EmptyState,
+  FreeText,
   IconButton,
   Image,
   ImageViewer,
@@ -183,9 +184,9 @@ function VoicePart({ item, showTitle }: { readonly item: FeedItem; readonly show
   return (
     <section className="flex flex-col gap-2">
       {showTitle && item.title ? (
-        <h3 dir="auto" className="type-headline text-text">
+        <FreeText as="h3" className="type-headline text-text">
           {item.title}
-        </h3>
+        </FreeText>
       ) : null}
       <VoiceNote src={audioUrl(voice.key)} durationS={voice.durationS} peaks={voice.peaks} />
     </section>
@@ -243,13 +244,13 @@ function VideoDetail({ item, masjid, video }: DetailProps & { readonly video: No
           />
         </div>
         <header className="flex flex-col gap-1">
-          <h2 dir="auto" className="type-title2 text-text">
+          <FreeText as="h2" className="type-title2 text-text">
             {title}
-          </h2>
+          </FreeText>
           <p className="type-footnote text-text-secondary">
             {video.speaker ? (
               <>
-                <bdi dir="auto">{video.speaker}</bdi>
+                <FreeText as="bdi">{video.speaker}</FreeText>
                 {' · '}
               </>
             ) : null}
@@ -259,12 +260,13 @@ function VideoDetail({ item, masjid, video }: DetailProps & { readonly video: No
         </header>
         {description ? (
           <div className="flex flex-col items-start gap-1">
-            <p
-              dir="auto"
+            <FreeText
+              as="p"
+
               className={`type-body whitespace-pre-line text-text ${long && !expanded ? 'line-clamp-4' : ''}`}
             >
               {description}
-            </p>
+            </FreeText>
             {long ? (
               <Button
                 variant="ghost"
@@ -374,9 +376,9 @@ function NoticeDetail({ item, masjid }: DetailProps) {
         <header className="flex items-start gap-3">
           <ItemIcon item={item} size={56} />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h2 dir="auto" className="type-title2 text-text">
+            <FreeText as="h2" className="type-title2 text-text">
               {title}
-            </h2>
+            </FreeText>
             <p className="type-footnote text-text-secondary">
               {name ? (
                 <>
@@ -399,9 +401,9 @@ function NoticeDetail({ item, masjid }: DetailProps) {
           </div>
         ) : null}
         {body ? (
-          <p dir="auto" className="type-body whitespace-pre-line text-text">
+          <FreeText as="p" className="type-body whitespace-pre-line text-text">
             {body}
-          </p>
+          </FreeText>
         ) : null}
         {phones.map((number) => (
           <WhatsAppButton key={number} number={number} label={tc('ui.camp.contact')} />
@@ -540,9 +542,9 @@ function Reader({ item, masjid }: DetailProps) {
             {library.arabic}
           </ArabicText>
           {showTransliteration && text.transliteration ? (
-            <p dir="auto" className="type-callout text-text-secondary">
+            <FreeText as="p" className="type-callout text-text-secondary">
               {text.transliteration}
-            </p>
+            </FreeText>
           ) : null}
           <p className={`type-body text-text ${locale === 'en' || text.fallback ? 'italic' : ''}`}>
             {t('quoted', { text: text.translation })}
@@ -558,9 +560,9 @@ function Reader({ item, masjid }: DetailProps) {
           {item.daily?.note ? (
             <figure className="rounded-sm bg-mint-50 p-3 text-start">
               <figcaption className="type-caption font-semibold text-primary-700">{t('noteFromMasjid')}</figcaption>
-              <blockquote dir="auto" className="mt-1 type-footnote text-text">
+              <FreeText as="blockquote" className="mt-1 type-footnote text-text">
                 {item.daily.note}
-              </blockquote>
+              </FreeText>
             </figure>
           ) : null}
         </Card>
@@ -645,9 +647,9 @@ function DuaDetail({ item, masjid }: DetailProps) {
           </p>
         ) : null}
         {item.body ? (
-          <p dir="auto" className="type-body whitespace-pre-line text-text">
+          <FreeText as="p" className="type-body whitespace-pre-line text-text">
             {item.body}
-          </p>
+          </FreeText>
         ) : null}
         <VoicePart item={item} showTitle />
         {dua.library && text ? (

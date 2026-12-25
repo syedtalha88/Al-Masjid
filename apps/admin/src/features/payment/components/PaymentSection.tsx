@@ -4,7 +4,7 @@
 import { formatters } from '@mc/i18n/format';
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import type { AdminPayment } from '@mc/shared/contracts';
-import { Button, SkeletonText } from '@mc/ui/components';
+import { Button, FreeText, SkeletonText } from '@mc/ui/components';
 import { CheckIcon } from '@mc/ui/icons';
 import { useNavigator } from '@mc/ui/navigation';
 
@@ -87,9 +87,7 @@ function LiveDetails({ payment }: { readonly payment: AdminPayment }) {
         <p className="type-headline text-text" dir="ltr">
           {payment.stopped.vpa}
         </p>
-        <p className="type-body text-text" dir="auto">
-          {t('payment.stoppedReason', { reason: payment.stopped.reason })}
-        </p>
+        <p className="type-body text-text">{t('payment.stoppedReason', { reason: payment.stopped.reason })}</p>
         <p className="type-callout text-text-secondary">{t('payment.stoppedNote')}</p>
       </div>
     );
@@ -105,9 +103,9 @@ function LiveDetails({ payment }: { readonly payment: AdminPayment }) {
       <dd className="type-headline text-text" dir="ltr">
         {payment.active.vpa}
       </dd>
-      <dd className="type-body text-text" dir="auto">
+      <FreeText as="dd" className="type-body text-text">
         {payment.active.payeeName}
-      </dd>
+      </FreeText>
     </dl>
   );
 }

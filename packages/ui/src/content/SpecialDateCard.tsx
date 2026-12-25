@@ -3,6 +3,7 @@
 // (T3.3 — the preview renders exactly this, never a copy).
 import { Bdi, useLocale, useTranslation } from '@mc/i18n/react';
 
+import { FreeText } from '../components/FreeText.tsx';
 import { IconCircle } from '../components/IconCircle.tsx';
 import { CrescentIcon } from '../icons/glyph/CrescentIcon.tsx';
 
@@ -29,7 +30,7 @@ export function SpecialDateCard({ special }: SpecialDateCardProps) {
           {special.label ? (
             <span className="type-callout text-text-secondary">
               {' · '}
-              <bdi>{special.label}</bdi>
+              <FreeText as="bdi">{special.label}</FreeText>
             </span>
           ) : null}
         </p>
@@ -43,7 +44,7 @@ export function SpecialDateCard({ special }: SpecialDateCardProps) {
               {entry.label ? (
                 <>
                   {' · '}
-                  <bdi>{entry.label}</bdi>
+                  <FreeText as="bdi">{entry.label}</FreeText>
                 </>
               ) : null}
             </span>
@@ -53,7 +54,7 @@ export function SpecialDateCard({ special }: SpecialDateCardProps) {
             the end in Urdu (F49). */}
         {special.note ? (
           <p className="type-footnote text-text-secondary">
-            <bdi>{special.note}</bdi>
+            <FreeText as="bdi">{special.note}</FreeText>
           </p>
         ) : null}
       </div>

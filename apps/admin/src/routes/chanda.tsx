@@ -5,6 +5,7 @@ import { CHANDA_NOTE_MAX } from '@mc/shared/contracts';
 import {
   Button,
   EmptyState,
+  FreeText,
   IconButton,
   InfoNote,
   NumberPad,
@@ -250,9 +251,7 @@ function ChandaScreen() {
                           })}
                         </span>
                         {entry.note ? (
-                          <span dir="auto" className="truncate type-footnote text-text-secondary">
-                            {entry.note}
-                          </span>
+                          <FreeText className="truncate type-footnote text-text-secondary">{entry.note}</FreeText>
                         ) : null}
                       </span>
                       <span className="type-headline tabular-nums text-text">{format.money(entry.amountPaise)}</span>

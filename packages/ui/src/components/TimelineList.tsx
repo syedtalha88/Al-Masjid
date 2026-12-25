@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 
 import { CaretRightIcon } from '../icons/glyphs.tsx';
 import { Pressable } from '../motion/Pressable.tsx';
+import { FreeText } from './FreeText.tsx';
 
 export interface TimelineRow {
   readonly key: string;
@@ -44,18 +45,10 @@ export function TimelineList({
           <Pressable kind="card" onPress={row.onPress} className="flex w-full items-start gap-3 py-2 text-start">
             <span className="relative z-10 shrink-0">{row.icon}</span>
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              {row.masjid ? (
-                <span dir="auto" className="truncate type-subhead-strong text-text">
-                  {row.masjid}
-                </span>
-              ) : null}
-              <span dir="auto" className="line-clamp-2 type-subhead-strong text-text">
-                {row.title}
-              </span>
+              {row.masjid ? <FreeText className="truncate type-subhead-strong text-text">{row.masjid}</FreeText> : null}
+              <FreeText className="line-clamp-2 type-subhead-strong text-text">{row.title}</FreeText>
               {row.snippet ? (
-                <span dir="auto" className="line-clamp-2 type-footnote text-text-secondary">
-                  {row.snippet}
-                </span>
+                <FreeText className="line-clamp-2 type-footnote text-text-secondary">{row.snippet}</FreeText>
               ) : null}
               <span className="type-caption text-text-tertiary">{row.time}</span>
             </span>

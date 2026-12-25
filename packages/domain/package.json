@@ -20,6 +20,7 @@
     "./rotation": "./src/rotation.ts",
     "./search": "./src/search.ts",
     "./special": "./src/special.ts",
+    "./text-direction": "./src/text-direction.ts",
     "./thumbhash": "./src/thumbhash.ts",
     "./time": "./src/time.ts",
     "./timings": "./src/timings.ts",

@@ -11,6 +11,7 @@ import {
   Button,
   Card,
   EmptyState,
+  FreeText,
   Skeleton,
   SkeletonGroup,
   SkeletonText,
@@ -152,9 +153,9 @@ const DhikrCard = memo(function DhikrCard({
         {entry.arabic}
       </ArabicText>
       {showTransliteration && text.transliteration ? (
-        <p dir="auto" className="type-callout text-text-secondary">
+        <FreeText as="p" className="type-callout text-text-secondary">
           {text.transliteration}
-        </p>
+        </FreeText>
       ) : null}
       <p className={`type-body text-text ${locale === 'en' || text.fallback ? 'italic' : ''}`}>
         {t('quoted', { text: text.translation })}
