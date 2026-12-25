@@ -92,11 +92,13 @@ export async function announcementContent(
   if (content.kind === 'template') {
     const template = await scoped(ctx, 'notice_templates').findOne({ _id: content.key });
     if (!template) throw new StateError('TEMPLATE_NOT_FOUND');
-    if (templateValueProblems(content.params, paramsOf(template)).length > 0) {
+    const params = paramsOf(template);
+    if (templateValueProblems(content.params, params).length > 0) {
       throw new StateError('ANNOUNCEMENT_INVALID');
     }
-    // What the admin typed into the template (a place, a name …); times, dates and numbers can't hold one.
-    const typed = Object.values(content.params).filter((value) => typeof value === 'string');
+    // What the admin typed into the template (a place, a name …), in the template's order, not in the order the client
+    // sent it; times, dates and numbers can't hold one.
+    const typed = params.map(({ name }) => content.params[name]).filter((value) => typeof value === 'string');
     refusePaymentDetails(announcement.title, ...typed);
   }
   const voice = voiceContent(idText(masjidId), announcement, content.kind === 'text' ? content.title : undefined);

@@ -184,24 +184,28 @@ const APP_HANDLES = [
   ...['waaxis', 'wahdfcbank', 'waicici', 'wasbi', 'yapl', 'ybl', 'yescred', 'yescurie', 'yesfam', 'yesg', 'yespop'],
   'yestp',
 ];
-// With spaces or a line break around the "@" only these count, never an unknown word ("5 @ the gate") or a domain.
-const SPACED_ID = new RegExp(
-  `[a-z0-9._-]{2}\\s*@\\s*(?:${APP_HANDLES.join('|')})(?![a-z0-9]|[a-z0-9-]*\\.[a-z0-9])`,
-  'i',
-);
+// With spaces or a line break around the "@" only these count, never an unknown word ("5 @ the gate"). Group 1: what is
+// written on right after the handle, looked at without taking it, because the next "@" may need it.
+const APP_ID = new RegExp(`[a-z0-9._-]{2}\\s*@\\s*(?:${APP_HANDLES.join('|')})(?![a-z0-9])(?=([a-z0-9.-]*))`, 'gi');
+// The handle of an app followed by one of these is a mail domain ("care@paytm.com"); by anything else it is a sentence
+// that goes on without a space ("…@ybl.Thanks"). In small or capital letters only: "…@ybl.In" starts a sentence.
+const MAIL_ENDINGS = ['com', 'in', 'org', 'net', 'co', 'edu', 'gov', 'info', 'io', 'biz'];
+const MAIL_ENDING = new RegExp(`\\.(?:${[...MAIL_ENDINGS, ...MAIL_ENDINGS.map((e) => e.toUpperCase())].join('|')})$`);
 
-// A link a UPI app opens (`upi://pay?…`, `upi:pay?…`), not the word before a colon ("cash or UPI: ask the office").
-const UPI_LINK = /upi:(?:\/|pay)/i;
+// A link a UPI app opens (`upi://pay?…`, `upi:pay?…`), not the word before a colon ("cash or UPI: ask the office",
+// "UPI:Paytm accepted").
+const UPI_LINK = /upi:(?:\/|pay[/?])/i;
+
+/** Without the dots and dashes of the sentence: those at the end, and everything from two dots in a row. */
+const withoutSentence = (domain: string) => domain.replace(/\.{2}.*$/, '').replace(/[.-]+$/, '');
 
 function namesPayee(text: string): boolean {
-  if (UPI_LINK.test(text) || SPACED_ID.test(text)) return true;
+  if (UPI_LINK.test(text)) return true;
+  // Group 1 always takes part, in both patterns.
+  for (const match of text.matchAll(APP_ID)) if (!MAIL_ENDING.test(withoutSentence(String(match[1])))) return true;
   for (const match of text.matchAll(HANDLE_LIKE)) {
     if (!USER_END.test(text.slice(Math.max(0, match.index - 2), match.index))) continue;
-    // Group 1 always takes part. Two dots in a row are the sentence's, never part of a domain.
-    const handle = String(match[1])
-      .replace(/\.{2}.*$/, '')
-      .replace(/[.-]+$/, '');
-    if (!handle.includes('.')) return true;
+    if (!withoutSentence(String(match[1])).includes('.')) return true;
   }
   return false;
 }
@@ -210,8 +214,8 @@ function namesPayee(text: string): boolean {
  * Does free text name a payee — a `upi:` link or a UPI ID ("pay to someone@ybl")? Texts followers read must not:
  * followers pay only the masjid's change-locked UPI details (04 R1, DECISIONS #160 — security review M2). An email
  * address (`info@masjid.org`: its domain has a dot) is not a UPI ID; a sentence's full stop after a UPI ID does not hide
- * it. With spaces or line breaks around the "@" only the handles of known apps count. The text is checked as typed and
- * as a reader sees it (without invisible characters).
+ * it, for the handles of known apps also without a space after it. With spaces or line breaks around the "@" only those
+ * handles count. The text is checked as typed and as a reader sees it (without invisible characters).
  *
  * @returns true when the text should be refused.
  */

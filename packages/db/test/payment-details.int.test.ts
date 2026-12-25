@@ -181,6 +181,20 @@ describe('no UPI ID in text that followers read (DECISIONS #160)', () => {
     expect(await code(edit(good)), 'edit without it').toBe('ok');
   });
 
+  it('the values of a ready notice are read in the order of the template, not of the request', async () => {
+    const key = 'test_two_texts';
+    const param = (name: string) => ({ name, type: 'short_text', required: true });
+    await raw('notice_templates').insertOne({
+      ...(await raw('notice_templates').findOne({ _id: 'blood_donation_camp' as unknown as UUID })),
+      _id: key as unknown as UUID,
+      params: [param('first'), param('second')],
+    });
+    const post = (params: Record<string, string>) =>
+      publish(notice({ content: { kind: 'template', key, params }, category: 'general', isImportant: false }));
+    expect(await code(post({ second: 'ybl', first: 'Test other.person@' }))).toBe(REFUSED);
+    expect(await code(post({ second: 'Test other.person@', first: 'ybl' }))).toBe('ok'); // nobody reads it as an ID
+  });
+
   it.each([{ title: PAY }, { speaker: PAY }, { description: PAY }])('a bayan: %o', async (bad) => {
     const texts = { title: 'Test bayan', speaker: 'Test Speaker', description: 'Test description' };
     const publishBayan = (extra: Partial<typeof texts>) =>

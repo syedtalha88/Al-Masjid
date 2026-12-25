@@ -311,6 +311,27 @@ describe('mentionsPaymentAddress (DECISIONS #160)', () => {
       expect(mentionsPaymentAddress(text), JSON.stringify(text)).toBe(true);
   });
 
+  it('a full stop without a space after the handle of a known app does not make it an e-mail address', () => {
+    for (const text of [
+      'Pay test.person@ybl.Thankyou',
+      'test.person@paytm.Thanks',
+      'Pay test.person@okaxis.5 people came',
+      'Pay test.person@YBL.In the office', // only "in" or "IN" is a mail ending, not the first word of a sentence
+      'Pay test.person @ybl.Thankyou',
+      'Write to info@paytm.co.in@ybl.Thankyou',
+    ])
+      expect(mentionsPaymentAddress(text), text).toBe(true);
+    for (const text of [
+      'Write to care@paytm.com',
+      'Write to care@paytm.com. Thank you',
+      'Write to care@paytm.co.in...thank you',
+      'WRITE TO CARE@PAYTM.COM',
+      'Write to info@upi.example.org',
+      'Write to info@example.Thankyou', // not the handle of a known app: it may be a domain
+    ])
+      expect(mentionsPaymentAddress(text), text).toBe(false);
+  });
+
   it('looks at every address in a text', () => {
     for (const text of [
       'info@example.org test.person@okexample',
@@ -362,7 +383,7 @@ describe('mentionsPaymentAddress (DECISIONS #160)', () => {
       'Camp from 10 to 14 @ SBI, main road', // a bank's own name is also a place
       'Meet at 5:15 @ Masjid Test',
       'Test upstairs @ upiana hall', // only the whole handle counts
-      'Write to info @ paytm.example',
+      'Write to info @ paytm.com',
       'Write to info @ ybl-example.org',
       '@ybl',
       'a @ybl',
@@ -373,7 +394,13 @@ describe('mentionsPaymentAddress (DECISIONS #160)', () => {
   it('refuses a upi: link, not the word UPI before a colon', () => {
     for (const text of ['upi:pay?pa=test', 'UPI:/pay?pa=test', 'upi://mandate?pa=test', 'UPI: someone@paytm'])
       expect(mentionsPaymentAddress(text), text).toBe(true);
-    for (const text of ['Chanda by cash or UPI: ask the office', 'UPI:', 'UPI: pay at the office'])
+    for (const text of [
+      'Chanda by cash or UPI: ask the office',
+      'UPI:',
+      'UPI: pay at the office',
+      'UPI:Paytm/GPay accepted',
+      'UPI:Payment at the office',
+    ])
       expect(mentionsPaymentAddress(text), text).toBe(false);
   });
 });

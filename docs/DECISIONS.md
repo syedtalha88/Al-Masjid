@@ -2710,7 +2710,12 @@ T5.7 pass the 4-locale admin screenshots found two display bugs (Urdu amounts, a
   automated requests) with @upi and @barodampay from SEBI's list (7 Mar 2025). Handles that are only a bank's name (@sbi,
   @icici, @axisbank) are left out: "10 to 14 @ SBI" is a place. The fields of one post are read together, title first, as
   a push shows them. A `upi:` link counts, the word "UPI:" does not.
-  **Accepted limits:** a split ID with a bank's own or an unlisted handle, a handle written in pieces or with "at", and a
+  (26 Dec 2026, review of 733514e2..594f595d, L1 and L2: "name@ybl.Thanks", without a space after the full stop, counts
+  for the handles of known apps; only a real mail ending, in small or capital letters, makes it an e-mail address
+  ("care@paytm.com"). "UPI:Paytm accepted" and "UPI:Payment at the office" are not links and are allowed. S1: the values
+  of a notice template are read in the template's order.)
+  **Accepted limits:** a split ID with a bank's own or an unlisted handle, punctuation before the "@" ("name: @ybl"), an ID
+  followed by a mail ending ("name@ybl.in"), a handle written in pieces or with "at", and a
   masjid name together with a post's text are not found; reports and moderation cover them. "Bayan 9pm@Masjid" stays
   refused, because "9pm@…" can be a real UPI ID and an unknown handle can't be told from a word; the error text now says
   to write the word instead of "@". Bring the list up to date when F121 is done.)
