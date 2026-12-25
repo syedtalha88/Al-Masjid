@@ -71,6 +71,8 @@ function MyDataContent() {
       >
         <p className="type-callout text-text-secondary">{t('myData.lead')}</p>
         <Details data={my.data} />
+        {/* The periods are those of the retention job (02 §6). */}
+        <p className="type-footnote text-text-secondary">{t('myData.alsoKept')}</p>
       </div>
       {my.data.profile.role === 'masjid_admin' ? <Deletion my={my} data={my.data} /> : null}
     </div>

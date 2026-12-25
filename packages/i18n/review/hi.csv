@@ -193,6 +193,7 @@ admin,account.passkeyOnly,"This is your only way to log in. Add another phone fi
 admin,myData.title,My data,मेरा डेटा,no
 admin,myData.row,What Masjid Connect keeps about me,Masjid Connect मेरे बारे में क्या रखता है,no
 admin,myData.lead,These are your account details. We also keep a record of what you do in this app.,"ये आपके खाते की जानकारी है। आप इस ऐप में जो करते हैं, उसका रिकॉर्ड भी हम रखते हैं।",no
+admin,myData.alsoKept,"Not shown here, but also kept: the phones that get your alerts, logins that ended (30 days), and your request to add your masjid if you registered it yourself (30 days after we accepted it).","यहाँ नहीं दिखता, पर यह भी रखा जाता है: वे फ़ोन जिन पर आपको अलर्ट मिलते हैं, समाप्त हो चुके लॉग इन (30 दिन), और अगर आपने अपनी मस्जिद खुद रजिस्टर की थी तो वह अनुरोध (मंज़ूरी के बाद 30 दिन)।",no
 admin,myData.profile,About you,आपके बारे में,no
 admin,myData.name,Name,नाम,no
 admin,myData.phone,Phone number,फ़ोन नंबर,no

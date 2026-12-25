@@ -41,7 +41,9 @@ They asked by phone or e-mail? Send them there. They can't log in any more? Then
 
 1. Is the person part of an **open legal order or complaint**? Ask your lawyer first.
 2. **Deletion requests** → the person. Is there a tag **Only owner**? Open the masjid and add the new owner first (**Admins** → **Add admin**, role **Owner**). Wait until the new owner has logged in. Until then the app refuses the removal. (There is another owner already, but all their logins were removed? Send them a new login link instead.)
-3. The masjid → **Admins** → the person → **Remove from masjid** ★. Repeat it for every masjid in the request. The last one also logs them out everywhere.
+3. The masjid → **Admins** → the person → **Remove from masjid** ★. Repeat it for every masjid in the request. The last one also logs them out everywhere and ends all their logins.
+   The question must say **asked on …**. It says that there is no open request? Then they took it back: don't remove them.
+   Are they also listed as an **Ilm contact** that everybody can see? That entry stays. The masjid has to remove it (**Ilm contacts** → the person → remove); if it doesn't, suspend ★ the masjid as described above.
 4. The request now stands under **Done**. Their name and phone number are deleted by themselves **one year** later. They want it now? Ask your lawyer if we may, and then Claude Code. Don't promise it.
 
 What stays: the record of who did what (2 years) and removed posts (180 days). The law asks for it.

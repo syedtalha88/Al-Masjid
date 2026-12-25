@@ -216,6 +216,7 @@
     "title": "My data",
     "row": "What Masjid Connect keeps about me",
     "lead": "These are your account details. We also keep a record of what you do in this app.",
+    "alsoKept": "Not shown here, but also kept: the phones that get your alerts, logins that ended (30 days), and your request to add your masjid if you registered it yourself (30 days after we accepted it).",
     "profile": "About you",
     "name": "Name",
     "phone": "Phone number",

@@ -326,7 +326,7 @@ Success: check animation + "Published. 1,240 people will be notified." + buttons
 
 ## B21. My data (05 §4, F84, DECISIONS #249)
 - My account → row "My data" → `/account/data`, for masjid admins and the Super Admin. One lead line (the record of actions is kept as well), then lists with an icon, the value large and what it is below: about you (name, phone, e-mail,
-  language, account made on, last login) · your masjids with role and date · logins · logged-in devices · what you agreed to. Read-only; logins and devices are changed on My account.
+  language, account made on, last login) · your masjids with role and date · logins · logged-in devices · what you agreed to. A line below names what is kept but not listed: alert phones, ended logins (30 days), the approved registration request (30 days). Read-only; logins and devices are changed on My account.
 - Only for a masjid admin, at the end: "Ask to delete my account" → question (the team looks at it; an owner needs a successor first; some records stay) → step-up → the section says since when the request waits, with "Keep my account".
   Nobody is logged out and nothing is deleted by the request. After the removal from the last masjid the section only says since when, without a button.
 

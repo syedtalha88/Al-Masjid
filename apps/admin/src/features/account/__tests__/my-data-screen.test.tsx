@@ -94,6 +94,8 @@ describe('My data', () => {
     expect(screen.getByText('owner@example.com').getAttribute('dir')).toBe('ltr');
     expect(screen.getByText('Test Masjid One')).toBeTruthy();
     expect(screen.getByText('Test phone')).toBeTruthy();
+    // What is kept but not listed is named.
+    expect(screen.getByText('msg:myData.alsoKept')).toBeTruthy();
     // No phone number is saved.
     expect(screen.getAllByText('msg:myData.none')).toHaveLength(1);
     cleanup();
