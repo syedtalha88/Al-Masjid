@@ -218,6 +218,16 @@ describe('masjids', () => {
     expect(await errorCode(changeMasjidStatus(h(), superNow(), { masjidId: id, transition: 'activate' }))).toBe(
       'ACTIVATION_REQUIREMENTS',
     );
+    // A community member who is ready is not enough: they may post, not run the masjid (DECISIONS #253).
+    const memberId = await createAdmin(h(), superNow(), { displayName: 'Test Member', uiLocale: 'en' });
+    await addAdminToMasjid(h(), superNow(), { masjidId: id, adminId: memberId, role: 'member' });
+    await raw('admin_users').updateOne(
+      { _id: memberId },
+      { $set: { status: 'active', undertaking_version: 'draft-1' } },
+    );
+    expect(await errorCode(changeMasjidStatus(h(), superNow(), { masjidId: id, transition: 'activate' }))).toBe(
+      'ACTIVATION_REQUIREMENTS',
+    );
     const adminId = await createAdmin(h(), superNow(), { displayName: 'Test Admin', uiLocale: 'en' });
     await addAdminToMasjid(h(), superNow(), { masjidId: id, adminId, role: 'owner' });
     expect(await errorCode(changeMasjidStatus(h(), superNow(), { masjidId: id, transition: 'activate' }))).toBe(

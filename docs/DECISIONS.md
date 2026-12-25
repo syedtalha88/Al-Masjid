@@ -4861,6 +4861,7 @@ A third masjid role, `member`, next to `owner` and `editor`: a helper who may sp
 - **May not:** timings, special dates, donations, chanda, UPI, needy people, contacts, Ruqyah, adhkar, videos, the masjid profile, the notification history, co-admins, anyone else's post. An unknown role counts as a member, never as an editor.
 - **How:** denied by default in the route layer (`members: true` opens a route), in the repositories (`requireOwnMasjid` / `requireMasjidMember`) and in the policy filters (02 §4.1). Migration 0038 adds the role to the validator.
 - **Alerts:** when moderation removes a post, the owners, the editors and the person who posted it are told; other members are not.
+- **Going live** needs an owner or editor who is active and has accepted the undertaking; a member who is ready does not count (review of 26 Dec 2026, L1).
 - **Adding one:** Super Admin → masjid → Add admin → role "Community member". They count in the limit of 5 per masjid. A role cannot be changed in the app: remove the person and invite them again.
 - **Considered:** letting a member's posts wait for an owner's approval. Not built: the Super Admin adds members by hand, the moderation tools cover the rest, and a waiting list is one more thing for an imam to look after.
 

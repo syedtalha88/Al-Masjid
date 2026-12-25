@@ -200,8 +200,9 @@ async function assertActivatable(ctx: TxContext, masjidId: UUID): Promise<void> 
     .collection<{ _id: string; undertaking_version?: string }>('app_settings')
     .findOne({ _id: 'global' }, session);
   const members = await ctx.db
-    .collection<{ masjid_id: UUID; admin_id: UUID }>('masjid_admins')
-    .find({ masjid_id: masjidId }, { ...session, projection: { admin_id: 1 } })
+    .collection<{ masjid_id: UUID; admin_id: UUID; role: string }>('masjid_admins')
+    // Someone who can run the masjid: a community member only posts (DECISIONS #253).
+    .find({ masjid_id: masjidId, role: { $in: ['owner', 'editor'] } }, { ...session, projection: { admin_id: 1 } })
     .toArray();
   const ready = await ctx.db
     .collection<{ _id: UUID; status: string; undertaking_version?: string }>('admin_users')
