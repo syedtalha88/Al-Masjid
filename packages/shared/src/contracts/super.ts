@@ -195,6 +195,30 @@ export const superAdminAccountsSchema = z
   })
   .meta({ id: 'SuperAdminAccounts' });
 export type SuperAdminAccounts = z.infer<typeof superAdminAccountsSchema>;
+/** `GET /deletion-requests` (05 §4, F84): admins who asked for the deletion of their account, oldest request first. */
+export const superDeletionRequestsSchema = z
+  .object({
+    requests: z.array(
+      z.object({
+        adminId: z.string(),
+        displayName: z.string(),
+        requestedAt: z.iso.datetime(),
+        /** Taken out of every masjid: nothing left to do, the record is anonymized a year after this (02 §6). */
+        removedAt: z.iso.datetime().optional(),
+        masjids: z.array(
+          z.object({
+            id: z.string(),
+            name: z.string(),
+            role: z.enum(['owner', 'editor']),
+            /** Another owner must be in use before they can be removed (409 `LAST_OWNER`). */
+            onlyOwner: z.boolean(),
+          }),
+        ),
+      }),
+    ),
+  })
+  .meta({ id: 'SuperDeletionRequests' });
+export type SuperDeletionRequests = z.infer<typeof superDeletionRequestsSchema>;
 export const invitePurposeSchema = z.object({ purpose: z.enum(['register', 'add_device', 'recovery']) });
 export const countSchema = z.object({ count: z.number() }).meta({ id: 'SuperCount' });
 export const adminPhoneSchema = z.object({ phone: z.string().nullable() }).meta({ id: 'SuperAdminPhone' });
@@ -487,6 +511,8 @@ export const superDashboardSchema = z
       libraryDrafts: z.number().int().min(0),
       /** Masjid self-registration requests waiting (DECISIONS #201). */
       registrations: z.number().int().min(0),
+      /** Admins on a masjid who asked for the deletion of their account (DECISIONS #249). */
+      deletionRequests: z.number().int().min(0),
     }),
     /** The newest audit entries — action, time and masjid (name when it still exists). */
     recentAudit: z.array(z.object({ action: z.string(), at: z.iso.datetime(), masjidId: z.string().optional() })),

@@ -22,6 +22,7 @@ const ALERT_PATH: Readonly<Record<AdminAlertPayload['type'], string>> = {
   super_passkey_added: '/account',
   super_passkey_removed: '/super/settings',
   super_admin_locked: '/super/audit',
+  account_deletion_requested: '/super/deletion-requests',
   login_ended: '/',
   super_login_ended: '/',
   alerts_moved: '/account',

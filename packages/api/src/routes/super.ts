@@ -164,7 +164,8 @@ export interface SuperRouteDeps {
   readonly accessEnded?: AccessEndedNotice | undefined;
 }
 
-const PHONE_CONTEXT = 'admin_users.phone_enc';
+/** The encryption context of an admin's phone (`encryptField`). */
+export const PHONE_CONTEXT = 'admin_users.phone_enc';
 const Id = z.string().max(64);
 const Empty = z.object({});
 const DAY_MS = 24 * 60 * 60 * 1000;

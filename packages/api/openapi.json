@@ -324,6 +324,182 @@
           "expiresAt"
         ]
       },
+      "AdminMyData": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "object",
+            "properties": {
+              "displayName": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "super_admin",
+                  "masjid_admin"
+                ]
+              },
+              "uiLocale": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "hi",
+                  "ur",
+                  "te"
+                ]
+              },
+              "phone": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "email": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "lastLoginAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "displayName",
+              "role",
+              "uiLocale",
+              "phone",
+              "email",
+              "createdAt"
+            ]
+          },
+          "masjids": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "editor"
+                  ]
+                },
+                "since": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "role",
+                "since"
+              ]
+            }
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "device": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "lastSeenAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "createdAt",
+                "lastSeenAt"
+              ]
+            }
+          },
+          "passkeys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "lastUsedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "label",
+                "createdAt"
+              ]
+            }
+          },
+          "undertakings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "string"
+                },
+                "acceptedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "version",
+                "acceptedAt"
+              ]
+            }
+          },
+          "deletionRequestedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "profile",
+          "masjids",
+          "sessions",
+          "passkeys",
+          "undertakings"
+        ]
+      },
+      "AccountDeletion": {
+        "type": "object",
+        "properties": {
+          "requestedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "requestedAt"
+        ]
+      },
       "PasskeyCreationOptions": {
         "type": "object",
         "properties": {
@@ -4498,6 +4674,10 @@
               "registrations": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "deletionRequests": {
+                "type": "integer",
+                "minimum": 0
               }
             },
             "required": [
@@ -4505,7 +4685,8 @@
               "reports",
               "grievances",
               "libraryDrafts",
-              "registrations"
+              "registrations",
+              "deletionRequests"
             ]
           },
           "recentAudit": {
@@ -6088,6 +6269,72 @@
           "createdAt",
           "address",
           "uiLocale"
+        ]
+      },
+      "SuperDeletionRequests": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "adminId": {
+                  "type": "string"
+                },
+                "displayName": {
+                  "type": "string"
+                },
+                "requestedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "removedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "masjids": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "editor"
+                        ]
+                      },
+                      "onlyOwner": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "role",
+                      "onlyOwner"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "adminId",
+                "displayName",
+                "requestedAt",
+                "masjids"
+              ]
+            }
+          }
+        },
+        "required": [
+          "requests"
         ]
       },
       "SuperTemplateList": {
@@ -10953,6 +11200,57 @@
             }
           }
         },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/admin/auth/my-data": {
+      "get": {
+        "summary": "What is stored about the signed-in admin: profile (own phone and address in clear), masjids, sessions, passkeys, accepted undertakings and an open deletion request",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMyData"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/auth/deletion-request": {
+      "post": {
+        "summary": "Ask for the deletion of your own account (step-up; masjid admins only): a task for the Super Admin, nothing is deleted or logged out; asking again keeps the first date",
+        "tags": [
+          "auth"
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletion"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Take your own deletion request back and keep the account (204 also when there is none)",
+        "tags": [
+          "auth"
+        ],
         "responses": {
           "204": {
             "description": "HTTP 204"
@@ -19260,6 +19558,26 @@
         "responses": {
           "204": {
             "description": "HTTP 204"
+          }
+        }
+      }
+    },
+    "/api/super/deletion-requests": {
+      "get": {
+        "summary": "Admins who asked for the deletion of their account, oldest first: their masjids and where they are the only owner; `removedAt` = already taken out of every masjid",
+        "tags": [
+          "super"
+        ],
+        "responses": {
+          "200": {
+            "description": "HTTP 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuperDeletionRequests"
+                }
+              }
+            }
           }
         }
       }

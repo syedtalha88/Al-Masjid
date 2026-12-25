@@ -1378,6 +1378,7 @@ errors,FOLLOW_LIMIT_REACHED,You already follow the most masjids allowed. Unfollo
 errors,ADMIN_LIMIT_REACHED,This masjid already has the most admins allowed.,इस मस्जिद में पहले से ही सबसे ज़्यादा एडमिन हैं।,no
 errors,ALREADY_MEMBER,This person is already an admin of this masjid.,यह व्यक्ति पहले से इस मस्जिद का एडमिन है।,no
 errors,NOT_MEMBER,This person is not an admin of this masjid.,यह व्यक्ति इस मस्जिद का एडमिन नहीं है।,no
+errors,LAST_OWNER,This person is the only owner of this masjid. First add another owner and wait until they have logged in.,यह व्यक्ति इस मस्जिद का अकेला मालिक है। पहले दूसरा मालिक जोड़ें और उसके लॉग इन करने तक रुकें।,no
 errors,INVALID_TRANSITION,This change isn’t possible right now.,यह बदलाव अभी नहीं हो सकता।,no
 errors,ACTIVATION_REQUIREMENTS,This masjid needs an active admin who has accepted the undertaking before it can go live.,मस्जिद चालू करने से पहले एक सक्रिय एडमिन चाहिए जिसने वचन-पत्र स्वीकार किया हो।,no
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,कृपया पहले एडमिन वचन-पत्र पढ़कर स्वीकार करें।,no
@@ -1818,6 +1819,8 @@ push,alert.super_passkey_removed.title,Passkey removed from a Super Admin accoun
 push,alert.super_passkey_removed.body,"A passkey was just removed from a Super Admin account. If nobody you know did this, open Settings and check Super Admins now.","अभी एक सुपर एडमिन खाते से पासकी हटाई गई। अगर यह आपके किसी जानने वाले ने नहीं किया, तो अभी सेटिंग्स में सुपर एडमिन देखें।",no
 push,alert.super_admin_locked.title,A Super Admin was locked out,एक सुपर एडमिन को बंद किया गया,no
 push,alert.super_admin_locked.body,One Super Admin locked another one out. Check in the Audit log who did it.,एक सुपर एडमिन ने दूसरे को बंद कर दिया। ऑडिट लॉग में देखें कि यह किसने किया।,no
+push,alert.account_deletion_requested.title,An admin wants their account deleted,एक एडमिन अपना खाता हटवाना चाहते हैं,no
+push,alert.account_deletion_requested.body,A masjid admin asked for the deletion of their account. Open Deletion requests and see what to do first.,एक मस्जिद एडमिन ने अपना खाता हटाने का अनुरोध किया है। खाता हटाने के अनुरोध खोलें और देखें कि पहले क्या करना है।,no
 push,alert.login_ended.title,Your phones were logged out,आपके फ़ोन लॉग आउट कर दिए गए,no
 push,alert.login_ended.body,"A login or a phone was removed from your account. If this wasn’t you, tell the Masjid Connect team now.","आपके खाते से कोई लॉग इन या फ़ोन हटाया गया। अगर यह आपने नहीं किया, तो अभी Masjid Connect टीम को बताएँ।",no
 push,alert.super_login_ended.title,Your Super Admin login ended,आपका सुपर एडमिन लॉग इन बंद हुआ,no

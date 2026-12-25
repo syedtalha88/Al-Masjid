@@ -3,6 +3,7 @@
 import type { RouteDefinition } from '../http/define-route.ts';
 import { accessEndedNotifier } from '../mail/access-ended.ts';
 import type { MailHold } from '../mail/mail-hold.ts';
+import { type AccountDeletionDeps, adminAccountRoutes, superDeletionRoutes } from './account-deletion.ts';
 import { type AdminAuthDeps, adminSessionRoutes } from './admin-auth.ts';
 import { adminContactRoutes } from './admin-contacts.ts';
 import { type AdminEmailDeps, adminEmailRoutes } from './admin-email.ts';
@@ -24,6 +25,7 @@ import { superTemplateRoutes } from './super-templates.ts';
 import { adminVideoRoutes, type VideoRouteDeps } from './videos.ts';
 
 export type AdminRouteDeps = AdminAuthDeps &
+  AccountDeletionDeps &
   AdminPasskeyDeps &
   AdminEmailDeps &
   Pick<RegistrationRouteDeps, 'registrationTickets'> &
@@ -51,6 +53,7 @@ export function adminRoutes(given: AdminRouteDeps): { routes: RouteDefinition[];
   return {
     routes: [
       ...adminSessionRoutes(deps),
+      ...adminAccountRoutes(deps),
       ...adminPasskeyRoutes(deps),
       ...adminEmailRoutes(deps),
       ...adminGoogleRoutes(deps),
@@ -69,6 +72,7 @@ export function adminRoutes(given: AdminRouteDeps): { routes: RouteDefinition[];
       ...superRoutes(deps),
       ...superLibraryRoutes(deps),
       ...superRegistrationRoutes(deps),
+      ...superDeletionRoutes(deps),
       ...superTemplateRoutes(deps),
       ...superPaymentRoutes(deps),
     ],

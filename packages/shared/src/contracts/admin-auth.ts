@@ -78,6 +78,40 @@ export const adminPasskeyListSchema = z
   .meta({ id: 'AdminPasskeyList' });
 export type AdminPasskeyList = z.infer<typeof adminPasskeyListSchema>;
 
+/** `GET /auth/my-data` (05 §4, F84): what is stored about the signed-in admin, for themselves only. */
+export const myDataSchema = z
+  .object({
+    profile: z.object({
+      displayName: z.string(),
+      role: z.enum(['super_admin', 'masjid_admin']),
+      uiLocale: LOCALE,
+      phone: z.string().nullable(),
+      /** The sign-in address. */
+      email: z.string().nullable(),
+      createdAt: z.iso.datetime(),
+      lastLoginAt: z.iso.datetime().optional(),
+    }),
+    masjids: z.array(
+      z.object({ id: z.string(), name: z.string(), role: z.enum(['owner', 'editor']), since: z.iso.datetime() }),
+    ),
+    /** The live logins. */
+    sessions: z.array(
+      z.object({ device: z.string().optional(), createdAt: z.iso.datetime(), lastSeenAt: z.iso.datetime() }),
+    ),
+    passkeys: z.array(
+      z.object({ label: z.string(), createdAt: z.iso.datetime(), lastUsedAt: z.iso.datetime().optional() }),
+    ),
+    /** Every accepted version of the undertaking, newest first. */
+    undertakings: z.array(z.object({ version: z.string(), acceptedAt: z.iso.datetime() })),
+    /** They asked for the deletion of their account; the Super Admin has not finished it. */
+    deletionRequestedAt: z.iso.datetime().optional(),
+  })
+  .meta({ id: 'AdminMyData' });
+export type AdminMyData = z.infer<typeof myDataSchema>;
+
+/** `POST /auth/deletion-request`: when it was first asked for. */
+export const accountDeletionSchema = z.object({ requestedAt: z.iso.datetime() }).meta({ id: 'AccountDeletion' });
+
 /** `DELETE /auth/passkeys/:id` (F81): whether this phone was logged out too (it used the removed passkey). */
 export const passkeyRemovedSchema = z
   .object({

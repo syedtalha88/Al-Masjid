@@ -77,6 +77,8 @@ export const ADMIN_ALERT_TYPES = [
   // F81 (DECISIONS #232): to every Super Admin still active — a passkey was removed, or one of them was locked out.
   'super_passkey_removed',
   'super_admin_locked',
+  // F84 (DECISIONS #249): to the Super Admins — an admin asked for the deletion of their account.
+  'account_deletion_requested',
   // #232 AM2: to the phones of the person whose login or phones were just ended (they are no longer in the database).
   'login_ended',
   'super_login_ended',

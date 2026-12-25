@@ -68,6 +68,7 @@ describe('GET /dashboard — attention and recent activity', () => {
       grievances: expect.any(Number) as unknown,
       libraryDrafts: expect.any(Number) as unknown,
       registrations: expect.any(Number) as unknown,
+      deletionRequests: expect.any(Number) as unknown,
     });
     expect(body.recentAudit.length).toBeGreaterThan(0);
     expect(body.recentAudit.length).toBeLessThanOrEqual(8);
