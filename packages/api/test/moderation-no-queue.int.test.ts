@@ -1,7 +1,7 @@
 // PHASE_08 T8.2 / T8.7 without a job queue (local without Redis, or Redis down at boot): every moderation action still
 // commits and says honestly that nothing was queued (`cdnPurgeQueued: false`, `queued: false`) — the Super Admin then
 // uses "Clear the cache again". Also C2's repeat-violation count (05 §3): removals of the last 90 days.
-import { idText, isId } from '@mc/db';
+import { idText, isId, newId, parseId } from '@mc/db';
 import { seedId, seedPublicId } from '@mc/db/seed';
 import { processUserHandle } from '@mc/db/testing';
 import { superMasjidDetailSchema } from '@mc/shared/contracts';
@@ -51,7 +51,13 @@ describe('moderation without a job queue', () => {
     expect(restored.status).toBe(200);
     expect(restored.body).toMatchObject({ cdnPurgeQueued: false });
     expect((await asSuper('post', '/retention/dry-run').send({})).body).toEqual({ queued: false });
-    // A masjid status change commits too (its purge is skipped).
+    // A masjid status change commits too (its purge is skipped). Coming back needs an active owner (DECISIONS #253).
+    const owner = { displayName: 'Test Owner', phone: '+919000000004', uiLocale: 'en', masjidId: ALPHA, role: 'owner' };
+    const { adminId } = (await asSuper('post', '/admins').send(owner)).body as { adminId: string };
+    await harness
+      .db()
+      .collection<{ _id: ReturnType<typeof newId> }>('admin_users')
+      .updateOne({ _id: parseId(adminId) ?? newId() }, { $set: { status: 'active' } });
     expect((await asSuper('post', `/masjids/${ALPHA}/suspend`).send({ reason: 'Test reason' })).status).toBe(204);
     expect((await asSuper('post', `/masjids/${ALPHA}/unsuspend`).send({ reason: 'Test reason' })).status).toBe(204);
   });
