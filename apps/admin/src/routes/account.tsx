@@ -211,7 +211,7 @@ function AccountContent() {
                         />
                         <IconButton
                           label={`${t('account.passkeyRemove')}: ${p.label}`}
-                          icon={<TrashIcon className="text-danger-700" />}
+                          icon={<TrashIcon className="text-danger" />}
                           onPress={() => {
                             if (onlyWayIn) toast.show({ message: t('account.passkeyOnly') });
                             else
@@ -523,7 +523,7 @@ function AlertsSection() {
       </div>
       {note ? <InfoNote>{note}</InfoNote> : null}
       {alerts.failed ? (
-        <p role="alert" className="type-footnote text-danger-700">
+        <p role="alert" className="type-footnote text-danger">
           {t('push.alertsFailed')}
         </p>
       ) : null}

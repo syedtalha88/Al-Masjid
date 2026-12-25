@@ -104,7 +104,7 @@ function Notifications() {
           ) : null}
           {push.status === 'unsupported' ? <InfoNote>{t('push.unsupportedBody')}</InfoNote> : null}
           {push.failed ? (
-            <p role="alert" className="type-footnote text-danger-700">
+            <p role="alert" className="type-footnote text-danger">
               {t('push.error')}
             </p>
           ) : null}
