@@ -311,6 +311,12 @@ describe('mentionsPaymentAddress (DECISIONS #160)', () => {
       expect(mentionsPaymentAddress(text), JSON.stringify(text)).toBe(true);
   });
 
+  it('stays fast when a very long run of dashes or dots follows the handle', () => {
+    // Unbounded, the check took time with the square of the length: this text many seconds, more than a test may take.
+    for (const run of ['-', '.-'])
+      expect(mentionsPaymentAddress(`test.person@ybl${run.repeat(200_000 / run.length)}x`), run).toBe(true);
+  });
+
   it('a full stop without a space after the handle of a known app does not make it an e-mail address', () => {
     for (const text of [
       'Pay test.person@ybl.Thankyou',

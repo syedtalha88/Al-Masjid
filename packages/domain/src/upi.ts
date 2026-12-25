@@ -185,8 +185,12 @@ const APP_HANDLES = [
   'yestp',
 ];
 // With spaces or a line break around the "@" only these count, never an unknown word ("5 @ the gate"). Group 1: what is
-// written on right after the handle, looked at without taking it, because the next "@" may need it.
-const APP_ID = new RegExp(`[a-z0-9._-]{2}\\s*@\\s*(?:${APP_HANDLES.join('|')})(?![a-z0-9])(?=([a-z0-9.-]*))`, 'gi');
+// written on right after the handle, looked at without taking it, because the next "@" may need it. At most 64 characters,
+// as in HANDLE_LIKE: without a limit a long run of dashes would keep `withoutSentence` busy for seconds.
+const APP_ID = new RegExp(
+  `[a-z0-9._-]{2}\\s*@\\s*(?:${APP_HANDLES.join('|')})(?![a-z0-9])(?=([a-z0-9.-]{0,64}))`,
+  'gi',
+);
 // The handle of an app followed by one of these is a mail domain ("care@paytm.com"); by anything else it is a sentence
 // that goes on without a space ("…@ybl.Thanks"). In small or capital letters only: "…@ybl.In" starts a sentence.
 const MAIL_ENDINGS = ['com', 'in', 'org', 'net', 'co', 'edu', 'gov', 'info', 'io', 'biz'];
