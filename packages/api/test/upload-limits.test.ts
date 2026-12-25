@@ -58,7 +58,7 @@ const sessionOf = (
 };
 
 /** The same admin as a Super Admin, who made a step-up `ageMs` ago. */
-const superOf = (admin: string, ageMs = 0): AuthedSession => {
+const superOf = (admin: string, ageMs = 1_000): AuthedSession => {
   const stepUpAt = new Date(Date.now() - ageMs);
   const { session } = sessionOf(admin, { stepUpAt });
   return { scope: superScope(id(admin), stepUpAt), session: { ...session, role: 'super_admin', masjids: [] } };
@@ -439,7 +439,8 @@ describe('rights are checked again when the file has arrived', () => {
   });
 
   const checked = `/masjids/${OWN}/checked`;
-  const now = () => new Date();
+  // A second ago: the check notes its own time first, and a step-up even a millisecond later counts as not done.
+  const now = () => new Date(Date.now() - 1_000);
   const old = () => new Date(Date.now() - STEP_UP_WINDOW_MS - 1_000);
   type Of = (admin: string) => AuthedSession;
   it.each<[string, string, Of, Of, string]>([
