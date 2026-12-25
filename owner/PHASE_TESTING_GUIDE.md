@@ -119,7 +119,7 @@ Use Android B as admin and Android A / iPhone as musalli.
 | 3.1 | Change timings | Admin → Prayer Times → change Isha jamaat → Save | Confirmation shows "Isha jamaat 8:15 → 8:30"; musalli phone shows new time within ~1 minute (pull down to refresh to speed up) |
 | 3.2 | Maghrib offset | Set Maghrib jamaat = "5 minutes after Adhan" | Musalli sees Maghrib jamaat move correctly on different days |
 | 3.3 | Wrong time blocked | Set a jamaat earlier than its adhan | Friendly warning in admin's language; can't save |
-| 3.4 | Notice from template | Notice → "No water" → pick 10:00 AM–2:00 PM → Preview → Publish | Preview shows each language; success animation; musalli sees it |
+| 3.4 | Notice from template | Notice → "Blood donation camp" → date, 10:00 AM–2:00 PM, place, contact → Preview → Publish | Preview shows each language; success animation; musalli sees it |
 | 3.5 | Template in other language | Set musalli phone to Telugu | The same notice appears in Telugu automatically |
 | 3.6 | Own text notice | Write your own short notice in Urdu | Appears as typed, right-to-left |
 | 3.7 | Photo privacy | Attach a photo taken with your phone camera | Uploads fine; (Claude Code's report confirms location data was removed from the photo) |
@@ -143,7 +143,7 @@ an automatic test (`e2e/admin/usability.spec.ts`) — the tap counts below are t
 | Task | Say to them | Taps |
 |---|---|---|
 | 1 | "Make Maghrib jamaat 10 minutes after the adhan." (Prayer Times → Maghrib Jamaat → 10 → Done → Save timings → Save) | 6 |
-| 2 | "Tell everyone there is no water from 10 to 2 today." (Notice → No water supply → From → Done → Next → Publish) | 6 |
+| 2 | "Tell everyone there is no water from 10 to 2 today." (Notice → Write your own → title → message → Next → Publish) | 6 |
 | 3 | "Share today's hadith." (Hadith / Ayah → Use this → Next → Publish) | 4 |
 | 4 | "Ask for dua for someone who is ill, without giving the name." (Dua Request → Illness → Next → pick a dua → Publish) | 5 |
 | 5 | "Delete the water notice." (My Posts → Delete → Delete) | 3 |

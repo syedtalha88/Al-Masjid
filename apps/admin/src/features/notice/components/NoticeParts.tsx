@@ -20,7 +20,7 @@ import {
   useToast,
 } from '@mc/ui/components';
 import { BloodCampCard, bloodCampOf, FeedItemCard } from '@mc/ui/content';
-import { PencilIcon, TemplateIcon } from '@mc/ui/icons';
+import { HeartIcon, PencilIcon, TemplateIcon } from '@mc/ui/icons';
 import { type ChangeEvent, useId, useRef, useState } from 'react';
 
 import { useErrorText } from '../../auth/hooks/use-session.ts';
@@ -50,14 +50,26 @@ export interface TemplateGridProps {
   readonly templates: readonly NoticeTemplate[];
   readonly onTemplate: (template: NoticeTemplate) => void;
   readonly onWriteOwn: () => void;
+  /** Opens the donation drive screens (not a notice). */
+  readonly onDonation: () => void;
 }
 
-/** Step 1: icon + short name tiles in the admin language, two per row, and last "Write your own" (06 §6 admin). */
-export function TemplateGrid({ templates, onTemplate, onWriteOwn }: TemplateGridProps) {
+/** Step 1: icon + short name tiles in the admin language, two per row: "Write your own" first, the ready ones, a donation drive. */
+export function TemplateGrid({ templates, onTemplate, onWriteOwn, onDonation }: TemplateGridProps) {
   const { t } = useTranslation('admin');
   const { locale } = useLocale();
   return (
     <ul aria-label={t('notice.templates')} className="grid grid-cols-2 gap-3">
+      <li className="flex">
+        <AdminTile
+          className="flex-1"
+          data-template="own"
+          icon={<PencilIcon size={28} />}
+          tone="neutral"
+          label={t('notice.writeOwn')}
+          onPress={onWriteOwn}
+        />
+      </li>
       {templates.map((template) => (
         <li key={template.key} className="flex">
           <AdminTile
@@ -75,11 +87,11 @@ export function TemplateGrid({ templates, onTemplate, onWriteOwn }: TemplateGrid
       <li className="flex">
         <AdminTile
           className="flex-1"
-          data-template="own"
-          icon={<PencilIcon size={28} />}
-          tone="neutral"
-          label={t('notice.writeOwn')}
-          onPress={onWriteOwn}
+          data-template="donation"
+          icon={<HeartIcon size={28} filled />}
+          tone="heart"
+          label={t('home.tiles.donation')}
+          onPress={onDonation}
         />
       </li>
     </ul>

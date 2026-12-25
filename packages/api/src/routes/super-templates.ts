@@ -6,7 +6,7 @@ import { getTemplateForSuper, listTemplatesForSuper } from '@mc/db/repos';
 import { addStarterTemplates, createTemplate, type TemplatePatch, updateTemplate } from '@mc/db/state';
 import { LOCALES } from '@mc/i18n/locales';
 import { messageArguments } from '@mc/i18n/runtime-message';
-import { templateArgumentNames } from '@mc/i18n/template-args';
+import { DROPPED_TEMPLATES, templateArgumentNames } from '@mc/i18n/template-args';
 import { STARTER_TEMPLATES } from '@mc/i18n/templates';
 import {
   starterTemplatesAddedSchema,
@@ -148,7 +148,7 @@ export function superTemplateRoutes(deps: SuperTemplateRouteDeps): RouteDefiniti
       handler: async ({ auth, clock, requestId, reply }) =>
         reply(200, {
           added: await addStarterTemplates(db, auth.scope, {
-            starters: STARTER_TEMPLATES,
+            starters: STARTER_TEMPLATES.filter((starter) => !DROPPED_TEMPLATES.has(starter.key)),
             now: clock.now(),
             requestId,
           }),

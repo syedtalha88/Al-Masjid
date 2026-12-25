@@ -517,8 +517,17 @@ describe('notices (T3.6)', () => {
       .set(CSRF)
       .send(body);
   const NOTICE = {
-    content: { kind: 'template', key: 'no_water_time_range', params: { hours: { start: '10:00', end: '14:00' } } },
-    category: 'facilities',
+    content: {
+      kind: 'template',
+      key: 'blood_donation_camp',
+      params: {
+        date: '2026-12-27',
+        hours: { start: '10:00', end: '14:00' },
+        place: 'Test Hall',
+        contact: '+910000000007',
+      },
+    },
+    category: 'event',
     isImportant: true,
     notify: false,
   };
@@ -530,7 +539,7 @@ describe('notices (T3.6)', () => {
       return body === undefined ? call : call.send(body);
     };
     expect((await asSuper('post', '/templates/starters')).status).toBe(200);
-    const activate = await asSuper('patch', '/templates/no_water_time_range', {
+    const activate = await asSuper('patch', '/templates/blood_donation_camp', {
       translationReviewed: true,
       status: 'active',
     });
@@ -541,7 +550,7 @@ describe('notices (T3.6)', () => {
     const response = await get(`/${own}/templates`);
     expect(response.status).toBe(200);
     const keys = templateListSchema.parse(response.body).templates.map((entry) => entry.key);
-    expect(keys).toEqual(['no_water_time_range']);
+    expect(keys).toEqual(['blood_donation_camp']);
     expect((await get(`/${other}/templates`)).status).toBe(404);
   });
 
@@ -612,7 +621,7 @@ describe('notices (T3.6)', () => {
       code: 'VALIDATION_FAILED',
     });
     expect((await publish({ ...NOTICE, image: photo(own) })).status).toBe(201);
-    expect((await publish({ ...NOTICE, eventAt: '2026-10-20T10:00:00Z' })).body).toMatchObject({
+    expect((await publish({ ...NOTICE, category: 'general', eventAt: '2026-10-20T10:00:00Z' })).body).toMatchObject({
       code: 'VALIDATION_FAILED',
     });
     expect((await publish({ ...NOTICE, category: 'event', eventAt: '2026-10-20T10:00:00Z' })).status).toBe(201);

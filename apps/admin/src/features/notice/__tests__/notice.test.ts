@@ -9,6 +9,7 @@ import {
   eventAtOf,
   type NoticeDraft,
   noticeIssues,
+  offeredTemplates,
   phoneValue,
   previewItem,
   publishBody,
@@ -38,6 +39,11 @@ const withValues = (values: Record<string, TemplateValue>): NoticeDraft => ({
 });
 
 describe('notice drafts', () => {
+  it('the picker offers no dropped ready notice (DECISIONS #252)', () => {
+    const camp = { ...NO_WATER, key: 'blood_donation_camp' };
+    expect(offeredTemplates([NO_WATER, camp])).toEqual([camp]);
+  });
+
   it('a template draft takes the category and Important default of its template', () => {
     expect(draftForTemplate(NO_WATER)).toEqual({
       content: { kind: 'template', key: 'no_water_time_range', values: {} },

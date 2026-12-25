@@ -361,8 +361,6 @@ admin,notice.fillTitle,Fill the details,जानकारी भरें,no
 admin,notice.previewTitle,Preview & publish,झलक देखें और प्रकाशित करें,no
 admin,notice.templates,Notices,सूचनाएँ,no
 admin,notice.writeOwn,Write your own,ख़ुद लिखें,no
-admin,notice.noTemplatesTitle,No ready notices yet,अभी कोई तैयार सूचना नहीं,no
-admin,notice.noTemplatesBody,You can still write your own notice.,आप फिर भी अपनी सूचना ख़ुद लिख सकते हैं।,no
 admin,notice.next,Next: Preview,आगे: झलक,no
 admin,notice.notSet,Tap to set,सेट करने के लिए छुएँ,no
 admin,notice.from,From,से,no

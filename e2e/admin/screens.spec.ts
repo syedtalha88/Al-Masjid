@@ -242,11 +242,11 @@ for (const locale of LOCALES) {
         // T3.6 B5: the template grid; a template's Fill step with what is missing named; the filled hours; the
         // preview with the musalli card; the "Write your own" form.
         await adminPage.goto(`${ADMIN_URL}/notice`);
-        const noWater = adminPage.locator('[data-template="no_water_time_range"]');
-        await expect(noWater).toBeVisible();
+        const camp = adminPage.locator('[data-template="blood_donation_camp"]');
+        await expect(camp).toBeVisible();
         await adminPage.waitForLoadState('networkidle');
         await adminShot('b5-choose');
-        await noWater.click();
+        await camp.click();
         await expect(adminPage).toHaveURL(`${ADMIN_URL}/notice/fill`);
         const next = adminPage.getByRole('button', { name: label(locale, 'admin', 'notice.next') });
         await next.click();
@@ -260,6 +260,11 @@ for (const locale of LOCALES) {
             .click();
           await expect(adminPage.getByRole('dialog')).toHaveCount(0);
         }
+        await adminPage.locator('[data-param="date"]').getByRole('button').click();
+        await adminPage.getByRole('dialog').locator('[aria-current="date"]').click();
+        await expect(adminPage.getByRole('dialog')).toHaveCount(0);
+        await adminPage.locator('[data-param="place"]').getByRole('textbox').fill('Test Hall');
+        await adminPage.locator('[data-param="contact"]').getByRole('textbox').fill('+91 00000 00007');
         await adminShot('b5-fill');
         await next.click();
         await expect(adminPage).toHaveURL(`${ADMIN_URL}/notice/preview`);

@@ -16,7 +16,7 @@ import {
 // counts every tap until the change is saved or published (typing is not needed in any of them). Acceptance: ≤ 6 taps
 // each. The counts are attached to the report ("tap-counts") and copied into docs/reports/PHASE_03_REPORT.md.
 //   1. Set Maghrib's jamaat to 10 minutes after the adhan.
-//   2. Publish "No water 10–2".
+//   2. Publish "No water supply", written by hand (typing is not a tap; DECISIONS #252).
 //   3. Publish today's hadith.
 //   4. Create an illness dua request with the name kept private.
 //   5. Delete a post.
@@ -127,13 +127,14 @@ test.describe('T3.12 usability script — tap counts', () => {
       expect(JSON.stringify(await saved.json())).toMatch(/"maghrib":\{[^}]*"jamaatOffsetMin":10/);
       await home(admin);
 
-      // 2. "No water supply", 10:00 AM – 2:00 PM (both wheels in one sheet), published.
+      // 2. "No water supply" in their own words, published.
       taps.start('noWater');
       await taps.tap(admin.getByRole('button', { name: 'Notice', exact: true }));
-      await taps.tap(admin.getByRole('button', { name: 'No water supply' }));
-      await taps.tap(admin.getByRole('button', { name: /^From/ }));
-      await taps.tap(admin.getByRole('dialog').getByRole('button', { name: 'Done' }));
-      await expect(admin.getByRole('button', { name: /^To.*2:00/ })).toBeVisible();
+      await taps.tap(admin.getByRole('button', { name: 'Write your own' }));
+      await taps.tap(admin.getByRole('textbox', { name: 'Title' }));
+      await admin.getByRole('textbox', { name: 'Title' }).fill('No water supply');
+      await taps.tap(admin.getByRole('textbox', { name: 'Message' }));
+      await admin.getByRole('textbox', { name: 'Message' }).fill('No water from 10 to 2 today.');
       await taps.tap(admin.getByRole('button', { name: 'Next: Preview' }));
       await taps.tap(admin.getByRole('button', { name: 'Publish', exact: true }));
       await expect(admin.getByRole('heading', { name: 'Published' })).toBeVisible();

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { LOCALES } from '../src/locales.ts';
 import { formatRuntimeMessage } from '../src/runtime-message.ts';
 import {
+  DROPPED_TEMPLATES,
   isTemplateValue,
   NUMBER_PARAM_MAX,
   SHORT_TEXT_MAX,
@@ -59,6 +60,14 @@ describe('starter notice templates', () => {
       'special_timings',
       'payment_details_updated',
     ]);
+  });
+
+  it('offers the blood camp only: every dropped key exists, none is a system template (DECISIONS #252)', () => {
+    const offered = STARTER_TEMPLATES.filter((template) => !DROPPED_TEMPLATES.has(template.key));
+    expect(offered.filter((template) => !template.system).map((template) => template.key)).toEqual([
+      'blood_donation_camp',
+    ]);
+    expect(offered).toHaveLength(STARTER_TEMPLATES.length - DROPPED_TEMPLATES.size);
   });
 
   for (const template of STARTER_TEMPLATES) {

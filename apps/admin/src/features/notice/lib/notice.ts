@@ -3,7 +3,7 @@
 // Pure: the screens keep the draft, these functions read it.
 import { istInstant } from '@mc/domain/time';
 import type { Locale } from '@mc/i18n/locales';
-import { type TemplateValue, templateValueProblems } from '@mc/i18n/template-args';
+import { DROPPED_TEMPLATES, type TemplateValue, templateValueProblems } from '@mc/i18n/template-args';
 import { type AnnouncementPublish, NOTICE_BODY_MAX, NOTICE_TITLE_MAX } from '@mc/shared/contracts';
 import type { FeedItem, NoticeTemplate } from '@mc/shared/contracts/public';
 
@@ -40,6 +40,10 @@ export interface NoticeDraft extends VoiceDraftFields {
   /** Set when the draft edits a published notice (B12, T3.9): the last step saves instead of publishing. */
   readonly editing?: ItemEditing;
 }
+
+/** The ready notices the picker offers: not the dropped ones (DECISIONS #252; an old notice still finds its template). */
+export const offeredTemplates = (templates: readonly NoticeTemplate[]): NoticeTemplate[] =>
+  templates.filter((template) => !DROPPED_TEMPLATES.has(template.key));
 
 /** A new draft from a template: its category and Important preset (editable), no values yet. */
 export function draftForTemplate(template: NoticeTemplate): NoticeDraft {

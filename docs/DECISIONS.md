@@ -4841,3 +4841,9 @@ Both run on one server, strictly separated, but somebody who breaks out of a sta
 - **QR button** top right on Admin Home → sheet with the QR (the same follow link as the poster), the follow code, Share (picture and link through the phone's share sheet, else WhatsApp), Copy link, Save picture. `followCode` is new in `GET /masjids/:masjidId`; it is public already (poster, app). The printed poster (C3) stays with the Super Admin.
 - **Quick actions:** Notice · Prayer Times · Hadith / Ayah / Dua · Needy people. The card "Community care" is gone; "Needy people" (was "Help the Needy") is only a quick action. **Dua Request** moved to the Announcements card: nothing else leads to it, and it is a core feature. It takes 7 taps now instead of 6 (07 B3 budget).
 - **"Ask questions"** (was "Ask the masjid"): first row of the masjid's Overview and fourth round button beside Notifications, Share and Directions. As before only when the masjid lists a contact for the device's Brother / Sister choice, so nobody opens an empty page.
+
+### #252 — Notice: three choices instead of fifteen presets — ACCEPTED (owner request, 25 Dec 2026)
+**Owner:** "Only 1 or 2 or 3. That's it." The masjid writes its own notices; blood donation and donation may stay.
+- The picker shows **Write your own** · **Blood donation camp** · **Donation Drive** (opens the donation screens). `DROPPED_TEMPLATES` (`@mc/i18n/template-args`) lists the 14 dropped keys: hidden in the picker, not added by "Add starter templates", so the owner has fewer translations to review.
+- **Not retired in the database:** old notices must still render and be editable, and the migration user may only insert, not update; a wider privilege is not worth this. A template the Super Admin creates later in C9 still appears in the picker.
+- **Cost, accepted:** a hand-written notice is shown in the language it was written in. Only the blood camp is in all four languages.

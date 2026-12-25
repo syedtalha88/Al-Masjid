@@ -81,7 +81,7 @@ Every step points to the detailed check in Part 2 if something looks wrong.
 | D5 | 📱 Admin | Log in (screen lock) → Admin Home | Your masjid's name, followers count (now ≥ 1), tiles | |
 | D6 | 📱 Admin | **Prayer Times** → change Isha jamaat by 15 min → Save timings (Notify ON) | Summary like "Isha jamaat 8:15 → 8:30" | |
 | D7 | 📱 Musalli | Wait ≤ 1 min (or pull down on Home) | Notification arrives; Home shows the new Isha time | |
-| D8 | 📱 Admin | **Notice** → *No water supply* → 10:00 AM – 2:00 PM → Preview (switch languages) → Publish | "Published. N people will be notified." | |
+| D8 | 📱 Admin | **Notice** → *Blood donation camp* → date, 10:00 AM – 2:00 PM, place, contact → Preview (switch languages) → Publish | "Published. N people will be notified." | |
 | D9 | 📱 Musalli | Tap the notification | App opens **directly on that notice** | |
 | D10 | 📱 Musalli | Settings → Language → **తెలుగు**, open the notice again | Same notice now in Telugu automatically | |
 | D11 | 📱 Admin | **Dua Request** → Illness → Keep name private ON → pick a dua → Publish | Published | |
@@ -294,7 +294,7 @@ Do AD-9.1 first so there is a request waiting.
 | # | Do this | Expected | ✅/❌ |
 |---|---|---|---|
 | AD-5.1 | Notice → template grid | Icon tiles in admin's language + "Write your own" last | |
-| AD-5.2 | Template **No water** → time range with wheels (no typing) → Next | Preview | |
+| AD-5.2 | **Blood donation camp** → date, time range with wheels, place, contact → Next | Preview | |
 | AD-5.3 | Preview → switch languages | Shows how each language sees it | |
 | AD-5.4 | Publish | Check animation + "Published. N people will be notified." + Done / View | |
 | AD-5.5 | **Write your own** in Urdu: title + body (watch the counters: 80 / 1000) | Musalli sees it exactly as typed, right-to-left | |

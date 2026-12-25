@@ -361,8 +361,6 @@ admin,notice.fillTitle,Fill the details,వివరాలు నింపండ
 admin,notice.previewTitle,Preview & publish,ప్రివ్యూ చూసి ప్రచురించండి,no
 admin,notice.templates,Notices,ప్రకటనలు,no
 admin,notice.writeOwn,Write your own,మీరే రాయండి,no
-admin,notice.noTemplatesTitle,No ready notices yet,ఇంకా సిద్ధమైన ప్రకటనలు లేవు,no
-admin,notice.noTemplatesBody,You can still write your own notice.,మీరు ఇప్పటికీ మీ ప్రకటనను మీరే రాయవచ్చు.,no
 admin,notice.next,Next: Preview,తర్వాత: ప్రివ్యూ,no
 admin,notice.notSet,Tap to set,సెట్ చేయడానికి నొక్కండి,no
 admin,notice.from,From,నుండి,no

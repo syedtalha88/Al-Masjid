@@ -1,5 +1,6 @@
 // PHASE_03 T3.5 (API) as api-admin's own database user: notice templates — ICU and argument checks in all four
 // languages, created as draft, activation only with reviewed translations (acceptance), starters added as drafts.
+import { DROPPED_TEMPLATES } from '@mc/i18n/template-args';
 import { STARTER_TEMPLATES } from '@mc/i18n/templates';
 import { describe, expect, it } from 'vitest';
 
@@ -69,7 +70,8 @@ describe('/api/super/templates (C9)', () => {
 
   it('adds the starter templates once, as unreviewed drafts', async () => {
     const first = await asSuper('post', '/templates/starters');
-    expect(first.body).toEqual({ added: STARTER_TEMPLATES.length }); // 18 since T5.2 (`payment_details_updated`)
+    // The blood camp and the three system notices; the dropped ones are not added (DECISIONS #252).
+    expect(first.body).toEqual({ added: STARTER_TEMPLATES.length - DROPPED_TEMPLATES.size });
     expect((await asSuper('post', '/templates/starters')).body).toEqual({ added: 0 });
     expect(
       await db().collection<{ _id: string }>('notice_templates').findOne({ _id: 'blood_donation_camp' }),

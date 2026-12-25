@@ -9,15 +9,15 @@ import { useSelectedMasjid } from '../features/home/hooks/use-selected-masjid.ts
 import { TemplateGrid } from '../features/notice/components/NoticeParts.tsx';
 import { useNoticeTemplates } from '../features/notice/hooks/use-notice.ts';
 import { setNoticeDraft } from '../features/notice/lib/draft-store.ts';
-import { draftForTemplate, draftForText } from '../features/notice/lib/notice.ts';
+import { draftForTemplate, draftForText, offeredTemplates } from '../features/notice/lib/notice.ts';
 
 export const Route = createFileRoute('/notice/')({
   component: ChooseNoticeScreen,
 });
 
 /**
- * B5 step 1 — Choose (07 B5, PHASE_03 T3.6): the masjid's ready notices as icon tiles in the admin's language, and
- * "Write your own". A tap starts a new draft and opens step 2.
+ * B5 step 1 — Choose (07 B5, PHASE_03 T3.6): "Write your own", the blood donation camp and a donation drive as icon
+ * tiles (DECISIONS #252). A notice starts a new draft and opens step 2.
  */
 function ChooseNoticeScreen() {
   const { t } = useTranslation('admin');
@@ -39,25 +39,23 @@ function ChooseNoticeScreen() {
         {templates.isError ? (
           <EmptyState className="mt-4" title={errorText(templates.error)} />
         ) : templates.data ? (
-          <>
-            {templates.data.templates.length === 0 ? (
-              <EmptyState title={t('notice.noTemplatesTitle')} body={t('notice.noTemplatesBody')} />
-            ) : null}
-            <TemplateGrid
-              templates={templates.data.templates}
-              onTemplate={(template) => {
-                setNoticeDraft(draftForTemplate(template));
-                fill();
-              }}
-              onWriteOwn={() => {
-                setNoticeDraft(draftForText(locale));
-                fill();
-              }}
-            />
-          </>
+          <TemplateGrid
+            templates={offeredTemplates(templates.data.templates)}
+            onTemplate={(template) => {
+              setNoticeDraft(draftForTemplate(template));
+              fill();
+            }}
+            onWriteOwn={() => {
+              setNoticeDraft(draftForText(locale));
+              fill();
+            }}
+            onDonation={() => {
+              navigator.push('/donation');
+            }}
+          />
         ) : (
           <SkeletonGroup className="grid grid-cols-2 gap-3">
-            {Array.from({ length: 6 }, (_, index) => (
+            {Array.from({ length: 3 }, (_, index) => (
               <Skeleton key={index} className="h-[132px] w-full rounded-lg" />
             ))}
           </SkeletonGroup>

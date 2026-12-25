@@ -78,7 +78,7 @@ Common rules:
 #### Announcements (Notices)
 - Category: `general` | `event` | `facilities` | `timing` (filter chips "All / General / Events / Facilities / Timing").
 - `important` flag → red "Important" tag + high-urgency push.
-- Created from a **template** (recommended) or **free text**.
+- Written as **free text**, or from the one ready **template** (blood donation camp). The other ready notices were dropped (DECISIONS #252).
   - Template: pick from icon grid → fill 0–3 parameters with pickers (time picker, date picker, number) — no typing needed → body rendered per musalli's locale.
   - Free text: title (≤ 80 chars) + body (≤ 1,000 chars), language auto-tagged from admin UI language (editable).
 - Optional event date/time (for `event`) → shown as a date badge.

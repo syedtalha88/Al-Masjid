@@ -20,8 +20,8 @@ import {
   virtualAuthenticator,
 } from './helpers.ts';
 
-// PHASE_03 T3.6 — journey 7: an admin publishes a template notice ("No water supply", hours picked on two wheels —
-// no typing) with a photo and "Notify followers"; a musalli whose app is in Telugu sees it in Telugu after one version
+// PHASE_03 T3.6 — journey 7: an admin publishes a ready notice (blood donation camp: date sheet, two wheels, place,
+// contact) marked Important, with a photo and "Notify followers"; a musalli whose app is in Telugu sees it in Telugu after one version
 // poll. Then a "Write your own" notice in Telugu, published without notifying. Missing params are named before the
 // preview. Needs the runtime-test stack (the dev seed's templates are active there). Fake texts only.
 
@@ -46,7 +46,7 @@ test.describe('B5 notice creator (T3.6)', () => {
   test.skip(!HOOKS, 'needs the runtime-test stack: E2E_TEST_HOOKS=1 and `pnpm stack:up:test`');
   test.use({ appLocale: 'te' }); // the musalli page comes from this test's context
 
-  test('journey 7: template notice with taps → a Telugu musalli sees it in Telugu; own text too', async ({
+  test('journey 7: ready notice → a Telugu musalli sees it in Telugu; own text too', async ({
     page,
     browser,
     browserName,
@@ -113,17 +113,29 @@ test.describe('B5 notice creator (T3.6)', () => {
       await tile.click();
       await expect(admin).toHaveURL(`${ADMIN_URL}/notice`);
       await expect(admin.getByText('Step 1 of 3')).toBeVisible();
-      await admin.getByRole('button', { name: 'No water supply' }).click();
+      // Only three choices (DECISIONS #252), in this order.
+      await expect(admin.locator('[data-template]')).toHaveText([
+        'Write your own',
+        'Blood donation camp',
+        'Donation Drive',
+      ]);
+      await admin.getByRole('button', { name: 'Blood donation camp' }).click();
 
-      // Step 2: the hours are missing — named, not sent.
+      // Step 2: the fields are missing — named, not sent.
       await expect(admin).toHaveURL(`${ADMIN_URL}/notice/fill`);
       await expect(admin.getByText('Step 2 of 3')).toBeVisible();
-      await expect(admin.getByRole('radio', { name: 'Facilities' })).toBeChecked(); // preset by the template
-      await expect(admin.getByRole('switch', { name: /^Important/ })).toHaveAttribute('aria-checked', 'true');
+      await expect(admin.getByRole('radio', { name: 'Event' })).toBeChecked(); // preset by the template
+      const important = admin.getByRole('switch', { name: /^Important/ });
+      await expect(important).toHaveAttribute('aria-checked', 'false');
+      await important.click();
+      await expect(important).toHaveAttribute('aria-checked', 'true');
       const next = admin.getByRole('button', { name: 'Next: Preview' });
       await next.click();
-      await expect(admin.getByText('Please set: Hours')).toBeInViewport(); // scrolled to, not off screen
+      await expect(admin.getByText(/^Please set: .*Hours/)).toBeInViewport(); // scrolled to, not off screen
       await expect(admin).toHaveURL(`${ADMIN_URL}/notice/fill`);
+      await admin.locator('[data-param="date"]').getByRole('button').click();
+      await admin.getByRole('dialog').locator('[aria-current="date"]').click();
+      await expect(admin.getByRole('dialog')).toHaveCount(0);
       // Two wheels, no typing: 10:00 AM → 2:00 PM (the wheels start there).
       await admin.getByRole('button', { name: /^From/ }).click();
       await admin.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
@@ -133,6 +145,8 @@ test.describe('B5 notice creator (T3.6)', () => {
       await expect(admin.getByRole('dialog')).toHaveCount(0);
       await expect(admin.getByRole('button', { name: /^From.*10:00/ })).toBeVisible();
       await expect(admin.getByRole('button', { name: /^To.*2:00/ })).toBeVisible();
+      await admin.getByRole('textbox', { name: 'Place' }).fill('Test Hall');
+      await admin.getByRole('textbox', { name: /^Contact number/ }).fill('+91 00000 00007');
 
       // A photo: the picker opens only after the ownership tick.
       const addPhoto = admin.getByRole('button', { name: 'Add a photo' });
@@ -147,14 +161,16 @@ test.describe('B5 notice creator (T3.6)', () => {
       await next.click();
       await expect(admin).toHaveURL(`${ADMIN_URL}/notice/preview`);
       const frame = admin.locator('[data-preview-locale]');
-      await expect(frame.getByText('No water supply')).toBeVisible();
+      await expect(frame.getByText('Blood donation camp', { exact: true }).first()).toBeVisible();
       await expect(
         frame.getByText(
-          /Water will not be available from [\u2066\u2069]?10:00\sAM[\u2066\u2069]? to [\u2066\u2069]?2:00\sPM/,
+          /Blood donation camp on .+, [\u2066\u2069]?10:00\sAM[\u2066\u2069]? to [\u2066\u2069]?2:00\sPM/,
         ),
       ).toBeVisible();
       await admin.getByRole('radio', { name: 'తెలుగు' }).click();
-      await expect(admin.locator('[data-preview-locale="te"]').getByText('నీటి సరఫరా నిలిపివేత')).toBeVisible();
+      await expect(
+        admin.locator('[data-preview-locale="te"]').getByText('రక్తదాన శిబిరం', { exact: true }).first(),
+      ).toBeVisible();
       await expect(admin.getByText('Followers see the photo when they open the notice.')).toBeVisible();
       await expect(admin.getByRole('switch', { name: 'Notify followers' })).toHaveAttribute('aria-checked', 'true');
       // The Publish bar's reach = the followers with notifications on (one here) and today's quota (#143).
@@ -172,15 +188,18 @@ test.describe('B5 notice creator (T3.6)', () => {
         sent: 1,
       });
       const [pushed] = await awaitPushes(admin.request, subscription.endpoint, 1);
-      expect(JSON.parse(pushed?.payload ?? 'null')).toMatchObject({ l: 'te', b: /^నీటి సరఫరా నిలిపివేత\n/ });
+      expect(JSON.parse(pushed?.payload ?? 'null')).toMatchObject({ l: 'te', b: /^రక్తదాన శిబిరం\n/ });
       expect(pushed?.urgency).toBe('high'); // an important notice
 
       // One version poll later the Telugu musalli sees it in Telugu.
       await musalli.clock.fastForward('01:05');
       // (Home under the Announcements screen lists it too — the card is the button named by its title.)
-      const card = musalli.getByRole('button', { name: 'నీటి సరఫరా నిలిపివేత' });
+      const card = musalli
+        .locator('section[data-screen]:not([inert])')
+        .getByRole('button', { name: /రక్తదాన శిబిరం/ })
+        .first();
       await expect(card).toBeVisible();
-      await expect(card).toContainText(/నుండి .* వరకు నీరు అందుబాటులో ఉండదు/);
+      await expect(card).toContainText('Test Hall');
 
       // "Write your own" in Telugu, without notifying.
       await tile.click();

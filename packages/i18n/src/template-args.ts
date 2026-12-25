@@ -165,3 +165,25 @@ export function templateArgumentNames(param: Pick<TemplateParam, 'name' | 'type'
     ? [`${param.name}_start`, `${param.name}_end`]
     : [param.name];
 }
+
+/**
+ * Ready notices no longer offered (DECISIONS #252, owner request): a masjid writes these itself. The admin's picker
+ * hides them and a new database does not get them; where they exist they stay, so an old notice still renders and can
+ * still be edited.
+ */
+export const DROPPED_TEMPLATES: ReadonlySet<string> = new Set([
+  'no_water_time_range',
+  'electricity_cut_time_range',
+  'jamaat_time_changed',
+  'jumuah_timing',
+  'eid_salah_timing',
+  'bayan_event',
+  'cleanliness_drive',
+  'parking_closed_date_range',
+  'wudu_area_maintenance',
+  'masjid_closed_repair',
+  'taraweeh_starts',
+  'iftar_arrangement',
+  'lost_and_found',
+  'general_thanks',
+]);

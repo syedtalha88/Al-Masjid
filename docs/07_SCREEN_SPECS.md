@@ -247,7 +247,7 @@ Design principles: **icons first, words second, numbers by tapping, never a blan
 - Preview button → `PreviewFrame` of the musalli Prayer Timings screen for a chosen date.
 
 ## B5. Notice (announcement) creator — 3 steps
-1. **Choose**: `TemplateGrid` (icon + short label, in admin language) + last tile "Write your own".
+1. **Choose** (DECISIONS #252): three tiles — **Write your own** · **Blood donation camp** · **Donation Drive** (→ B8).
 2. **Fill**: template params as big pickers (time range → two wheels; date → calendar sheet; prayer → 5 big buttons; number → `NumberPad`). Category & Important toggle preset by template (editable). Optional photo. Free text path: title + body with counters, language selector chip.
 3. **Preview & Publish**: `PreviewFrame` with language switcher (shows how each language sees it), `PublishBar`.
 Success: check animation + "Published. 1,240 people will be notified." + buttons "Done" / "View".
