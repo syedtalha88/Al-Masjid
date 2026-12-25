@@ -1,6 +1,7 @@
 import { wallClockInZone } from '@mc/domain/time';
 import { NATIVE_NAME } from '@mc/i18n/locales';
 import { useLocale, useTranslation } from '@mc/i18n/react';
+import { ltrIsolate } from '@mc/i18n/template-args';
 import type { SuperStats } from '@mc/shared/contracts';
 import { Button, Card, EmptyState, ProgressBar, SkeletonText } from '@mc/ui/components';
 import { useQuery } from '@tanstack/react-query';
@@ -85,7 +86,7 @@ function StatsBody({
     <div className="flex max-w-3xl flex-col gap-6 pb-8">
       <p className="type-footnote text-text-secondary">
         {t('stats.updated', {
-          time: `${format.date(updated, 'medium')} ${format.time(wallClockInZone(updated)).text}`,
+          time: `${format.date(updated, 'medium')} ${ltrIsolate(format.time(wallClockInZone(updated)).text)}`,
         })}
       </p>
 

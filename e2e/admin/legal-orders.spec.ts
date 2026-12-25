@@ -61,7 +61,7 @@ test.describe('legal orders (T8.5)', () => {
     await form.getByRole('button', { name: 'Save ★' }).click();
     const card = page.locator(`[data-legal-order="${REF}"]`);
     await confirmStepUp(page, card);
-    await expect(card).toContainText('Received');
+    await expect(card).toContainText(/Received .*\u2066\d{1,2}:\d{2}\s[AP]M\u2069/u); // the time is isolated (F111)
     await expect(card.locator('[data-due]')).toContainText('Act');
     await expectAxeClean();
     await capture('c7-legal-orders');

@@ -1,5 +1,6 @@
 import { formatters } from '@mc/i18n/format';
 import { useLocale, useTranslation } from '@mc/i18n/react';
+import { ltrIsolate } from '@mc/i18n/template-args';
 import { slaProgress } from '@mc/shared/compliance';
 import { LEGAL_ORDER_STATUSES, LEGAL_TARGET_TYPES, type LegalOrderList } from '@mc/shared/contracts/legal-orders';
 import {
@@ -53,10 +54,10 @@ const TARGET_KEY = {
 const IST_MS = 330 * 60 * 1000;
 /** `YYYY-MM-DDTHH:mm` in IST for a `datetime-local` field. */
 const istInput = (at: Date) => new Date(at.getTime() + IST_MS).toISOString().slice(0, 16);
-/** "13 Nov 2026 · 12:00 PM" in IST. */
+/** "13 Nov 2026 · 12:00 PM" in IST; the time keeps its order in Urdu (F111). */
 const stamp = (format: ReturnType<typeof formatters>, iso: string) => {
   const at = new Date(iso);
-  return `${format.date(at, 'medium')} · ${format.time(istInput(at).slice(11)).text}`;
+  return `${format.date(at, 'medium')} · ${ltrIsolate(format.time(istInput(at).slice(11)).text)}`;
 };
 
 /**

@@ -97,6 +97,40 @@ test('A7: announcements — chips, template body, event badge; detail with photo
   expect(ics).toContain('URL:https://');
 });
 
+test.describe('A7 in Urdu', () => {
+  test.use({ appLocale: 'ur' });
+
+  test('the time of an event stands as "5:00 PM", not "PM 5:00" (F111)', async ({ page }) => {
+    /** Is the clock left of AM / PM on the screen? `null` when the text holds no time. */
+    const clockFirst = (node: Element) => {
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const text = walker.currentNode;
+        const found = /(\d{1,2}:\d{2})\s(?=[AP]M)/u.exec(text.textContent ?? '');
+        if (!found) continue;
+        const left = (from: number, to: number) => {
+          const range = document.createRange();
+          range.setStart(text, from);
+          range.setEnd(text, to);
+          return range.getBoundingClientRect().left;
+        };
+        const period = found.index + found[0].length;
+        return left(found.index, found.index + String(found[1]).length) < left(period, period + 2);
+      }
+      return null;
+    };
+    await openSection(page, 'TESTA001', { section: 'announcements' });
+    const card = screen(page).getByRole('button', { name: 'Children’s weekend class' });
+    await expect(card).toBeVisible();
+    expect(await card.evaluate(clockFirst)).toBe(true);
+    await card.click();
+    await expect(page).toHaveURL(/\/items\/seedA0000003$/);
+    const line = screen(page).getByText(/\u2066\d{1,2}:\d{2}\s[AP]M\u2069/u);
+    await expect(line).toBeVisible();
+    expect(await line.evaluate(clockFirst)).toBe(true);
+  });
+});
+
 for (const locale of APP_LOCALES) {
   test.describe(`A8 hadith & Quran (${locale})`, () => {
     test.use({ appLocale: locale });

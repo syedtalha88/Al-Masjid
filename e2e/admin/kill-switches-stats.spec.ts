@@ -151,6 +151,7 @@ test.describe('kill switches, stats and audit (T8.9, T8.10)', () => {
 
     await page.goto(`${ADMIN_URL}/super/stats`);
     await expect(page.getByRole('heading', { name: 'Stats' }).first()).toBeVisible();
+    await expect(page.getByText(/^Updated .*\u2066\d{1,2}:\d{2}\s[AP]M\u2069$/u)).toBeVisible(); // isolated (F111)
     await expect(page.getByText('340 phones')).toBeVisible();
     await expect(page.getByText('95% delivered')).toBeVisible();
     await expect(page.getByText('90% · 9 on time, 1 late')).toBeVisible();

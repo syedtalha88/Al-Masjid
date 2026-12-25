@@ -4,6 +4,7 @@
 import { calendarDateInZone, wallClockInZone } from '@mc/domain/time';
 import type { Formatters } from '@mc/i18n/format';
 import { useLocale, useTranslation } from '@mc/i18n/react';
+import { ltrIsolate } from '@mc/i18n/template-args';
 import type { FeedItem, NoticeTemplate } from '@mc/shared/contracts/public';
 import type { ReactNode } from 'react';
 
@@ -25,16 +26,16 @@ export const TAG_TONE: Readonly<Record<AnnouncementTag, Tone>> = {
   timing: 'info',
 };
 
-/** "Sat, 26 Sep · 8:45 PM" (IST). */
+/** "Sat, 26 Sep · 8:45 PM" (IST); the time is isolated, in Urdu it would read "PM 8:45" (F58, F111). */
 export const eventLabel = (at: string, format: Formatters): string => {
   const date = new Date(at);
-  return `${format.date(date, 'weekday')} · ${format.time(wallClockInZone(date)).text}`;
+  return `${format.date(date, 'weekday')} · ${ltrIsolate(format.time(wallClockInZone(date)).text)}`;
 };
 
-/** "Today, 5:30 PM" / "Sat, 26 Sep, 5:30 PM" (IST) — when the janaza prayer is. */
+/** "Today, 5:30 PM" / "Sat, 26 Sep, 5:30 PM" (IST) — when the janaza prayer is; the time is isolated (F111). */
 export function janazaWhen(at: string, now: Date, format: Formatters, today: string): string {
   const date = new Date(at);
-  const time = format.time(wallClockInZone(date)).text;
+  const time = ltrIsolate(format.time(wallClockInZone(date)).text);
   return calendarDateInZone(date) === calendarDateInZone(now)
     ? `${today}, ${time}`
     : `${format.date(date, 'weekday')}, ${time}`;

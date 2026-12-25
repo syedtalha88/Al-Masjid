@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { createI18n } from '@mc/i18n';
 import { formatters } from '@mc/i18n/format';
+import { LOCALES } from '@mc/i18n/locales';
 import { I18nProvider } from '@mc/i18n/react';
 import type { FeedItem, LibraryEntry, NoticeTemplate } from '@mc/shared/contracts/public';
 import { cleanup, fireEvent, renderHook, screen, waitFor } from '@testing-library/react';
@@ -11,6 +12,7 @@ import {
   AnnouncementItemCard,
   DailyItemCard,
   DuaItemCard,
+  eventLabel,
   FeedItemCard,
   janazaWhen,
   useNoticeBody,
@@ -153,7 +155,7 @@ describe('item cards', () => {
     const onSay = vi.fn();
     await renderCard(<DuaItemCard item={DUA} now={NOW} ameen={{ said: false, count: 3, onSay }} onPress={vi.fn()} />);
     expect(screen.getByText(/Test Person A/).textContent).not.toMatch(/^\s|\s$/);
-    expect(document.body.textContent).toMatch(/Today, 5:15\sPM/);
+    expect(document.body.textContent).toMatch(/Today, \u20665:15\sPM\u2069/);
     const ameen = screen.getByRole('button', { name: /Ameen/ });
     fireEvent.click(ameen);
     expect(onSay).toHaveBeenCalledOnce();
@@ -161,8 +163,15 @@ describe('item cards', () => {
 
   it('janazaWhen: today vs another day (IST)', () => {
     const format = formatters('en');
-    expect(janazaWhen('2026-10-24T11:45:00.000Z', NOW, format, 'Today')).toMatch(/^Today, 5:15\sPM$/);
-    expect(janazaWhen('2026-10-25T11:45:00.000Z', NOW, format, 'Today')).toMatch(/^Sun, 25 Oct, 5:15\sPM$/);
+    expect(janazaWhen('2026-10-24T11:45:00.000Z', NOW, format, 'Today')).toMatch(/^Today, \u20665:15\sPM\u2069$/);
+    expect(janazaWhen('2026-10-25T11:45:00.000Z', NOW, format, 'Today')).toMatch(/^Sun, 25 Oct, \u20665:15\sPM\u2069$/);
+  });
+
+  it.each(LOCALES)('eventLabel and janazaWhen isolate the time, it keeps its order in Urdu (%s, F111)', (locale) => {
+    const format = formatters(locale);
+    const time = `\u2066${format.time('17:15').text}\u2069`;
+    expect(eventLabel('2026-10-25T11:45:00.000Z', format)).toMatch(new RegExp(` · ${time}$`, 'u'));
+    expect(janazaWhen('2026-10-25T11:45:00.000Z', NOW, format, 'Today')).toMatch(new RegExp(`, ${time}$`, 'u'));
   });
 });
 
