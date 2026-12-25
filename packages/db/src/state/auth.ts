@@ -50,6 +50,7 @@ interface AdminDoc {
   user_handle: Binary;
   undertaking_version?: string;
   undertaking_accepted_at?: Date;
+  removed_at?: Date;
 }
 
 /**
@@ -123,7 +124,7 @@ async function openInvite(ctx: TxContext, tokenHash: Buffer, now: Date) {
  * Reads an invite without consuming it (`GET /auth/invite/:token`, registration options).
  *
  * @returns the invite view, or `null` for every kind of invalid invite (unknown, used, superseded, expired, disabled
- *   admin) — callers answer all of them the same way (04 R3).
+ *   or removed admin) — callers answer all of them the same way (04 R3).
  */
 export async function readInvite(
   handle: DbHandle,
@@ -136,7 +137,7 @@ export async function readInvite(
     const invite = await openInvite(ctx, input.tokenHash, input.now ?? new Date());
     if (!invite) return null;
     const admin = await ctx.db.collection<AdminDoc>('admin_users').findOne({ _id: invite.admin_id }, session);
-    if (!admin || admin.status === 'disabled') return null;
+    if (!admin || admin.status === 'disabled' || admin.removed_at) return null;
     const memberships = await ctx.db
       .collection<{ masjid_id: UUID; admin_id: UUID }>('masjid_admins')
       .find({ admin_id: admin._id }, session)
@@ -222,7 +223,7 @@ export interface NewCredential {
  * had (the old phone is lost): passkeys, sessions, alert subscriptions, sign-in e-mail, open UPI requests and other open
  * links — only the new passkey works afterwards (DECISIONS #232).
  *
- * @throws StateError INVITE_INVALID (uniform — 04 R3), CREDENTIAL_EXISTS (credential id already registered).
+ * @throws StateError INVITE_INVALID (uniform — 04 R3; also for a disabled or removed admin), CREDENTIAL_EXISTS (credential id already registered).
  */
 export async function registerCredential(
   handle: DbHandle,
@@ -257,7 +258,10 @@ export async function registerCredential(
         );
       if (!invite) throw new StateError('INVITE_INVALID');
       const admins = ctx.db.collection<AdminDoc>('admin_users');
-      const admin = await admins.findOne({ _id: invite.admin_id, status: { $ne: 'disabled' } }, session);
+      const admin = await admins.findOne(
+        { _id: invite.admin_id, status: { $ne: 'disabled' }, removed_at: { $exists: false } },
+        session,
+      );
       if (!admin) throw new StateError('INVITE_INVALID');
       const actor = { type: 'admin' as const, id: admin._id };
       const requestId = input.requestId ? { requestId: input.requestId } : {};
@@ -983,8 +987,9 @@ export async function removePasskey(
  * review H1, 20 Oct 2026) — checked here against the session document, not taken from the caller.
  *
  * @returns when the invite expires.
- * @throws StateError FORBIDDEN (not an admin/super scope), INVALID_TOKEN_HASH, STEP_UP_REQUIRED (no step-up on
- *   `sessionId` in the last 5 minutes, or not the scope admin's live session).
+ * @throws StateError FORBIDDEN (not an admin/super scope, or removed from their last masjid: the passkey they keep opens no
+ *   further way in), INVALID_TOKEN_HASH, STEP_UP_REQUIRED (no step-up on `sessionId` in the last 5 minutes, or not the
+ *   scope admin's live session).
  */
 export async function createAddDeviceInvite(
   handle: DbHandle,
@@ -996,7 +1001,8 @@ export async function createAddDeviceInvite(
   return withTransaction(handle, scope, async (ctx) => {
     const session = { session: ctx.session };
     const now = input.now ?? new Date();
-    await holdAdmin(ctx, adminId, now); // a lock-out in the same moment ends this session first, or closes this link
+    // A lock-out in the same moment ends this session first, or closes this link.
+    if ((await holdAdmin(ctx, adminId, now))?.removed) throw new StateError('FORBIDDEN');
     await requireSteppedUpSession(ctx, adminId, input.sessionId, now);
     const invites = ctx.db.collection<IdDoc>('admin_invites');
     await invites.updateMany(

@@ -388,6 +388,9 @@ describe('★ step-up routes', () => {
     expect((await asSuper('delete', `/admins/${adminId}/masjids/${masjidId}`)).body).toMatchObject({
       code: 'NOT_MEMBER',
     });
+    // Removed from their last masjid: no new login link either, until they are added to one again.
+    const late = await asSuper('post', `/admins/${adminId}/invites`).send({ purpose: 'recovery' });
+    expect(late.body).toMatchObject({ status: 404, code: 'NOT_MEMBER' });
     expect((await asSuper('get', '/admins/not-an-id/phone')).body).toMatchObject({ code: 'ADMIN_NOT_FOUND' });
   });
 });

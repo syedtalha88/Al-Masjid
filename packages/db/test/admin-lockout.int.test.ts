@@ -312,6 +312,50 @@ describe('removing an admin from a masjid', () => {
       { meta: { reason: 'removed_from_masjid', count: 1 } },
     ]);
   });
+
+  it('no new login while they are removed: no link is made, and an open one opens nothing; the kept passkey logs in', async () => {
+    const admin = await activeAdmin();
+    await removeAdminFromMasjid(h(), fresh(), { masjidId: admin.masjidId, adminId: admin.adminId });
+    for (const purpose of ['register', 'add_device', 'recovery'] as const)
+      expect(
+        await code(createInvite(h(), fresh(), { adminId: admin.adminId, purpose, tokenHash: randomBytes(32) })),
+        purpose,
+      ).toBe('NOT_MEMBER');
+    expect(await openLinks(admin.adminId)).toBe(0);
+    // A link that is open all the same: invalid like any other, not used up, and nothing is stored or ended.
+    for (const purpose of ['register', 'add_device', 'recovery'] as const) {
+      const left = await link(admin.adminId, purpose);
+      expect(await readInvite(h(), publicScope(), { tokenHash: left }), purpose).toBeNull();
+      expect(await code(register(left)), purpose).toBe('INVITE_INVALID');
+    }
+    expect(await openLinks(admin.adminId)).toBe(3);
+    expect(await live('webauthn_credentials', admin.adminId)).toBe(1);
+    // On purpose (DECISIONS #232, #249): who did not ask for a deletion keeps the passkey, without a masjid. It opens a
+    // session, from which no further phone can be added.
+    const found = await findLoginCredential(h(), publicScope(), admin.cred.id);
+    if (!found) throw new Error('the passkey was refused');
+    const { sessionId } = await completeAssertion(h(), publicScope(), {
+      credentialDocId: found.credentialDocId,
+      newCounter: 0,
+      sessionTokenHash: randomBytes(32),
+    });
+    await raw('admin_sessions').updateOne({ _id: sessionId }, { $set: { step_up_at: new Date() } });
+    const me = adminScope({ adminId: admin.adminId, masjids: [] });
+    expect(await code(createAddDeviceInvite(h(), me, { tokenHash: randomBytes(32), sessionId }))).toBe('FORBIDDEN');
+  });
+
+  it('coming back works: added to a masjid again, they get a link and register a passkey with it', async () => {
+    const admin = await activeAdmin();
+    await removeAdminFromMasjid(h(), fresh(), { masjidId: admin.masjidId, adminId: admin.adminId });
+    await addAdminToMasjid(h(), fresh(), { masjidId: admin.masjidId, adminId: admin.adminId, role: 'member' });
+    const tokenHash = randomBytes(32);
+    await createInvite(h(), fresh(), { adminId: admin.adminId, purpose: 'add_device', tokenHash });
+    expect(await readInvite(h(), publicScope(), { tokenHash })).toMatchObject({ adminId: admin.adminId });
+    const cred = credential();
+    expect(await register(tokenHash, cred)).toMatchObject({ adminId: admin.adminId, role: 'masjid_admin' });
+    expect(await findLoginCredential(h(), publicScope(), cred.id)).toMatchObject({ adminId: admin.adminId });
+    expect(await live('webauthn_credentials', admin.adminId)).toBe(2);
+  });
 });
 
 describe('a request already on its way when the lock-out commits', () => {

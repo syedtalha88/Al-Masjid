@@ -150,7 +150,7 @@ const audit = (input: EndInput) => ({
  * transactions one is retried and then sees the other's result. Without it a login link created in the same moment as a
  * lock-out would survive it (each transaction reads its own snapshot), and two passkeys removed at once could leave none.
  *
- * @returns the admin's role and status, or `null` when there is no such admin.
+ * @returns the admin's role, status and whether they are removed, or `null` when there is no such admin.
  */
 export async function holdAdmin(
   ctx: TxContext,
@@ -161,6 +161,8 @@ export async function holdAdmin(
   readonly status: 'invited' | 'active' | 'disabled';
   /** Can log in with an e-mail code or Google (a masjid admin on a masjid, with a proved address). */
   readonly emailSignIn: boolean;
+  /** Taken out of their last masjid and not added to one since: no new way in is opened for them. */
+  readonly removed: boolean;
   readonly uiLocale: AccessEnded['uiLocale'];
 } | null> {
   const admin = await ctx.db
@@ -190,11 +192,13 @@ export async function holdAdmin(
       },
     );
   if (!admin) return null;
+  const removed = admin.removed_at !== undefined;
   return {
     role: admin.role,
     status: admin.status,
+    removed,
     uiLocale: admin.ui_locale,
-    emailSignIn: admin.role === 'masjid_admin' && admin.email_hash !== undefined && admin.removed_at === undefined,
+    emailSignIn: admin.role === 'masjid_admin' && admin.email_hash !== undefined && !removed,
   };
 }
 

@@ -267,13 +267,15 @@ export type InvitePurpose = 'register' | 'add_device' | 'recovery';
  * Never for a Super Admin, the caller included: with a stolen session it would be a way into another Super Admin's account.
  * They add a phone themselves (`createAddDeviceInvite`); a lost account is replaced on the server (bootstrap).
  *
+ * Nor for somebody who was removed from their last masjid: they are added to a masjid first (`addAdminToMasjid`).
+ *
  * A ★ action (03 §5 `POST /admins/:id/invites`): the step-up is checked here too, not only by the route (02 §3
  * defence in depth — security review L4).
  *
  * @param tokenHash - `hashToken(token, pepper)` (T1.7); the token itself never reaches the database.
  * @returns when the invite expires.
  * @throws StateError FORBIDDEN (not super, or the target is a Super Admin), STEP_UP_REQUIRED, INVALID_TOKEN_HASH,
- *   ADMIN_NOT_FOUND.
+ *   ADMIN_NOT_FOUND, NOT_MEMBER (removed from their last masjid).
  */
 export async function createInvite(
   handle: DbHandle,
@@ -288,6 +290,7 @@ export async function createInvite(
     const admin = await holdAdmin(ctx, input.adminId, now);
     if (!admin) throw new StateError('ADMIN_NOT_FOUND');
     if (admin.role !== 'masjid_admin') throw new StateError('FORBIDDEN');
+    if (admin.removed) throw new StateError('NOT_MEMBER');
     const invites = ctx.db.collection<IdDoc>('admin_invites');
     if (input.purpose === 'recovery') {
       await closeInvites(ctx, { adminId: input.adminId, reason: 'recovery', requestId: input.requestId, now });
