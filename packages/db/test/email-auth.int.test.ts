@@ -17,10 +17,13 @@ import {
   completeEmailLogin,
   completeEmailStepUp,
   createAdmin,
+  createAdminForMasjid,
   createInvite,
+  createMasjid,
   emailStepUpTarget,
   findEmailSignIn,
   readInvite,
+  removeAdminFromMasjid,
   removeSignInEmail,
   revokeAdminPasskeys,
   revokeAdminSessions,
@@ -376,6 +379,41 @@ describe('acceptInviteWithEmail (D5b)', () => {
     ).toBe('FORBIDDEN');
     // None of the refusals used the invite.
     expect(await readInvite(h(), publicScope(), { tokenHash: invite.inviteTokenHash, now: NOW })).not.toBeNull();
+  });
+
+  // A known limit, not a wish (F119, DECISIONS #253): the way to change a role is to remove and invite again, and the
+  // removed record keeps its address. When "change role" is built, this test changes with it.
+  it('removed from the last masjid and invited again: the old address is still taken, another one works', async () => {
+    const boss = superScope(superId, NOW);
+    const { id: masjidId } = await createMasjid(h(), boss, {
+      name: 'Test Masjid Role',
+      area: 'Test Area',
+      city: 'Hyderabad',
+      state: 'Telangana',
+      address: 'Test address 1',
+      lat: 17.385,
+      lng: 78.4867,
+    });
+    const invite = async (role: 'owner' | 'member') => {
+      const inviteTokenHash = randomBytes(32);
+      const { adminId } = await createAdminForMasjid(h(), boss, {
+        displayName: 'Test Admin',
+        uiLocale: 'en',
+        masjidId,
+        role,
+        inviteTokenHash,
+        now: NOW,
+      });
+      return { adminId, inviteTokenHash };
+    };
+    const address = randomBytes(32);
+    const owner = await invite('owner');
+    await accept(owner, address);
+    await removeAdminFromMasjid(h(), boss, { masjidId, adminId: owner.adminId, now: NOW });
+    expect(await raw('admin_users').findOne({ _id: owner.adminId })).toHaveProperty('email_hash');
+    const member = await invite('member');
+    expect(await code(accept(member, address))).toBe('EMAIL_TAKEN');
+    expect(await code(accept(member))).toBe('ok'); // the invite was not used up
   });
 
   it('a taken address changes nothing (the invite stays usable)', async () => {

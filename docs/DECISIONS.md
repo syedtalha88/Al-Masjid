@@ -4863,6 +4863,7 @@ A third masjid role, `member`, next to `owner` and `editor`: a helper who may sp
 - **Alerts:** when moderation removes a post, the owners, the editors and the person who posted it are told; other members are not.
 - **Going live** needs an owner or editor who is active and has accepted the undertaking; a member who is ready does not count (review of 26 Dec 2026, L1).
 - **Adding one:** Super Admin → masjid → Add admin → role "Community member". They count in the limit of 5 per masjid. A role cannot be changed in the app: remove the person and invite them again.
+- **Known limit (review of 26 Dec 2026, L2; F119):** someone who signs in with an e-mail address or Google can't use the **same address** after that. The invite makes a new record, and the removed one keeps its address until it is anonymized a year later, so signing up says "already in use" (`EMAIL_TAKEN`). The invite stays usable: another address or a passkey works. The check must not simply skip removed records: the address is unique in the database, and the old record can be added back. The solution is a real "change role" (F119). A test in `email-auth.int` holds today's behaviour.
 - **Considered:** letting a member's posts wait for an owner's approval. Not built: the Super Admin adds members by hand, the moderation tools cover the rest, and a waiting list is one more thing for an imam to look after.
 
 ### #254 — Dua of the day — ACCEPTED (owner request, 25 Dec 2026)
