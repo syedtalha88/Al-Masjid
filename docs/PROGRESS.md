@@ -23,7 +23,7 @@
 
 Stopped on the owner's word. **Night mode is off, no timers, no helper running.** Details of the night before: the 04:51 block at the top of `docs/progress-archive/HANDOFFS_2026-11_to_12.md`.
 
-- **State:** **36086094 is merged into `main`** (25 Dec, about 05:30, fast-forward; its CI run 51680287026 was completely green). CI on `main`: run 51690224541, attempt 2, was cut off by the 75 minute limit in the visual step, no failed test reported; green runs took 71 to 74 minutes. The limit is now 100 (on the branch `ci/phase-09`, the coordinator brings it together with this one; F115). **Staging keeps the old version until O83 is done**, on purpose.
+- **State:** **36086094 is merged into `main`** (25 Dec, about 05:30, fast-forward; its CI run 51680287026 was completely green). CI on `main`: run 51690224541, attempt 2, was cut off by the 75 minute limit in the visual step, no failed test reported; green runs took 71 to 74 minutes. The limit is now 100 (on the branch `ci/phase-09`, the coordinator brings it together with this one; F115). O83 is done, so **staging can be deployed now**.
   Branch `feat/phase-09` is ahead of `main` by F99, Q1, Q2, F111, F113 (pushed to `feat/phase-09`) and F84 (**not pushed yet**). Clean tree except the owner's `.claude/settings.json`. No stash.
 - **In progress:** nothing.
 - **Done tonight (24/25 Dec):** security review of a100c1e5: sound; its three findings about uploads U1 to U3 fixed df8a6b5b (time limits, places, a hanging handler; #247).
@@ -82,7 +82,7 @@ Stopped on the owner's word. **Night mode is off, no timers, no helper running.*
 - **Known fault on `main` and staging until the merge and the next deploy (MEDIUM):** broken or dropped uploads can disturb the admin API. Fixed and tested on this branch: 5bda974b, b16c7d8d, a100c1e5 (#247).
 - **NEXT, in this order:**
   0. **Coordinator:** security review of F84 (35a61936..HEAD: login, policy layer, legal); bring `ci/phase-09` (CI limit 100) together with this branch; then push, wait for a green CI, merge.
-  1. **CI on `main` fully green (run 51690224541); the merge itself is done (36086094).** Left of it: **O83** by the owner (commit and fingerprint are in `owner/MY_PENDING_TASKS.md`), then start the staging deploy again. The first nightly run on the new `main` (51702090956, 25 Dec) was red in two jobs, and the new report step worked (it opened issue 1 and locked it): (1) "Security headers on staging", expected until O83, because staging still runs 9fad0066; look again after O83. (2) "Motion performance": F116. The nightly run of 24 Dec on the old `main` (51484204733) failed only in the step
+  1. **CI on `main` fully green (run 51690224541); the merge itself is done (36086094).** O83 is done: start the staging deploy again, then the owner runs `--check-schema` and O74. The first nightly run on the new `main` (51702090956, 25 Dec) was red in two jobs, and the new report step worked (it opened issue 1 and locked it): (1) "Security headers on staging", expected, because staging still runs 9fad0066; look again after the staging deploy. (2) "Motion performance": F116. The nightly run of 24 Dec on the old `main` (51484204733) failed only in the step
      "Security headers on staging (04 §7)"; the test expected the local media host, fixed 074b1f08. Then push F99 with Q1, Q2, F111 and F113, wait for a fully green CI and merge it.
   2. **Gaps of the phase check, part 2** (**next: F88**), one commit each, in this order (full text of each: follow-up table below):
      - **F88** read-only banner for admins when the database is down (T9.5 asks for it).
@@ -91,6 +91,7 @@ Stopped on the owner's word. **Night mode is off, no timers, no helper running.*
      - **F87** `deploy.sh` never removes old images, the disk fills up (host layer too: do it together with F102).
      - **Tests put off in Phase 8:** F105 (pictures of the poster's print sheets, C1, A5), F106 (language switch on a report card, probably a bug; C5 filters), F107 (admin accepts the undertaking again after a year; removed post opened from a real
        notification), F108 (dry run of the retention job counts everything).
+     - **Android package name decided (#238), left to do:** `packageIdConfirmed: true` and the "PROVISIONAL" comment in `packages/shared/src/android.ts`, the hint in `scripts/android/build.ts`, `android/README.md`; then the tests of `android.ts` and a trial build. `assetlinks.json` is made from the same file (its fingerprints come with O99).
   3. **Phase-end protocol** (CLAUDE.md §5): `pnpm verify`, phase-verifier again, **security review of the whole code** (not only the diff; includes the #181 fixes and tonight's upload, NUL and policy-header changes, `check.sh`, `nightly.yml`), then
      **`docs/reports/PHASE_09_REPORT.md`**. T9.1, T9.6 and T9.9 stay open for the owner.
 - **Notes for the next helper:** **This repository is public:** details of a fault that is still live on `main` or staging (how it works, who can cause it, what to send) don't belong in docs or commit messages; write that it exists, that it is fixed, and the commits. **Uploads:** read the comments in `upload.ts` before changing it (no `req.pipe()` there); a route gets its file only through `withUpload`. Time limits and places: #247 ("Uploads: time and places"); an upload route for masjid admins must call its path parameter `:masjidId` (else it does not start), then the checks before and after the body are automatic. In the admin app build the body with `fileForm(file, <limit>)` (`features/upload`), which checks the size. **A changed legal text or public page needs `pnpm test:visual` before the push** (that was the red CI step); renew only the pictures you changed on purpose, then `pnpm db:reset`, because the visual run leaves a seed with a fixed date
@@ -101,8 +102,9 @@ Stopped on the owner's word. **Night mode is off, no timers, no helper running.*
   `mc-android-sdk` and `mc-android-gradle`. `pnpm store:shots` is its own Playwright project (`store`), not part of CI. Semgrep hangs on the whole folder on this PC, but not on a fresh `git clone` (2 minutes).
   A new `.sh` file: `git add --chmod=+x`, then `git commit` **without** a path. `git commit -- <path>` writes it as not executable again on Windows; look with `git ls-tree HEAD <file>`.
 - **Local stack:** normal test setup (`pnpm stack:up:test`), healthy, images with the code of 845ec5b4; data fresh (`pnpm db:reset` after the last run).
-- **Needs you**, most important first: **O83 now** (the merge is done) · **O95** (#235: keep the 20 connections? recommended yes) · **O79** (#222, urgent complaints, before the pilot) · **O89** (offline copy of the server's settings, early) · **O104** (#243 Cloudinary
-  account, #245 one server or two) · **O98** (#238, package name, recommended `com.almasjids.app`, can't be changed later) and O97 (Play account, takes days) · O94 and O107 (load test, security scan on staging: yes or no) · O109 (two-step login) · O111 (#249, with the lawyer: how long the name and number of an admin stay who asked for deletion). All others: `owner/MY_PENDING_TASKS.md`.
+- **Owner's answers (25 Dec, about 07:35):** O95 = A (#235) · O98 = `com.almasjids.app` (#238) · O104 part 2 = one server during the pilot (#245). **O83 done** (about 07:20, host layer VERSION 360860946d2b, `check.sh` 120 PASS, 0 FAIL, 2 WARN: no user-namespace remapping, production not deployed yet). **Free since O83:** O84, O87, O91 (after O89), O94, O107.
+- **Needs you**, most important first: **O83, its last command** (`deploy.sh staging --check-schema`, once staging runs the new version), then **O74** · **O79** (#222, urgent complaints, before the pilot) · **O89** (offline copy of the server's settings, early) · **O104 part 1** (#243, one e-mail to Cloudinary)
+  · O97 (Play account, takes days) · O94 and O107 (load test, security scan on staging: yes or no) · O109 (two-step login) · O111 (#249, with the lawyer: how long the name and number of an admin stay who asked for deletion). All others: `owner/MY_PENDING_TASKS.md`.
   To delete by the owner, Claude Code may not: the folder `C:\c` (a clone of this repo, made by a wrong path) and six Docker volumes `mc-origin-tls-*-certs` (test certificates).
 
 ## ▶ 23 Dec 2026 — NIGHT MODE NOTES (state before the checkpoint above; notes for helpers still apply)
@@ -337,7 +339,7 @@ resume point from before the demo hold is there: the 14 Dec 2026 block ("next T9
 | O39 | **Database privilege check after the Phase 03 + 04 deploy** — on the server: `sudo /usr/local/lib/masjid-connect/deploy.sh staging --verify-roles`; send Claude Code the whole output (no secrets in it) | The new collections / views of migrations 0013–0017 must now PASS (O36 showed only the expected `extra` lines on the old release) | 5 min | **PASS — owner, 10 Nov 2026** |
 | O59 | **Atlas roles for Phase 08** — `provision.sh host 69094fd`, `atlas-users.sh staging`, `--restart`, `--verify-roles` (steps in MY_PENDING_TASKS → "O59 — step by step") | #180 M2: api-public may no longer write the audit log; Phase 08 screens on staging may fail until applied | 20 min | **done 14 Dec 2026 — 17/17 PASS** (`docs/reports/evidence/PHASE_08_O59_verify-roles_2026-12-14.txt`) |
 | O60 | **Atlas roles for Phase 9** — re-apply `infra/mongo/atlas-roles.json` (`atlas-users.sh staging` with the Phase 9 `main` commit), `--restart`, `--verify-roles` | F70 (#188): new `payment_live` collection + migrator copy grant; without it migration 0028 is refused and the deploy stops | 20 min | **setup — before Phase 9 reaches staging (#183)** |
-| O104 | **Two decisions for the live app**: Cloudinary account (#243) and one server or two (#245) | T9.6 | 10 min + an e-mail | before O105 |
+| O104 | **Cloudinary account for the live app** (#243, an e-mail to their support). One server or two: ✅ one during the pilot, 25 Dec 2026 (#245) | T9.6 | 10 min + an e-mail | before O105 |
 | O105 | **Set up production** with `docs/runbooks/PRODUCTION_SETUP.md` (includes O85, O84's production part, new keys, 2 passkeys, smoke test) | T9.6, pilot | an afternoon | after O55, O6, O104 |
 | O106 | **HSTS preload yes or no** (part 9 of the guide; hard to undo) | T9.6 | 10 min | after the public launch |
 | O107 | **ZAP scan and abuse tests on staging: yes or no** | T9.1 (both ran on the local stack only) | 10 min + 1 h | after O83, before the pilot |
@@ -667,14 +669,14 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
   `docs/security/ABUSE_TESTS.md`. Also in checklist §18: secrets-rotation dry run (T9.5), pen test O42,
   F72 (O108), F76. Tests at close: db int 449, api int 549, api unit 264, server 30, shared 211.
 - [ ] T9.2 — Load & resilience tests — **measured 23 Dec 2026** ([report](reports/LOAD_T9.2.md); #228, #234): p95, error rate, resilience and query plans met at the agreed
-  sizes (corrected 24 Dec, see the report). Not ticked: "connections below the pool limit" is not met to the letter at 300 requests/s (OPEN #235, O95). Staging run = O94
+  sizes (corrected 24 Dec, see the report). Not ticked: "connections below the pool limit" is not met to the letter at 300 requests/s (accepted, #235). Staging run = O94
 - [ ] T9.3 — Performance & motion pass — **Claude Code's side done 23 Dec 2026** ([report](reports/PERF_T9.3.md); #236). Budgets measured, F79, late banner and login buttons fixed, lite-motion triggers proven in the browser.
   Close to the limit: cold LCP of the musalli app (2.41 to 2.63 s) and opening a masjid (F98).
   Not ticked: "motion traces pass" holds only on a quiet PC (F98); profiling on a real cheap Android phone, and whether it chooses lite motion by itself, wait for the owner's trace (**O96**).
 - [x] T9.4 — Accessibility pass (23 Dec 2026; report `docs/reports/A11Y_T9.4.md`; #224, #225, #227). Contrast, text at 200 %, focus
   order, reduced motion, 10 screen-reader flows checked in the accessibility tree. No screen reader was run: owner's phone run = O81
   (`owner/SCREEN_READER_TEST.md`), large letters = O80 / OPEN #226.
-- [ ] T9.5 — Backups, runbooks, monitoring — **Claude Code's side done; owner items O83–O91 left**
+- [ ] T9.5 — Backups, runbooks, monitoring — **Claude Code's side done; owner items O84–O91 and the last command of O83 left**
   - [x] Part 1 (23 Dec 2026, #229, #230): job monitor + `/api/admin/health/jobs`, server watch, log search by date, image check by digest,
     restore drill on the **local** database. The Atlas drill (O86), the rebuild drill (O88), the log key test (O87) and the uptime monitor
     (O84) are the owner's

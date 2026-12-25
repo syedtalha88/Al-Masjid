@@ -12,7 +12,7 @@ script for screenshots, the draft of the Data safety form below.
 | Step | Owner task | When | Time |
 |---|---|---|---|
 | 1 | O97 Developer account | now (Google checks your identity, that can take days) | 30 min |
-| 2 | O98 Package name | now, one word | 2 min |
+| 2 | O98 Package name | ✅ done 25 Dec 2026 | – |
 | 3 | O99 Upload key | after step 2 | 10 min |
 | 4 | O99 First upload, internal testing | after the next staging update | 30 min |
 | 5 | O100 Copy the fingerprints | right after step 4 | 5 min |
@@ -43,9 +43,7 @@ First decide the kind of account ([legal page, B8](LEGAL_THINGS_I_NEED_TO_DO_MYS
 The package name is the app's hidden id on Google Play. **It can never be changed after the first upload.** People see it
 only in the web address of the store page.
 
-Recommended: **`com.almasjids.app`**. It is your own domain backwards, and stays right if the app gets another name.
-
-Tell Claude Code: "O98: yes" or your own wish.
+✅ Decided on 25 Dec 2026: **`com.almasjids.app`**. It is your own domain backwards, and stays right if the app gets another name.
 
 ## Step 3: make the upload key (O99, part 1)
 

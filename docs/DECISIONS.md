@@ -4572,7 +4572,7 @@ a bigger connection pool (all 20 connections of a copy are in use at peaks of th
   more. Today no production runs there. To decide before any load on staging (O94) and before the launch. Recommended: a CPU weight (`cpu_shares`), production higher than staging. By Docker's docs a
   weight counts only when CPU is short, and it reserves nothing. Not done now: it needs a value per environment from `deploy.sh`, and a test on Linux with both environments busy.
 
-### #235 — May the public API use its whole connection pool at peaks? — OPEN (found in T9.2, 23 Dec 2026; owner, low urgency, O95)
+### #235 — May the public API use its whole connection pool at peaks? — ACCEPTED: A (owner, 25 Dec 2026, O95: "yes a")
 
 T9.2 asks that MongoDB connections "stay below pool/tier limits". The tier part holds (67 connections in all processes together). The pool part does not: at 300 requests/s each `api-public` copy has all
 20 connections of its pool open. A pool of 40 opened 56 in the two copies and was not faster (p95 83 ms against 54 ms, one run each).
@@ -4643,13 +4643,16 @@ A trial bundle of the staging site builds too, and the `keytool` and `jarsigner`
 
 **Not shown here:** that the app installs, opens links, shows no address bar and receives push. That needs the owner's Play account and a phone (O97 to O101). The real bundle and the fingerprints come after #238.
 
-### #238 — Package name of the Android app — OPEN (owner, O98)
+### #238 — Package name of the Android app — ACCEPTED: `com.almasjids.app` (owner, 25 Dec 2026, O98: the recommended one)
 
 The package name is the app's permanent id on Google Play. After the first upload it can never be changed. The code carries a provisional value (`packageIdConfirmed: false`), and no file for Google Play can be built with it.
 
 - **A (recommended): `com.almasjids.app`.** The owner's own domain backwards, as is usual. It contains neither "Masjid Connect" (a working name) nor a person's name, so it stays right after a change of name.
 - **B: `com.almasjids.masjidconnect`.** Says more, but is wrong for ever if the name changes.
 - **C: the owner's own wish**, small letters, digits and dots only.
+
+**Left to do:** set `packageIdConfirmed` in `packages/shared/src/android.ts` to `true` and drop the word "provisional" there (the name itself is already right, also in `android/twa-manifest.json`), run `pnpm android:project` (it writes the Android project from that file), and take the
+step out of `owner/GOOGLE_PLAY.md`. Until then no file for Google Play can be built.
 
 ### #239 — After a break-in no phone keeps the stranger's answers or files; one admin never sees another's screens — ACCEPTED (Claude Code, 24 Dec 2026, security review of round D)
 
@@ -4738,7 +4741,7 @@ forbid opening several accounts "to bypass usage restrictions". `make-env.sh pro
 - **The media host sends HSTS** like the others. `preload` stays off (#29); the conditions stand in `docs/runbooks/PRODUCTION_SETUP.md`, part 9.
 - Tests: `infra/caddy/test/production.test.sh` (Caddy with production's settings) and `e2e/smoke/security-headers.spec.ts`.
 
-### #245 — One server for staging and the live app, also after the pilot? — OPEN (revisit asked for by #59; 24 Dec 2026; owner, O104)
+### #245 — One server for staging and the live app, also after the pilot? — ACCEPTED: A, one server for the pilot; to be decided again before the public launch (owner, 25 Dec 2026, O104: "yes"; asked for by #59)
 
 Both run on one server, strictly separated, but somebody who breaks out of a staging container would be on the live server too, and an update of the system restarts both.
 

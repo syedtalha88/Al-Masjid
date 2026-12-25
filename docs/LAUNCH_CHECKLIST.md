@@ -9,7 +9,7 @@
 ### A1. Security (Claude Code proves, you sign)
 
 - [x] ASVS level 2 checklist and abuse tests written, both run on the local stack (24 Dec 2026), findings fixed or accepted — [checklist](security/ASVS_L2_CHECKLIST.md), [abuse tests](security/ABUSE_TESTS.md)
-- [ ] Its open lines (§18) closed: full ZAP scan and the manual abuse tests on staging — waits for: O83, O107 · header grades A+ on production — waits for: O105
+- [ ] Its open lines (§18) closed: full ZAP scan and the manual abuse tests on staging — waits for: O107 · header grades A+ on production — waits for: O105
 - [ ] Security review of the **whole** code, no HIGH or MEDIUM — waits for: end of Phase 9 (exit criterion)
 - [ ] CI completely green on the commit that goes live — run: …
 - [ ] The nightly run on `main` completely green, no open issue "Nightly checks are failing" — F104; it also looks at production — F103
@@ -21,7 +21,7 @@
 - [ ] Production keys are all new, offline copy made, signing key only in GitHub — waits for: O105, O89
 - [ ] Super Admin with two passkeys on two devices, and a backup person — waits for: O41 (production: O105)
 - [ ] Changing keys practised once — waits for: O91
-- [ ] Decided: one server for both (pilot), Cloudinary for production, repository public or private — waits for: O104 (#243, #245), O40
+- [ ] Decided: one server for both (pilot: yes, 25 Dec 2026, #245), Cloudinary for production, repository public or private — waits for: O104 (#243), O40
 - [ ] **Signed by the owner:** name of the version, date
 
 ### A2. Legal (you and your lawyer)
@@ -42,7 +42,7 @@
 - [ ] Phases 03 to 08 tested by the owner on real phones — waits for: O25, O26, O28, O29, O38, O49 to O51, O54, O56 to O58
 - [ ] Errors reach you: Sentry with e-mail — waits for: O6, O52
 - [ ] Somebody notices when it is down: uptime monitor on the production addresses — waits for: O84
-- [ ] The server watches itself and sends alerts — built and tested in CI; on the server: O83, O45
+- [ ] The server watches itself and sends alerts — built and tested in CI; on the server since 25 Dec 2026 (O83); alerts to your phone: O45
 - [ ] Known gaps in the alerts accepted (5xx rate, push success rate, SSH login, CPU) — F89
 - [ ] Urdu notices that start with a time show their words in the right order — F99
 - [ ] Reports: the language switch on a report card works — F106
@@ -81,7 +81,7 @@
 
 ### B3. Speed, access, store, pilot
 
-- [ ] Speed signed off: cheap phone measured, opening a masjid inside the limit, database connections decided — [report](reports/PERF_T9.3.md), waits for: O96, F98, O95 (#235)
+- [ ] Speed signed off: cheap phone measured, opening a masjid inside the limit, database connections decided — [report](reports/PERF_T9.3.md), waits for: O96, F98 (connections: decided, #235)
 - [ ] Load measured on the real server with Cloudflare — [local report](reports/LOAD_T9.2.md), waits for: O94
 - [x] Large letters, contrast, focus and screen reader checked automatically — [report](reports/A11Y_T9.4.md)
 - [ ] Screen reader and large letters on real phones — waits for: O80 (#226), O81
