@@ -140,6 +140,9 @@ admin,home.tileHints.profile,"Name, photo, address, contacts and UPI details","�
 admin,home.superAdminHint,"Masjids, approvals, reports, library and settings","మస్జిద్‌లు, ఆమోదాలు, రిపోర్ట్‌లు, లైబ్రరీ, సెట్టింగ్‌లు",no
 admin,comingSoon.title,Coming soon,త్వరలో వస్తోంది,no
 admin,comingSoon.body,This part of the app is being built. It will appear here in an update.,యాప్‌లో ఈ భాగం తయారవుతోంది. ఇది ఒక అప్‌డేట్‌లో ఇక్కడ కనిపిస్తుంది.,no
+admin,noAccess.title,No permission,అనుమతి లేదు,no
+admin,noAccess.body,Your role in this masjid does not include this page.,ఈ మస్జిద్‌లో మీ పాత్రలో ఈ పేజీ లేదు.,no
+admin,noAccess.back,Go back,వెనుకకు వెళ్ళండి,no
 admin,account.title,My account,నా ఖాతా,no
 admin,account.language,Language,భాష,no
 admin,account.sessions,Logged-in devices,లాగిన్ అయిన పరికరాలు,no

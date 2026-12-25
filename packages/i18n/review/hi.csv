@@ -140,6 +140,9 @@ admin,home.tileHints.profile,"Name, photo, address, contacts and UPI details","�
 admin,home.superAdminHint,"Masjids, approvals, reports, library and settings","मस्जिदें, मंज़ूरी, रिपोर्ट, लाइब्रेरी और सेटिंग",no
 admin,comingSoon.title,Coming soon,जल्द आ रहा है,no
 admin,comingSoon.body,This part of the app is being built. It will appear here in an update.,ऐप का यह हिस्सा बन रहा है। यह अगले अपडेट में यहाँ दिखेगा।,no
+admin,noAccess.title,No permission,अनुमति नहीं है,no
+admin,noAccess.body,Your role in this masjid does not include this page.,इस मस्जिद में आपकी भूमिका में यह पेज शामिल नहीं है।,no
+admin,noAccess.back,Go back,वापस जाएँ,no
 admin,account.title,My account,मेरा खाता,no
 admin,account.language,Language,भाषा,no
 admin,account.sessions,Logged-in devices,लॉग इन किए गए डिवाइस,no

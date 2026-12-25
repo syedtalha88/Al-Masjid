@@ -160,6 +160,11 @@
     "title": "Coming soon",
     "body": "This part of the app is being built. It will appear here in an update."
   },
+  "noAccess": {
+    "title": "No permission",
+    "body": "Your role in this masjid does not include this page.",
+    "back": "Go back"
+  },
   "account": {
     "title": "My account",
     "language": "Language",

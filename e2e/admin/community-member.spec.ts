@@ -85,6 +85,17 @@ test.describe('community member (#253)', () => {
 
       const refused = await member.request.get(`${ADMIN_URL}/api/admin/masjids/${masjidId}/payment`);
       expect(refused.status()).toBe(403);
+
+      // Not by typing an address either: the screen says so, with the way home.
+      for (const path of ['/payment', '/needy', '/videos/new', `/super/masjids/${masjidId}`]) {
+        await member.goto(`${ADMIN_URL}${path}`);
+        await expect(member.getByRole('heading', { name: 'No permission' })).toBeVisible();
+        await expect(member.getByText('You don’t have permission to do this.')).toBeVisible();
+        await expect(member.getByRole('textbox')).toHaveCount(0);
+      }
+      expect(await axeViolations(member)).toEqual([]);
+      await member.getByRole('button', { name: 'Go back' }).click();
+      await expect(quick).toBeVisible();
     } finally {
       await phone.close();
     }
