@@ -2,7 +2,7 @@ import { APP_LOCALES, expect, test } from '@mc/config/playwright';
 import type { Page } from '@playwright/test';
 
 import { ADMIN_URL, APP_URL } from '../../playwright.config.ts';
-import { registerDevice } from '../support/device.ts';
+import { gotoAfterStart, registerDevice } from '../support/device.ts';
 import {
   HOOKS,
   label,
@@ -23,7 +23,7 @@ const TEXT = `Test grievance ${Date.now().toString(36)}`; // the stack database 
 async function openForm(page: Page) {
   await page.goto(APP_URL);
   await registerDevice(page);
-  await page.goto(`${APP_URL}/settings/grievance`);
+  await gotoAfterStart(page, `${APP_URL}/settings/grievance`); // WebKit: the app's own start may interrupt it
   await expect(page.locator('[data-grievance-form]')).toBeVisible({ timeout: 15_000 }); // the first open after a rebuild is slow
 }
 
