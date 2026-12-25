@@ -114,4 +114,6 @@ export const SCHEMA_AREAS: Readonly<
   '0037_admin_deletion_request': { collections: ['admin_users'] },
   // DECISIONS #253: the role `member` (community member) in a masjid.
   '0038_community_member': { collections: ['masjid_admins'] },
+  // DECISIONS #254: the dua of the day — `daily.kind` may be `dua`.
+  '0039_daily_dua': { collections: ['items'] },
 };

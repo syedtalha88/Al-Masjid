@@ -107,6 +107,7 @@ describe('pushMessage', () => {
       [{ type: 'announcement', category: 'jumuah' }, itemLabel('jumuah', 'en')],
       [{ type: 'timing_update', category: undefined }, itemLabel('timing', 'en')],
       [{ type: 'daily_content', category: undefined }, itemLabel('hadith', 'en')],
+      [{ type: 'daily_content', category: 'dua' }, itemLabel('dailyDua', 'en')],
       [{ type: 'dua_request', category: 'illness' }, itemLabel('dua', 'en')],
       [{ type: 'chanda_update', category: undefined }, itemLabel('chanda', 'en')],
       [{ type: 'campaign', category: undefined }, itemLabel('campaign', 'en')],

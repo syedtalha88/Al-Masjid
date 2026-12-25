@@ -60,6 +60,7 @@ import {
 } from '@mc/shared/contracts';
 
 import { ADMIN_API, call } from '../../auth/api/auth-api.ts';
+import type { DailyKind } from '../../daily/lib/daily.ts';
 import { fileForm } from '../../upload/lib/file-form.ts';
 
 const base = (masjidId: string) => `${ADMIN_API}/masjids/${encodeURIComponent(masjidId)}`;
@@ -112,7 +113,7 @@ export const masjidApi = {
   publishAnnouncement: (masjidId: string, body: AnnouncementPublish) =>
     call(`${base(masjidId)}/items/announcement`, itemPublishedSchema, { method: 'POST', body }),
   /** B6 (T3.7): today's hadith / ayah suggestion and whether one of the kind went out today. */
-  suggestion: (masjidId: string, kind: 'hadith' | 'ayah', signal?: AbortSignal) =>
+  suggestion: (masjidId: string, kind: DailyKind, signal?: AbortSignal) =>
     call(`${base(masjidId)}/library/suggestion?kind=${kind}`, librarySuggestionSchema, withSignal(signal)),
   /** Verified library entries of a kind: search words, a topic tag, the next page. */
   library: (masjidId: string, filter: LibraryFilter, signal?: AbortSignal) => {
@@ -301,7 +302,7 @@ export const masjidKeys = {
   videos: (masjidId: string) => ['masjid', masjidId, 'videos'] as const,
   chanda: (masjidId: string) => ['masjid', masjidId, 'chanda'] as const,
   beneficiaries: (masjidId: string) => ['masjid', masjidId, 'beneficiaries'] as const,
-  suggestion: (masjidId: string, kind: 'hadith' | 'ayah') => ['masjid', masjidId, 'suggestion', kind] as const,
+  suggestion: (masjidId: string, kind: DailyKind) => ['masjid', masjidId, 'suggestion', kind] as const,
   library: (masjidId: string, kind: string, q: string, tag: string, category: string) =>
     ['masjid', masjidId, 'library', kind, q, tag, category] as const,
 };

@@ -400,7 +400,7 @@ export const feedItemSchema = z.object({
   ),
   daily: z.optional(
     z.object({
-      kind: z.enum(['hadith', 'ayah']),
+      kind: z.enum(['hadith', 'ayah', 'dua']),
       note: z.optional(z.string()),
       library: z.optional(libraryEntrySchema),
     }),

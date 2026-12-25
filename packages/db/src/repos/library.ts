@@ -11,7 +11,7 @@ import type { Document, UUID } from 'mongodb';
 
 import type { DbHandle } from '../client.ts';
 import { StateError } from '../effects.ts';
-import { DHIKR_OCCASION, DUA_CATEGORY, LIBRARY_KIND, LIBRARY_STATUS } from '../schema/enums.ts';
+import { type DailyKind, DHIKR_OCCASION, DUA_CATEGORY, LIBRARY_KIND, LIBRARY_STATUS } from '../schema/enums.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
@@ -228,7 +228,7 @@ export async function listLibraryForAdmin(
 }
 
 /**
- * B6 "Today's suggestion": one verified hadith/ayah per masjid and IST day, the same all day, never one the masjid
+ * B6 "Today's suggestion": one verified hadith / ayah / dua per masjid and IST day, the same all day, never one the masjid
  * published as daily content in the last {@link SUGGESTION_REPEAT_DAYS} days — unless every entry was (then any).
  *
  * @returns `null` when the library has no verified entry of the kind.
@@ -238,7 +238,7 @@ export async function suggestLibraryEntry(
   handle: DbHandle,
   scope: Scope,
   masjidId: UUID,
-  input: { kind: 'hadith' | 'ayah'; now: Date },
+  input: { kind: DailyKind; now: Date },
 ): Promise<AdminLibraryRow | null> {
   requireMasjidMember(scope, masjidId);
   const db = await handle.db();
@@ -253,7 +253,13 @@ export async function suggestLibraryEntry(
   });
   const library = scoped({ scope, db }, 'content_library');
   const day = calendarDateInZone(input.now);
-  for (const query of [{ kind: input.kind, _id: { $nin: used } }, { kind: input.kind }]) {
+  // The dua of the day is a general one: never suggested are the duas for the ill and for someone who passed away — those
+  // belong to a dua request (DECISIONS #254). "Choose another" finds every one.
+  const kind = {
+    kind: input.kind,
+    ...(input.kind === 'dua' ? { dua_category: { $nin: ['illness', 'inteqal'] } } : {}),
+  };
+  for (const query of [{ ...kind, _id: { $nin: used } }, kind]) {
     const count = await library.count(query);
     if (count === 0) continue;
     const [doc] = await library.find(query, {
@@ -276,7 +282,7 @@ export async function dailyPublishedToday(
   handle: DbHandle,
   scope: Scope,
   masjidId: UUID,
-  input: { kind: 'hadith' | 'ayah'; now: Date },
+  input: { kind: DailyKind; now: Date },
 ): Promise<boolean> {
   requireMasjidMember(scope, masjidId);
   const db = await handle.db();

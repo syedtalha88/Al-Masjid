@@ -1,4 +1,4 @@
-// A2 Home (07 A2, ref-1/1): large title "Assalamu Alaikum" with Gregorian · Hijri date, Qibla and bell; the followed
+// A2 Home (07 A2, ref-1/1): large title "Assalamu Alaikum" with Gregorian · Hijri date, Qibla and bell; today's dua / hadith / ayah of a followed masjid (#254); the followed
 // masjids as a snapping carousel (next jamaat + countdown + jamaat strip each); Ramadan, Eid and "Adhkar after salah"
 // (07 A20) cards; the 5 newest updates; empty state; pull-to-refresh; the Super Admin's incident / maintenance banners
 // on top (07 A17, T8.9). Everything renders from the persisted cache offline; the clock re-renders
@@ -23,11 +23,12 @@ import { setUnseenCount } from '../../lib/unseen.ts';
 import { useReadItems } from '../../lib/use-read-items.ts';
 import { CampCards } from '../content/components/CampCards.tsx';
 import { ItemList } from '../content/ItemList.tsx';
+import { DailyTodayCard } from './components/DailyTodayCard.tsx';
 import { HomeMasjidCard } from './components/HomeMasjidCard.tsx';
 import { EidCard, RamadanCard } from './components/SeasonCards.tsx';
 import { SystemBanners } from './components/SystemBanners.tsx';
 import { useHomeData } from './hooks/useHomeData.ts';
-import { adhkarView, eidView, hasUnseen, prayerView, ramadanView } from './lib/home-view.ts';
+import { adhkarView, dailyToday, eidView, hasUnseen, prayerView, ramadanView } from './lib/home-view.ts';
 
 export function HomeScreen() {
   const { t } = useTranslation();
@@ -50,6 +51,8 @@ export function HomeScreen() {
   const adhkar = adhkarOpen && adhkarOpen.key !== adhkarDismissed ? adhkarOpen : null;
   const names = useMemo(() => new Map(active.map((bundle) => [bundle.masjid.id, bundle.masjid])), [active]);
   const adhkarMasjid = adhkar ? names.get(adhkar.masjidId) : undefined;
+  // DECISIONS #254: the dua of the day of whichever followed masjid shared one, on top.
+  const daily = useMemo(() => dailyToday([...data.itemsByMasjid.values()].flat(), now), [data.itemsByMasjid, now]);
   // 07 A22: blood donation camps announced on the followed masjids' first feed pages, until each camp's end.
   const camps = useMemo(() => upcomingCamps([...data.itemsByMasjid.values()].flat(), now), [data.itemsByMasjid, now]);
 
@@ -123,6 +126,7 @@ export function HomeScreen() {
             />
           ) : (
             <div className="flex flex-col gap-4 pb-6">
+              {daily ? <DailyTodayCard item={daily} masjid={names.get(daily.masjidId)} /> : null}
               <section aria-labelledby="home-masjids" className="flex flex-col gap-1">
                 <SectionHeader
                   id="home-masjids"

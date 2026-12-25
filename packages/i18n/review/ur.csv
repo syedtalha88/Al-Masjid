@@ -92,7 +92,7 @@ admin,home.noMasjidBody,You are not an admin of any masjid yet. The Masjid Conne
 admin,home.account,My account,میرا اکاؤنٹ,no
 admin,home.tiles.prayerTimes,Prayer Times,نماز کے اوقات,no
 admin,home.tiles.notice,Notice,اعلان,no
-admin,home.tiles.hadithAyah,Hadith / Ayah,حدیث / آیت,no
+admin,home.tiles.hadithAyah,Hadith / Ayah / Dua,حدیث / آیت / دعا,no
 admin,home.tiles.dua,Dua Request,دعا کی درخواست,no
 admin,home.tiles.donation,Donation Drive,چندہ مہم,no
 admin,home.tiles.chanda,Chanda,چندہ,no
@@ -128,7 +128,7 @@ admin,home.tileHints.specialDates,"Eid, Taraweeh, Shab-e-Barat and Ramadan Sehri
 admin,home.tileHints.notice,"Tell everyone something: closures, events, programmes",سب کو کچھ بتائیں: بندش، پروگرام، تقریبات,no
 admin,home.tileHints.video,Share a bayan from YouTube,YouTube سے کوئی بیان شیئر کریں,no
 admin,home.tileHints.bloodCamp,Announce a blood donation camp,بلڈ ڈونیشن کیمپ کا اعلان کریں,no
-admin,home.tileHints.hadithAyah,Today's hadith or ayah from the checked library,جانچی ہوئی لائبریری سے آج کی حدیث یا آیت,no
+admin,home.tileHints.hadithAyah,"Today's hadith, ayah or dua from the checked library",جانچی ہوئی لائبریری سے آج کی حدیث، آیت یا دعا,no
 admin,home.tileHints.adhkar,Dhikr shown to musallis after each salah,ہر نماز کے بعد مصلیوں کو دکھنے والے اذکار,no
 admin,home.tileHints.ruqyah,Ruqyah duas and recordings for the masjid,مسجد کی رقیہ دعائیں اور ریکارڈنگ,no
 admin,home.tileHints.dua,Ask for duas for someone ill or someone who passed away,کسی بیمار یا انتقال کر جانے والے کے لیے دعا کی درخواست,no
@@ -431,11 +431,12 @@ admin,notice.publishWithout,Publish without notifying,اطلاع دیے بغیر
 admin,notice.lostTitle,This notice was not kept,یہ اعلان محفوظ نہیں رہا,no
 admin,notice.lostBody,Please choose the notice again.,براہِ کرم اعلان دوبارہ چنیں۔,no
 admin,notice.startAgain,Choose a notice,اعلان چنیں,no
-admin,daily.title,Hadith / Ayah,حدیث / آیت,no
+admin,daily.title,Hadith / Ayah / Dua,حدیث / آیت / دعا,no
 admin,daily.chooseTitle,Choose what to share today,آج کیا شیئر کریں، چنیں,no
-admin,daily.kinds,Hadith or Ayah,حدیث یا آیت,no
+admin,daily.kinds,"Hadith, Ayah or Dua",حدیث، آیت یا دعا,no
 admin,daily.hadith,Hadith,حدیث,no
 admin,daily.ayah,Ayah,آیت,no
+admin,daily.dua,Dua,دعا,no
 admin,daily.suggestion,Today’s suggestion,آج کی تجویز,no
 admin,daily.useThis,Use this,یہی چنیں,no
 admin,daily.chooseAnother,Choose another,دوسری چنیں,no
@@ -445,11 +446,14 @@ admin,daily.voiceOnlyChosen,Your voice note — record it or choose a file below
 admin,daily.voiceRequired,Add the voice note to continue.,آگے بڑھنے کے لیے آواز کا پیغام شامل کریں۔,no
 admin,daily.todayHadith,"You already shared a hadith today. If you publish another, followers will see both.",آپ آج ایک حدیث شیئر کر چکے ہیں۔ دوسری شائع کریں گے تو فالوورز دونوں دیکھیں گے۔,no
 admin,daily.todayAyah,"You already shared an ayah today. If you publish another, followers will see both.",آپ آج ایک آیت شیئر کر چکے ہیں۔ دوسری شائع کریں گے تو فالوورز دونوں دیکھیں گے۔,no
+admin,daily.todayDua,"You already shared a dua today. If you publish another, followers will see both.",آپ آج ایک دعا شیئر کر چکے ہیں۔ دوسری شائع کریں گے تو فالوورز دونوں دیکھیں گے۔,no
 admin,daily.noneHadith,No hadith in the library yet,لائبریری میں ابھی کوئی حدیث نہیں,no
 admin,daily.noneAyah,No ayah in the library yet,لائبریری میں ابھی کوئی آیت نہیں,no
+admin,daily.noneDua,No dua in the library yet,لائبریری میں ابھی کوئی دعا نہیں,no
 admin,daily.noneBody,The Masjid Connect team adds checked hadith and ayat. Please look again later.,Masjid Connect ٹیم جانچی ہوئی احادیث اور آیات شامل کرتی ہے۔ براہِ کرم بعد میں دوبارہ دیکھیں۔,no
 admin,daily.searchHadith,Choose a hadith,حدیث چنیں,no
 admin,daily.searchAyah,Choose an ayah,آیت چنیں,no
+admin,daily.searchDua,Choose a dua,دعا چنیں,no
 admin,daily.search,Search,تلاش کریں,no
 admin,daily.topics,Topics,موضوعات,no
 admin,daily.allTopics,All,سب,no
@@ -462,7 +466,7 @@ admin,daily.chosen,You chose,آپ نے چنا,no
 admin,daily.note,Note from the masjid,مسجد کی طرف سے نوٹ,no
 admin,daily.noteHint,Optional. A few words for your followers.,ضروری نہیں۔ فالوورز کے لیے چند الفاظ۔,no
 admin,daily.lostTitle,This post was not kept,یہ پوسٹ محفوظ نہیں رہی,no
-admin,daily.lostBody,Please choose the hadith or ayah again.,براہِ کرم حدیث یا آیت دوبارہ چنیں۔,no
+admin,daily.lostBody,"Please choose the hadith, ayah or dua again.",براہِ کرم حدیث، آیت یا دعا دوبارہ چنیں۔,no
 admin,daily.startAgain,Choose again,دوبارہ چنیں,no
 admin,dua.title,Dua Request,دعا کی درخواست,no
 admin,dua.categoryTitle,Who is the dua for?,دعا کس کے لیے ہے؟,no
@@ -500,7 +504,7 @@ admin,posts.title,My Posts,میری پوسٹس,no
 admin,posts.filter,Type of post,پوسٹ کی قسم,no
 admin,posts.types.all,All,سب,no
 admin,posts.types.announcement,Notices,اعلانات,no
-admin,posts.types.daily_content,Hadith / Ayah,حدیث / آیت,no
+admin,posts.types.daily_content,Hadith / Ayah / Dua,حدیث / آیت / دعا,no
 admin,posts.types.dua_request,Dua requests,دعا کی درخواستیں,no
 admin,posts.types.timing_update,Timing updates,اوقات میں تبدیلی,no
 admin,posts.status.published,Published,شائع شدہ,no
@@ -1132,6 +1136,7 @@ common,item.facilities,Facilities,سہولیات,no
 common,item.timing,Timing update,اوقات میں تبدیلی,no
 common,item.hadith,Today’s Hadith,آج کی حدیث,no
 common,item.ayah,Today’s Ayah,آج کی آیت,no
+common,item.dailyDua,Dua of the Day,آج کی دعا,no
 common,item.dua,Request for Dua,دعا کی درخواست,no
 common,item.campaign,Donation campaign,چندہ مہم,no
 common,item.chanda,Weekly chanda,ہفتہ وار چندہ,no
@@ -1215,7 +1220,7 @@ content,announcements,Announcements,اعلانات,no
 content,hadithQuran,Hadith & Quran,حدیث اور قرآن,no
 content,duaRequests,Dua Requests,دعا کی درخواستیں,no
 content,filters,Filter by category,زمرے کے لحاظ سے چھانٹیں,no
-content,kinds,Hadith or Quran,حدیث یا قرآن,no
+content,kinds,"Hadith, Quran or Dua",حدیث، قرآن یا دعا,no
 content,chip.all,All,سب,no
 content,chip.general,General,عام,no
 content,chip.event,Events,پروگرام,no
@@ -1234,10 +1239,13 @@ content,tag.inteqal,Inteqal,انتقال,no
 content,tag.other,Other,دیگر,no
 content,hadith,Hadith,حدیث,no
 content,quran,Quran,قرآن,no
+content,dailyDua,Dua,دعا,no
 content,todayHadith,Today’s Hadith,آج کی حدیث,no
 content,todayAyah,Today’s Ayah,آج کی آیت,no
+content,todayDua,Dua of the Day,آج کی دعا,no
 content,voiceAyah,Quran recitation from the masjid,مسجد کی جانب سے قرآن کی تلاوت,no
 content,voiceHadith,A hadith read by the masjid,مسجد کی جانب سے پڑھی گئی حدیث,no
+content,voiceDua,A dua recited by the masjid,مسجد کی جانب سے پڑھی گئی دعا,no
 content,quoted,“{text}”,“{text}”,no
 content,english,English,انگریزی,no
 content,noteFromMasjid,Note from masjid,مسجد کی طرف سے نوٹ,no

@@ -24,7 +24,7 @@ import { Screen, useNavigator } from '@mc/ui/navigation';
 import { useDeferredValue, useState } from 'react';
 
 import { useLibrarySearch } from '../../library/hooks/use-library-search.ts';
-import { type DailyKind, topicChips } from '../lib/daily.ts';
+import { DAILY_TEXT, type DailyKind, topicChips } from '../lib/daily.ts';
 
 /** The entry's text in a mint box and its reference under it. */
 export function EntryText({ entry }: { readonly entry: AdminLibraryEntry }) {
@@ -79,7 +79,7 @@ export function PublishedTodayNote({ kind }: { readonly kind: DailyKind }) {
   return (
     <p className="flex items-start gap-3 rounded-md bg-sun-bg p-4 type-callout text-text" data-published-today>
       <WarningIcon size={20} className="mt-0.5 shrink-0 text-facilities" />
-      <span className="min-w-0">{t(kind === 'ayah' ? 'daily.todayAyah' : 'daily.todayHadith')}</span>
+      <span className="min-w-0">{t(DAILY_TEXT[kind].today)}</span>
     </p>
   );
 }
@@ -105,7 +105,7 @@ export function LibrarySearchSheet({
   readonly onClose: () => void;
   readonly masjidId: string | undefined;
   /** Hadith / ayah (B6), dhikr (B16) or any kind for Ruqyah (B15). */
-  readonly kind: DailyKind | 'dua' | 'dhikr';
+  readonly kind: DailyKind | 'dhikr';
   /** The sheet title (default: "Find a hadith" / "Find an ayah"). */
   readonly title?: string | undefined;
   readonly chosen?: ReadonlySet<string> | undefined;
@@ -125,7 +125,7 @@ export function LibrarySearchSheet({
     <Sheet
       open={open}
       onClose={onClose}
-      title={title ?? t(kind === 'ayah' ? 'daily.searchAyah' : 'daily.searchHadith')}
+      title={title ?? t(DAILY_TEXT[kind === 'dhikr' ? 'dua' : kind].search)}
       snaps={['full']}
     >
       <div className="flex flex-col gap-4 pb-4">

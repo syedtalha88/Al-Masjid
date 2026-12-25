@@ -30,6 +30,9 @@ export const AUDIENCE_PREF = ['brothers', 'sisters'] as const;
 export const LOCALE = ['en', 'hi', 'ur', 'te'] as const;
 export const ANNOUNCEMENT_CATEGORY = ['general', 'event', 'facilities', 'timing'] as const;
 export const DUA_CATEGORY = ['illness', 'inteqal', 'other'] as const;
+/** What `daily_content` may be; `dua`: the dua of the day (DECISIONS #254). */
+export const DAILY_KIND = ['hadith', 'ayah', 'dua'] as const;
+export type DailyKind = (typeof DAILY_KIND)[number];
 export const LIBRARY_KIND = ['hadith', 'ayah', 'dua', 'dhikr'] as const; // dhikr: DECISIONS #104
 /** When a `dhikr` library entry is said (DECISIONS #104). */
 export const DHIKR_OCCASION = ['after_salah', 'morning', 'evening'] as const;

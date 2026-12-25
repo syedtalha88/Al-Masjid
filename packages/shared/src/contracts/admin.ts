@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { adminLibraryEntrySchema } from './library.ts';
+import { adminLibraryEntrySchema, DAILY_KINDS } from './library.ts';
 import { ITEM_TYPE_VALUES } from './public.ts';
 import { safeText } from './text.ts';
 
@@ -441,7 +441,7 @@ export const DAILY_NOTE_MAX = 200;
 const dailyFields = {
   ...voiceFields,
   libraryId: z.string().regex(UUID_V4).optional(),
-  kind: z.enum(['hadith', 'ayah']).optional(),
+  kind: z.enum(DAILY_KINDS).optional(),
   note: safeText(DAILY_NOTE_MAX, { min: 1, multiline: true }).optional(),
 };
 /** An entry, or a voice note with its kind — never both kinds of source, never neither. */

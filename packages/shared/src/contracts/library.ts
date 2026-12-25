@@ -6,6 +6,8 @@ import { safeText } from './text.ts';
 // (`docs/content-library-format.md`, JSON Schema in `scripts/library.schema.json`): snake_case like the data model.
 // Enums and bounds mirror `@mc/db/schema` (packages/api/test/contracts-sync.test.ts keeps them equal).
 
+/** Daily content (02 items.daily): `dua` is the dua of the day (DECISIONS #254). */
+export const DAILY_KINDS = ['hadith', 'ayah', 'dua'] as const;
 export const LIBRARY_KINDS = ['hadith', 'ayah', 'dua', 'dhikr'] as const;
 export const LIBRARY_STATUSES = ['draft', 'verified', 'retired'] as const;
 export const DUA_CATEGORIES = ['illness', 'inteqal', 'other'] as const;
@@ -239,8 +241,8 @@ export const adminLibraryListSchema = z
   .object({ entries: z.array(adminLibraryEntrySchema), next: z.string().optional() })
   .meta({ id: 'AdminLibraryList' });
 
-/** `GET /masjids/:masjidId/library/suggestion?kind=` — daily content is a hadith or an ayah (02 items.daily). */
-export const librarySuggestionQuerySchema = z.object({ kind: z.enum(['hadith', 'ayah']) });
+/** `GET /masjids/:masjidId/library/suggestion?kind=` — daily content is a hadith, an ayah or a dua (02 items.daily). */
+export const librarySuggestionQuerySchema = z.object({ kind: z.enum(DAILY_KINDS) });
 export const librarySuggestionSchema = z
   .object({
     entry: adminLibraryEntrySchema.nullable(),

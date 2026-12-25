@@ -38,6 +38,8 @@ function iconOf(item: FeedItem): { readonly icon: ReactNode; readonly tone: Tone
     case 'hadith':
     case 'ayah':
       return { icon: <BookOpenIcon />, tone: 'info' };
+    case 'dailyDua':
+      return { icon: <HandsPrayingIcon />, tone: 'primary' };
     case 'dua':
       return { icon: <HandsPrayingIcon />, tone: DUA_TONE[item.dua?.category ?? 'other'] };
     case 'campaign':

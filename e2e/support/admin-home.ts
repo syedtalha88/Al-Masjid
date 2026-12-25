@@ -9,7 +9,7 @@ const GROUP_OF: Readonly<Record<string, string>> = {
   Notice: 'Announcements',
   'Bayan Video': 'Announcements',
   'Blood Camp': 'Announcements',
-  'Hadith / Ayah': 'Daily deen',
+  'Hadith / Ayah / Dua': 'Daily deen',
   Adhkar: 'Daily deen',
   Ruqyah: 'Daily deen',
   'Dua Request': 'Announcements', // DECISIONS #251

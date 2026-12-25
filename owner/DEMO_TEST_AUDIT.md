@@ -159,7 +159,7 @@ If all 18 steps pass, the core system works end to end. Now go module by module 
 | SA-6.1 | **Content Library** → **Import** → upload the sample JSON file | **Dry-run report first**: counts, errors per row, duplicates | |
 | SA-6.2 | Import for real | Entries arrive as **draft** | |
 | SA-6.3 | Open an entry → check Arabic preview, translations, reference, source & license → **Verify ★** | Status → verified; your name recorded as verifier | |
-| SA-6.4 | Admin phone → Hadith / Ayah → Choose another | The verified entry is selectable; drafts are not | |
+| SA-6.4 | Admin phone → Hadith / Ayah / Dua → Choose another | The verified entry is selectable; drafts are not | |
 | SA-6.5 | **Retire** an entry | No longer offered to admins | |
 | SA-6.6 | Filters: kind, category, status | List filters correctly | |
 
@@ -262,7 +262,7 @@ Do AD-9.1 first so there is a request waiting.
 |---|---|---|---|
 | AD-2.1 | Look at the header | Masjid photo + name, followers chip ("N followers") | |
 | AD-2.2 | Today strip | Next jamaat + "Edit timings" | |
-| AD-2.3 | Tiles (14) | Prayer Times · Notice · Hadith / Ayah · Dua Request · Donation Drive · Chanda · Bayan Video · Special Dates & Ramadan · Adhkar · Ruqyah · Blood Camp · Help the Needy · My Posts · Masjid Profile. **None** should say "Coming soon" | |
+| AD-2.3 | Tiles (14) | Prayer Times · Notice · Hadith / Ayah / Dua · Dua Request · Donation Drive · Chanda · Bayan Video · Special Dates & Ramadan · Adhkar · Ruqyah · Blood Camp · Help the Needy · My Posts · Masjid Profile. **None** should say "Coming soon" | |
 | AD-2.4 | Quota pill "Notifications today: X of 8 used" | Tap → Notification history (AD-18) | |
 | AD-2.5 | If your login has 2 masjids | Switcher chevron next to the name; switching changes everything | |
 | AD-2.6 | Big buttons in Urdu and Telugu | Nothing cut off; icons everywhere; buttons easy to tap | |
@@ -304,11 +304,11 @@ Do AD-9.1 first so there is a request waiting.
 | AD-5.9 | **Voice note**: Record ~10 s → Stop → play back → Use this (title required) → Publish | Musalli card says "Voice message · 0:10"; plays; leaving the screen pauses *(needs O25)* | |
 | AD-5.10 | Publish with Notify **OFF** | No notification; post still appears | |
 
-### AD-6 Hadith / Ayah
+### AD-6 Hadith / Ayah / Dua
 
 | # | Do this | Expected | ✅/❌ |
 |---|---|---|---|
-| AD-6.1 | Toggle Hadith / Ayah | "Today's suggestion" card | |
+| AD-6.1 | Toggle Hadith / Ayah / Dua | "Today's suggestion" card | |
 | AD-6.2 | **Choose another** → search / topic chips | Only verified library entries; no free typing of hadith allowed | |
 | AD-6.3 | Add a short note (≤ 200) → Preview → Publish | Musalli sees the big "Today's Hadith" card + "Note from masjid" | |
 

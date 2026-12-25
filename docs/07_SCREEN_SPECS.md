@@ -37,6 +37,7 @@ Device registration failure → retry banner; onboarding continues offline and r
 
 ## A2. Home — [ref-1/1]
 - `NavBar` large: "Assalamu Alaikum" (`largeTitle`); subtitle line: Gregorian date · Hijri date (e.g. "Thu, 8 Oct · 16 Rabi' al-Akhir 1448"); trailing: **Qibla** icon button (compass) and **bell** icon with red dot when Updates has unseen items (taps → Updates tab).
+- **Dua of the day** (DECISIONS #254), above everything else: what a followed masjid shared today — its newest dua, else hadith, else ayah; two lines of text, the masjid's name; tap → the post. No card on a day without one.
 - Section "My Masjids" + "See All" (→ My Masjids tab).
 - **Masjid carousel**: one `MasjidCard` per followed masjid (order = user's order in My Masjids), snap scrolling with peek of next card (16px), pagination dots below (active dot elongates). Card: green tile icon or masjid photo thumb (if available, 56px rounded 16) + name + area + chevron; `NextPrayerPanel` (next **jamaat**, countdown "2h 18m left", under 10 min → "Starts in 8 min" in primary-700 bold, at time → "Jamaat now" for 10 min); `PrayerStrip` with next prayer highlighted. Fridays: Dhuhr slot shows "Jumu'ah" first jamaat.
 - **Ramadan card** (when any followed masjid is in Ramadan mode; uses first such masjid): "Sehri ends 4:52 AM · Iftar 6:14 PM" with countdown to the next of the two.
@@ -253,8 +254,8 @@ Design principles: **icons first, words second, numbers by tapping, never a blan
 3. **Preview & Publish**: `PreviewFrame` with language switcher (shows how each language sees it), `PublishBar`.
 Success: check animation + "Published. 1,240 people will be notified." + buttons "Done" / "View".
 
-## B6. Hadith / Ayah
-- Toggle Hadith | Ayah → "Today's suggestion" card (from library, rotates daily, not repeated within 60 days for this masjid) with "Use this" and "Choose another" (search by keyword/topic chips) → optional note → Preview → Publish.
+## B6. Hadith / Ayah / Dua
+- Toggle Hadith | Ayah | Dua (the dua of the day — DECISIONS #254; suggested are general duas only, not those for the ill or for someone who passed away) → "Today's suggestion" card (from library, rotates daily, not repeated within 60 days for this masjid) with "Use this" and "Choose another" (search by keyword/topic chips) → optional note → Preview → Publish.
 
 ## B7. Dua Request
 1. Category (3 big cards: Illness · Inteqal (passed away) · Other).

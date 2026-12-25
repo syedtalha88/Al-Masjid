@@ -67,7 +67,7 @@ Open app → Home shows greeting, Hijri + Gregorian date, a swipeable card per f
 - Offline: last known schedule + on-device calculation so times always render.
 
 ### 4.3 Posts (all share common rules)
-Post types: `announcement`, `daily_content` (hadith or ayah), `dua_request`, `campaign` (donation drive), `chanda_update` (auto-generated feed item when weekly chanda is published and visible), `video`.
+Post types: `announcement`, `daily_content` (hadith, ayah or the dua of the day — DECISIONS #254), `dua_request`, `campaign` (donation drive), `chanda_update` (auto-generated feed item when weekly chanda is published and visible), `video`.
 
 Common rules:
 - Status: `published` → `deleted` (by admin; hidden immediately) or `removed` (by moderation; hidden immediately, preserved 180 days).
@@ -86,7 +86,7 @@ Common rules:
 - Optional single image (re-encoded, ≤ 5 MB input).
 - Starter templates (owner provides final human-verified translations; Claude Code creates the structure with English source + placeholders): no water (time range), electricity cut (time range), jamaat time changed (prayer, new time, effective date), jumu'ah timing (times), Eid salah timing (times), bayan/lecture event (date, time, speaker), cleanliness/volunteer drive (date, time), parking closed (date range), wudu area maintenance (date range), masjid closed for repair (date range), Taraweeh starts (date, time), Iftar arrangement (date), lost & found (item), general thanks.
 
-#### Daily Hadith / Ayah
+#### Daily Hadith / Ayah / Dua
 - Admin picks from the **Content Library** (search by keyword/category, "Today's suggestion" rotates daily) — no typing. Optional short personal note (≤ 200 chars).
 - Displays: Arabic (Amiri font), transliteration (if present), translation in musalli's language (fallback to English if a translation is missing, with a subtle "English" tag), reference.
 - Free-form hadith/ayah entry is **not allowed** (prevents misattribution). Super Admin can add library entries after verification.

@@ -21,10 +21,11 @@ const NOW = new Date('2026-11-04T06:30:00Z'); // 12:00 IST
 const TODAY = '2026-11-04';
 const ALPHA = seedId('masjid-alpha');
 const BETA = seedId('masjid-beta');
-// The dev seed's placeholder library: 0–3 hadith, 4–6 ayah, 7–9 dua.
+// The dev seed's placeholder library: 0–3 hadith, 4–6 ayah, 7–9 dua, 10– dhikr.
 const HADITH = seedId('library-0');
 const AYAH = seedId('library-4');
 const DUA = seedId('library-7');
+const DHIKR = seedId('library-10');
 
 let test: TestDatabase | undefined;
 let asAdmin: Awaited<ReturnType<typeof processUserHandle>> | undefined;
@@ -137,11 +138,20 @@ describe('publishDailyContent', () => {
     });
   });
 
-  it('refuses a dua, a draft, a retired and an unknown entry (LIBRARY_ENTRY_NOT_FOUND) — nothing written', async () => {
+  it('a dua from the library is the dua of the day; musallis read it with its text (DECISIONS #254)', async () => {
+    const result = await publish({ libraryId: DUA, notify: false });
+    expect(result.kind).toBe('dua');
+    const stored = await raw('items').findOne({ _id: idOf(result.item.id) });
+    expect(stored).toMatchObject({ type: 'daily_content', daily: { library_id: DUA, kind: 'dua' } });
+    expect(await dailyPublishedToday(adm(), adminOf(ALPHA), ALPHA, { kind: 'dua', now: NOW })).toBe(true);
+    await raw('items').deleteOne({ _id: idOf(result.item.id) });
+  });
+
+  it('refuses a dhikr, a draft, a retired and an unknown entry (LIBRARY_ENTRY_NOT_FOUND) — nothing written', async () => {
     const count = await raw('items').countDocuments({ masjid_id: ALPHA });
     const before = await version(ALPHA);
     const entry = (libraryId: UUID) => publish({ libraryId, notify: false });
-    expect(await code(entry(DUA))).toBe('LIBRARY_ENTRY_NOT_FOUND');
+    expect(await code(entry(DHIKR))).toBe('LIBRARY_ENTRY_NOT_FOUND');
     expect(await code(entry(newId()))).toBe('LIBRARY_ENTRY_NOT_FOUND');
     for (const status of ['draft', 'retired']) {
       await raw('content_library').updateOne({ _id: seedId('library-1') }, { $set: { status } });

@@ -440,6 +440,35 @@ describe('library reads (C8 review list; admin browse, search and suggestion)', 
     }
     expect(await code(suggestLibraryEntry(h(), anAdmin(), MASJID, { kind: 'ayah', now }))).toBe('MASJID_NOT_FOUND');
   });
+
+  it('DECISIONS #254: suggests a general dua, never one for the ill or for someone who passed away', async () => {
+    const now = new Date('2026-10-28T06:00:00Z');
+    const suggest = (at: Date) => suggestLibraryEntry(h(), ownAdmin(), MASJID, { kind: 'dua', now: at });
+    const library = raw('content_library');
+    const others = await library.find({ kind: 'dua' }).toArray();
+    await library.deleteMany({ kind: 'dua' });
+    try {
+      const [template] = await library.find({ kind: 'hadith', status: 'verified' }).limit(1).toArray();
+      if (!template) throw new Error('no verified entry');
+      const dua = (reference: string, category?: string) => ({
+        ...template,
+        _id: newId(),
+        kind: 'dua',
+        reference,
+        ...(category ? { dua_category: category } : {}),
+      });
+      await library.insertMany([dua('DEV-DUA-ILL', 'illness'), dua('DEV-DUA-LATE', 'inteqal')]);
+      expect(await suggest(now)).toBeNull();
+      await library.insertMany([dua('DEV-DUA-PLAIN'), dua('DEV-DUA-OTHER', 'other')]);
+      for (let day = 0; day < 6; day += 1) {
+        const entry = await suggest(new Date(now.getTime() + day * 24 * 60 * 60 * 1000));
+        expect(['DEV-DUA-PLAIN', 'DEV-DUA-OTHER']).toContain(entry?.reference);
+      }
+    } finally {
+      await library.deleteMany({ kind: 'dua' });
+      if (others.length > 0) await library.insertMany(others);
+    }
+  });
 });
 
 describe('DECISIONS #214: the demo import in chunks; search_text refolded', () => {

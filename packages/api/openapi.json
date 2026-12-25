@@ -2134,7 +2134,8 @@
             "type": "string",
             "enum": [
               "hadith",
-              "ayah"
+              "ayah",
+              "dua"
             ]
           },
           "note": {
@@ -2498,7 +2499,8 @@
                 "type": "string",
                 "enum": [
                   "hadith",
-                  "ayah"
+                  "ayah",
+                  "dua"
                 ]
               },
               "note": {
@@ -8735,7 +8737,8 @@
                                 "type": "string",
                                 "enum": [
                                   "hadith",
-                                  "ayah"
+                                  "ayah",
+                                  "dua"
                                 ]
                               },
                               "note": {
@@ -9762,7 +9765,8 @@
                               "type": "string",
                               "enum": [
                                 "hadith",
-                                "ayah"
+                                "ayah",
+                                "dua"
                               ]
                             },
                             "note": {
@@ -13309,7 +13313,8 @@
                                     "type": "string",
                                     "enum": [
                                       "hadith",
-                                      "ayah"
+                                      "ayah",
+                                      "dua"
                                     ]
                                   },
                                   "note": {
@@ -14215,7 +14220,8 @@
               "type": "string",
               "enum": [
                 "hadith",
-                "ayah"
+                "ayah",
+                "dua"
               ]
             },
             "required": true,
@@ -17354,7 +17360,8 @@
                                     "type": "string",
                                     "enum": [
                                       "hadith",
-                                      "ayah"
+                                      "ayah",
+                                      "dua"
                                     ]
                                   },
                                   "note": {

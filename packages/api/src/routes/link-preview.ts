@@ -30,7 +30,7 @@ const GENERIC = {
   description: 'Prayer times, notices and dua requests from your masjid. Free, no ads, no account.',
 } as const;
 
-const DAILY_TITLES = { hadith: 'Hadith of the day', ayah: 'Ayah of the day' } as const;
+const DAILY_TITLES = { hadith: 'Hadith of the day', ayah: 'Ayah of the day', dua: 'Dua of the day' } as const;
 
 /** The OpenGraph + Twitter tags (one per line); never a raw `{` or `}` (Caddy template delimiters — escaped). */
 export function previewTags(input: { title: string; description: string; url?: string; appOrigin?: string }): string {

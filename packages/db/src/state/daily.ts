@@ -1,4 +1,4 @@
-// Publishing today's hadith / ayah (00 §4.3 Daily, 03 §4 `POST /items/daily-content`, 07 B6, PHASE_03 T3.7): a verified
+// Publishing today's hadith / ayah / dua (#254; 00 §4.3 Daily, 03 §4 `POST /items/daily-content`, 07 B6, PHASE_03 T3.7): a verified
 // Content Library entry — never free text (no misattribution) — with the masjid's optional short note, the version
 // bump, the audit entry and — with "Notify followers" — the quota count and the pending outbox job. One transaction.
 import type { UUID } from 'mongodb';
@@ -7,6 +7,7 @@ import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { contentWrite, StateError, writeAudit } from '../effects.ts';
 import { requireMasjidMember } from '../repos/admin.ts';
 import { numberOf } from '../repos/read.ts';
+import { DAILY_KIND, type DailyKind } from '../schema/enums.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
@@ -25,14 +26,14 @@ import {
 export interface DailyContentInput extends VoiceInput {
   readonly libraryId?: UUID | undefined;
   /** Without a library entry: what the recording is (with one, the entry's own kind counts). */
-  readonly kind?: 'hadith' | 'ayah' | undefined;
+  readonly kind?: DailyKind | undefined;
   readonly note?: string | undefined;
   readonly notify: boolean;
 }
 
 export interface DailyContentPublished {
   readonly item: { readonly id: string; readonly publicId: string };
-  readonly kind: 'hadith' | 'ayah';
+  readonly kind: DailyKind;
   /** Notifications left today after this publish; `null` when it did not notify. */
   readonly quotaLeft: number | null;
   /** The pending outbox job to hand to the worker after commit (01 §5.3 step 1); `null` when it did not notify. */
@@ -44,14 +45,14 @@ export interface DailyContentPublished {
  * the note, or a voice note alone with its kind (DECISIONS #213 — the masjid's own recitation or reading; still no
  * typed hadith / ayah text). Shared by publishing and editing (T3.9).
  *
- * @throws StateError LIBRARY_ENTRY_NOT_FOUND (unknown, draft or retired entry, or not a hadith / ayah), VOICE_INVALID
+ * @throws StateError LIBRARY_ENTRY_NOT_FOUND (unknown, draft or retired entry, or a dhikr), VOICE_INVALID
  *   (a recording of another masjid, or neither an entry nor a voice note with its kind).
  */
 export async function dailyContent(
   ctx: TxContext,
   daily: Omit<DailyContentInput, 'notify'>,
   masjidId: UUID,
-): Promise<{ content: ItemContent; kind: 'hadith' | 'ayah' }> {
+): Promise<{ content: ItemContent; kind: DailyKind }> {
   const { libraryId, note } = daily;
   if (libraryId === undefined) {
     if (!daily.voice || daily.kind === undefined) throw new StateError('VOICE_INVALID');
@@ -67,10 +68,10 @@ export async function dailyContent(
   // The admin cell reads verified entries only.
   const entry = await scoped(ctx, 'content_library').findOne({
     _id: libraryId,
-    kind: { $in: ['hadith', 'ayah'] },
+    kind: { $in: [...DAILY_KIND] },
   });
-  const kind: unknown = entry?.['kind'];
-  if (kind !== 'hadith' && kind !== 'ayah') throw new StateError('LIBRARY_ENTRY_NOT_FOUND');
+  const kind = DAILY_KIND.find((known) => known === entry?.['kind']);
+  if (kind === undefined) throw new StateError('LIBRARY_ENTRY_NOT_FOUND');
   return {
     kind,
     content: {
@@ -87,7 +88,7 @@ export async function dailyContent(
  *
  * @returns the item's ids, the entry's kind and, when notifying, the notifications left today.
  * @throws StateError MASJID_NOT_FOUND (outside the scope), LIBRARY_ENTRY_NOT_FOUND (unknown, draft or retired entry, or
- *   a dua / dhikr — only hadith and ayah are daily content), NOTIFY_QUOTA_EXCEEDED (nothing is published).
+ *   a dhikr — not daily content), NOTIFY_QUOTA_EXCEEDED (nothing is published).
  */
 export async function publishDailyContent(
   handle: DbHandle,

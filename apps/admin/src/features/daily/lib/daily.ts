@@ -1,14 +1,24 @@
-// B6 Hadith / Ayah (07 B6, 00 §4.3 Daily, PHASE_03 T3.7): the draft (a verified library entry, or only the masjid's
+// B6 Hadith / Ayah / Dua of the day (07 B6, DECISIONS #254, 00 §4.3 Daily, PHASE_03 T3.7): the draft (a verified library entry, or only the masjid's
 // voice note — DECISIONS #213 — and the optional note; no free-form hadith/ayah text), the publish body, the item the preview renders and the topic chips of
 // the "Choose another" search.
-import { type AdminLibraryEntry, DAILY_NOTE_MAX, type DailyContentPublish } from '@mc/shared/contracts';
+import {
+  type AdminLibraryEntry,
+  type DAILY_KINDS,
+  DAILY_NOTE_MAX,
+  type DailyContentPublish,
+} from '@mc/shared/contracts';
 import type { FeedItem } from '@mc/shared/contracts/public';
 
 import type { ItemEditing } from '../../publish/use-publish.ts';
 import { voiceBody, type VoiceDraftFields } from '../../voice/lib/voice.ts';
 
-export type DailyKind = 'hadith' | 'ayah';
-export const DAILY_KINDS: readonly DailyKind[] = ['hadith', 'ayah'];
+export type DailyKind = (typeof DAILY_KINDS)[number];
+/** The words that differ per kind (`admin:daily.*`). */
+export const DAILY_TEXT = {
+  hadith: { today: 'daily.todayHadith', none: 'daily.noneHadith', search: 'daily.searchHadith' },
+  ayah: { today: 'daily.todayAyah', none: 'daily.noneAyah', search: 'daily.searchAyah' },
+  dua: { today: 'daily.todayDua', none: 'daily.noneDua', search: 'daily.searchDua' },
+} as const satisfies Readonly<Record<DailyKind, object>>;
 
 export interface DailyDraft extends VoiceDraftFields {
   readonly kind: DailyKind;

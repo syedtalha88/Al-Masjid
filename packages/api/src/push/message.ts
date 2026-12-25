@@ -41,7 +41,7 @@ function kindOf(content: PushContent): string {
     case 'timing_update':
       return 'timing';
     case 'daily_content':
-      return content.category ?? 'hadith';
+      return content.category === 'dua' ? 'dailyDua' : (content.category ?? 'hadith');
     case 'dua_request':
       return 'dua';
     case 'chanda_update':

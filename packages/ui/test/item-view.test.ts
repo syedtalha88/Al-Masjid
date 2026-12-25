@@ -19,6 +19,7 @@ describe('itemKind', () => {
     [item({ type: 'announcement', announcement: { category: 'facilities' } }), 'facilities'],
     [item({ type: 'timing_update' }), 'timing'],
     [item({ type: 'daily_content', daily: { kind: 'ayah' } }), 'ayah'],
+    [item({ type: 'daily_content', daily: { kind: 'dua' } }), 'dailyDua'], // not a request for dua (DECISIONS #254)
     [item({ type: 'daily_content' }), 'hadith'],
     [item({ type: 'dua_request' }), 'dua'],
     [item({ type: 'campaign' }), 'campaign'],

@@ -1,4 +1,4 @@
-// A8 Hadith & Quran (07 A8, ref-2/2 + ref-3/2): segmented Hadith | Quran; the newest item is the hero card (picture,
+// A8 Hadith & Quran (07 A8, ref-2/2 + ref-3/2): segmented Hadith | Quran | Dua (DECISIONS #254); the newest item is the hero card (picture,
 // date pill, bookmark, "Today's Hadith" when it is today's), older ones regular cards. Text only from the verified
 // Content Library (CLAUDE.md §2.3). Share → the post link; Read Full → the reader; the bookmark saves on this phone.
 import { calendarDateInZone } from '@mc/domain/time';
@@ -19,7 +19,7 @@ import { useSaved } from './hooks/useSaved.ts';
 import { useSection } from './hooks/useSection.ts';
 import { useShareItem } from './hooks/useShareItem.ts';
 
-type Kind = 'hadith' | 'ayah';
+type Kind = 'hadith' | 'ayah' | 'dua';
 
 export function HadithScreen() {
   const { params } = useScreen();
@@ -73,6 +73,7 @@ function HadithSection({ masjidId }: { readonly masjidId: string }) {
           segments={[
             { id: 'hadith', label: t('hadith') },
             { id: 'ayah', label: t('quran') },
+            { id: 'dua', label: t('dailyDua') },
           ]}
           value={kind}
           onChange={setKind}

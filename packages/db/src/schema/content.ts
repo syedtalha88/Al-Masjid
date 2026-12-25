@@ -9,6 +9,7 @@ import {
   AUDIENCE,
   CAMPAIGN_PURPOSE,
   CAMPAIGN_STATUS,
+  DAILY_KIND,
   DUA_CATEGORY,
   ITEM_STATUS,
   ITEM_TYPE,
@@ -121,7 +122,7 @@ const specialTimings = documentSchema({
 const DETAILS = {
   announcement: f.object({ category: f.enum(ANNOUNCEMENT_CATEGORY), event_at: opt(f.instant()) }),
   // `library_id` absent = a voice note alone (DECISIONS #213; `dailyVoiceRule`).
-  daily: f.object({ library_id: opt(f.uuid()), kind: f.enum(['hadith', 'ayah']), note: opt(f.string(200)) }),
+  daily: f.object({ library_id: opt(f.uuid()), kind: f.enum(DAILY_KIND), note: opt(f.string(200)) }),
   dua: f.object({
     category: f.enum(DUA_CATEGORY),
     person_name: opt(f.string(80)),

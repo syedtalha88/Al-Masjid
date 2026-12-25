@@ -144,7 +144,7 @@ an automatic test (`e2e/admin/usability.spec.ts`) — the tap counts below are t
 |---|---|---|
 | 1 | "Make Maghrib jamaat 10 minutes after the adhan." (Prayer Times → Maghrib Jamaat → 10 → Done → Save timings → Save) | 6 |
 | 2 | "Tell everyone there is no water from 10 to 2 today." (Notice → Write your own → title → message → Next → Publish) | 6 |
-| 3 | "Share today's hadith." (Hadith / Ayah → Use this → Next → Publish) | 4 |
+| 3 | "Share today's hadith." (Hadith / Ayah / Dua → Use this → Next → Publish) | 4 |
 | 4 | "Ask for dua for someone who is ill, without giving the name." (Dua Request → Illness → Next → pick a dua → Publish) | 5 |
 | 5 | "Delete the water notice." (My Posts → Delete → Delete) | 3 |
 

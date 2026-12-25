@@ -142,7 +142,7 @@ test.describe('T3.12 usability script — tap counts', () => {
 
       // 3. Today's hadith: the suggestion, as it is.
       taps.start('hadith');
-      await taps.tap(admin.getByRole('button', { name: 'Hadith / Ayah', exact: true }));
+      await taps.tap(admin.getByRole('button', { name: 'Hadith / Ayah / Dua', exact: true }));
       await taps.tap(admin.getByRole('button', { name: 'Use this' }));
       await taps.tap(admin.getByRole('button', { name: 'Next: Preview' }));
       await taps.tap(admin.getByRole('button', { name: 'Publish', exact: true }));

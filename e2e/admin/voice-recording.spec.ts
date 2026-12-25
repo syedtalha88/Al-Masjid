@@ -79,7 +79,7 @@ test.describe('B14 recording through the microphone (F54)', () => {
       await registerWithInvite(admin, inviteUrl, 'Test Imam', 'en');
       await admin.getByRole('checkbox', { name: 'I have read and I agree' }).check();
       await admin.getByRole('button', { name: 'Continue' }).click();
-      const tile = admin.getByRole('button', { name: 'Hadith / Ayah', exact: true });
+      const tile = admin.getByRole('button', { name: 'Hadith / Ayah / Dua', exact: true });
       await expect(tile).toBeVisible();
       const timings = await admin.request.put(`${ADMIN_URL}/api/admin/masjids/${masjidId}/timings`, {
         headers: { ...CSRF, 'If-Match': '"0"' },

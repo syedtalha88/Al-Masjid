@@ -4856,3 +4856,10 @@ A third masjid role, `member`, next to `owner` and `editor`: a helper who may sp
 - **Alerts:** when moderation removes a post, the owners, the editors and the person who posted it are told; other members are not.
 - **Adding one:** Super Admin → masjid → Add admin → role "Community member". They count in the limit of 5 per masjid. A role cannot be changed in the app: remove the person and invite them again.
 - **Considered:** letting a member's posts wait for an owner's approval. Not built: the Super Admin adds members by hand, the moderation tools cover the rest, and a waiting list is one more thing for an imam to look after.
+
+### #254 — Dua of the day — ACCEPTED (owner request, 25 Dec 2026)
+**Owner:** on top of the user's Home, the dua of the day of whichever masjid adds one.
+- **Admin:** a third choice, Dua, beside Hadith and Ayah in B6. Only verified library entries (or the masjid's own voice note, #213), as before; never typed text. Suggested are general duas: those of the categories *illness* and *inteqal* belong to a dua request and are found only through "Choose another".
+- **Musalli Home:** one card above "My masjids": the newest dua a followed masjid shared **today** (IST); without one, today's hadith, else today's ayah; without any, no card. Two lines of the text, the masjid's name; a tap opens the post. The masjid's "Hadith & Quran" page has a third tab, Dua.
+- **Names:** `daily.kind = 'dua'` (migration 0039). In lists and notifications it is "Dua of the Day" (`item.dailyDua`), so it cannot be mistaken for a "Request for Dua" (`item.dua`).
+- **Old app versions:** a phone that still runs the previous version cannot read a feed page with the new kind until it has updated itself, which happens on the next open. Accepted before launch.

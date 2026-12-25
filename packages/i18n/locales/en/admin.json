@@ -102,7 +102,7 @@
     "tiles": {
       "prayerTimes": "Prayer Times",
       "notice": "Notice",
-      "hadithAyah": "Hadith / Ayah",
+      "hadithAyah": "Hadith / Ayah / Dua",
       "dua": "Dua Request",
       "donation": "Donation Drive",
       "chanda": "Chanda",
@@ -144,7 +144,7 @@
       "notice": "Tell everyone something: closures, events, programmes",
       "video": "Share a bayan from YouTube",
       "bloodCamp": "Announce a blood donation camp",
-      "hadithAyah": "Today's hadith or ayah from the checked library",
+      "hadithAyah": "Today's hadith, ayah or dua from the checked library",
       "adhkar": "Dhikr shown to musallis after each salah",
       "ruqyah": "Ruqyah duas and recordings for the masjid",
       "dua": "Ask for duas for someone ill or someone who passed away",
@@ -478,11 +478,12 @@
     "startAgain": "Choose a notice"
   },
   "daily": {
-    "title": "Hadith / Ayah",
+    "title": "Hadith / Ayah / Dua",
     "chooseTitle": "Choose what to share today",
-    "kinds": "Hadith or Ayah",
+    "kinds": "Hadith, Ayah or Dua",
     "hadith": "Hadith",
     "ayah": "Ayah",
+    "dua": "Dua",
     "suggestion": "Today’s suggestion",
     "useThis": "Use this",
     "chooseAnother": "Choose another",
@@ -492,11 +493,14 @@
     "voiceRequired": "Add the voice note to continue.",
     "todayHadith": "You already shared a hadith today. If you publish another, followers will see both.",
     "todayAyah": "You already shared an ayah today. If you publish another, followers will see both.",
+    "todayDua": "You already shared a dua today. If you publish another, followers will see both.",
     "noneHadith": "No hadith in the library yet",
     "noneAyah": "No ayah in the library yet",
+    "noneDua": "No dua in the library yet",
     "noneBody": "The Masjid Connect team adds checked hadith and ayat. Please look again later.",
     "searchHadith": "Choose a hadith",
     "searchAyah": "Choose an ayah",
+    "searchDua": "Choose a dua",
     "search": "Search",
     "topics": "Topics",
     "allTopics": "All",
@@ -509,7 +513,7 @@
     "note": "Note from the masjid",
     "noteHint": "Optional. A few words for your followers.",
     "lostTitle": "This post was not kept",
-    "lostBody": "Please choose the hadith or ayah again.",
+    "lostBody": "Please choose the hadith, ayah or dua again.",
     "startAgain": "Choose again"
   },
   "dua": {
@@ -562,7 +566,7 @@
     "types": {
       "all": "All",
       "announcement": "Notices",
-      "daily_content": "Hadith / Ayah",
+      "daily_content": "Hadith / Ayah / Dua",
       "dua_request": "Dua requests",
       "timing_update": "Timing updates"
     },

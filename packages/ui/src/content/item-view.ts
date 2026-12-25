@@ -4,9 +4,19 @@ import type { Locale } from '@mc/i18n/locales';
 import type { FeedItem, NoticeTemplate } from '@mc/shared/contracts/public';
 
 export type ItemKind =
-  'announcement' | 'event' | 'facilities' | 'timing' | 'hadith' | 'ayah' | 'dua' | 'campaign' | 'chanda' | 'video';
+  | 'announcement'
+  | 'event'
+  | 'facilities'
+  | 'timing'
+  | 'hadith'
+  | 'ayah'
+  | 'dailyDua'
+  | 'dua'
+  | 'campaign'
+  | 'chanda'
+  | 'video';
 
-/** The list category of an item (decides its icon circle). */
+/** The list category of an item (decides its icon circle). `dailyDua`: the dua of the day; `dua`: a request for dua. */
 export function itemKind(item: FeedItem): ItemKind {
   switch (item.type) {
     case 'announcement': {
@@ -16,7 +26,7 @@ export function itemKind(item: FeedItem): ItemKind {
     case 'timing_update':
       return 'timing';
     case 'daily_content':
-      return item.daily?.kind ?? 'hadith';
+      return item.daily?.kind === 'dua' ? 'dailyDua' : (item.daily?.kind ?? 'hadith');
     case 'dua_request':
       return 'dua';
     case 'campaign':

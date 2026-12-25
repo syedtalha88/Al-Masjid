@@ -13,6 +13,7 @@ import {
   CALC_METHOD,
   CAMPAIGN_PURPOSE,
   CAMPAIGN_STATUS,
+  DAILY_KIND,
   DHIKR_OCCASION,
   DUA_CATEGORY,
   ITEM_TYPE,
@@ -432,7 +433,7 @@ export const itemOf = (doc: Document, library: ReadonlyMap<string, PublicLibrary
         })
       : undefined,
     daily: daily
-      ? compact({ kind: oneOf(daily, 'kind', ['hadith', 'ayah'] as const), note: text(daily, 'note'), library: entry })
+      ? compact({ kind: oneOf(daily, 'kind', DAILY_KIND), note: text(daily, 'note'), library: entry })
       : undefined,
     dua: dua
       ? compact({

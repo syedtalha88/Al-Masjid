@@ -76,6 +76,10 @@ export function AnnouncementItemCard({ item, templates, now, masjid, onPress }: 
   );
 }
 
+/** The headings per kind: published today, and a voice note alone. */
+const DAILY_TODAY = { hadith: 'todayHadith', ayah: 'todayAyah', dua: 'todayDua' } as const;
+const DAILY_VOICE = { hadith: 'voiceHadith', ayah: 'voiceAyah', dua: 'voiceDua' } as const;
+
 export interface DailyItemCardProps {
   readonly item: FeedItem;
   /** The newest of its kind: the large card with art. */
@@ -91,7 +95,7 @@ export interface DailyItemCardProps {
 }
 
 /**
- * A8: a hadith / ayah from the verified library with the masjid's note, or the masjid's voice note alone (DECISIONS
+ * A8: a hadith / ayah / dua from the verified library with the masjid's note, or the masjid's voice note alone (DECISIONS
  * #213 — no text, a heading and the player); `null` with neither.
  */
 export function DailyItemCard({
@@ -107,15 +111,15 @@ export function DailyItemCard({
   const { t } = useTranslation('content');
   const { locale, format } = useLocale();
   const library = item.daily?.library;
-  const ayah = item.daily?.kind === 'ayah';
+  const kind = item.daily?.kind ?? 'hadith';
   if (!library) {
     if (!item.voice) return null;
     return (
       <HadithCard
         variant={hero ? 'hero' : 'regular'}
-        heading={t(ayah ? 'voiceAyah' : 'voiceHadith')}
+        heading={t(DAILY_VOICE[kind])}
         date={format.date(new Date(item.publishedAt), 'medium')}
-        todayLabel={today ? t(ayah ? 'todayAyah' : 'todayHadith') : undefined}
+        todayLabel={today ? t(DAILY_TODAY[kind]) : undefined}
         note={item.daily?.note ? { label: t('noteFromMasjid'), text: item.daily.note } : undefined}
         voice={voice}
         saved={saved}
@@ -140,7 +144,7 @@ export function DailyItemCard({
       italic={locale === 'en' || text.fallback}
       reference={library.reference}
       date={format.date(new Date(item.publishedAt), 'medium')}
-      todayLabel={today ? t(ayah ? 'todayAyah' : 'todayHadith') : undefined}
+      todayLabel={today ? t(DAILY_TODAY[kind]) : undefined}
       note={item.daily?.note ? { label: t('noteFromMasjid'), text: item.daily.note } : undefined}
       voice={voice}
       saved={saved}

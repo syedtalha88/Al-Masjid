@@ -1,7 +1,16 @@
 import type { ActiveMasjidBundle, FeedItem, LibraryEntry, SpecialDate } from '@mc/shared/contracts/public';
 import { describe, expect, it } from 'vitest';
 
-import { adhkarView, eidView, hasUnseen, mergeRecent, prayerView, ramadanView, scheduleOf } from '../home-view.ts';
+import {
+  adhkarView,
+  dailyToday,
+  eidView,
+  hasUnseen,
+  mergeRecent,
+  prayerView,
+  ramadanView,
+  scheduleOf,
+} from '../home-view.ts';
 
 // 07 A2 Home view model: strip day + highlighted cell, next jamaat across prayer boundaries (incl. Friday Jumu'ah and
 // after Isha), Ramadan and Eid cards, recent updates. Fixed jamaat times keep the expectations independent of the
@@ -208,6 +217,60 @@ describe('eidView', () => {
       eidView([bundle({ specialDates: [{ ...special(THURSDAY), times: [] }] })], ist(THURSDAY, '09:00')),
     ).toBeNull();
     expect(eidView([bundle({ specialDates: [special(THURSDAY)] })], ist(THURSDAY, '23:00'))?.inDays).toBe(0);
+  });
+});
+
+describe('dailyToday (DECISIONS #254)', () => {
+  const daily = (publicId: string, kind: 'hadith' | 'ayah' | 'dua', at: Date, voiceOnly = false): FeedItem => ({
+    publicId,
+    publishedAt: at.toISOString(),
+    masjidId: '00000000-0000-4000-8000-000000000001',
+    type: 'daily_content',
+    audience: 'everyone',
+    isImportant: false,
+    ...(voiceOnly ? { voice: { key: 'm/x/a/y', durationS: 5 } } : {}),
+    daily: {
+      kind,
+      ...(voiceOnly
+        ? {}
+        : {
+            library: {
+              id: 'x',
+              kind,
+              arabic: 'نص تجريبي للاختبار',
+              transliteration: {},
+              translation: { en: 'Sample translation text for development.' },
+              reference: 'DEV-1',
+              sourceName: 'Development fixture',
+              sourceLicense: 'N/A',
+            },
+          }),
+    },
+  });
+  const now = ist(THURSDAY, '12:00');
+  const pick = (...items: FeedItem[]) => dailyToday(items, now)?.publicId ?? null;
+
+  it('the newest dua of today, before a hadith and an ayah', () => {
+    expect(
+      pick(
+        daily('ayah', 'ayah', ist(THURSDAY, '11:00')),
+        daily('hadith', 'hadith', ist(THURSDAY, '11:30')),
+        daily('old', 'dua', ist(THURSDAY, '00:05')),
+        daily('new', 'dua', ist(THURSDAY, '06:00')),
+      ),
+    ).toBe('new');
+    expect(pick(daily('ayah', 'ayah', ist(THURSDAY, '11:00')), daily('hadith', 'hadith', ist(THURSDAY, '09:00')))).toBe(
+      'hadith',
+    );
+    expect(pick(daily('voice', 'dua', ist(THURSDAY, '09:00'), true))).toBe('voice');
+  });
+
+  it('nothing from yesterday (IST), nothing without text or voice, no other post', () => {
+    expect(pick()).toBeNull();
+    expect(pick(daily('yesterday', 'dua', ist('2026-10-21', '23:59')))).toBeNull();
+    expect(pick({ ...daily('empty', 'dua', now), daily: { kind: 'dua' } })).toBeNull();
+    const { daily: _daily, ...notice } = daily('notice', 'dua', now);
+    expect(pick({ ...notice, type: 'announcement' })).toBeNull();
   });
 });
 

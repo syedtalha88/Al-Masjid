@@ -92,7 +92,7 @@ admin,home.noMasjidBody,You are not an admin of any masjid yet. The Masjid Conne
 admin,home.account,My account,నా ఖాతా,no
 admin,home.tiles.prayerTimes,Prayer Times,నమాజ్ సమయాలు,no
 admin,home.tiles.notice,Notice,ప్రకటన,no
-admin,home.tiles.hadithAyah,Hadith / Ayah,హదీస్ / ఆయత్,no
+admin,home.tiles.hadithAyah,Hadith / Ayah / Dua,హదీస్ / ఆయత్ / దువా,no
 admin,home.tiles.dua,Dua Request,దువా అభ్యర్థన,no
 admin,home.tiles.donation,Donation Drive,విరాళ సేకరణ,no
 admin,home.tiles.chanda,Chanda,చందా,no
@@ -128,7 +128,7 @@ admin,home.tileHints.specialDates,"Eid, Taraweeh, Shab-e-Barat and Ramadan Sehri
 admin,home.tileHints.notice,"Tell everyone something: closures, events, programmes","అందరికీ ఏదైనా చెప్పండి: మూసివేత, కార్యక్రమాలు",no
 admin,home.tileHints.video,Share a bayan from YouTube,YouTube నుండి బయాన్ పంచుకోండి,no
 admin,home.tileHints.bloodCamp,Announce a blood donation camp,రక్తదాన శిబిరాన్ని ప్రకటించండి,no
-admin,home.tileHints.hadithAyah,Today's hadith or ayah from the checked library,పరిశీలించిన లైబ్రరీ నుండి నేటి హదీస్ లేదా ఆయత్,no
+admin,home.tileHints.hadithAyah,"Today's hadith, ayah or dua from the checked library","పరిశీలించిన లైబ్రరీ నుండి నేటి హదీస్, ఆయత్ లేదా దువా",no
 admin,home.tileHints.adhkar,Dhikr shown to musallis after each salah,ప్రతి నమాజ్ తర్వాత ముసల్లీలకు కనిపించే అజ్కార్,no
 admin,home.tileHints.ruqyah,Ruqyah duas and recordings for the masjid,"మస్జిద్ రుఖ్యా దువాలు, రికార్డింగ్‌లు",no
 admin,home.tileHints.dua,Ask for duas for someone ill or someone who passed away,అనారోగ్యంతో ఉన్నవారి లేదా మరణించినవారి కోసం దువా కోరండి,no
@@ -431,11 +431,12 @@ admin,notice.publishWithout,Publish without notifying,తెలియజేయ�
 admin,notice.lostTitle,This notice was not kept,ఈ ప్రకటన ఉంచబడలేదు,no
 admin,notice.lostBody,Please choose the notice again.,దయచేసి ప్రకటనను మళ్ళీ ఎంచుకోండి.,no
 admin,notice.startAgain,Choose a notice,ప్రకటనను ఎంచుకోండి,no
-admin,daily.title,Hadith / Ayah,హదీస్ / ఆయత్,no
+admin,daily.title,Hadith / Ayah / Dua,హదీస్ / ఆయత్ / దువా,no
 admin,daily.chooseTitle,Choose what to share today,ఈ రోజు ఏమి పంచుకోవాలో ఎంచుకోండి,no
-admin,daily.kinds,Hadith or Ayah,హదీస్ లేదా ఆయత్,no
+admin,daily.kinds,"Hadith, Ayah or Dua","హదీస్, ఆయత్ లేదా దువా",no
 admin,daily.hadith,Hadith,హదీస్,no
 admin,daily.ayah,Ayah,ఆయత్,no
+admin,daily.dua,Dua,దువా,no
 admin,daily.suggestion,Today’s suggestion,నేటి సూచన,no
 admin,daily.useThis,Use this,ఇదే ఎంచుకోండి,no
 admin,daily.chooseAnother,Choose another,మరొకటి ఎంచుకోండి,no
@@ -445,11 +446,14 @@ admin,daily.voiceOnlyChosen,Your voice note — record it or choose a file below
 admin,daily.voiceRequired,Add the voice note to continue.,కొనసాగడానికి వాయిస్ నోట్ జోడించండి.,no
 admin,daily.todayHadith,"You already shared a hadith today. If you publish another, followers will see both.",మీరు ఈ రోజు ఇప్పటికే ఒక హదీస్ పంచుకున్నారు. మరొకటి ప్రచురిస్తే ఫాలోవర్లు రెండూ చూస్తారు.,no
 admin,daily.todayAyah,"You already shared an ayah today. If you publish another, followers will see both.",మీరు ఈ రోజు ఇప్పటికే ఒక ఆయత్ పంచుకున్నారు. మరొకటి ప్రచురిస్తే ఫాలోవర్లు రెండూ చూస్తారు.,no
+admin,daily.todayDua,"You already shared a dua today. If you publish another, followers will see both.",మీరు ఈ రోజు ఇప్పటికే ఒక దువా పంచుకున్నారు. మరొకటి ప్రచురిస్తే ఫాలోవర్లు రెండూ చూస్తారు.,no
 admin,daily.noneHadith,No hadith in the library yet,లైబ్రరీలో ఇంకా హదీస్ లేదు,no
 admin,daily.noneAyah,No ayah in the library yet,లైబ్రరీలో ఇంకా ఆయత్ లేదు,no
+admin,daily.noneDua,No dua in the library yet,లైబ్రరీలో ఇంకా దువా లేదు,no
 admin,daily.noneBody,The Masjid Connect team adds checked hadith and ayat. Please look again later.,"Masjid Connect బృందం సరిచూసిన హదీసులు, ఆయతులు చేరుస్తుంది. దయచేసి తర్వాత మళ్ళీ చూడండి.",no
 admin,daily.searchHadith,Choose a hadith,హదీస్ ఎంచుకోండి,no
 admin,daily.searchAyah,Choose an ayah,ఆయత్ ఎంచుకోండి,no
+admin,daily.searchDua,Choose a dua,దువా ఎంచుకోండి,no
 admin,daily.search,Search,వెతకండి,no
 admin,daily.topics,Topics,అంశాలు,no
 admin,daily.allTopics,All,అన్నీ,no
@@ -462,7 +466,7 @@ admin,daily.chosen,You chose,మీరు ఎంచుకున్నది,no
 admin,daily.note,Note from the masjid,మస్జిద్ నుండి గమనిక,no
 admin,daily.noteHint,Optional. A few words for your followers.,తప్పనిసరి కాదు. ఫాలోవర్ల కోసం కొన్ని మాటలు.,no
 admin,daily.lostTitle,This post was not kept,ఈ పోస్ట్ ఉంచబడలేదు,no
-admin,daily.lostBody,Please choose the hadith or ayah again.,దయచేసి హదీస్ లేదా ఆయత్‌ను మళ్ళీ ఎంచుకోండి.,no
+admin,daily.lostBody,"Please choose the hadith, ayah or dua again.","దయచేసి హదీస్, ఆయత్ లేదా దువాను మళ్ళీ ఎంచుకోండి.",no
 admin,daily.startAgain,Choose again,మళ్ళీ ఎంచుకోండి,no
 admin,dua.title,Dua Request,దువా విన్నపం,no
 admin,dua.categoryTitle,Who is the dua for?,దువా ఎవరి కోసం?,no
@@ -500,7 +504,7 @@ admin,posts.title,My Posts,నా పోస్ట్‌లు,no
 admin,posts.filter,Type of post,పోస్ట్ రకం,no
 admin,posts.types.all,All,అన్నీ,no
 admin,posts.types.announcement,Notices,ప్రకటనలు,no
-admin,posts.types.daily_content,Hadith / Ayah,హదీస్ / ఆయత్,no
+admin,posts.types.daily_content,Hadith / Ayah / Dua,హదీస్ / ఆయత్ / దువా,no
 admin,posts.types.dua_request,Dua requests,దువా విన్నపాలు,no
 admin,posts.types.timing_update,Timing updates,సమయ మార్పులు,no
 admin,posts.status.published,Published,ప్రచురించబడింది,no
@@ -1132,6 +1136,7 @@ common,item.facilities,Facilities,సౌకర్యాలు,no
 common,item.timing,Timing update,సమయ మార్పు,no
 common,item.hadith,Today’s Hadith,నేటి హదీస్,no
 common,item.ayah,Today’s Ayah,నేటి ఆయత్,no
+common,item.dailyDua,Dua of the Day,నేటి దువా,no
 common,item.dua,Request for Dua,దువా విన్నపం,no
 common,item.campaign,Donation campaign,విరాళాల ప్రచారం,no
 common,item.chanda,Weekly chanda,వారపు చందా,no
@@ -1215,7 +1220,7 @@ content,announcements,Announcements,ప్రకటనలు,no
 content,hadithQuran,Hadith & Quran,హదీస్ & ఖుర్ఆన్,no
 content,duaRequests,Dua Requests,దువా విన్నపాలు,no
 content,filters,Filter by category,వర్గం ప్రకారం వడపోయండి,no
-content,kinds,Hadith or Quran,హదీస్ లేదా ఖుర్ఆన్,no
+content,kinds,"Hadith, Quran or Dua","హదీస్, ఖుర్ఆన్ లేదా దువా",no
 content,chip.all,All,అన్నీ,no
 content,chip.general,General,సాధారణం,no
 content,chip.event,Events,కార్యక్రమాలు,no
@@ -1234,10 +1239,13 @@ content,tag.inteqal,Inteqal,ఇంతెకాల్,no
 content,tag.other,Other,ఇతర,no
 content,hadith,Hadith,హదీస్,no
 content,quran,Quran,ఖుర్ఆన్,no
+content,dailyDua,Dua,దువా,no
 content,todayHadith,Today’s Hadith,నేటి హదీస్,no
 content,todayAyah,Today’s Ayah,నేటి ఆయత్,no
+content,todayDua,Dua of the Day,నేటి దువా,no
 content,voiceAyah,Quran recitation from the masjid,మస్జిద్ నుండి ఖురాన్ పఠనం,no
 content,voiceHadith,A hadith read by the masjid,మస్జిద్ చదివిన హదీస్,no
+content,voiceDua,A dua recited by the masjid,మస్జిద్ చదివిన దువా,no
 content,quoted,“{text}”,“{text}”,no
 content,english,English,ఇంగ్లీష్,no
 content,noteFromMasjid,Note from masjid,మస్జిద్ నుండి గమనిక,no

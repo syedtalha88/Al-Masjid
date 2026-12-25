@@ -74,7 +74,7 @@ test.describe('B6 hadith / ayah publisher (T3.7)', () => {
       await registerWithInvite(admin, inviteUrl, 'Test Imam', 'en');
       await admin.getByRole('checkbox', { name: 'I have read and I agree' }).check();
       await admin.getByRole('button', { name: 'Continue' }).click();
-      const tile = admin.getByRole('button', { name: 'Hadith / Ayah', exact: true });
+      const tile = admin.getByRole('button', { name: 'Hadith / Ayah / Dua', exact: true });
       // The screen on top (covered screens stay mounted, inert, under pushed ones).
       const top = admin.locator('section[data-screen]:not([inert])');
       await expect(tile).toBeVisible(); // the undertaking is accepted

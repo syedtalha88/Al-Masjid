@@ -142,7 +142,7 @@ Indexes: `{follow_code:1}` unique · `{status:1, created_at:-1}` · `{name:1}` (
 | removed_reason | string ≤300, optional | moderation |
 | purge_after | Date, optional | removed/deleted + 180 days (§5) |
 | announcement | `{category announcement_category, event_at? Date}` | type = announcement / timing_update (system templates) |
-| daily | `{library_id UUID, kind 'hadith'|'ayah', note? ≤200}` | type = daily_content |
+| daily | `{library_id UUID, kind 'hadith'|'ayah'|'dua' (#254), note? ≤200}` | type = daily_content |
 | dua | `{category dua_category, person_name? ≤80, name_private bool default true, library_id UUID, janaza_at? Date, janaza_place? ≤120, archived_at? Date}` | type = dua_request |
 | campaign | `{purpose campaign_purpose, target_paise long ≥ 100000, received_paise long ≥ 0 default 0, received_updated_at?, received_updated_by?, starts_on date, ends_on? date, status campaign_status, payment_profile_id UUID (snapshot reference at creation), cover_key?, cover_thumbhash?}` | type = campaign |
 | chanda | `{chanda_week_id UUID}` | type = chanda_update |

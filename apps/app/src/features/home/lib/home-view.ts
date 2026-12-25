@@ -182,3 +182,24 @@ export function hasUnseen(
 ): boolean {
   return items.some((item) => isUnseen(item, seenAt, read));
 }
+
+/** On top of Home the dua of the day comes first, then a hadith, then an ayah (DECISIONS #254). */
+const DAILY_RANK = { dua: 0, hadith: 1, ayah: 2 } as const;
+
+/**
+ * What a followed masjid shared today (IST) as its dua, hadith or ayah of the day: one item for the top of Home.
+ *
+ * @returns the newest dua, else the newest hadith, else the newest ayah; `null` when nobody shared one today (a post
+ *   without its library text and without a voice note has nothing to show and is left out).
+ */
+export function dailyToday(items: readonly FeedItem[], now: Date): FeedItem | null {
+  const today = calendarDateInZone(now);
+  let best: FeedItem | null = null;
+  for (const item of items) {
+    if (!item.daily || (!item.daily.library && !item.voice)) continue;
+    if (calendarDateInZone(new Date(item.publishedAt)) !== today) continue;
+    const rank = best?.daily ? DAILY_RANK[item.daily.kind] - DAILY_RANK[best.daily.kind] : -1;
+    if (rank < 0 || (rank === 0 && best !== null && item.publishedAt > best.publishedAt)) best = item;
+  }
+  return best;
+}
