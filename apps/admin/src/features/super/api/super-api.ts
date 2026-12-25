@@ -135,7 +135,7 @@ export const superApi = {
     call(`${SUPER_API}/admins/${id(adminId)}/revoke-sessions`, countSchema, { method: 'POST' }),
   revokePasskeys: (adminId: string) =>
     call(`${SUPER_API}/admins/${id(adminId)}/revoke-passkeys`, countSchema, { method: 'POST' }),
-  /** `deletionRequested`: because of the deletion request the screen shows; refused when they took it back meanwhile (#249). */
+  /** `deletionRequested`: because of the deletion request the screen shows; refused when it was taken back (DECISIONS #249). */
   removeAdmin: (adminId: string, masjidId: string, deletionRequested: boolean) =>
     call(
       `${SUPER_API}/admins/${id(adminId)}/masjids/${id(masjidId)}${query(deletionRequested ? { deletionRequested: 'true' } : {})}`,
