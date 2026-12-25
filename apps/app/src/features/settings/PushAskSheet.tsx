@@ -2,9 +2,11 @@
 // followed — Android in any mode, iPhone only inside the installed app. "Turn on" asks the browser (this tap is the
 // gesture it needs); "Not now" is remembered, and Settings → Notifications still offers it. Lazy chunk.
 import { useTranslation } from '@mc/i18n/react';
+import { BRAND } from '@mc/shared/brand';
 import { Button, IconCircle, Sheet } from '@mc/ui/components';
 import { BellIcon } from '@mc/ui/icons';
-import { useState } from 'react';
+import { PermissionSteps } from '@mc/ui/permission';
+import { useEffect, useRef, useState } from 'react';
 
 import { usePushControls } from './hooks/usePushControls.ts';
 
@@ -16,6 +18,15 @@ export default function PushAskSheet({ onClose }: { readonly onClose: () => void
     setOpen(false);
     onClose();
   };
+  // Allowed in the phone's settings meanwhile: done.
+  const closeRef = useRef(close);
+  useEffect(() => {
+    closeRef.current = close;
+  });
+  useEffect(() => {
+    if (push.refused || push.status !== 'on') return;
+    closeRef.current();
+  }, [push.refused, push.status]);
   const later = () => {
     void push.decline().finally(close);
   };
@@ -32,7 +43,10 @@ export default function PushAskSheet({ onClose }: { readonly onClose: () => void
             fullWidth
             loading={push.busy}
             onPress={() => {
-              void push.enable().finally(close);
+              // Stays open with the steps when the phone never asked, or with the error when it failed (#255).
+              void push.enable().then((outcome) => {
+                if (outcome === 'on' || outcome === 'answered') close();
+              });
             }}
           >
             {t('push.askAllow')}
@@ -48,6 +62,12 @@ export default function PushAskSheet({ onClose }: { readonly onClose: () => void
           <BellIcon size={28} />
         </IconCircle>
         <p className="type-body text-text-secondary">{t('push.intro')}</p>
+        {push.refused ? <PermissionSteps what="notifications" app={BRAND.shortName} /> : null}
+        {push.failed ? (
+          <p role="alert" className="type-footnote text-danger">
+            {t('push.error')}
+          </p>
+        ) : null}
       </div>
     </Sheet>
   );

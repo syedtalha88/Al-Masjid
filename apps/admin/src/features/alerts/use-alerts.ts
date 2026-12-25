@@ -3,7 +3,8 @@
 // later phases). The browser prompt follows a tap only; the subscription is sent again on every app open (the server
 // keeps one per session and ≤ 5 phones per admin, and another admin signed in on this browser gets a fresh subscription — 409).
 import { ProblemError } from '@mc/shared/http';
-import { useEffect, useState } from 'react';
+import { askForNotifications, readyPushManager, watchAllowed } from '@mc/ui/permission';
+import { useEffect, useRef, useState } from 'react';
 
 import { authApi } from '../auth/api/auth-api.ts';
 
@@ -20,8 +21,6 @@ const supported = (): boolean =>
 const iosBrowserTab = (): boolean =>
   /iP(hone|od|ad)/.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches;
 
-const manager = async () => (await navigator.serviceWorker.ready).pushManager;
-
 const bodyOf = (subscription: PushSubscription) => {
   const json = subscription.toJSON();
   const p256dh = json.keys?.['p256dh'];
@@ -37,7 +36,9 @@ async function send(subscription: PushSubscription): Promise<void> {
   } catch (error) {
     if (!(error instanceof ProblemError && error.problem.code === 'PUSH_ENDPOINT_IN_USE')) throw error;
     await subscription.unsubscribe();
-    const fresh = await (await manager()).subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey() });
+    const fresh = await (
+      await readyPushManager()
+    ).subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey() });
     await authApi.savePush(bodyOf(fresh));
   }
 }
@@ -47,20 +48,23 @@ async function statusNow(): Promise<AlertStatus> {
   if (iosBrowserTab()) return 'install-first';
   if (Notification.permission === 'denied') return 'blocked';
   if (Notification.permission !== 'granted') return 'off';
-  return (await (await manager()).getSubscription()) ? 'on' : 'off';
+  const subscription = await readyPushManager()
+    .then((manager) => manager.getSubscription())
+    .catch(() => null);
+  return subscription ? 'on' : 'off';
 }
 
 /** Re-sends an existing subscription after sign-in / on app open (never prompts). */
 export async function refreshAlertSubscription(): Promise<void> {
   if (!supported() || Notification.permission !== 'granted') return;
-  const subscription = await (await manager()).getSubscription();
+  const subscription = await (await readyPushManager()).getSubscription();
   if (subscription) await send(subscription);
 }
 
 /** Stops alerts on this phone before signing out (best effort: the session is about to end). */
 export async function stopAlertsOnSignOut(): Promise<void> {
   if (!supported()) return;
-  const subscription = await (await manager()).getSubscription().catch(() => null);
+  const subscription = await (await readyPushManager()).getSubscription().catch(() => null);
   if (!subscription) return;
   await authApi.removePush(subscription.endpoint).catch(() => undefined);
   await subscription.unsubscribe().catch(() => false);
@@ -70,6 +74,8 @@ export function useAlerts() {
   const [status, setStatus] = useState<AlertStatus>('off');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Tried here, and the phone did not allow it (or never asked): the screen shows how to allow it (DECISIONS #255).
+  const [refused, setRefused] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -99,25 +105,36 @@ export function useAlerts() {
     }
   };
 
+  /** From a tap only: asks the browser, subscribes, sends the subscription. */
+  const enable = () =>
+    run(async () => {
+      const permission =
+        Notification.permission === 'default' ? (await askForNotifications()).permission : Notification.permission;
+      setRefused(permission !== 'granted');
+      if (permission !== 'granted') return;
+      const pushManager = await readyPushManager();
+      const subscription =
+        (await pushManager.getSubscription()) ??
+        (await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey() }));
+      await send(subscription);
+    });
+
+  // Allowed in the phone's settings after a try here: finish turning them on without another tap.
+  const enableRef = useRef(enable);
+  useEffect(() => {
+    enableRef.current = enable;
+  });
+  useEffect(() => (refused ? watchAllowed('notifications', () => void enableRef.current()) : undefined), [refused]);
+
   return {
     status,
     busy,
     failed,
-    /** From a tap only: asks the browser, subscribes, sends the subscription. */
-    enable: () =>
-      run(async () => {
-        const permission =
-          Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
-        if (permission !== 'granted') return;
-        const pushManager = await manager();
-        const subscription =
-          (await pushManager.getSubscription()) ??
-          (await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey() }));
-        await send(subscription);
-      }),
+    refused,
+    enable,
     disable: () =>
       run(async () => {
-        const subscription = await (await manager()).getSubscription();
+        const subscription = await (await readyPushManager()).getSubscription();
         if (!subscription) return;
         await authApi.removePush(subscription.endpoint);
         await subscription.unsubscribe();

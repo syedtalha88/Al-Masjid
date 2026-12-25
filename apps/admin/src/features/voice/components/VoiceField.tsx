@@ -4,8 +4,10 @@
 // audio file"; play the recording back, "Use this" (measured and uploaded) or "Record again". An attached note shows the
 // player, "Remove voice note" and — for a Ruqyah recording only — its title field (posts ask for none: DECISIONS #213).
 import { useTranslation } from '@mc/i18n/react';
+import { BRAND } from '@mc/shared/brand';
 import { AUDIO_MAX_BYTES } from '@mc/shared/contracts';
 import { Button, Checkbox, Dialog, Spinner, TextField, useToast, VoiceNote } from '@mc/ui/components';
+import { PermissionSteps } from '@mc/ui/permission';
 import { useMutation } from '@tanstack/react-query';
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -219,6 +221,7 @@ export function VoiceField({ masjidId, voice, onVoice, title }: VoiceFieldProps)
             </div>
           ) : (
             <div className="flex flex-col gap-3">
+              {recorder.state === 'denied' ? <PermissionSteps what="microphone" app={BRAND.adminShortName} /> : null}
               {failure ? (
                 <p className="type-footnote text-text-secondary" role="status">
                   {t(failure)}
@@ -227,6 +230,7 @@ export function VoiceField({ masjidId, voice, onVoice, title }: VoiceFieldProps)
               <Button
                 size="lg"
                 fullWidth
+                loading={recorder.state === 'asking'}
                 onPress={() => {
                   ask('record');
                 }}

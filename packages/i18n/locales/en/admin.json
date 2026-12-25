@@ -649,7 +649,7 @@
     "again": "Record again",
     "remove": "Remove voice note",
     "uploading": "Uploading the voice note…",
-    "denied": "The microphone is not allowed. Allow it in the browser settings, or choose an audio file.",
+    "denied": "Or choose an audio file from this phone.",
     "tooLong": "Voice notes can be at most 10 minutes long.",
     "unreadable": "This audio type can't be used here. Choose an M4A, MP3, WAV, OGG or WebM file, or record here.",
     "rights": "This masjid recorded this or may share it",
@@ -826,7 +826,6 @@
     "alerts": "Alerts on this phone",
     "alertsHint": "Get an alert here when something needs you (for example a security check).",
     "alertsOn": "Alerts are on for this phone.",
-    "alertsBlocked": "Notifications are blocked for this app in the phone settings.",
     "alertsUnsupported": "This browser cannot show alerts.",
     "alertsInstallFirst": "On iPhone, alerts work only in the installed app.",
     "alertsFailed": "Could not change alerts. Please try again."

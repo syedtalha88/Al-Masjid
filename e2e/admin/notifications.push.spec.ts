@@ -353,7 +353,9 @@ for (const locale of APP_LOCALES) {
         const blocked = await phone.newPage();
         await blocked.goto(`${APP_URL}/settings/notifications`);
         await expect(screen(blocked).locator('#push-heading').locator('..')).toContainText(t('push.status.blocked'));
-        await expect(screen(blocked).getByText(t('push.blockedTitle'))).toBeVisible();
+        const steps = screen(blocked).locator('[data-permission-steps="notifications"]');
+        await expect(steps).toContainText(label(locale, 'permission', 'title.notifications'));
+        await expect(steps.getByRole('button', { name: label(locale, 'permission', 'again') })).toBeVisible();
         await expect(screen(blocked).getByRole('button', { name: t('push.turnOn') })).toHaveCount(0);
         await expect(blocked.locator('html')).toHaveAttribute('dir', locale === 'ur' ? 'rtl' : 'ltr');
         await shot(blocked, 'a15-notifications-blocked');

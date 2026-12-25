@@ -6,6 +6,7 @@ import { BRAND } from '@mc/shared/brand';
 import { Button, IconCircle, InfoNote, IosInstallGuide, Switch, Tag, type Tone, useToast } from '@mc/ui/components';
 import { BellIcon } from '@mc/ui/icons';
 import { Screen } from '@mc/ui/navigation';
+import { PermissionSteps } from '@mc/ui/permission';
 import { useState } from 'react';
 
 import { useAppData, useDeviceSelector } from '../../lib/data.tsx';
@@ -40,12 +41,6 @@ function Notifications() {
   const { t } = useTranslation('settings');
   const push = usePushControls();
   const [guide, setGuide] = useState(false);
-  const blockedSteps =
-    push.platform === 'ios'
-      ? t('push.blockedIos', { app: BRAND.name })
-      : push.platform === 'android'
-        ? t('push.blockedAndroid')
-        : t('push.blockedDesktop');
 
   return (
     <Screen title={t('push.title')}>
@@ -73,11 +68,13 @@ function Notifications() {
               {t('push.turnOff')}
             </Button>
           ) : null}
-          {push.status === 'blocked' ? (
-            <InfoNote>
-              <span className="block type-callout text-text">{t('push.blockedTitle')}</span>
-              {blockedSteps}
-            </InfoNote>
+          {push.status === 'blocked' || (push.refused && push.status === 'off') ? (
+            <PermissionSteps
+              what="notifications"
+              app={BRAND.shortName}
+              busy={push.busy}
+              {...(push.status === 'blocked' ? { onRetry: () => void push.enable() } : {})}
+            />
           ) : null}
           {push.status === 'install-first' ? (
             <>

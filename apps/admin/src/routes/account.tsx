@@ -1,4 +1,5 @@
 import { useLocale, useTranslation } from '@mc/i18n/react';
+import { BRAND } from '@mc/shared/brand';
 import type { InviteLink } from '@mc/shared/contracts';
 import {
   Button,
@@ -25,6 +26,7 @@ import {
   UserCircleIcon,
 } from '@mc/ui/icons';
 import { Screen, useNavigator } from '@mc/ui/navigation';
+import { PermissionSteps } from '@mc/ui/permission';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
@@ -500,13 +502,11 @@ function AlertsSection() {
   const { t } = useTranslation('admin');
   const alerts = useAlerts();
   const note =
-    alerts.status === 'blocked'
-      ? t('push.alertsBlocked')
-      : alerts.status === 'install-first'
-        ? t('push.alertsInstallFirst')
-        : alerts.status === 'unsupported'
-          ? t('push.alertsUnsupported')
-          : undefined;
+    alerts.status === 'install-first'
+      ? t('push.alertsInstallFirst')
+      : alerts.status === 'unsupported'
+        ? t('push.alertsUnsupported')
+        : undefined;
   return (
     <section className="flex flex-col gap-3">
       <SectionHeader title={t('push.alerts')} />
@@ -522,6 +522,14 @@ function AlertsSection() {
         />
       </div>
       {note ? <InfoNote>{note}</InfoNote> : null}
+      {alerts.status === 'blocked' || (alerts.refused && alerts.status === 'off') ? (
+        <PermissionSteps
+          what="notifications"
+          app={BRAND.adminShortName}
+          busy={alerts.busy}
+          onRetry={() => void alerts.enable()}
+        />
+      ) : null}
       {alerts.failed ? (
         <p role="alert" className="type-footnote text-danger">
           {t('push.alertsFailed')}

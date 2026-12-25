@@ -1,16 +1,18 @@
 // The B14 recorder (07 B14, PHASE_03 T3.13): the microphone through MediaRecorder — record, pause / resume, stop (also
 // automatically at 10:00), a live level for the meter and the elapsed time. The finished recording is a Blob; nothing
 // leaves the phone until the admin chooses "Use this".
+import { watchAllowed } from '@mc/ui/permission';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { recordingType, VOICE_MAX_SECONDS } from '../lib/measure.ts';
 
 /**
- * `denied` = the admin (or the browser settings) refused the microphone; `noMic` = no microphone found; `busy` = another
+ * `asking` = waiting for the microphone (the phone's question may be on the screen); `denied` = the admin (or the browser settings) refused the microphone; `noMic` = no microphone found; `busy` = another
  * app holds it; `unsupported` = this browser can't record here (no MediaRecorder, or it failed to start) — the admin
  * can still choose a file (demo plan D1, DECISIONS #195).
  */
-export type RecorderState = 'idle' | 'recording' | 'paused' | 'done' | 'denied' | 'noMic' | 'busy' | 'unsupported';
+export type RecorderState =
+  'idle' | 'asking' | 'recording' | 'paused' | 'done' | 'denied' | 'noMic' | 'busy' | 'unsupported';
 
 /** Which failed state a getUserMedia / MediaRecorder error means. */
 export function failureOf(error: unknown): 'denied' | 'noMic' | 'busy' | 'unsupported' {
@@ -45,6 +47,7 @@ export function useRecorder(): Recorder {
   const context = useRef<AudioContext | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const frame = useRef<number | null>(null);
+  const alive = useRef(true);
 
   const release = useCallback(() => {
     if (timer.current) clearInterval(timer.current);
@@ -58,13 +61,25 @@ export function useRecorder(): Recorder {
     setLevel(0);
   }, []);
 
+  // Allowed in the phone's settings meanwhile: the help goes away, Record is ready (DECISIONS #255).
   useEffect(
-    () => () => {
+    () =>
+      state === 'denied'
+        ? watchAllowed('microphone', () => {
+            setState('idle');
+          })
+        : undefined,
+    [state],
+  );
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
       if (recorder.current?.state !== 'inactive') recorder.current?.stop();
       release();
-    },
-    [release],
-  );
+    };
+  }, [release]);
 
   const stop = useCallback(() => {
     if (recorder.current && recorder.current.state !== 'inactive') recorder.current.stop();
@@ -77,10 +92,15 @@ export function useRecorder(): Recorder {
       return;
     }
     let media: MediaStream;
+    setState('asking');
     try {
       media = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (error) {
       setState(failureOf(error));
+      return;
+    }
+    if (!alive.current) {
+      for (const track of media.getTracks()) track.stop(); // the form was closed before the answer
       return;
     }
     stream.current = media;

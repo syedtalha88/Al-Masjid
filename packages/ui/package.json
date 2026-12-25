@@ -24,6 +24,7 @@
     "./vite": "./src/vite/pwa.ts",
     "./security": "./src/security/trusted-types.ts",
     "./observability": "./src/observability/errors.ts",
+    "./permission": "./src/permission/index.ts",
     "./scanner": "./src/scanner/index.ts",
     "./scanner/fallback": "./src/scanner/fallback.ts",
     "./qr": "./src/qr/index.ts",

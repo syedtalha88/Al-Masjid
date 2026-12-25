@@ -2,6 +2,8 @@
 // them on (the browser prompt only ever follows a tap), off, and the check on every app open — permission granted but
 // no or another subscription → subscribe again and tell the server; permission withdrawn → tell the server. iOS offers
 // push only inside the installed Home Screen app. Lazy module: nothing here is on the first paint.
+import { askForNotifications, readyPushManager } from '@mc/ui/permission';
+
 import { isProblem } from './api/client.ts';
 import type { DeviceStore } from './device/store.ts';
 import type { PlatformKind } from './platform.ts';
@@ -30,6 +32,8 @@ export interface PushPlatform {
   /** `'unsupported'` without Notification / PushManager / a service worker. */
   permission(): NotificationPermission | 'unsupported';
   requestPermission(): Promise<NotificationPermission>;
+  /** The last refusal came without a question on the screen (DECISIONS #255). */
+  askedUnseen?(): boolean;
   pushManager(): Promise<PushManagerLike | null>;
   /** `VITE_PUBLIC_VAPID_PUBLIC_KEY` (base64url, 65 bytes). */
   readonly vapidKey: string;
@@ -198,15 +202,20 @@ export function browserPushPlatform(platform: PlatformKind, standalone: boolean)
     'Notification' in window &&
     'PushManager' in window &&
     'serviceWorker' in navigator;
+  let unseen = false;
   return {
     platform,
     standalone,
     permission: () => (supported ? Notification.permission : 'unsupported'),
-    requestPermission: () => Notification.requestPermission(),
+    requestPermission: async () => {
+      const answer = await askForNotifications();
+      unseen = answer.unseen;
+      return answer.permission;
+    },
+    askedUnseen: () => unseen,
     pushManager: async () => {
       if (!supported) return null;
-      const registration = await navigator.serviceWorker.ready;
-      return registration.pushManager as unknown as PushManagerLike; // DOM PushManager ⊇ PushManagerLike
+      return (await readyPushManager()) as unknown as PushManagerLike; // DOM PushManager ⊇ PushManagerLike
     },
     vapidKey: typeof configured === 'string' ? configured : '',
   };

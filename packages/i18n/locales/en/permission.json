@@ -1,0 +1,45 @@
+{
+  "title": {
+    "camera": "The camera isn’t allowed yet",
+    "microphone": "The microphone isn’t allowed yet",
+    "notifications": "Notifications aren’t allowed yet"
+  },
+  "what": {
+    "camera": "Camera",
+    "microphone": "Microphone",
+    "notifications": "Notifications"
+  },
+  "why": "If no question appears, your phone has stopped asking. You can allow it yourself:",
+  "androidBrowser": {
+    "step1": "Tap the sign just before the web address, at the top.",
+    "step2": "Tap “Permissions”, then “{what}”.",
+    "step3": "Choose “Allow”. If “{what}” isn’t in the list, tap “Reset permissions”."
+  },
+  "androidApp": {
+    "step1": "Open Chrome, tap ⋮, then “Settings” and “Site settings”.",
+    "step2": "Tap “{what}”, then {site}.",
+    "step3": "Choose “Allow”."
+  },
+  "androidAppNotifications": {
+    "step1": "Open the phone’s Settings, tap “Apps”, then “{app}”.",
+    "step2": "Tap “Notifications” and turn them on."
+  },
+  "iosBrowser": {
+    "step1": "Tap the sign next to the web address, then “Website Settings”.",
+    "step2": "Set “{what}” to “Allow”."
+  },
+  "iosApp": {
+    "step1": "Open the iPhone’s Settings, tap “Apps”, then “Safari”.",
+    "step2": "Tap “{what}” and choose “Allow”."
+  },
+  "iosAppNotifications": {
+    "step1": "Open the iPhone’s Settings, tap “Notifications”, then “{app}”.",
+    "step2": "Turn on “Allow Notifications”."
+  },
+  "desktop": {
+    "step1": "Click the sign just before the web address.",
+    "step2": "Turn on “{what}”."
+  },
+  "back": "Come back here.",
+  "again": "Try again"
+}

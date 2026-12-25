@@ -3,6 +3,7 @@
 // up); turns the torch on/off where the device supports it; stops the camera when the screen goes away.
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 
+import { watchAllowed } from '../permission/watch.ts';
 import {
   CameraError,
   cameraPermission,
@@ -96,6 +97,9 @@ export function useScanner({ video, paused, onText, detector: loadDetector }: Sc
       opened.current = null;
     };
   }, [loadDetector, start]);
+
+  // Allowed in the phone's settings meanwhile: go on without another tap (DECISIONS #255).
+  useEffect(() => (state === 'denied' ? watchAllowed('camera', start) : undefined), [state, start]);
 
   // Frame loop.
   useEffect(() => {

@@ -8,6 +8,7 @@ import type follow from '../locales/en/follow.json';
 import type guide from '../locales/en/guide.json';
 import type masjid from '../locales/en/masjid.json';
 import type onboarding from '../locales/en/onboarding.json';
+import type permission from '../locales/en/permission.json';
 import type settings from '../locales/en/settings.json';
 import type superAdmin from '../locales/en/super.json';
 
@@ -18,6 +19,7 @@ export interface Resources {
   errors: typeof errors;
   follow: typeof follow;
   guide: typeof guide;
+  permission: typeof permission;
   masjid: typeof masjid;
   onboarding: typeof onboarding;
   settings: typeof settings;

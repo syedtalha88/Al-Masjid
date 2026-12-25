@@ -98,6 +98,52 @@ describe('useRecorder', () => {
     expect(result.current.state).toBe('done');
   });
 
+  it('waits visibly for the answer; closed before it came: the microphone is let go (DECISIONS #255)', async () => {
+    let answer: (stream: { getTracks: () => (typeof track)[] }) => void = () => undefined;
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: () =>
+          new Promise((resolve) => {
+            answer = resolve;
+          }),
+      },
+    });
+    track.stop.mockClear();
+    const { result, unmount } = renderHook(() => useRecorder());
+    let started: Promise<void> = Promise.resolve();
+    act(() => {
+      started = result.current.start();
+    });
+    expect(result.current.state).toBe('asking');
+    unmount();
+    answer({ getTracks: () => [track] });
+    await started;
+    expect(track.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('refused, then allowed in the settings: ready to record again, nothing starts by itself (DECISIONS #255)', async () => {
+    const getUserMedia = vi.fn().mockRejectedValue(new DOMException('no', 'NotAllowedError'));
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } });
+    let state = 'denied';
+    Object.defineProperty(navigator, 'permissions', {
+      configurable: true,
+      value: { query: () => Promise.resolve(Object.assign(new EventTarget(), { state })) },
+    });
+    const { result } = renderHook(() => useRecorder());
+    await act(() => result.current.start());
+    expect(result.current.state).toBe('denied');
+    state = 'granted';
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(result.current.state).toBe('idle');
+    expect(getUserMedia).toHaveBeenCalledTimes(1);
+    Reflect.deleteProperty(navigator, 'permissions');
+  });
+
   // Demo plan D1 (DECISIONS #195): every failure has its own state, nothing throws out of start(), the mic is released.
   it.each([
     ['NotAllowedError', 'denied'],

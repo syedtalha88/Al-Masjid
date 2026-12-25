@@ -55,7 +55,7 @@ Device registration failure → retry banner; onboarding continues offline and r
 
 ## A4. Scan (center FAB) — full-screen modal
 - Camera view with rounded scan window (animated corner brackets), dimmed surroundings, top close button, torch toggle (if supported), "Enter code instead" button at bottom.
-- Permission not granted → explanation card + "Allow camera" (tap triggers permission) ; denied → instructions + "Enter code".
+- Permission not granted → explanation card + "Allow camera" (tap triggers permission) ; denied → the steps to allow it on this phone + "Try again" (DECISIONS #255) + "Enter code".
 - Detect → haptic + brackets snap green → masjid preview sheet (photo, name, area, Verified, follower count hidden) → "Follow masjid" primary / "Cancel". Already following → "You already follow this masjid" + "Open".
 - Invalid QR → shake + "This is not a Masjid Connect QR code".
 - **Enter code** sheet: 8-char input as two groups of 4 boxes (`ABCD-EFGH`), auto-uppercase, paste support, auto-submit when complete.

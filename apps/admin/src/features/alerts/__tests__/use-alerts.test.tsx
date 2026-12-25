@@ -119,7 +119,7 @@ describe('useAlerts', () => {
     const { result, unmount } = renderHook(() => useAlerts());
     await act(() => result.current.enable());
     expect(savePush).not.toHaveBeenCalled();
-    expect(result.current.status).toBe('blocked');
+    expect(result.current).toMatchObject({ status: 'blocked', refused: true });
     unmount();
 
     permission = 'granted';
@@ -141,6 +141,26 @@ describe('useAlerts', () => {
     await waitFor(() => {
       expect(old.result.current.status).toBe('unsupported');
     });
+  });
+});
+
+describe('the phone does not ask any more (DECISIONS #255)', () => {
+  it('refused, then allowed in the phone settings: alerts go on by themselves when the app comes back', async () => {
+    installBrowser();
+    requestPermission.mockImplementationOnce(() => Promise.resolve(permission)); // closed at once: still "default"
+    const { result } = renderHook(() => useAlerts());
+    await act(() => result.current.enable());
+    expect(result.current).toMatchObject({ status: 'off', refused: true, busy: false, failed: false });
+
+    permission = 'granted';
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await waitFor(() => {
+      expect(result.current).toMatchObject({ status: 'on', refused: false });
+    });
+    expect(requestPermission).toHaveBeenCalledTimes(1);
+    expect(savePush).toHaveBeenCalledTimes(1);
   });
 });
 

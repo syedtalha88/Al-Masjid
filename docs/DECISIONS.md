@@ -4863,3 +4863,12 @@ A third masjid role, `member`, next to `owner` and `editor`: a helper who may sp
 - **Musalli Home:** one card above "My masjids": the newest dua a followed masjid shared **today** (IST); without one, today's hadith, else today's ayah; without any, no card. Two lines of the text, the masjid's name; a tap opens the post. The masjid's "Hadith & Quran" page has a third tab, Dua.
 - **Names:** `daily.kind = 'dua'` (migration 0039). In lists and notifications it is "Dua of the Day" (`item.dailyDua`), so it cannot be mistaken for a "Request for Dua" (`item.dua`).
 - **Old app versions:** a phone that still runs the previous version cannot read a feed page with the new kind until it has updated itself, which happens on the next open. Accepted before launch.
+
+### #255 — When the phone does not ask for permission — ACCEPTED (owner report, 25 Dec 2026)
+**Owner:** turning notifications on (also camera, microphone) sometimes shows no "Allow" question.
+**Cause:** the browser, not the app. After a "Block" it never asks again; after three closed questions Chrome stops asking for a site for about a week and answers "closed" at once; its quiet mode shows only a small bell and may never answer. Our buttons then did nothing, spun, or were switched off. No site can force the question.
+- **Help instead of silence:** one component, `PermissionSteps` (`@mc/ui/permission`), shows numbered steps for this phone (Android browser, Android app, iPhone browser, iPhone app, computer) and "Try again". Used in Settings → Notifications, the soft-ask, onboarding, the admin's "Alerts on this phone", both QR scanners and the voice recorder.
+- **It goes on by itself:** once the person tried and then allowed it in the settings, notifications finish turning on and the scanner starts when the app is in front again. The recorder only becomes ready: it never records without a tap.
+- **Always an end:** a notification question without an answer counts as not shown after 8 seconds; a service worker that is not ready within 10 seconds is an error with a retry.
+- **A real "no" is respected:** the soft-ask and onboarding close as before when a person answered; they stay open only when nothing was on the screen (refused in under 0.4 s, or no answer).
+- **Where each setting lives:** an installed Android app keeps notifications in the phone's app settings, but camera and microphone in Chrome's site settings. The wording was checked against Google's help pages; Apple's could not be confirmed from an official page, so the iPhone steps need a look on a real phone.

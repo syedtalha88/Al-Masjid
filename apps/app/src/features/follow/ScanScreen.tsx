@@ -10,6 +10,7 @@ import { Button, IconButton } from '@mc/ui/components';
 import { CameraIcon, FlashlightIcon, KeyboardIcon, WarningIcon } from '@mc/ui/icons';
 import { breathe, haptic, shake, snapTo, sweep, useMotionPrefs } from '@mc/ui/motion';
 import { CloseIcon, MODAL_TITLE_ID, useNavigator, useScreen } from '@mc/ui/navigation';
+import { PermissionSteps } from '@mc/ui/permission';
 import { useScanner } from '@mc/ui/scanner';
 import { loadQrDetector } from '@mc/ui/scanner/fallback';
 import { useQueryClient } from '@tanstack/react-query';
@@ -174,8 +175,8 @@ function Scanner() {
       </header>
 
       <div
-        className={`relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-screen ${
-          showCamera ? '' : 'large:justify-start large:overflow-y-auto large:pt-4'
+        className={`relative z-10 flex min-h-0 flex-1 flex-col items-center gap-6 px-screen ${
+          showCamera ? 'justify-center' : 'overflow-y-auto pt-4'
         }`}
       >
         {showCamera ? (
@@ -261,7 +262,7 @@ function ScannerNotice({ state, onStart }: { readonly state: string; readonly on
   const { t } = useTranslation('follow');
   const { t: tc } = useTranslation();
   const card = (icon: ReactNode, title: string, body: string, action?: ReactNode) => (
-    <div className="flex w-full max-w-sm flex-col items-center gap-3 rounded-xl bg-surface p-6 text-center text-text">
+    <div className="my-auto flex w-full max-w-sm shrink-0 flex-col items-center gap-3 rounded-xl bg-surface p-6 text-center text-text">
       <span className="inline-flex size-14 items-center justify-center rounded-full bg-mint-50 text-primary-700">
         {icon}
       </span>
@@ -281,7 +282,12 @@ function ScannerNotice({ state, onStart }: { readonly state: string; readonly on
         </Button>,
       );
     case 'denied':
-      return card(<CameraIcon size={28} />, t('scan.denied.title'), t('scan.denied.body'));
+      return (
+        <div className="my-auto flex w-full max-w-sm shrink-0 flex-col gap-3 rounded-xl bg-surface p-4 text-text">
+          <PermissionSteps what="camera" app={BRAND.shortName} onRetry={onStart} />
+          <p className="px-1 type-callout text-text-secondary">{t('scan.denied')}</p>
+        </div>
+      );
     case 'unavailable':
       return card(<KeyboardIcon size={28} />, t('scan.unavailable.title'), t('scan.unavailable.body'));
     case 'busy':

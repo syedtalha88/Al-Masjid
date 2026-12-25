@@ -2,7 +2,9 @@
 // only (no WebAssembly fallback on the admin origin — its CSP is unchanged); every text goes through `onText`, which
 // says whether it was a UPI payment QR. Used for the masjid's own UPI details and for a needy person's.
 import { useTranslation } from '@mc/i18n/react';
+import { BRAND } from '@mc/shared/brand';
 import { Button, Sheet } from '@mc/ui/components';
+import { PermissionSteps } from '@mc/ui/permission';
 import { nativeQrDetector, useScanner } from '@mc/ui/scanner';
 import { useEffect, useRef, useState } from 'react';
 
@@ -55,11 +57,13 @@ function Camera({ hint, onText }: { readonly hint: string; readonly onText: (tex
   useEffect(() => {
     if (video.current) video.current.srcObject = scanner.stream;
   }, [scanner.stream]);
-  const blocked = scanner.state === 'denied' || scanner.state === 'unavailable' || scanner.state === 'busy';
+  const blocked = scanner.state === 'unavailable' || scanner.state === 'busy';
   return (
     <div className="flex flex-col gap-4 pb-4" data-payment-scanner={scanner.state}>
       <p className="type-callout text-text-secondary">{hint}</p>
-      {blocked ? (
+      {scanner.state === 'denied' ? (
+        <PermissionSteps what="camera" app={BRAND.adminShortName} onRetry={scanner.start} />
+      ) : blocked ? (
         <p className="type-body text-text">{t('payment.scanUnavailable')}</p>
       ) : (
         <div className="relative aspect-square overflow-hidden rounded-md bg-surface-muted">

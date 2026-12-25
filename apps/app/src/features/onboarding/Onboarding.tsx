@@ -30,6 +30,7 @@ import {
   UserCircleIcon,
 } from '@mc/ui/icons';
 import { crossfadeIn, drawStrokesIn, useMotionPrefs } from '@mc/ui/motion';
+import { PermissionSteps } from '@mc/ui/permission';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -642,7 +643,10 @@ function NotificationsPage({ onDone }: { readonly onDone: () => void }) {
             loading={push.busy}
             leadingIcon={<BellIcon size={20} />}
             onPress={() => {
-              void push.enable().finally(onDone);
+              void push.enable().then((outcome) => {
+                // The phone never asked: the steps are shown here; "Not now" goes on (DECISIONS #255).
+                if (outcome !== 'unasked') onDone();
+              });
             }}
           >
             {t('notifications.turnOn')}
@@ -664,7 +668,8 @@ function NotificationsPage({ onDone }: { readonly onDone: () => void }) {
           <BellIcon size={28} />
         </IconCircle>
       </div>
-      <p className="pt-2 text-center type-body text-text-secondary">{t('notifications.body')}</p>
+      <p className="pt-2 pb-4 text-center type-body text-text-secondary">{t('notifications.body')}</p>
+      {push.refused ? <PermissionSteps what="notifications" app={BRAND.shortName} /> : null}
     </Page>
   );
 }

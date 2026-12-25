@@ -12,10 +12,7 @@
       "body": "The camera is used only to read the masjid’s QR code. Nothing is recorded or sent.",
       "allow": "Allow camera"
     },
-    "denied": {
-      "title": "The camera is blocked",
-      "body": "To scan, allow the camera for this app in your browser or phone settings. Or enter the code printed under the QR."
-    },
+    "denied": "Or enter the code printed under the QR on the masjid poster.",
     "unavailable": {
       "title": "Scanning isn’t available here",
       "body": "Enter the 8-character code printed under the QR on the masjid poster."

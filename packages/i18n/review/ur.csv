@@ -578,7 +578,7 @@ admin,voice.useThis,Use this,یہی لیں,no
 admin,voice.again,Record again,دوبارہ ریکارڈ کریں,no
 admin,voice.remove,Remove voice note,وائس نوٹ ہٹائیں,no
 admin,voice.uploading,Uploading the voice note…,وائس نوٹ اپ لوڈ ہو رہا ہے…,no
-admin,voice.denied,"The microphone is not allowed. Allow it in the browser settings, or choose an audio file.",مائیکروفون کی اجازت نہیں ہے۔ براؤزر کی سیٹنگ میں اجازت دیں، یا آڈیو فائل چنیں۔,no
+admin,voice.denied,Or choose an audio file from this phone.,یا اس فون سے کوئی آڈیو فائل چنیں۔,no
 admin,voice.tooLong,Voice notes can be at most 10 minutes long.,وائس نوٹ زیادہ سے زیادہ 10 منٹ کا ہو سکتا ہے۔,no
 admin,voice.unreadable,"This audio type can't be used here. Choose an M4A, MP3, WAV, OGG or WebM file, or record here.",یہ آڈیو ٹائپ یہاں استعمال نہیں ہو سکتی۔ M4A، MP3، WAV، OGG یا WebM فائل چنیں، یا یہیں ریکارڈ کریں۔,no
 admin,voice.rights,This masjid recorded this or may share it,یہ ریکارڈنگ اس مسجد کی ہے یا مسجد اسے شیئر کر سکتی ہے,no
@@ -727,7 +727,6 @@ admin,push.removedPost,Post removed,پوسٹ ہٹا دی گئی,no
 admin,push.alerts,Alerts on this phone,اس فون پر الرٹ,no
 admin,push.alertsHint,Get an alert here when something needs you (for example a security check).,جب آپ کی ضرورت ہو (جیسے سیکیورٹی جانچ) تو یہاں الرٹ پائیں۔,no
 admin,push.alertsOn,Alerts are on for this phone.,اس فون پر الرٹ آن ہیں۔,no
-admin,push.alertsBlocked,Notifications are blocked for this app in the phone settings.,فون کی سیٹنگز میں اس ایپ کی اطلاعات بند ہیں۔,no
 admin,push.alertsUnsupported,This browser cannot show alerts.,یہ براؤزر الرٹ نہیں دکھا سکتا۔,no
 admin,push.alertsInstallFirst,"On iPhone, alerts work only in the installed app.",iPhone پر الرٹ صرف انسٹال شدہ ایپ میں آتے ہیں۔,no
 admin,push.alertsFailed,Could not change alerts. Please try again.,الرٹ تبدیل نہیں ہو سکے۔ براہِ کرم دوبارہ کوشش کریں۔,no
@@ -1533,8 +1532,7 @@ follow,scan.starting,Starting the camera…,کیمرا شروع ہو رہا ہے
 follow,scan.permission.title,Allow the camera,کیمرے کی اجازت دیں,no
 follow,scan.permission.body,The camera is used only to read the masjid’s QR code. Nothing is recorded or sent.,کیمرا صرف مسجد کا QR کوڈ پڑھنے کے لیے استعمال ہوتا ہے۔ نہ کچھ ریکارڈ ہوتا ہے نہ بھیجا جاتا ہے۔,no
 follow,scan.permission.allow,Allow camera,کیمرے کی اجازت دیں,no
-follow,scan.denied.title,The camera is blocked,کیمرا بند ہے,no
-follow,scan.denied.body,"To scan, allow the camera for this app in your browser or phone settings. Or enter the code printed under the QR.",اسکین کرنے کے لیے اپنے براؤزر یا فون کی سیٹنگز میں اس ایپ کو کیمرے کی اجازت دیں۔ یا QR کے نیچے چھپا کوڈ درج کریں۔,no
+follow,scan.denied,Or enter the code printed under the QR on the masjid poster.,یا مسجد کے پوسٹر پر QR کے نیچے چھپا کوڈ درج کریں۔,no
 follow,scan.unavailable.title,Scanning isn’t available here,یہاں اسکین نہیں ہو سکتا,no
 follow,scan.unavailable.body,Enter the 8-character code printed under the QR on the masjid poster.,مسجد کے پوسٹر پر QR کے نیچے چھپا 8 حروف کا کوڈ درج کریں۔,no
 follow,scan.busy.title,The camera couldn’t start,کیمرا شروع نہیں ہو سکا,no
@@ -1820,6 +1818,31 @@ onboarding,followFailed,We couldn’t add that masjid right now. Open the link a
 onboarding,notifications.title,Notifications,اطلاعات,no
 onboarding,notifications.body,"Get timing changes, notices and dua requests from your masjids.",اپنی مساجد سے اوقات کی تبدیلیاں، اعلانات اور دعا کی درخواستیں حاصل کریں۔,no
 onboarding,notifications.turnOn,Turn on notifications,اطلاعات آن کریں,no
+permission,title.camera,The camera isn’t allowed yet,کیمرے کی اجازت ابھی نہیں ہے,no
+permission,title.microphone,The microphone isn’t allowed yet,مائیکروفون کی اجازت ابھی نہیں ہے,no
+permission,title.notifications,Notifications aren’t allowed yet,اطلاعات کی اجازت ابھی نہیں ہے,no
+permission,what.camera,Camera,کیمرا,no
+permission,what.microphone,Microphone,مائیکروفون,no
+permission,what.notifications,Notifications,اطلاعات,no
+permission,why,"If no question appears, your phone has stopped asking. You can allow it yourself:",اگر کوئی سوال نظر نہیں آتا تو فون نے پوچھنا بند کر دیا ہے۔ آپ خود اجازت دے سکتے ہیں:,no
+permission,androidBrowser.step1,"Tap the sign just before the web address, at the top.",سب سے اوپر، ویب پتے سے بالکل پہلے بنا نشان دبائیں۔,no
+permission,androidBrowser.step2,"Tap “Permissions”, then “{what}”.",“اجازتیں” دبائیں، پھر “{what}”۔,no
+permission,androidBrowser.step3,"Choose “Allow”. If “{what}” isn’t in the list, tap “Reset permissions”.",“اجازت دیں” چنیں۔ اگر فہرست میں “{what}” نہیں ہے تو “اجازتیں ری سیٹ کریں” دبائیں۔,no
+permission,androidApp.step1,"Open Chrome, tap ⋮, then “Settings” and “Site settings”.",Chrome کھولیں، ⋮ دبائیں، پھر “ترتیبات” اور “سائٹ کی ترتیبات”۔,no
+permission,androidApp.step2,"Tap “{what}”, then {site}.",“{what}” دبائیں، پھر {site}۔,no
+permission,androidApp.step3,Choose “Allow”.,“اجازت دیں” چنیں۔,no
+permission,androidAppNotifications.step1,"Open the phone’s Settings, tap “Apps”, then “{app}”.",فون کی سیٹنگز کھولیں، “ایپس” دبائیں، پھر “{app}”۔,no
+permission,androidAppNotifications.step2,Tap “Notifications” and turn them on.,“اطلاعات” دبائیں اور انہیں آن کریں۔,no
+permission,iosBrowser.step1,"Tap the sign next to the web address, then “Website Settings”.",ویب پتے کے پاس بنا نشان دبائیں، پھر “ویب سائٹ کی سیٹنگز”۔,no
+permission,iosBrowser.step2,Set “{what}” to “Allow”.,“{what}” کو “اجازت دیں” پر رکھیں۔,no
+permission,iosApp.step1,"Open the iPhone’s Settings, tap “Apps”, then “Safari”.",iPhone کی سیٹنگز کھولیں، “ایپس” دبائیں، پھر “Safari”۔,no
+permission,iosApp.step2,Tap “{what}” and choose “Allow”.,“{what}” دبائیں اور “اجازت دیں” چنیں۔,no
+permission,iosAppNotifications.step1,"Open the iPhone’s Settings, tap “Notifications”, then “{app}”.",iPhone کی سیٹنگز کھولیں، “اطلاعات” دبائیں، پھر “{app}”۔,no
+permission,iosAppNotifications.step2,Turn on “Allow Notifications”.,“اطلاعات کی اجازت دیں” آن کریں۔,no
+permission,desktop.step1,Click the sign just before the web address.,ویب پتے سے بالکل پہلے بنے نشان پر کلک کریں۔,no
+permission,desktop.step2,Turn on “{what}”.,“{what}” آن کریں۔,no
+permission,back,Come back here.,یہاں واپس آئیں۔,no
+permission,again,Try again,دوبارہ کوشش کریں,no
 push,voice,🎤 Voice message,🎤 وائس میسج,no
 push,fallbackTitle,Masjid update,مسجد کی خبر,no
 push,fallbackBody,Open the app to see it.,دیکھنے کے لیے ایپ کھولیں۔,no
@@ -2007,10 +2030,6 @@ settings,push.status.unsupported,Not available on this phone,اس فون پر د
 settings,push.intro,"Get timing changes, notices and dua requests from your masjids.",اپنی مساجد سے اوقات کی تبدیلیاں، اعلانات اور دعا کی درخواستیں حاصل کریں۔,no
 settings,push.turnOn,Turn on notifications,اطلاعات آن کریں,no
 settings,push.turnOff,Turn off notifications,اطلاعات آف کریں,no
-settings,push.blockedTitle,Notifications are blocked,اطلاعات بند ہیں,no
-settings,push.blockedAndroid,"Open the phone's Settings → Apps → this app (or your browser) → Notifications, and allow them. Then come back here.",فون کی سیٹنگز → ایپس → یہ ایپ (یا آپ کا براؤزر) → اطلاعات کھولیں اور اجازت دیں۔ پھر یہاں واپس آئیں۔,no
-settings,push.blockedIos,"Open the iPhone's Settings → Notifications → {app}, and allow notifications.",iPhone کی سیٹنگز → اطلاعات → {app} کھولیں اور اطلاعات کی اجازت دیں۔,no
-settings,push.blockedDesktop,"Click the lock icon next to the address, allow notifications, and open this page again.",پتے کے پاس تالے کے نشان پر کلک کریں، اطلاعات کی اجازت دیں اور یہ صفحہ دوبارہ کھولیں۔,no
 settings,push.installFirstBody,"On iPhone, notifications work only in the installed app. Add it to your Home Screen, then open it from there.",iPhone پر اطلاعات صرف انسٹال شدہ ایپ میں آتی ہیں۔ اسے ہوم اسکرین پر شامل کریں، پھر وہیں سے کھولیں۔,no
 settings,push.unsupportedBody,This browser cannot show notifications. The app still shows every update when you open it.,یہ براؤزر اطلاعات نہیں دکھا سکتا۔ ایپ کھولنے پر ہر اپ ڈیٹ پھر بھی نظر آتی ہے۔,no
 settings,push.error,Could not change notifications. Please try again.,اطلاعات تبدیل نہیں ہو سکیں۔ براہِ کرم دوبارہ کوشش کریں۔,no
