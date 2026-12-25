@@ -441,7 +441,7 @@ admin,daily.suggestion,Today’s suggestion,آج کی تجویز,no
 admin,daily.useThis,Use this,یہی چنیں,no
 admin,daily.chooseAnother,Choose another,دوسری چنیں,no
 admin,daily.voiceOnly,Only a voice note,صرف آواز کا پیغام,no
-admin,daily.voiceOnlyBody,"Record the recitation or the hadith yourself, without choosing from the list.",فہرست سے چنے بغیر، تلاوت یا حدیث خود ریکارڈ کریں۔,no
+admin,daily.voiceOnlyBody,"Record it yourself, without choosing from the list.",فہرست سے چنے بغیر، خود ریکارڈ کریں۔,no
 admin,daily.voiceOnlyChosen,Your voice note — record it or choose a file below.,آپ کا آواز کا پیغام — نیچے ریکارڈ کریں یا فائل چنیں۔,no
 admin,daily.voiceRequired,Add the voice note to continue.,آگے بڑھنے کے لیے آواز کا پیغام شامل کریں۔,no
 admin,daily.todayHadith,"You already shared a hadith today. If you publish another, followers will see both.",آپ آج ایک حدیث شیئر کر چکے ہیں۔ دوسری شائع کریں گے تو فالوورز دونوں دیکھیں گے۔,no
@@ -2151,7 +2151,7 @@ super,form.location,Location,مقام,no
 super,form.locationHint,"Paste a Google Maps link, or type it like 17.3850, 78.4867.","گوگل میپس کا لنک ڈالیں، یا ایسے لکھیں: 17.3850, 78.4867",no
 super,form.locationInvalid,"No location found in this text. Paste a Google Maps link, or type it like 17.3850, 78.4867.","اس تحریر میں مقام نہیں ملا۔ گوگل میپس کا لنک ڈالیں، یا ایسے لکھیں: 17.3850, 78.4867",no
 super,form.locationOutside,This place is outside India.,یہ جگہ ہندوستان سے باہر ہے۔,no
-super,form.locationFound,"Location: {latitude}, {longitude}","مقام: {latitude}, {longitude}",no
+super,form.locationFound,Location: {position},مقام: {position},no
 super,form.locationReading,Reading the location from the link…,لنک سے مقام پڑھا جا رہا ہے…,no
 super,form.locationPlaceOnly,"This link has only the place's name, not its position. In Google Maps, touch and hold the masjid's roof to drop a pin, tap Share, and paste that link here.",اس لنک میں صرف جگہ کا نام ہے، اس کا صحیح مقام نہیں۔ گوگل میپس میں مسجد کی چھت پر دبا کر رکھیں تاکہ پن لگ جائے، پھر شیئر دبائیں اور وہ لنک یہاں ڈالیں۔,no
 super,form.locationLinkFailed,"Could not open this link. Check the internet and try again, or type the location like 17.3850, 78.4867.","یہ لنک نہیں کھلا۔ انٹرنیٹ دیکھ کر دوبارہ کوشش کریں، یا مقام ایسے لکھیں: 17.3850, 78.4867",no

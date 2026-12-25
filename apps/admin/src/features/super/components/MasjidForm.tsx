@@ -11,6 +11,7 @@ import { MapPinIcon } from '@mc/ui/icons';
 import { type SyntheticEvent, useId, useState } from 'react';
 
 import { useMapLocation } from '../hooks/use-map-location.ts';
+import { positionText } from '../lib/position.ts';
 
 type CalcMethod = (typeof CALC_METHODS)[number];
 type AsrMadhab = (typeof ASR_MADHABS)[number];
@@ -200,7 +201,7 @@ export function MasjidForm({ initial, draft, submitLabel, busy, error, onSubmit 
         dir="ltr"
         hint={
           coordinates && !locationError
-            ? t('form.locationFound', { latitude: coordinates.lat.toFixed(6), longitude: coordinates.lng.toFixed(6) })
+            ? t('form.locationFound', { position: positionText(coordinates) })
             : place.status === 'reading'
               ? t('form.locationReading')
               : t('form.locationHint')
