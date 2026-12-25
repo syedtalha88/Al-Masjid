@@ -3,8 +3,11 @@
 // shared contracts, so a server/client mismatch fails loudly instead of rendering wrong data.
 import type { Locale } from '@mc/i18n/locales';
 import {
+  type AccountDeletion,
+  accountDeletionSchema,
   type AdminMe,
   adminMeSchema,
+  type AdminMyData,
   type AdminPasskeyList,
   adminPasskeyListSchema,
   type AdminSessionList,
@@ -17,6 +20,7 @@ import {
   inviteInfoSchema,
   type InviteLink,
   inviteLinkSchema,
+  myDataSchema,
   noContentSchema,
   type PasskeyRemoved,
   passkeyRemovedSchema,
@@ -112,6 +116,13 @@ export const authApi = {
     call(`${ADMIN_API}/auth/sessions`, adminSessionListSchema, signal ? { signal } : {}),
   revokeSession: (id: string): Promise<undefined> =>
     call(`${ADMIN_API}/auth/sessions/${encodeURIComponent(id)}`, noContent, { method: 'DELETE' }),
+  /** B21 "My data" (05 §4, F84): what the server keeps about the signed-in admin; never kept on the phone. */
+  myData: (signal?: AbortSignal): Promise<AdminMyData> =>
+    call(`${ADMIN_API}/auth/my-data`, myDataSchema, signal ? { signal } : {}),
+  /** ★ Asks the Super Admin to delete the own account; nothing is deleted by it (DECISIONS #249). */
+  requestDeletion: (): Promise<AccountDeletion> =>
+    call(`${ADMIN_API}/auth/deletion-request`, accountDeletionSchema, { method: 'POST' }),
+  cancelDeletion: (): Promise<undefined> => call(`${ADMIN_API}/auth/deletion-request`, noContent, { method: 'DELETE' }),
   passkeys: (signal?: AbortSignal): Promise<AdminPasskeyList> =>
     call(`${ADMIN_API}/auth/passkeys`, adminPasskeyListSchema, signal ? { signal } : {}),
   renamePasskey: (id: string, label: string): Promise<undefined> =>

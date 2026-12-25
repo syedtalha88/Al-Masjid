@@ -13,7 +13,8 @@
     "payments": "Payment approvals",
     "legal": "Legal orders",
     "stats": "Stats",
-    "registrations": "Registrations"
+    "registrations": "Registrations",
+    "deletions": "Deletion requests"
   },
   "status": {
     "pending": "Pending",
@@ -43,7 +44,8 @@
       "reports": "Open reports",
       "grievances": "Open grievances",
       "libraryDrafts": "Library entries to review",
-      "registrations": "Masjids asking to join"
+      "registrations": "Masjids asking to join",
+      "deletionRequests": "Admins who want their account deleted"
     },
     "allClear": "All clear",
     "allClearBody": "Nothing is waiting for you right now.",
@@ -688,6 +690,22 @@
     "rejectSubmit": "Reject request",
     "rejected": "Request rejected.",
     "openMasjid": "Open the masjid"
+  },
+  "deletions": {
+    "lead": "These masjid admins asked for the deletion of their account. Open each masjid and remove the person there. If they are the only owner, add a new owner first.",
+    "empty": "No requests",
+    "emptyBody": "When a masjid admin asks for the deletion of their account, it appears here.",
+    "asked": "Asked on {date}",
+    "onlyOwner": "Only owner",
+    "role": {
+      "owner": "Owner",
+      "editor": "Editor"
+    },
+    "noMasjid": "Not on any masjid",
+    "legal": "Is this person part of an open legal order or complaint? Then ask your lawyer first.",
+    "done": "Done",
+    "removed": "Removed on {date}",
+    "doneLead": "These people are out of every masjid and logged out. Their name, phone number and e-mail are deleted by themselves one year after that."
   },
   "supers": {
     "title": "Super Admins",

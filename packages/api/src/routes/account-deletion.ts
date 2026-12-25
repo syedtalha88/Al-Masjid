@@ -1,4 +1,4 @@
-// "My data" and "Request account deletion" (05 §4, 07 B21 / C13, DECISIONS #249): a masjid admin sees what is stored about them
+// "My data" and "Request account deletion" (05 §4, 07 B21 / C2c, DECISIONS #249): a masjid admin sees what is stored about them
 // and may ask for the deletion of their account. The request is a task for the Super Admin; nothing is deleted here.
 import { type DbHandle, idText } from '@mc/db';
 import { listDeletionRequests } from '@mc/db/repos';
@@ -124,7 +124,7 @@ export function adminAccountRoutes(deps: AccountDeletionDeps): RouteDefinition[]
   ];
 }
 
-/** The Super Admin's list (C13). The work itself is ★ `DELETE /admins/:id/masjids/:masjidId`. */
+/** The Super Admin's list (C2c). The work itself is ★ `DELETE /admins/:id/masjids/:masjidId`. */
 export function superDeletionRoutes(deps: Pick<AccountDeletionDeps, 'db'>): RouteDefinition[] {
   return [
     defineRoute({

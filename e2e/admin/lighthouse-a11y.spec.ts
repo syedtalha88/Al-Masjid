@@ -91,6 +91,7 @@ test.describe('admin screens: Lighthouse accessibility (T1.10)', () => {
     const pages: readonly (readonly [string, string])[] = [
       ['/', adminCookie],
       ['/account', adminCookie],
+      ['/account/data', adminCookie],
       ['/super', superCookie],
       ['/super/masjids', superCookie],
       ['/super/masjids/new', superCookie],
@@ -98,6 +99,7 @@ test.describe('admin screens: Lighthouse accessibility (T1.10)', () => {
       [`/super/masjids/${masjidId}/edit`, superCookie],
       ['/super/settings', superCookie],
       ['/super/audit', superCookie],
+      ['/super/deletion-requests', superCookie],
       ['/', pendingCookie], // B2 undertaking
       [`${openInvite.pathname}${openInvite.hash}`, ''], // B1 invite, signed out
     ];

@@ -13,6 +13,7 @@ export type SuperSection =
   | 'legal'
   | 'masjids'
   | 'registrations'
+  | 'deletions'
   | 'payments'
   | 'library'
   | 'templates'
@@ -27,6 +28,7 @@ export const SUPER_SECTIONS: readonly { readonly key: SuperSection; readonly pat
   { key: 'legal', path: '/super/legal-orders' },
   { key: 'masjids', path: '/super/masjids' },
   { key: 'registrations', path: '/super/registrations' },
+  { key: 'deletions', path: '/super/deletion-requests' },
   { key: 'payments', path: '/super/payments' },
   { key: 'library', path: '/super/library' },
   { key: 'templates', path: '/super/templates' },

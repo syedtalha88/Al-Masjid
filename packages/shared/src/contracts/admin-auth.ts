@@ -111,6 +111,7 @@ export type AdminMyData = z.infer<typeof myDataSchema>;
 
 /** `POST /auth/deletion-request`: when it was first asked for. */
 export const accountDeletionSchema = z.object({ requestedAt: z.iso.datetime() }).meta({ id: 'AccountDeletion' });
+export type AccountDeletion = z.infer<typeof accountDeletionSchema>;
 
 /** `DELETE /auth/passkeys/:id` (F81): whether this phone was logged out too (it used the removed passkey). */
 export const passkeyRemovedSchema = z

@@ -25,7 +25,7 @@ Stopped on the owner's word. **Night mode is off, no timers, no helper running.*
 
 - **State:** **36086094 is merged into `main`** (25 Dec, about 05:30, fast-forward; its CI run 51680287026 was completely green). CI on `main`: run 51690224541, watched by the coordinator. **Staging keeps the old version until O83 is done**, on purpose.
   Branch `feat/phase-09` is ahead of `main` by F99, Q1, Q2, F111 and F113 (**not pushed yet**). Clean tree except the owner's `.claude/settings.json`. No stash.
-- **In progress:** nothing.
+- **In progress:** F84 (admin "My data", account deletion request; #249): database 35a61936 and API e858abce are done, the screens are in the commit after them; left: coverage gates, `size`, the new e2e spec on iPhone 14 and the existing specs it touches.
 - **Done tonight (24/25 Dec):** security review of a100c1e5: sound; its three findings about uploads U1 to U3 fixed df8a6b5b (time limits, places, a hanging handler; #247).
   **Security review of df8a6b5b: no HIGH, no MEDIUM, 7 LOW (V1 to V7), all fixed** (#247): 5a3b32db (V1 to V3, a late body gets 400 instead of 408), c0facfed (V5, V6, rights checked again when the file has arrived), 21462009 (V7, the admin app checks the file size first); V4 is a limit, written down in 03 §0 and #247.
   **Second security review, of f1dbbc59..96dd7ae2: no HIGH, no MEDIUM, 2 LOW**, both handled (766e0c21, #247: who asks is passed on explicitly after an upload, more tests of rights that change meanwhile, one sentence about a step-up in another tab).

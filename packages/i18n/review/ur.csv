@@ -190,6 +190,39 @@ admin,account.passkeyRemoved,Login removed,لاگ اِن ہٹا دیا گیا,no
 admin,account.passkeyRemovedEmailOff,Login removed. The e-mail login is off too.,لاگ اِن ہٹا دیا گیا۔ ای میل سے لاگ اِن بھی بند ہے۔,no
 admin,account.passkeyRemovedEmailStays,Login removed. You can still log in by e-mail.,لاگ اِن ہٹا دیا گیا۔ آپ اب بھی ای میل سے لاگ اِن کر سکتے ہیں۔,no
 admin,account.passkeyOnly,"This is your only way to log in. Add another phone first, then you can remove it.",لاگ اِن کا یہی آپ کا واحد طریقہ ہے۔ پہلے دوسرا فون شامل کریں، پھر اسے ہٹا سکتے ہیں۔,no
+admin,myData.title,My data,میرا ڈیٹا,no
+admin,myData.row,What Masjid Connect keeps about me,Masjid Connect میرے بارے میں کیا رکھتا ہے,no
+admin,myData.lead,These are your account details. We also keep a record of what you do in this app.,یہ آپ کے اکاؤنٹ کی معلومات ہیں۔ آپ اس ایپ میں جو کرتے ہیں، اس کا ریکارڈ بھی ہم رکھتے ہیں۔,no
+admin,myData.profile,About you,آپ کے بارے میں,no
+admin,myData.name,Name,نام,no
+admin,myData.phone,Phone number,فون نمبر,no
+admin,myData.email,E-mail,ای میل,no
+admin,myData.language,Language,زبان,no
+admin,myData.none,Not saved,محفوظ نہیں ہے,no
+admin,myData.created,Account made on {date},اکاؤنٹ بنا: {date},no
+admin,myData.lastLogin,Last login: {date},پچھلا لاگ اِن: {date},no
+admin,myData.masjids,Your masjids,آپ کی مساجد,no
+admin,myData.noMasjids,You are not on any masjid.,آپ کسی مسجد سے منسلک نہیں ہیں۔,no
+admin,myData.owner,Owner,مالک,no
+admin,myData.editor,Editor,ایڈیٹر,no
+admin,myData.since,Since {date},{date} سے,no
+admin,myData.lastUsed,Last used {time},آخری بار {time},no
+admin,myData.agreed,What you agreed to,آپ نے کس پر اتفاق کیا,no
+admin,myData.agreedVersion,"Admin undertaking, version {version}",ایڈمن عہد نامہ، ورژن {version},no
+admin,myData.agreedOn,Agreed on {date},اتفاق کیا: {date},no
+admin,myData.agreedNone,Nothing yet,ابھی کچھ نہیں,no
+admin,myData.deleteTitle,Delete my account,میرا اکاؤنٹ حذف کریں,no
+admin,myData.deleteLead,We send your request to the Masjid Connect team. Nothing is deleted right away.,ہم آپ کی درخواست Masjid Connect ٹیم کو بھیجتے ہیں۔ فوراً کچھ حذف نہیں ہوتا۔,no
+admin,myData.deleteButton,Ask to delete my account,اکاؤنٹ حذف کرنے کی درخواست کریں,no
+admin,myData.confirmTitle,Ask to delete your account?,اکاؤنٹ حذف کرنے کی درخواست کریں؟,no
+admin,myData.confirmBody,The Masjid Connect team gets your request and looks at it. Until then you can log in and work as before.,آپ کی درخواست Masjid Connect ٹیم کو ملے گی اور وہ اسے دیکھے گی۔ تب تک آپ پہلے کی طرح لاگ اِن اور کام کر سکتے ہیں۔,no
+admin,myData.confirmOwner,"You are an owner. If your masjid has no other owner, it needs a new one first.",آپ مالک ہیں۔ اگر آپ کی مسجد کا کوئی اور مالک نہیں ہے تو پہلے نیا مالک چاہیے۔,no
+admin,myData.confirmStays,"Some records stay for some time, for example who published what.",کچھ ریکارڈ کچھ عرصے تک رہتے ہیں، جیسے کس نے کیا شائع کیا۔,no
+admin,myData.confirmYes,Send request,درخواست بھیجیں,no
+admin,myData.sent,Your request was sent,آپ کی درخواست بھیج دی گئی,no
+admin,myData.waiting,You asked for this on {date}. The Masjid Connect team will look at it. Until then everything works as before.,آپ نے {date} کو یہ درخواست کی۔ Masjid Connect ٹیم اسے دیکھے گی۔ تب تک سب کچھ پہلے کی طرح چلے گا۔,no
+admin,myData.keep,Keep my account,میرا اکاؤنٹ رہنے دیں,no
+admin,myData.kept,Your request was taken back. Your account stays.,آپ کی درخواست واپس لے لی گئی۔ آپ کا اکاؤنٹ برقرار رہے گا۔,no
 admin,timings.prevDay,Previous day,پچھلا دن,no
 admin,timings.nextDay,Next day,اگلا دن,no
 admin,timings.pickDay,Choose a day,دن چنیں,no
@@ -2021,6 +2054,7 @@ super,nav.payments,Payment approvals,ادائیگی کی منظوری,no
 super,nav.legal,Legal orders,قانونی احکامات,no
 super,nav.stats,Stats,اعداد و شمار,no
 super,nav.registrations,Registrations,رجسٹریشن,no
+super,nav.deletions,Deletion requests,اکاؤنٹ حذف کرنے کی درخواستیں,no
 super,status.pending,Pending,زیرِ التوا,no
 super,status.active,Active,فعال,no
 super,status.suspended,Suspended,معطل,no
@@ -2046,6 +2080,7 @@ super,dashboard.attentionItems.reports,Open reports,کھلی رپورٹس,no
 super,dashboard.attentionItems.grievances,Open grievances,کھلی شکایات,no
 super,dashboard.attentionItems.libraryDrafts,Library entries to review,جانچنے والے لائبریری اندراجات,no
 super,dashboard.attentionItems.registrations,Masjids asking to join,شامل ہونا چاہنے والی مساجد,no
+super,dashboard.attentionItems.deletionRequests,Admins who want their account deleted,ایڈمن جو اپنا اکاؤنٹ حذف کروانا چاہتے ہیں,no
 super,dashboard.allClear,All clear,سب ٹھیک ہے,no
 super,dashboard.allClearBody,Nothing is waiting for you right now.,ابھی آپ کے لیے کچھ بھی باقی نہیں۔,no
 super,dashboard.recent,Recent activity,حالیہ سرگرمی,no
@@ -2601,6 +2636,18 @@ super,registrations.rejectReason,Reason (sent to the applicant),وجہ (درخو
 super,registrations.rejectSubmit,Reject request,درخواست نامنظور کریں,no
 super,registrations.rejected,Request rejected.,درخواست نامنظور کر دی گئی۔,no
 super,registrations.openMasjid,Open the masjid,مسجد کھولیں,no
+super,deletions.lead,"These masjid admins asked for the deletion of their account. Open each masjid and remove the person there. If they are the only owner, add a new owner first.",ان مسجد ایڈمنز نے اپنا اکاؤنٹ حذف کرنے کی درخواست کی ہے۔ ہر مسجد کھولیں اور وہاں سے اس شخص کو ہٹائیں۔ اگر وہ واحد مالک ہے تو پہلے نیا مالک شامل کریں۔,no
+super,deletions.empty,No requests,کوئی درخواست نہیں,no
+super,deletions.emptyBody,"When a masjid admin asks for the deletion of their account, it appears here.",جب کوئی مسجد ایڈمن اپنا اکاؤنٹ حذف کرنے کی درخواست کرے گا تو وہ یہاں نظر آئے گی۔,no
+super,deletions.asked,Asked on {date},درخواست کی: {date},no
+super,deletions.onlyOwner,Only owner,واحد مالک,no
+super,deletions.role.owner,Owner,مالک,no
+super,deletions.role.editor,Editor,ایڈیٹر,no
+super,deletions.noMasjid,Not on any masjid,کسی مسجد میں نہیں,no
+super,deletions.legal,Is this person part of an open legal order or complaint? Then ask your lawyer first.,کیا یہ شخص کسی کھلے قانونی حکم یا شکایت سے جڑا ہے؟ تو پہلے اپنے وکیل سے پوچھیں۔,no
+super,deletions.done,Done,مکمل,no
+super,deletions.removed,Removed on {date},ہٹایا گیا: {date},no
+super,deletions.doneLead,"These people are out of every masjid and logged out. Their name, phone number and e-mail are deleted by themselves one year after that.",یہ لوگ تمام مساجد سے ہٹا دیے گئے ہیں اور لاگ آؤٹ ہیں۔ ان کا نام، فون نمبر اور ای میل اس کے ایک سال بعد خود بخود حذف ہو جاتے ہیں۔,no
 super,supers.title,Super Admins,سپر ایڈمن,no
 super,supers.row,"See who has full access, or lock someone out",دیکھیں کس کے پاس مکمل اختیار ہے، یا کسی کو باہر کریں,no
 super,supers.lead,"These people can do everything in this app. If a login is lost or stolen, lock it out here.",یہ لوگ اس ایپ میں سب کچھ کر سکتے ہیں۔ اگر کوئی لاگ اِن گم یا چوری ہو جائے تو اسے یہاں بلاک کریں۔,no

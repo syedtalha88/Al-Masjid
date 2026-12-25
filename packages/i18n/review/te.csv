@@ -190,6 +190,39 @@ admin,account.passkeyRemoved,Login removed,లాగిన్ తొలగిం
 admin,account.passkeyRemovedEmailOff,Login removed. The e-mail login is off too.,లాగిన్ తొలగించబడింది. ఈ-మెయిల్ లాగిన్ కూడా ఆపివేయబడింది.,no
 admin,account.passkeyRemovedEmailStays,Login removed. You can still log in by e-mail.,లాగిన్ తొలగించబడింది. మీరు ఇప్పటికీ ఈ-మెయిల్‌తో లాగిన్ అవ్వవచ్చు.,no
 admin,account.passkeyOnly,"This is your only way to log in. Add another phone first, then you can remove it.","లాగిన్ అవ్వడానికి మీకు ఉన్న ఒకే మార్గం ఇది. ముందుగా మరో ఫోన్ జోడించండి, తర్వాత దీన్ని తొలగించవచ్చు.",no
+admin,myData.title,My data,నా డేటా,no
+admin,myData.row,What Masjid Connect keeps about me,Masjid Connect నా గురించి ఏమి ఉంచుతుంది,no
+admin,myData.lead,These are your account details. We also keep a record of what you do in this app.,ఇవి మీ ఖాతా వివరాలు. మీరు ఈ యాప్‌లో చేసే పనుల రికార్డును కూడా మేము ఉంచుతాము.,no
+admin,myData.profile,About you,మీ గురించి,no
+admin,myData.name,Name,పేరు,no
+admin,myData.phone,Phone number,ఫోన్ నంబర్,no
+admin,myData.email,E-mail,ఈ-మెయిల్,no
+admin,myData.language,Language,భాష,no
+admin,myData.none,Not saved,సేవ్ చేయలేదు,no
+admin,myData.created,Account made on {date},ఖాతా సృష్టించిన తేదీ: {date},no
+admin,myData.lastLogin,Last login: {date},చివరి లాగిన్: {date},no
+admin,myData.masjids,Your masjids,మీ మస్జిద్‌లు,no
+admin,myData.noMasjids,You are not on any masjid.,మీరు ఏ మస్జిద్‌లోనూ లేరు.,no
+admin,myData.owner,Owner,యజమాని,no
+admin,myData.editor,Editor,ఎడిటర్,no
+admin,myData.since,Since {date},{date} నుండి,no
+admin,myData.lastUsed,Last used {time},చివరిసారి {time},no
+admin,myData.agreed,What you agreed to,మీరు దేనికి అంగీకరించారు,no
+admin,myData.agreedVersion,"Admin undertaking, version {version}","అడ్మిన్ హామీ పత్రం, వెర్షన్ {version}",no
+admin,myData.agreedOn,Agreed on {date},అంగీకరించిన తేదీ: {date},no
+admin,myData.agreedNone,Nothing yet,ఇంకా ఏమీ లేదు,no
+admin,myData.deleteTitle,Delete my account,నా ఖాతాను తొలగించండి,no
+admin,myData.deleteLead,We send your request to the Masjid Connect team. Nothing is deleted right away.,మీ అభ్యర్థనను Masjid Connect బృందానికి పంపుతాము. వెంటనే ఏదీ తొలగించబడదు.,no
+admin,myData.deleteButton,Ask to delete my account,ఖాతా తొలగించమని అడగండి,no
+admin,myData.confirmTitle,Ask to delete your account?,మీ ఖాతాను తొలగించమని అడగాలా?,no
+admin,myData.confirmBody,The Masjid Connect team gets your request and looks at it. Until then you can log in and work as before.,"మీ అభ్యర్థన Masjid Connect బృందానికి చేరుతుంది, వారు దాన్ని చూస్తారు. అప్పటి వరకు మీరు ముందులాగే లాగిన్ అయి పని చేయవచ్చు.",no
+admin,myData.confirmOwner,"You are an owner. If your masjid has no other owner, it needs a new one first.","మీరు యజమాని. మీ మస్జిద్‌కు మరో యజమాని లేకపోతే, ముందుగా కొత్త యజమాని కావాలి.",no
+admin,myData.confirmStays,"Some records stay for some time, for example who published what.","కొన్ని రికార్డులు కొంతకాలం ఉంటాయి, ఉదాహరణకు ఎవరు ఏమి ప్రచురించారు అనేది.",no
+admin,myData.confirmYes,Send request,అభ్యర్థన పంపండి,no
+admin,myData.sent,Your request was sent,మీ అభ్యర్థన పంపబడింది,no
+admin,myData.waiting,You asked for this on {date}. The Masjid Connect team will look at it. Until then everything works as before.,మీరు {date}న ఇది అడిగారు. Masjid Connect బృందం దీన్ని చూస్తుంది. అప్పటి వరకు అన్నీ ముందులాగే పనిచేస్తాయి.,no
+admin,myData.keep,Keep my account,నా ఖాతా ఉండనివ్వండి,no
+admin,myData.kept,Your request was taken back. Your account stays.,మీ అభ్యర్థన వెనక్కి తీసుకోబడింది. మీ ఖాతా అలాగే ఉంటుంది.,no
 admin,timings.prevDay,Previous day,ముందు రోజు,no
 admin,timings.nextDay,Next day,తర్వాతి రోజు,no
 admin,timings.pickDay,Choose a day,రోజు ఎంచుకోండి,no
@@ -2021,6 +2054,7 @@ super,nav.payments,Payment approvals,చెల్లింపు ఆమోదా
 super,nav.legal,Legal orders,చట్టపరమైన ఆదేశాలు,no
 super,nav.stats,Stats,గణాంకాలు,no
 super,nav.registrations,Registrations,నమోదులు,no
+super,nav.deletions,Deletion requests,ఖాతా తొలగింపు అభ్యర్థనలు,no
 super,status.pending,Pending,పెండింగ్,no
 super,status.active,Active,యాక్టివ్,no
 super,status.suspended,Suspended,నిలిపివేయబడింది,no
@@ -2046,6 +2080,7 @@ super,dashboard.attentionItems.reports,Open reports,తెరిచి ఉన్
 super,dashboard.attentionItems.grievances,Open grievances,తెరిచి ఉన్న ఫిర్యాదులు,no
 super,dashboard.attentionItems.libraryDrafts,Library entries to review,సమీక్షించాల్సిన లైబ్రరీ ఎంట్రీలు,no
 super,dashboard.attentionItems.registrations,Masjids asking to join,చేరాలనుకుంటున్న మస్జిద్‌లు,no
+super,dashboard.attentionItems.deletionRequests,Admins who want their account deleted,తమ ఖాతాను తొలగించమని అడిగిన అడ్మిన్‌లు,no
 super,dashboard.allClear,All clear,అంతా సరిగా ఉంది,no
 super,dashboard.allClearBody,Nothing is waiting for you right now.,ప్రస్తుతం మీ కోసం ఏమీ వేచి లేదు.,no
 super,dashboard.recent,Recent activity,ఇటీవలి కార్యకలాపం,no
@@ -2601,6 +2636,18 @@ super,registrations.rejectReason,Reason (sent to the applicant),కారణం 
 super,registrations.rejectSubmit,Reject request,అభ్యర్థనను తిరస్కరించండి,no
 super,registrations.rejected,Request rejected.,అభ్యర్థన తిరస్కరించబడింది.,no
 super,registrations.openMasjid,Open the masjid,మస్జిద్‌ను తెరవండి,no
+super,deletions.lead,"These masjid admins asked for the deletion of their account. Open each masjid and remove the person there. If they are the only owner, add a new owner first.","ఈ మస్జిద్ అడ్మిన్‌లు తమ ఖాతాను తొలగించమని అడిగారు. ప్రతి మస్జిద్‌ను తెరిచి, అక్కడి నుండి ఆ వ్యక్తిని తీసేయండి. వారు ఒకే యజమాని అయితే, ముందుగా కొత్త యజమానిని జోడించండి.",no
+super,deletions.empty,No requests,అభ్యర్థనలు లేవు,no
+super,deletions.emptyBody,"When a masjid admin asks for the deletion of their account, it appears here.","ఒక మస్జిద్ అడ్మిన్ తమ ఖాతాను తొలగించమని అడిగినప్పుడు, అది ఇక్కడ కనిపిస్తుంది.",no
+super,deletions.asked,Asked on {date},అడిగిన తేదీ: {date},no
+super,deletions.onlyOwner,Only owner,ఒకే యజమాని,no
+super,deletions.role.owner,Owner,యజమాని,no
+super,deletions.role.editor,Editor,ఎడిటర్,no
+super,deletions.noMasjid,Not on any masjid,ఏ మస్జిద్‌లోనూ లేరు,no
+super,deletions.legal,Is this person part of an open legal order or complaint? Then ask your lawyer first.,ఈ వ్యక్తి తెరిచి ఉన్న చట్టపరమైన ఆదేశం లేదా ఫిర్యాదులో భాగమా? అయితే ముందుగా మీ న్యాయవాదిని అడగండి.,no
+super,deletions.done,Done,పూర్తయింది,no
+super,deletions.removed,Removed on {date},తీసేసిన తేదీ: {date},no
+super,deletions.doneLead,"These people are out of every masjid and logged out. Their name, phone number and e-mail are deleted by themselves one year after that.","వీరు అన్ని మస్జిద్‌ల నుండి తీసివేయబడ్డారు, లాగౌట్ అయ్యారు. వారి పేరు, ఫోన్ నంబర్, ఈ-మెయిల్ ఆ తర్వాత ఒక సంవత్సరానికి తమంతట తాముగా తొలగించబడతాయి.",no
 super,supers.title,Super Admins,సూపర్ అడ్మిన్‌లు,no
 super,supers.row,"See who has full access, or lock someone out","పూర్తి అధికారం ఎవరికి ఉందో చూడండి, లేదా ఎవరినైనా నిలిపివేయండి",no
 super,supers.lead,"These people can do everything in this app. If a login is lost or stolen, lock it out here.","వీరు ఈ యాప్‌లో అన్నీ చేయగలరు. ఏదైనా లాగిన్ పోయినా, దొంగిలించబడినా, దాన్ని ఇక్కడ నిలిపివేయండి.",no

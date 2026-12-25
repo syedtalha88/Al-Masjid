@@ -22,6 +22,7 @@ import {
   MasjidTile,
   MosqueIcon,
   QrCodeIcon,
+  UserCircleIcon,
   WarningIcon,
 } from '@mc/ui/icons';
 import { Pressable } from '@mc/ui/motion';
@@ -56,7 +57,7 @@ const SLA_SCREEN = (kind: keyof typeof SLA_KIND_KEY) =>
 
 /** C1 "Needs your attention" (demo plan D4, DECISIONS #198): one card per queue, its count, and where it leads. */
 const ATTENTION: readonly {
-  key: 'registrations' | 'activations' | 'payments' | 'reports' | 'grievances' | 'libraryDrafts';
+  key: 'registrations' | 'activations' | 'payments' | 'reports' | 'grievances' | 'libraryDrafts' | 'deletionRequests';
   icon: ReactNode;
   tone: Tone;
   path: string;
@@ -67,6 +68,12 @@ const ATTENTION: readonly {
   { key: 'reports', icon: <WarningIcon size={24} />, tone: 'danger', path: '/super/reports' },
   { key: 'grievances', icon: <ChatCircleIcon size={24} />, tone: 'sun', path: '/super/grievances' },
   { key: 'libraryDrafts', icon: <BookOpenIcon size={24} />, tone: 'info', path: '/super/library' },
+  {
+    key: 'deletionRequests',
+    icon: <UserCircleIcon size={24} />,
+    tone: 'danger',
+    path: '/super/deletion-requests',
+  },
 ];
 
 /**
@@ -171,6 +178,7 @@ function Dashboard() {
               reports: data.attention.reports,
               grievances: data.attention.grievances,
               libraryDrafts: data.attention.libraryDrafts,
+              deletionRequests: data.attention.deletionRequests,
             };
             const waiting = ATTENTION.filter((item) => counts[item.key] > 0);
             return waiting.length === 0 ? (

@@ -502,6 +502,7 @@ function AdminActionsSheet({
   const fail = (error: unknown) => {
     if (!(error instanceof StepUpCancelled)) toast.show({ message: errorText(error), tone: 'error' });
   };
+  const [refusal, setRefusal] = useState<string | null>(null);
   const action = useMutation({
     mutationFn: async (kind: 'link' | 'recovery' | 'sessions' | 'passkeys' | 'remove' | 'phone') => {
       if (!admin) return;
@@ -535,7 +536,14 @@ function AdminActionsSheet({
           return;
       }
     },
-    onError: fail,
+    onMutate: () => {
+      setRefusal(null);
+    },
+    onError: (error, kind) => {
+      // Why a removal is refused (the only owner — DECISIONS #249) is a task: it stays in the dialog, a toast would lie below it.
+      if (kind === 'remove' && !(error instanceof StepUpCancelled)) setRefusal(errorText(error));
+      else fail(error);
+    },
   });
   const close = () => {
     setPhone(undefined);
@@ -638,9 +646,19 @@ function AdminActionsSheet({
         open={confirm !== null}
         onClose={() => {
           setConfirm(null);
+          setRefusal(null);
         }}
         title={confirm === 'remove' ? t('admin.removeConfirmTitle') : t('admin.passkeysConfirmTitle')}
-        body={confirm === 'remove' ? t('admin.removeConfirmBody') : t('admin.passkeysConfirmBody')}
+        body={
+          <span className="flex flex-col gap-2">
+            <span>{confirm === 'remove' ? t('admin.removeConfirmBody') : t('admin.passkeysConfirmBody')}</span>
+            {refusal ? (
+              <span role="alert" className="text-danger">
+                {refusal}
+              </span>
+            ) : null}
+          </span>
+        }
         confirmLabel={confirm === 'remove' ? t('admin.remove') : t('admin.revokePasskeys')}
         destructive
         loading={action.isPending}

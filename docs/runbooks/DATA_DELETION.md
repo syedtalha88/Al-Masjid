@@ -36,18 +36,19 @@ We don't know who they are: no name, no number, no account. So we **can't find**
 
 ### A masjid admin
 
-The app has no "delete my account" button yet (follow-up F84). You do it:
+They ask in the app: **My account** → **My data** → **Ask to delete my account**. That proves who they are, and deletes nothing yet. You get an alert, and the request stands under Super Admin → **Deletion requests**.
+They asked by phone or e-mail? Send them there. They can't log in any more? Then do the same steps without a request, after you made sure that it is really them.
 
-1. Is it the **only** admin of the masjid? Add the new one first (Masjids → the masjid → **Admins** → **Add admin**) and wait until they have logged in.
-2. The old admin → **Remove all logins** ★.
-3. Then **Remove from masjid** ★. Repeat it for every masjid they belong to.
-4. Their name and phone number are deleted by themselves **one year** later. They want it now? Ask your lawyer if we may, and then Claude Code. Don't promise it.
+1. Is the person part of an **open legal order or complaint**? Ask your lawyer first.
+2. **Deletion requests** → the person. Is there a tag **Only owner**? Open the masjid and add the new owner first (**Admins** → **Add admin**, role **Owner**). Wait until the new owner has logged in. Until then the app refuses the removal.
+3. The masjid → **Admins** → the person → **Remove from masjid** ★. Repeat it for every masjid in the request. The last one also logs them out everywhere.
+4. The request now stands under **Done**. Their name and phone number are deleted by themselves **one year** later. They want it now? Ask your lawyer if we may, and then Claude Code. Don't promise it.
 
 What stays: the record of who did what (2 years) and removed posts (180 days). The law asks for it.
 
 ### Anybody: "send me what you have about me"
 
-Take it to your lawyer first. For an admin it is: name, phone, language, masjid, log of actions. Claude Code can help to collect it.
+An admin sees it in the app: **My account** → **My data**. The log of what they did is not shown there. They want that too, or it is somebody else who asks? Take it to your lawyer first. Claude Code can help to collect it.
 
 ## Finish
 

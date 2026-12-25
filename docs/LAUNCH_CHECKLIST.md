@@ -73,7 +73,8 @@
 
 ### B2. Legal
 
-- [ ] Admins can see their own data and ask for their account to be deleted (`docs/05` §4 promises it) — F84
+- [x] Admins can see their own data and ask for their account to be deleted (`docs/05` §4 promises it) — F84, 25 Dec 2026
+- [ ] Decided with the lawyer: when the name and number of an admin who asked are deleted — O111
 - [ ] Texts still right after the pilot (new services, new data?) — lawyer
 - [ ] Google Play: Data safety form equals what the app does — waits for: O102
 - [ ] **Signed by the owner:** date

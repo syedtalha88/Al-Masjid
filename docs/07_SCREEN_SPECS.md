@@ -324,6 +324,12 @@ Success: check animation + "Published. 1,240 people will be notified." + buttons
   Publish a notice · Correct a mistake · Put up the QR poster · Get help. Button names come from the app's own strings.
 - Paper: one A4 page, 2 × 3 cells, Urdu mirrored, the admin address in the footer and an empty "Help number" line.
 
+## B21. My data (05 §4, F84, DECISIONS #249)
+- My account → row "My data" → `/account/data`, for masjid admins and the Super Admin. One lead line (the record of actions is kept as well), then lists with an icon, the value large and what it is below: about you (name, phone, e-mail,
+  language, account made on, last login) · your masjids with role and date · logins · logged-in devices · what you agreed to. Read-only; logins and devices are changed on My account.
+- Only for a masjid admin, at the end: "Ask to delete my account" → question (the team looks at it; an owner needs a successor first; some records stay) → step-up → the section says since when the request waits, with "Keep my account".
+  Nobody is logged out and nothing is deleted by the request.
+
 ---
 
 # Part C — Super Admin (`apps/admin` routes under `/super`, desktop-friendly responsive layout with sidebar ≥ 1024px, same design tokens, standard type scale)
@@ -336,6 +342,9 @@ Table/list with search & status / pilot filter → Masjid page: profile edit (al
 
 ## C2b. Registrations (demo plan D5e, DECISIONS #199 / #201)
 Chips Waiting / Approved / Rejected → list (masjid, area · city, applicant · role · date, status tag) → detail: address, applicant, mail language, note, "Open the map link", **Show phone ★** (then "Call"), **Approve… ★** (masjid form pre-filled from the request; the Super Admin sets the exact location; creates a pending masjid with the applicant as owner admin, then opens it), **Reject… ★** (sheet with an optional reason that is mailed). The dashboard's "Needs your attention" shows the waiting count.
+
+## C2c. Deletion requests (05 §4, F84, DECISIONS #249)
+`/super/deletion-requests`, also a card under "Needs your attention" and an alert. Open requests, oldest first: person, date, their masjids (each opens C2, where ★ "Remove from masjid" is the work itself) with the tag "Only owner"; a note to ask the lawyer when the person is part of an open legal order or complaint. Below "Done": people already removed whose record waits to be anonymized. Never phone or address, and no delete button. While the only owner's request is open the removal is refused, and the dialog says why.
 
 ## C3. Poster generator
 Print-ready HTML page (A4 and A5 toggles) rendered by the browser (complex scripts shape correctly) → user prints / saves as PDF. Layout: app name + logo, masjid name in all provided scripts, large QR (≥ 10 cm on A4, error correction Q, quiet zone), follow code "ABCD-EFGH", 3-step instructions in all 4 languages with icons (Open camera → Scan → Follow), "Free · No ads · No account", small footer with website. Print CSS: exact colors, no browser headers if possible, crop marks optional.

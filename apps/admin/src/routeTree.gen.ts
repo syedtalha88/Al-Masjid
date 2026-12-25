@@ -21,6 +21,7 @@ import { Route as PostsRouteImport } from './routes/posts'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as TimingsRouteImport } from './routes/timings'
 import { Route as DevShowcaseRouteImport } from './routes/[_]dev.showcase'
+import { Route as AccountDataRouteImport } from './routes/account_.data'
 import { Route as ContactsIdRouteImport } from './routes/contacts.$id'
 import { Route as DailyIndexRouteImport } from './routes/daily.index'
 import { Route as DailyNoteRouteImport } from './routes/daily.note'
@@ -44,6 +45,7 @@ import { Route as SpecialIndexRouteImport } from './routes/special.index'
 import { Route as SpecialIdRouteImport } from './routes/special.$id'
 import { Route as SuperIndexRouteImport } from './routes/super.index'
 import { Route as SuperAuditRouteImport } from './routes/super.audit'
+import { Route as SuperDeletionRequestsRouteImport } from './routes/super.deletion-requests'
 import { Route as SuperGrievancesRouteImport } from './routes/super.grievances'
 import { Route as SuperLegalOrdersRouteImport } from './routes/super.legal-orders'
 import { Route as SuperPaymentsRouteImport } from './routes/super.payments'
@@ -125,6 +127,11 @@ const TimingsRoute = TimingsRouteImport.update({
 const DevShowcaseRoute = DevShowcaseRouteImport.update({
   id: '/_dev/showcase',
   path: '/_dev/showcase',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountDataRoute = AccountDataRouteImport.update({
+  id: '/account_/data',
+  path: '/account/data',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactsIdRoute = ContactsIdRouteImport.update({
@@ -240,6 +247,11 @@ const SuperIndexRoute = SuperIndexRouteImport.update({
 const SuperAuditRoute = SuperAuditRouteImport.update({
   id: '/super/audit',
   path: '/super/audit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SuperDeletionRequestsRoute = SuperDeletionRequestsRouteImport.update({
+  id: '/super/deletion-requests',
+  path: '/super/deletion-requests',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SuperGrievancesRoute = SuperGrievancesRouteImport.update({
@@ -366,6 +378,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/timings': typeof TimingsRoute
   '/_dev/showcase': typeof DevShowcaseRoute
+  '/account/data': typeof AccountDataRoute
   '/contacts/$id': typeof ContactsIdRoute
   '/daily/note': typeof DailyNoteRoute
   '/daily/preview': typeof DailyPreviewRoute
@@ -381,6 +394,7 @@ export interface FileRoutesByFullPath {
   '/soon/$tile': typeof SoonTileRoute
   '/special/$id': typeof SpecialIdRoute
   '/super/audit': typeof SuperAuditRoute
+  '/super/deletion-requests': typeof SuperDeletionRequestsRoute
   '/super/grievances': typeof SuperGrievancesRoute
   '/super/legal-orders': typeof SuperLegalOrdersRoute
   '/super/payments': typeof SuperPaymentsRoute
@@ -425,6 +439,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/timings': typeof TimingsRoute
   '/_dev/showcase': typeof DevShowcaseRoute
+  '/account/data': typeof AccountDataRoute
   '/contacts/$id': typeof ContactsIdRoute
   '/daily/note': typeof DailyNoteRoute
   '/daily/preview': typeof DailyPreviewRoute
@@ -440,6 +455,7 @@ export interface FileRoutesByTo {
   '/soon/$tile': typeof SoonTileRoute
   '/special/$id': typeof SpecialIdRoute
   '/super/audit': typeof SuperAuditRoute
+  '/super/deletion-requests': typeof SuperDeletionRequestsRoute
   '/super/grievances': typeof SuperGrievancesRoute
   '/super/legal-orders': typeof SuperLegalOrdersRoute
   '/super/payments': typeof SuperPaymentsRoute
@@ -485,6 +501,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/timings': typeof TimingsRoute
   '/_dev/showcase': typeof DevShowcaseRoute
+  '/account_/data': typeof AccountDataRoute
   '/contacts/$id': typeof ContactsIdRoute
   '/daily/note': typeof DailyNoteRoute
   '/daily/preview': typeof DailyPreviewRoute
@@ -500,6 +517,7 @@ export interface FileRoutesById {
   '/soon/$tile': typeof SoonTileRoute
   '/special/$id': typeof SpecialIdRoute
   '/super/audit': typeof SuperAuditRoute
+  '/super/deletion-requests': typeof SuperDeletionRequestsRoute
   '/super/grievances': typeof SuperGrievancesRoute
   '/super/legal-orders': typeof SuperLegalOrdersRoute
   '/super/payments': typeof SuperPaymentsRoute
@@ -546,6 +564,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/timings'
     | '/_dev/showcase'
+    | '/account/data'
     | '/contacts/$id'
     | '/daily/note'
     | '/daily/preview'
@@ -561,6 +580,7 @@ export interface FileRouteTypes {
     | '/soon/$tile'
     | '/special/$id'
     | '/super/audit'
+    | '/super/deletion-requests'
     | '/super/grievances'
     | '/super/legal-orders'
     | '/super/payments'
@@ -605,6 +625,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/timings'
     | '/_dev/showcase'
+    | '/account/data'
     | '/contacts/$id'
     | '/daily/note'
     | '/daily/preview'
@@ -620,6 +641,7 @@ export interface FileRouteTypes {
     | '/soon/$tile'
     | '/special/$id'
     | '/super/audit'
+    | '/super/deletion-requests'
     | '/super/grievances'
     | '/super/legal-orders'
     | '/super/payments'
@@ -664,6 +686,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/timings'
     | '/_dev/showcase'
+    | '/account_/data'
     | '/contacts/$id'
     | '/daily/note'
     | '/daily/preview'
@@ -679,6 +702,7 @@ export interface FileRouteTypes {
     | '/soon/$tile'
     | '/special/$id'
     | '/super/audit'
+    | '/super/deletion-requests'
     | '/super/grievances'
     | '/super/legal-orders'
     | '/super/payments'
@@ -724,6 +748,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   TimingsRoute: typeof TimingsRoute
   DevShowcaseRoute: typeof DevShowcaseRoute
+  AccountDataRoute: typeof AccountDataRoute
   ContactsIdRoute: typeof ContactsIdRoute
   DailyNoteRoute: typeof DailyNoteRoute
   DailyPreviewRoute: typeof DailyPreviewRoute
@@ -739,6 +764,7 @@ export interface RootRouteChildren {
   SoonTileRoute: typeof SoonTileRoute
   SpecialIdRoute: typeof SpecialIdRoute
   SuperAuditRoute: typeof SuperAuditRoute
+  SuperDeletionRequestsRoute: typeof SuperDeletionRequestsRoute
   SuperGrievancesRoute: typeof SuperGrievancesRoute
   SuperLegalOrdersRoute: typeof SuperLegalOrdersRoute
   SuperPaymentsRoute: typeof SuperPaymentsRoute
@@ -853,6 +879,13 @@ declare module '@tanstack/react-router' {
       path: '/_dev/showcase'
       fullPath: '/_dev/showcase'
       preLoaderRoute: typeof DevShowcaseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account_/data': {
+      id: '/account_/data'
+      path: '/account/data'
+      fullPath: '/account/data'
+      preLoaderRoute: typeof AccountDataRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contacts/$id': {
@@ -1014,6 +1047,13 @@ declare module '@tanstack/react-router' {
       path: '/super/audit'
       fullPath: '/super/audit'
       preLoaderRoute: typeof SuperAuditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/super/deletion-requests': {
+      id: '/super/deletion-requests'
+      path: '/super/deletion-requests'
+      fullPath: '/super/deletion-requests'
+      preLoaderRoute: typeof SuperDeletionRequestsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/super/grievances': {
@@ -1200,6 +1240,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   TimingsRoute: TimingsRoute,
   DevShowcaseRoute: DevShowcaseRoute,
+  AccountDataRoute: AccountDataRoute,
   ContactsIdRoute: ContactsIdRoute,
   DailyNoteRoute: DailyNoteRoute,
   DailyPreviewRoute: DailyPreviewRoute,
@@ -1215,6 +1256,7 @@ const rootRouteChildren: RootRouteChildren = {
   SoonTileRoute: SoonTileRoute,
   SpecialIdRoute: SpecialIdRoute,
   SuperAuditRoute: SuperAuditRoute,
+  SuperDeletionRequestsRoute: SuperDeletionRequestsRoute,
   SuperGrievancesRoute: SuperGrievancesRoute,
   SuperLegalOrdersRoute: SuperLegalOrdersRoute,
   SuperPaymentsRoute: SuperPaymentsRoute,

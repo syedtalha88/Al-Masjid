@@ -22,6 +22,7 @@ import {
   ShareIcon,
   SignOutIcon,
   TrashIcon,
+  UserCircleIcon,
 } from '@mc/ui/icons';
 import { Screen, useNavigator } from '@mc/ui/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -296,6 +297,18 @@ function AccountContent() {
             <InfoNote>{t('undertaking.accepted', { version: me.undertakingVersion })}</InfoNote>
           </section>
         ) : null}
+
+        <section className="rounded-md bg-surface shadow-e1">
+          <ListRow
+            className="px-4"
+            leading={<UserCircleIcon />}
+            title={t('myData.title')}
+            subtitle={t('myData.row')}
+            onPress={() => {
+              nav.push('/account/data');
+            }}
+          />
+        </section>
 
         <section className="rounded-md bg-surface shadow-e1">
           <ListRow

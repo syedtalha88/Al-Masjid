@@ -105,6 +105,8 @@ for (const locale of LOCALES) {
         ['c10-settings', '/super/settings'],
         ['c11-audit', '/super/audit'],
         ['b13-account-super', '/account'],
+        ['b21-my-data-super', '/account/data'],
+        ['c2c-deletion-requests', '/super/deletion-requests'],
         ['b20-guide', '/guide'],
       ] as const) {
         await settled(page, path);
