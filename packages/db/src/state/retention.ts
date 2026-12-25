@@ -16,6 +16,8 @@ export const RETENTION = {
   inactiveDeviceMs: 180 * DAY_MS,
   deadPushMs: 30 * DAY_MS,
   adminSessionMs: 30 * DAY_MS,
+  // A removed passkey is refused like an unknown one, so nothing needs it: who removed it and why is in the audit log.
+  revokedPasskeyMs: 30 * DAY_MS,
   adminInviteMs: 30 * DAY_MS,
   reportMs: 365 * DAY_MS,
   grievanceMs: 3 * 365 * DAY_MS,
@@ -133,8 +135,9 @@ async function deleteDeviceDocs(
  * Every database-only rule of 02 §6 not handled elsewhere. Runs each rule in turn; a rule that hits the deadline stops
  * and the rest still get their (short) turn — they are cheap — so no rule starves.
  *
- * @returns counts per rule (`devices`, `reportDevices`, `deadPush`, `adminSessions`, `adminInvites`, `registrations`, `reports`,
- *   `grievances`, `audit`, `notificationJobs`, `pushQuota`, `campaignHistory`, `removedAdmins`, `stats`, `contacts`).
+ * @returns counts per rule (`devices`, `reportDevices`, `deadPush`, `adminSessions`, `revokedPasskeys`, `adminInvites`,
+ *   `registrations`, `reports`, `grievances`, `audit`, `notificationJobs`, `pushQuota`, `campaignHistory`,
+ *   `removedAdmins`, `stats`, `contacts`).
  * @throws StateError FORBIDDEN outside the system scope.
  */
 export async function runRetention(
@@ -206,7 +209,7 @@ export async function runRetention(
     options,
   );
 
-  // Admin sessions ended 30 days ago (revoked, idle- or absolute-expired); invites used or expired 30 days ago.
+  // Admin sessions ended 30 days ago (revoked, idle- or absolute-expired); below, invites used or expired 30 days ago.
   const sessionCut = before(now, RETENTION.adminSessionMs);
   counts['adminSessions'] = await sweep(
     db,
@@ -218,6 +221,13 @@ export async function runRetention(
         { absolute_expires_at: { $lt: sessionCut } },
       ],
     },
+    options,
+  );
+  // Passkeys removed, revoked or replaced 30 days ago. One in use has no `revoked_at` and is never touched here.
+  counts['revokedPasskeys'] = await sweep(
+    db,
+    'webauthn_credentials',
+    { revoked_at: { $lt: before(now, RETENTION.revokedPasskeyMs) } },
     options,
   );
   const inviteCut = before(now, RETENTION.adminInviteMs);

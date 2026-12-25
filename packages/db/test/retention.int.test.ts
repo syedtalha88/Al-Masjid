@@ -139,6 +139,17 @@ describe('retention (T8.7)', () => {
       },
       { admin_id: newId(), token_hash: randomBytes(32), revoked_at: within(RETENTION.adminSessionMs), mark: 'keep' },
     ]);
+    // Passkeys: a removed one goes after 30 days, whoever it belonged to; one in use stays, however old.
+    await plant('webauthn_credentials', [
+      { admin_id: newId(), credential_id: randomBytes(16), revoked_at: ago(RETENTION.revokedPasskeyMs), mark: 'old' },
+      {
+        admin_id: newId(),
+        credential_id: randomBytes(16),
+        revoked_at: within(RETENTION.revokedPasskeyMs),
+        mark: 'keep',
+      },
+      { admin_id: newId(), credential_id: randomBytes(16), created_at: ago(RETENTION.auditMs), mark: 'keep' },
+    ]);
     await plant('admin_invites', [
       { admin_id: newId(), token_hash: randomBytes(32), used_at: ago(RETENTION.adminInviteMs), mark: 'old' },
       { admin_id: newId(), token_hash: randomBytes(32), expires_at: within(RETENTION.adminInviteMs), mark: 'keep' },
@@ -257,6 +268,7 @@ describe('retention (T8.7)', () => {
       devices: 1,
       deadPush: 1,
       adminSessions: 2,
+      revokedPasskeys: 1,
       adminInvites: 1,
       registrations: 2,
       reports: 1,
@@ -282,6 +294,7 @@ describe('retention (T8.7)', () => {
       reportDevices: 1,
       deadPush: 1,
       adminSessions: 2,
+      revokedPasskeys: 1,
       adminInvites: 1,
       registrations: 2,
       reports: 1,
@@ -297,6 +310,7 @@ describe('retention (T8.7)', () => {
     });
     for (const name of [
       'admin_sessions',
+      'webauthn_credentials',
       'admin_invites',
       'masjid_registrations',
       'reports',

@@ -317,6 +317,7 @@ Implemented once in `packages/db/src/effects.ts`, invoked inside the same transa
 | `reports.device_id` of deleted devices | – | `$unset` daily (05 §1 privacy) |
 | Dead push subscriptions | 30 days | `$unset` push fields |
 | Admin sessions expired/revoked | 30 days | delete |
+| Passkeys removed or revoked (`webauthn_credentials.revoked_at`) | 30 days | delete (the audit log keeps the event with a hash of the credential id) |
 | Admin invites used/expired | 30 days | delete |
 | Reports | 1 year after close | delete |
 | Grievances | 3 years after resolution (owner to confirm with lawyer) | delete |
