@@ -9,7 +9,7 @@ import {
   seedSuperAdminInvite,
   virtualAuthenticator,
 } from '../admin/helpers.ts';
-import { followByCode, gotoAfterStart } from '../support/device.ts';
+import { followByCode, gotoAfterStart, storedDevice } from '../support/device.ts';
 import { VISUAL_NOW } from './visual-now.ts';
 
 // PHASE_02 T2.14 — visual baselines (10 §1 "key screens × 4 locales", journey 5 "screenshots match baseline"): every
@@ -110,7 +110,11 @@ const shot = async (page: Page, locale: string, name: string) => {
   await expect(page).toHaveScreenshot([locale, `${name}.png`], OPTIONS);
   // Opening Updates marks its items seen: the tab badge must be gone before the next screen, or whether the next
   // baseline shows "9+" depends on timing (Phase 08 baselines caught both states).
-  if (name.endsWith('updates')) await expect(page.locator('[data-tab-button="updates"] [role="img"]')).toHaveCount(0);
+  if (name.endsWith('updates')) {
+    await expect(page.locator('[data-tab-button="updates"] [role="img"]')).toHaveCount(0);
+    // The badge goes a moment before the phone has stored it; loading the next page in between brought it back.
+    await expect.poll(async () => (await storedDevice(page))?.['updatesSeenAt']).toBeDefined();
+  }
 };
 
 for (const locale of LOCALES) {
