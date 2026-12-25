@@ -7,6 +7,7 @@ import { processUserHandle } from '@mc/db/testing';
 import { superMasjidDetailSchema } from '@mc/shared/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { hashToken } from '../src/crypto/field.ts';
 import { runDevSeed } from '../src/jobs/seed.ts';
 import { superHarness } from './super-harness.ts';
 
@@ -51,13 +52,17 @@ describe('moderation without a job queue', () => {
     expect(restored.status).toBe(200);
     expect(restored.body).toMatchObject({ cdnPurgeQueued: false });
     expect((await asSuper('post', '/retention/dry-run').send({})).body).toEqual({ queued: false });
-    // A masjid status change commits too (its purge is skipped). Coming back needs an active owner (DECISIONS #253).
+    // A masjid status change commits too (its purge is skipped). Coming back needs an owner who can log in
+    // (DECISIONS #253).
     const owner = { displayName: 'Test Owner', phone: '+919000000004', uiLocale: 'en', masjidId: ALPHA, role: 'owner' };
     const { adminId } = (await asSuper('post', '/admins').send(owner)).body as { adminId: string };
     await harness
       .db()
       .collection<{ _id: ReturnType<typeof newId> }>('admin_users')
-      .updateOne({ _id: parseId(adminId) ?? newId() }, { $set: { status: 'active' } });
+      .updateOne(
+        { _id: parseId(adminId) ?? newId() },
+        { $set: { status: 'active', email_hash: hashToken('email:owner@example.com', harness.pepper) } },
+      );
     expect((await asSuper('post', `/masjids/${ALPHA}/suspend`).send({ reason: 'Test reason' })).status).toBe(204);
     expect((await asSuper('post', `/masjids/${ALPHA}/unsuspend`).send({ reason: 'Test reason' })).status).toBe(204);
   });

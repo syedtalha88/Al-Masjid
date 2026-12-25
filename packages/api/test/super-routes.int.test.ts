@@ -528,14 +528,15 @@ describe('audit trail of every T1.11 action (phase-verifier 22 Oct 2026)', () =>
     ]);
     await run('get', `/admins/${adminId}/phone`, undefined, [{ action: 'admin.phone_view', target: adminId }]);
     await run('post', `/admins/${adminId}/revoke-sessions`, undefined, [{ action: 'session.revoke', target: adminId }]);
-    await run('post', `/admins/${adminId}/revoke-passkeys`, undefined, [
-      { action: 'credential.revoke', target: adminId },
-    ]);
     await run('post', `/masjids/${masjidId}/suspend`, { reason: 'Test suspension reason' }, [
       { action: 'masjid.suspend', target: masjidId, masjid: masjidId },
     ]);
     await run('post', `/masjids/${masjidId}/unsuspend`, { reason: 'Test unsuspension reason' }, [
       { action: 'masjid.unsuspend', target: masjidId, masjid: masjidId },
+    ]);
+    // After the suspension: a masjid returns only with an owner who can log in (DECISIONS #253).
+    await run('post', `/admins/${adminId}/revoke-passkeys`, undefined, [
+      { action: 'credential.revoke', target: adminId },
     ]);
     await run('delete', `/admins/${adminId}/masjids/${masjidId}`, undefined, [
       { action: 'admin.remove_from_masjid', target: adminId, masjid: masjidId },
