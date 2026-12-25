@@ -40,7 +40,7 @@ They ask in the app: **My account** → **My data** → **Ask to delete my accou
 They asked by phone or e-mail? Send them there. They can't log in any more? Then do the same steps without a request, after you made sure that it is really them.
 
 1. Is the person part of an **open legal order or complaint**? Ask your lawyer first.
-2. **Deletion requests** → the person. Is there a tag **Only owner**? Open the masjid and add the new owner first (**Admins** → **Add admin**, role **Owner**). Wait until the new owner has logged in. Until then the app refuses the removal. (There is another owner already, but all their logins were removed? Send them a new login link instead.)
+2. **Deletion requests** → the person. Is there a tag **Only owner**? Open the masjid and make a new owner first: somebody who is an admin there already (**Admins** → the person → **Role** → **Owner** → **Change role** ★), or a new person (**Add admin**, role **Owner**). Wait until the new owner has logged in. Until then the app refuses the removal. (There is another owner already, but all their logins were removed? Send them a new login link instead.)
 3. The masjid → **Admins** → the person → **Remove from masjid** ★. Repeat it for every masjid in the request. The last one also logs them out everywhere and ends all their logins.
    The question must say **asked on …**. It says that there is no open request? Then they took it back: don't remove them.
    Are they also listed as an **Ilm contact** that everybody can see? That entry stays. The masjid has to remove it (**Ilm contacts** → the person → remove); if it doesn't, suspend ★ the masjid as described above.

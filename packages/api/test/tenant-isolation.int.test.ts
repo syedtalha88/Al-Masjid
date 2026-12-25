@@ -7,6 +7,7 @@
 //   the ids were real and the bodies valid, so nothing above was refused for another reason.
 //   A community member of the masjid (DECISIONS #253): 403 on every route not marked `members`, and never another
 //   person's post.
+//   Another role in a masjid (F119) opens and closes only that masjid's routes, from the next request on.
 //   4. Every `/api/super` route → 403 for a masjid admin, 401 without a session.
 // Placeholder texts only.
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -603,6 +604,53 @@ describe('A1 — another masjid is out of reach on every admin route', () => {
       const response = await send(route, victim.masjidId, victim.cookie);
       expect(response.status, `${route} ${JSON.stringify(response.body)}`).toBeLessThan(300);
     }
+  });
+});
+
+describe('another role (F119)', () => {
+  it('applies from the next request on, in that masjid only', async () => {
+    const people = (
+      (await asSuper('get', `/admins?masjidId=${victim.masjidId}`)).body as { admins: { id: string; role: string }[] }
+    ).admins;
+    const id = (role: string) => people.find((person) => person.role === role)?.id ?? '';
+    const [ownerId, memberId] = [id('owner'), id('member')];
+    await stepUp(true);
+    const change = (adminId: string, masjidId: string, role: string) =>
+      asSuper('patch', `/admins/${adminId}/masjids/${masjidId}`).send({ role });
+    const chanda = async (masjidId: string, cookie: string) =>
+      (await request(app()).get(`/api/admin/masjids/${masjidId}/chanda`).set('Cookie', cookie)).status;
+    const askUpi = async () =>
+      outcome(
+        await request(app())
+          .post(`/api/admin/masjids/${victim.masjidId}/payment/requests`)
+          .set('Cookie', memberCookie)
+          .set(CSRF)
+          .send({ vpa: 'second.masjid@okbank', payeeName: 'Test Masjid Committee' }),
+      );
+
+    expect(await chanda(victim.masjidId, memberCookie)).toBe(403);
+    // Not through a masjid they don't belong to.
+    expect(outcome(await change(memberId, attacker.masjidId, 'owner'))).toEqual([404, 'NOT_MEMBER']);
+    expect(await chanda(victim.masjidId, memberCookie)).toBe(403);
+
+    expect((await change(memberId, victim.masjidId, 'editor')).status).toBe(204);
+    expect(await chanda(victim.masjidId, memberCookie)).toBe(200);
+    expect(await chanda(attacker.masjidId, memberCookie)).toBe(404);
+    expect(await askUpi()).toEqual([403, 'PAYMENT_OWNER_ONLY']);
+
+    // The handover: an owner who can log in, then the first one steps down and loses what a member may not see.
+    expect(outcome(await change(ownerId, victim.masjidId, 'member'))).toEqual([409, 'LAST_OWNER']);
+    expect((await change(memberId, victim.masjidId, 'owner')).status).toBe(204);
+    expect((await change(ownerId, victim.masjidId, 'member')).status).toBe(204);
+    expect(await chanda(victim.masjidId, victim.cookie)).toBe(403);
+    expect(await chanda(victim.masjidId, memberCookie)).toBe(200);
+    expect(await chanda(attacker.masjidId, attacker.cookie)).toBe(200);
+    const theirs = (await send(`get ${M}/items`, victim.masjidId, victim.cookie)).body as {
+      items: { item: { type: string } }[];
+    };
+    expect(theirs.items.length).toBeGreaterThan(0);
+    // Of their own posts only the kinds a member may post; the campaign and the special date are out of reach.
+    for (const { item } of theirs.items) expect(['announcement', 'daily_content', 'dua_request']).toContain(item.type);
   });
 });
 

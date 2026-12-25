@@ -181,6 +181,8 @@ export const superAdminCreateSchema = z.object({
   role: z.enum(['owner', 'editor', 'member']),
 });
 export type SuperAdminCreate = z.infer<typeof superAdminCreateSchema>;
+/** `PATCH /admins/:id/masjids/:masjidId` (F119): the role from now on. */
+export const superAdminRoleSchema = z.strictObject({ role: superAdminCreateSchema.shape.role });
 
 export const superAdminCreatedSchema = inviteLinkSchema
   .extend({ adminId: z.string() })
@@ -353,6 +355,7 @@ export type SuperStats = z.infer<typeof superStatsSchema>;
 export const AUDIT_ACTION_NAMES = [
   'adhkar.update',
   'admin.add_to_masjid',
+  'admin.change_role',
   'admin.create',
   'admin.deletion_cancel',
   'admin.deletion_request',

@@ -763,7 +763,7 @@ admin,payment.ownerOnly,"Only an owner of the masjid can change the UPI details.
 admin,payment.status.pending,Requested — waiting for approval,అభ్యర్థించారు — ఆమోదం కోసం వేచి ఉంది,no
 admin,payment.status.approved_on_hold,Approved — goes live {time},ఆమోదించబడింది — {time} నుండి అమలు,no
 admin,payment.status.rejected,Not approved: {reason},ఆమోదించబడలేదు: {reason},no
-admin,payment.status.requester_removed,Stopped — the admin who asked no longer has access. An owner can ask again.,ఆపివేయబడింది — అడిగిన అడ్మిన్‌కు ఇప్పుడు యాక్సెస్ లేదు. యజమాని మళ్ళీ అడగవచ్చు.,no
+admin,payment.status.requester_removed,Stopped — the person who asked may no longer change the UPI details. An owner can ask again.,ఆపివేయబడింది — అడిగినవారు ఇకపై UPI వివరాలను మార్చలేరు. యజమాని మళ్ళీ అడగవచ్చు.,no
 admin,payment.step.requested,Requested,అభ్యర్థన,no
 admin,payment.step.approved,Approved,ఆమోదం,no
 admin,payment.step.live,Live,అమలు,no
@@ -1432,7 +1432,7 @@ errors,FOLLOW_LIMIT_REACHED,You already follow the most masjids allowed. Unfollo
 errors,ADMIN_LIMIT_REACHED,This masjid already has the most admins allowed.,ఈ మస్జిద్‌కు ఇప్పటికే గరిష్ఠ సంఖ్యలో అడ్మిన్‌లు ఉన్నారు.,no
 errors,ALREADY_MEMBER,This person is already an admin of this masjid.,ఈ వ్యక్తి ఇప్పటికే ఈ మస్జిద్ అడ్మిన్.,no
 errors,NOT_MEMBER,This person is not an admin of this masjid.,ఈ వ్యక్తి ఈ మస్జిద్ అడ్మిన్ కాదు.,no
-errors,LAST_OWNER,This person is the only owner of this masjid who can log in. First add another owner and wait until they have logged in.,"ఈ మస్జిద్ యజమానులలో లాగిన్ కాగలిగేది ఈ వ్యక్తి ఒక్కరే. ముందుగా మరో యజమానిని జోడించి, వారు లాగిన్ అయ్యే వరకు వేచి ఉండండి.",no
+errors,LAST_OWNER,"This masjid first needs another owner who can log in. Add one, or make another admin owner, and wait until they have logged in.","ముందుగా ఈ మస్జిద్‌కు లాగిన్ కాగల మరో యజమాని కావాలి. కొత్త యజమానిని జోడించండి లేదా మరో అడ్మిన్‌ను యజమానిగా చేయండి, వారు లాగిన్ అయ్యే వరకు వేచి ఉండండి.",no
 errors,DELETION_REQUEST_WITHDRAWN,This person took the request back and wants to keep the account. Nobody was removed. Close this and open the person again.,"ఈ వ్యక్తి అభ్యర్థనను వెనక్కి తీసుకున్నారు, ఖాతాను ఉంచాలనుకుంటున్నారు. ఎవరినీ తీసేయలేదు. దీన్ని మూసి, ఆ వ్యక్తిని మళ్లీ తెరవండి.",no
 errors,INVALID_TRANSITION,This change isn’t possible right now.,ఈ మార్పు ప్రస్తుతం సాధ్యం కాదు.,no
 errors,ACTIVATION_REQUIREMENTS,This masjid needs an active owner or editor who has accepted the undertaking before it can go live.,మస్జిద్‌ను ప్రారంభించే ముందు హామీ పత్రాన్ని అంగీకరించిన ఒక యాక్టివ్ యజమాని లేదా ఎడిటర్ ఉండాలి.,no
@@ -1495,7 +1495,7 @@ errors,PAYMENT_NOTICE_UNAVAILABLE,"Activate the “Payment details updated” no
 errors,PAYMENT_DETAILS_IN_TEXT,"Please remove the UPI ID or payment link from the text. Followers pay only to the masjid's verified UPI details. If you wrote @ for “at”, use the word instead.","దయచేసి టెక్స్ట్ నుండి UPI ID లేదా చెల్లింపు లింక్‌ను తీసివేయండి. ఫాలోవర్లు మస్జిద్ ధృవీకరించిన UPI వివరాలకు మాత్రమే చెల్లిస్తారు. @ ను “వద్ద” అనే అర్థంలో రాసి ఉంటే, దాని బదులు పదాన్ని రాయండి.",no
 errors,PAYMENT_NOT_FOUND,This payment request no longer exists.,ఈ చెల్లింపు అభ్యర్థన ఇప్పుడు లేదు.,no
 errors,PAYMENT_NOT_PENDING,This request was already decided.,ఈ అభ్యర్థనపై ఇప్పటికే నిర్ణయం జరిగింది.,no
-errors,PAYMENT_REQUESTER_REMOVED,"The admin who asked no longer has access, so this request was stopped.","అడిగిన అడ్మిన్‌కు ఇప్పుడు యాక్సెస్ లేదు, కాబట్టి ఈ అభ్యర్థన ఆపివేయబడింది.",no
+errors,PAYMENT_REQUESTER_REMOVED,"The person who asked may no longer change the UPI details, so this request was stopped.","అడిగినవారు ఇకపై UPI వివరాలను మార్చలేరు, కాబట్టి ఈ అభ్యర్థన ఆపివేయబడింది.",no
 errors,PAYMENT_NOT_OPEN,This request is already live or closed.,ఈ అభ్యర్థన ఇప్పటికే అమలులో ఉంది లేదా ముగిసింది.,no
 errors,VIDEO_INVALID,"Check the title and the audience, then try again.","శీర్షిక మరియు ప్రేక్షకులను తనిఖీ చేసి, మళ్ళీ ప్రయత్నించండి.",no
 errors,INVALID_VIDEO_LINK,This is not a YouTube video link.,ఇది YouTube వీడియో లింక్ కాదు.,no
@@ -2211,6 +2211,9 @@ super,admin.roles.member,Community member,సమాజ సభ్యులు,no
 super,admin.roleHints.owner,"Everything for this masjid, also its UPI details.","ఈ మస్జిద్‌కు సంబంధించిన అన్నీ, UPI వివరాలు కూడా.",no
 super,admin.roleHints.editor,"Everything for this masjid, but not its UPI details.","ఈ మస్జిద్‌కు సంబంధించిన అన్నీ, UPI వివరాలు తప్ప.",no
 super,admin.roleHints.member,"Notices, blood camps, dua requests and the daily hadith, ayah or dua. Changes only their own posts.","ప్రకటనలు, రక్తదాన శిబిరాలు, దువా అభ్యర్థనలు, రోజువారీ హదీస్, ఆయత్ లేదా దువా. తమ పోస్ట్‌లను మాత్రమే మార్చగలరు.",no
+super,admin.saveRole,Change role,పాత్ర మార్చండి,no
+super,admin.roleChanged,Role changed. It applies at once.,పాత్ర మారింది. ఇది వెంటనే వర్తిస్తుంది.,no
+super,admin.roleFromOwner,"If they have asked to change the UPI details, that request is stopped.","UPI వివరాలు మార్చమని వారు అడిగి ఉంటే, ఆ అభ్యర్థన ఆపివేయబడుతుంది.",no
 super,admin.statuses.invited,Invited,ఆహ్వానించబడింది,no
 super,admin.statuses.active,Active,యాక్టివ్,no
 super,admin.statuses.disabled,Disabled,నిలిపివేయబడింది,no

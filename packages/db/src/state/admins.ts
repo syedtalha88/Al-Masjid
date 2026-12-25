@@ -260,6 +260,66 @@ export async function removeAdminFromMasjid(
   });
 }
 
+/**
+ * Changes what an admin may do in a masjid they already belong to (Super Admin, ★ step-up; DECISIONS #253, F119). Their
+ * account, logins, alert phones and an unused login link stay as they are. The session reads the role on every request, so the
+ * new one applies to their next one. The role they already have: nothing changes, nothing is audited.
+ *
+ * - The masjid never loses its last owner this way: somebody else must be owner and able to log in ({@link isOnlyOwner}).
+ * - Who stops being an owner may not change the UPI details any more: their open request for this masjid closes, as in a removal
+ *   (DECISIONS #161).
+ *
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, NOT_MEMBER (also an unknown admin), MASJID_NOT_FOUND (also a deleted one),
+ *   LAST_OWNER.
+ */
+export async function changeMasjidRole(
+  handle: DbHandle,
+  scope: Scope,
+  input: { masjidId: UUID; adminId: UUID; role: MasjidRole; requestId?: string; now?: Date },
+): Promise<void> {
+  requireSuper(scope, { stepUp: true, ...(input.now ? { now: input.now } : {}) });
+  await withTransaction(handle, scope, async (ctx) => {
+    const session = { session: ctx.session };
+    const now = input.now ?? new Date();
+    // Two changes for one person, or a change and a removal, run one after the other.
+    await holdAdmin(ctx, input.adminId, now);
+    // And two owners of one masjid can't both step down: a removal writes the masjid too. Always a changed value, as in
+    // `holdAdmin`: writing the same time again would not count as a write.
+    const masjid = await ctx.db
+      .collection<{ _id: UUID; updated_at: Date; deleted_at?: Date }>('masjids')
+      .updateOne(
+        { _id: input.masjidId, deleted_at: { $exists: false } },
+        [{ $set: { updated_at: { $cond: [{ $eq: ['$updated_at', now] }, { $add: ['$updated_at', 1] }, now] } } }],
+        session,
+      );
+    if (masjid.matchedCount !== 1) throw new StateError('MASJID_NOT_FOUND');
+    const memberships = ctx.db.collection<{ _id: UUID; masjid_id: UUID; admin_id: UUID; role: MasjidRole }>(
+      'masjid_admins',
+    );
+    const before = await memberships.findOne({ masjid_id: input.masjidId, admin_id: input.adminId }, session);
+    if (!before) throw new StateError('NOT_MEMBER');
+    if (before.role === input.role) return;
+    if (await isOnlyOwner(ctx.db, input, ctx.session)) throw new StateError('LAST_OWNER');
+    await memberships.updateOne({ _id: before._id }, { $set: { role: input.role } }, session);
+    if (before.role === 'owner') {
+      await closeRequestsOfRemovedAdmin(ctx, {
+        adminId: input.adminId,
+        masjidId: input.masjidId,
+        requestId: input.requestId,
+        now,
+      });
+    }
+    await writeAudit(ctx, {
+      action: 'admin.change_role',
+      masjidId: input.masjidId,
+      targetType: 'admin',
+      targetId: input.adminId.toHexString(),
+      meta: { from: before.role, to: input.role },
+      ...(input.requestId ? { requestId: input.requestId } : {}),
+    });
+  });
+}
+
 export type InvitePurpose = 'register' | 'add_device' | 'recovery';
 
 /**

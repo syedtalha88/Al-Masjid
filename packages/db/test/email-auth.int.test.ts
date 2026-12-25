@@ -381,8 +381,8 @@ describe('acceptInviteWithEmail (D5b)', () => {
     expect(await readInvite(h(), publicScope(), { tokenHash: invite.inviteTokenHash, now: NOW })).not.toBeNull();
   });
 
-  // A known limit, not a wish (F119, DECISIONS #253): the way to change a role is to remove and invite again, and the
-  // removed record keeps its address. When "change role" is built, this test changes with it.
+  // A known limit, not a wish (DECISIONS #253): the removed record keeps its address until it is anonymized. For another role
+  // nobody has to be removed (`changeMasjidRole`, F119).
   it('removed from the last masjid and invited again: the old address is still taken, another one works', async () => {
     const boss = superScope(superId, NOW);
     const { id: masjidId } = await createMasjid(h(), boss, {

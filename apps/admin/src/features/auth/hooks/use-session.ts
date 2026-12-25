@@ -21,6 +21,9 @@ const NOT_THE_SESSION: ReadonlySet<string> = new Set(['PASSKEY_FAILED', 'REGISTR
 export const isReadOnlyRefusal = (error: unknown): boolean =>
   error instanceof ProblemError && error.problem.code === 'READ_ONLY_MODE';
 
+/** What the server refuses to somebody whose role in the masjid is another one than this phone thinks (F119). */
+const NOT_THEIR_ROLE: ReadonlySet<string> = new Set(['FORBIDDEN', 'PAYMENT_OWNER_ONLY']);
+
 /**
  * `GET /auth/me`; a 401 is an answer (signed out), not something to retry. While admin read-only mode is on (T8.9) it
  * is asked again every minute, so the banner goes away soon after the Super Admin turns the mode off.
@@ -68,12 +71,13 @@ let sessionEnded = false;
 /**
  * Called by the query client for every failed query/mutation: a 401 anywhere means the session ended (expired,
  * revoked on another device, logged out everywhere) — all cached data is dropped and the login screen says so. A 503
- * `READ_ONLY_MODE` refreshes the admin instead (T8.9).
+ * `READ_ONLY_MODE` (T8.9) or a refusal because of the role (F119) refreshes the admin instead.
  */
 export function handleSessionError(client: QueryClient, error: unknown): void {
   // A write refused by read-only mode (T8.9): the admin is told by the screen's error toast; `/auth/me` is asked again
   // so the read-only banner shows on Home at once.
-  if (isReadOnlyRefusal(error)) {
+  // Their role may have been changed: the screens follow the new one at once, not only after five minutes.
+  if (isReadOnlyRefusal(error) || (error instanceof ProblemError && NOT_THEIR_ROLE.has(error.problem.code))) {
     void client.invalidateQueries({ queryKey: ME_KEY });
     return;
   }

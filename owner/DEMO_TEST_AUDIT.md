@@ -345,7 +345,7 @@ Do AD-9.1 first so there is a request waiting.
 | AD-9.2 | After SA-8.2 | "Approved — goes live <time>"; alert received | |
 | AD-9.3 | After the hold (10 min on staging + up to 10 min) | New UPI active; followers get "Payment details updated"; campaign QR sheet says "Payment details changed on <date>" | |
 | AD-9.4 | Log in as an **editor** admin | "Only an owner of the masjid can change the UPI details…"; no Set up / Change button | |
-| AD-9.5 | Ask for a change, then sign that phone out (or Super Admin removes that admin) | Request shows "Stopped — the admin who asked no longer has access" | |
+| AD-9.5 | Ask for a change, then sign that phone out (or Super Admin removes that admin) | Request shows "Stopped — the person who asked may no longer change the UPI details" | |
 
 ### AD-10 Donation Drive
 

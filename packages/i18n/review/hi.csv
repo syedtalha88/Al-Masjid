@@ -763,7 +763,7 @@ admin,payment.ownerOnly,"Only an owner of the masjid can change the UPI details.
 admin,payment.status.pending,Requested — waiting for approval,अनुरोध भेजा — मंज़ूरी का इंतज़ार,no
 admin,payment.status.approved_on_hold,Approved — goes live {time},मंज़ूर — {time} से लागू,no
 admin,payment.status.rejected,Not approved: {reason},मंज़ूर नहीं: {reason},no
-admin,payment.status.requester_removed,Stopped — the admin who asked no longer has access. An owner can ask again.,रोका गया — माँगने वाले एडमिन की पहुँच अब नहीं है। मालिक फिर से माँग सकते हैं।,no
+admin,payment.status.requester_removed,Stopped — the person who asked may no longer change the UPI details. An owner can ask again.,रोका गया — माँगने वाले अब UPI की जानकारी नहीं बदल सकते। मालिक फिर से माँग सकते हैं।,no
 admin,payment.step.requested,Requested,अनुरोध,no
 admin,payment.step.approved,Approved,मंज़ूर,no
 admin,payment.step.live,Live,लागू,no
@@ -1432,7 +1432,7 @@ errors,FOLLOW_LIMIT_REACHED,You already follow the most masjids allowed. Unfollo
 errors,ADMIN_LIMIT_REACHED,This masjid already has the most admins allowed.,इस मस्जिद में पहले से ही सबसे ज़्यादा एडमिन हैं।,no
 errors,ALREADY_MEMBER,This person is already an admin of this masjid.,यह व्यक्ति पहले से इस मस्जिद का एडमिन है।,no
 errors,NOT_MEMBER,This person is not an admin of this masjid.,यह व्यक्ति इस मस्जिद का एडमिन नहीं है।,no
-errors,LAST_OWNER,This person is the only owner of this masjid who can log in. First add another owner and wait until they have logged in.,यह व्यक्ति इस मस्जिद का अकेला मालिक है जो लॉग इन कर सकता है। पहले दूसरा मालिक जोड़ें और उसके लॉग इन करने तक रुकें।,no
+errors,LAST_OWNER,"This masjid first needs another owner who can log in. Add one, or make another admin owner, and wait until they have logged in.","पहले इस मस्जिद में एक और मालिक चाहिए जो लॉग इन कर सके। नया मालिक जोड़ें या किसी दूसरे एडमिन को मालिक बनाएँ, और उसके लॉग इन करने तक रुकें।",no
 errors,DELETION_REQUEST_WITHDRAWN,This person took the request back and wants to keep the account. Nobody was removed. Close this and open the person again.,इस व्यक्ति ने अनुरोध वापस ले लिया है और खाता रखना चाहता है। किसी को नहीं हटाया गया। इसे बंद करें और व्यक्ति को फिर से खोलें।,no
 errors,INVALID_TRANSITION,This change isn’t possible right now.,यह बदलाव अभी नहीं हो सकता।,no
 errors,ACTIVATION_REQUIREMENTS,This masjid needs an active owner or editor who has accepted the undertaking before it can go live.,मस्जिद चालू करने से पहले एक सक्रिय मालिक या संपादक चाहिए जिसने वचन-पत्र स्वीकार किया हो।,no
@@ -1495,7 +1495,7 @@ errors,PAYMENT_NOTICE_UNAVAILABLE,"Activate the “Payment details updated” no
 errors,PAYMENT_DETAILS_IN_TEXT,"Please remove the UPI ID or payment link from the text. Followers pay only to the masjid's verified UPI details. If you wrote @ for “at”, use the word instead.","कृपया टेक्स्ट से UPI ID या भुगतान लिंक हटाएँ। फ़ॉलोअर्स सिर्फ़ मस्जिद के सत्यापित UPI विवरण पर भुगतान करते हैं। अगर आपने @ “पर” या “में” के लिए लिखा है, तो उसकी जगह शब्द लिखें।",no
 errors,PAYMENT_NOT_FOUND,This payment request no longer exists.,यह भुगतान अनुरोध अब मौजूद नहीं है।,no
 errors,PAYMENT_NOT_PENDING,This request was already decided.,इस अनुरोध पर पहले ही फ़ैसला हो चुका है।,no
-errors,PAYMENT_REQUESTER_REMOVED,"The admin who asked no longer has access, so this request was stopped.","माँगने वाले एडमिन की पहुँच अब नहीं है, इसलिए यह अनुरोध रोक दिया गया।",no
+errors,PAYMENT_REQUESTER_REMOVED,"The person who asked may no longer change the UPI details, so this request was stopped.","माँगने वाले अब UPI की जानकारी नहीं बदल सकते, इसलिए यह अनुरोध रोक दिया गया।",no
 errors,PAYMENT_NOT_OPEN,This request is already live or closed.,यह अनुरोध पहले से लागू है या बंद हो चुका है।,no
 errors,VIDEO_INVALID,"Check the title and the audience, then try again.","शीर्षक और दर्शक जाँचें, फिर से कोशिश करें।",no
 errors,INVALID_VIDEO_LINK,This is not a YouTube video link.,यह YouTube वीडियो का लिंक नहीं है।,no
@@ -2211,6 +2211,9 @@ super,admin.roles.member,Community member,समुदाय सदस्य,no
 super,admin.roleHints.owner,"Everything for this masjid, also its UPI details.","इस मस्जिद का सब कुछ, UPI की जानकारी भी।",no
 super,admin.roleHints.editor,"Everything for this masjid, but not its UPI details.","इस मस्जिद का सब कुछ, पर UPI की जानकारी नहीं।",no
 super,admin.roleHints.member,"Notices, blood camps, dua requests and the daily hadith, ayah or dua. Changes only their own posts.","सूचनाएँ, रक्तदान शिविर, दुआ की दरख़्वास्त और रोज़ की हदीस, आयत या दुआ। सिर्फ़ अपनी पोस्ट बदल सकते हैं।",no
+super,admin.saveRole,Change role,भूमिका बदलें,no
+super,admin.roleChanged,Role changed. It applies at once.,भूमिका बदल दी गई। यह तुरंत लागू है।,no
+super,admin.roleFromOwner,"If they have asked to change the UPI details, that request is stopped.","अगर उन्होंने UPI की जानकारी बदलने का अनुरोध किया है, तो वह रोक दिया जाएगा।",no
 super,admin.statuses.invited,Invited,आमंत्रित,no
 super,admin.statuses.active,Active,सक्रिय,no
 super,admin.statuses.disabled,Disabled,बंद,no

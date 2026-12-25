@@ -103,6 +103,7 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'content.versions_raise': ['raised', 'repaired', 'too_high', 'refused'],
   'admin.create': ['role'],
   'admin.add_to_masjid': ['role'],
+  'admin.change_role': ['from', 'to'],
   'admin.remove_from_masjid': [],
   'admin.invite': ['purpose'],
   // A Super Admin locked another one out for good (F81, DECISIONS #232).

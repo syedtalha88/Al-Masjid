@@ -150,6 +150,9 @@
       "editor": "Everything for this masjid, but not its UPI details.",
       "member": "Notices, blood camps, dua requests and the daily hadith, ayah or dua. Changes only their own posts."
     },
+    "saveRole": "Change role",
+    "roleChanged": "Role changed. It applies at once.",
+    "roleFromOwner": "If they have asked to change the UPI details, that request is stopped.",
     "statuses": {
       "invited": "Invited",
       "active": "Active",

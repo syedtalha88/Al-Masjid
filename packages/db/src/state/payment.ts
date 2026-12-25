@@ -477,13 +477,13 @@ async function closeAsRemoved(
 }
 
 /**
- * Review #160 L3 / #161 (F69): when an admin is removed from a masjid, the Super Admin revokes their sessions or
- * passkeys, or the admin shuts out one or all of their own sessions, their open UPI requests close in the same
+ * Review #160 L3 / #161 (F69): when an admin is removed from a masjid or is no longer its owner (F119), the Super Admin
+ * revokes their sessions or passkeys, or the admin shuts out one or all of their own sessions, their open UPI requests close in the same
  * transaction — a change asked for from a session that is being shut out must not go live. (Approval and activation
  * check the requester again for a request that committed alongside the removal.) Runs inside the caller's transaction;
  * audited per request with the caller's request id.
  *
- * @param masjidId - only this masjid's request (removal from one masjid); every masjid when omitted.
+ * @param masjidId - only this masjid's request (removal from one masjid, another role there); every masjid when omitted.
  * @param sessionId - only the request made from this session (one session revoked); all of the admin's when omitted.
  * @param exceptSessionId - leave the request made from this session alone (all the other sessions end).
  * @returns how many requests were closed.

@@ -106,7 +106,7 @@ test.describe('UPI changes are an owner’s (#161)', () => {
 
       await editor.goto(`${ADMIN_URL}/profile`);
       await expect(b8.locator('[data-payment-request="rejected"]')).toContainText(
-        'Stopped — the admin who asked no longer has access. An owner can ask again.',
+        'Stopped — the person who asked may no longer change the UPI details. An owner can ask again.',
       );
       await capture('b8-payment-stopped', { target: b8 });
     } finally {

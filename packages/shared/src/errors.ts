@@ -46,7 +46,7 @@ export const API_ERRORS = {
   ADMIN_LIMIT_REACHED: 409,
   ALREADY_MEMBER: 409,
   NOT_MEMBER: 404,
-  LAST_OWNER: 409, // an admin who asked for the deletion of their account is a masjid's only owner (DECISIONS #249)
+  LAST_OWNER: 409, // no other owner could log in: a deletion request (DECISIONS #249) or another role (F119) must wait
   DELETION_REQUEST_WITHDRAWN: 409, // removed because of a deletion request that was taken back meanwhile (DECISIONS #249)
   INVALID_TRANSITION: 409,
   ACTIVATION_REQUIREMENTS: 409,

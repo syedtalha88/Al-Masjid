@@ -16,6 +16,7 @@ export {
 } from './admin-push.ts';
 export {
   addAdminToMasjid,
+  changeMasjidRole,
   consumeInvite,
   createAdmin,
   createAdminForMasjid,

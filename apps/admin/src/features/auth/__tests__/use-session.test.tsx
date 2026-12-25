@@ -83,6 +83,18 @@ describe('admin session', () => {
     expect(takeSessionEnded()).toBe(false);
   });
 
+  it('a refusal because of the role refetches /me, so the screens follow a changed role (F119)', () => {
+    const client = new QueryClient();
+    client.setQueryData(ME_KEY, ME);
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    handleSessionError(client, problem(403, 'STEP_UP_REQUIRED'));
+    expect(invalidate).not.toHaveBeenCalled();
+    for (const code of ['FORBIDDEN', 'PAYMENT_OWNER_ONLY']) handleSessionError(client, problem(403, code));
+    expect(invalidate.mock.calls).toEqual([[{ queryKey: ME_KEY }], [{ queryKey: ME_KEY }]]);
+    expect(client.getQueryData(ME_KEY)).toEqual(ME);
+    expect(takeSessionEnded()).toBe(false);
+  });
+
   it('a 401 before any sign-in is just "signed out", not "session ended"', () => {
     handleSessionError(new QueryClient(), problem(401, 'SESSION_REQUIRED'));
     expect(takeSessionEnded()).toBe(false);

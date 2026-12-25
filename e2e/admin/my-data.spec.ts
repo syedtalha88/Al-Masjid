@@ -188,7 +188,7 @@ test.describe('My data and the deletion request (F84)', () => {
       await stepUp(boss);
       await remove();
       const refusal = boss.getByRole('alertdialog').getByRole('alert');
-      await expect(refusal).toContainText('only owner');
+      await expect(refusal).toContainText('needs another owner');
       await expect(boss.getByRole('alertdialog')).toContainText('asked on');
       await boss.screenshot({ path: test.info().outputPath('c2-only-owner.png') });
 

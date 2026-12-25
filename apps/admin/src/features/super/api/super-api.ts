@@ -30,6 +30,7 @@ import {
   superAdminAccountsSchema,
   type SuperAdminCreate,
   superAdminCreatedSchema,
+  type SuperAdminRow,
   superDashboardSchema,
   superDeletionRequestsSchema,
   superLibraryEntryResponseSchema,
@@ -135,6 +136,12 @@ export const superApi = {
     call(`${SUPER_API}/admins/${id(adminId)}/revoke-sessions`, countSchema, { method: 'POST' }),
   revokePasskeys: (adminId: string) =>
     call(`${SUPER_API}/admins/${id(adminId)}/revoke-passkeys`, countSchema, { method: 'POST' }),
+  /** ★ (F119) */
+  changeRole: (adminId: string, masjidId: string, role: SuperAdminRow['role']) =>
+    call(`${SUPER_API}/admins/${id(adminId)}/masjids/${id(masjidId)}`, noContentSchema, {
+      method: 'PATCH',
+      body: { role },
+    }),
   /** `deletionRequested`: because of the deletion request the screen shows; refused when it was taken back (DECISIONS #249). */
   removeAdmin: (adminId: string, masjidId: string, deletionRequested: boolean) =>
     call(

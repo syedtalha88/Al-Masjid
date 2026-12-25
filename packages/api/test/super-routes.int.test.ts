@@ -218,6 +218,7 @@ describe('/api/super role guard (04 §5)', () => {
       ['post', `/admins/${id}/revoke-passkeys`],
       ['get', '/super-admins'],
       ['post', `/super-admins/${id}/lock`],
+      ['patch', `/admins/${id}/masjids/${id}`],
       ['delete', `/admins/${id}/masjids/${id}`],
       ['get', `/admins/${id}/phone`],
       ['get', '/settings'],
@@ -366,6 +367,8 @@ describe('★ step-up routes', () => {
     expect((await asSuper('post', `/admins/${adminId}/revoke-sessions`)).body).toMatchObject({
       code: 'STEP_UP_REQUIRED',
     });
+    const role = (body: object) => asSuper('patch', `/admins/${adminId}/masjids/${masjidId}`).send(body);
+    expect((await role({ role: 'member' })).body).toMatchObject({ code: 'STEP_UP_REQUIRED' });
     await stepUp();
     const phone = await asSuper('get', `/admins/${adminId}/phone`).set('X-Request-Id', 'phone-view-0001');
     expect(phone.body).toEqual({ phone: '+919000000001' });
@@ -376,6 +379,16 @@ describe('★ step-up routes', () => {
     expect((await asSuper('post', `/masjids/${masjidId}/suspend`).send({})).status).toBe(400);
     const listed = await asSuper('get', `/admins?masjidId=${masjidId}`);
     expect(listed.body).toMatchObject({ admins: [{ id: adminId, role: 'editor', uiLocale: 'te', hasPhone: true }] });
+    // F119: another role, same person. Only the three roles, nothing else in the body.
+    for (const body of [{}, { role: 'super_admin' }, { role: ['owner'] }, { role: 'owner', masjidId }]) {
+      expect((await role(body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect((await role({ role: 'owner' })).status).toBe(204);
+    expect((await role({ role: 'owner' })).status).toBe(204); // tapped twice
+    expect((await role({ role: 'member' })).body).toMatchObject({ status: 409, code: 'LAST_OWNER' });
+    expect((await asSuper('get', `/admins?masjidId=${masjidId}`)).body).toMatchObject({
+      admins: [{ id: adminId, role: 'owner', status: 'invited', hasPhone: true }],
+    });
     expect((await asSuper('get', '/admins?masjidId=8f14e45f-ceea-467a-9a1b-2b3c4d5e6f70')).body).toMatchObject({
       code: 'MASJID_NOT_FOUND',
     });
@@ -388,6 +401,7 @@ describe('★ step-up routes', () => {
     expect((await asSuper('delete', `/admins/${adminId}/masjids/${masjidId}`)).body).toMatchObject({
       code: 'NOT_MEMBER',
     });
+    expect((await role({ role: 'editor' })).body).toMatchObject({ status: 404, code: 'NOT_MEMBER' });
     // Removed from their last masjid: no new login link either, until they are added to one again.
     const late = await asSuper('post', `/admins/${adminId}/invites`).send({ purpose: 'recovery' });
     expect(late.body).toMatchObject({ status: 404, code: 'NOT_MEMBER' });
@@ -540,6 +554,16 @@ describe('audit trail of every T1.11 action (phase-verifier 22 Oct 2026)', () =>
     // After the suspension: a masjid returns only with an owner who can log in (DECISIONS #253).
     await run('post', `/admins/${adminId}/revoke-passkeys`, undefined, [
       { action: 'credential.revoke', target: adminId },
+    ]);
+    const helper = await asSuper('post', '/admins').send({
+      displayName: 'Test Helper',
+      uiLocale: 'en',
+      masjidId,
+      role: 'member',
+    });
+    const helperId = (helper.body as { adminId: string }).adminId;
+    await run('patch', `/admins/${helperId}/masjids/${masjidId}`, { role: 'editor' }, [
+      { action: 'admin.change_role', target: helperId, masjid: masjidId },
     ]);
     await run('delete', `/admins/${adminId}/masjids/${masjidId}`, undefined, [
       { action: 'admin.remove_from_masjid', target: adminId, masjid: masjidId },

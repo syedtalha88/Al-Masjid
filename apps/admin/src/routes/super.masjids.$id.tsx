@@ -26,6 +26,7 @@ import { type ReactNode, useState } from 'react';
 import { StepUpCancelled, useStepUp } from '../features/auth/components/StepUpProvider.tsx';
 import { useErrorText } from '../features/auth/hooks/use-session.ts';
 import { superApi, type Transition } from '../features/super/api/super-api.ts';
+import { AdminRoleField } from '../features/super/components/AdminRoleField.tsx';
 import { InviteLinkSheet } from '../features/super/components/InviteLinkSheet.tsx';
 import { MasjidPhotoSection } from '../features/super/components/MasjidPhotoSection.tsx';
 import { MasjidUpiSection } from '../features/super/components/MasjidUpiSection.tsx';
@@ -564,10 +565,19 @@ function AdminActionsSheet({
         {admin ? (
           <div className="flex flex-col gap-2 pb-4">
             <div className="flex gap-2 pb-2">
-              <Tag tone="primary">{t(`admin.roles.${admin.role}`)}</Tag>
               <Tag tone={admin.status === 'active' ? 'primary' : 'neutral'}>{t(`admin.statuses.${admin.status}`)}</Tag>
             </div>
             {admin.deletionRequestedAt ? <InfoNote>{asked}</InfoNote> : null}
+            <AdminRoleField
+              key={admin.id}
+              admin={admin}
+              masjidId={masjidId}
+              onSaved={() => {
+                close();
+                void onChanged();
+              }}
+              onRefused={() => void onChanged()}
+            />
             {admin.hasPhone ? (
               phone === undefined ? (
                 <Button

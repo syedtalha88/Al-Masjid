@@ -18140,6 +18140,61 @@
       }
     },
     "/api/super/admins/{id}/masjids/{masjidId}": {
+      "patch": {
+        "summary": "★ Change the admin's role in this masjid (409 `LAST_OWNER` while no other owner can log in); applies to their next request",
+        "tags": [
+          "super"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "masjidId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "owner",
+                      "editor",
+                      "member"
+                    ]
+                  }
+                },
+                "required": [
+                  "role"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "HTTP 204"
+          }
+        }
+      },
       "delete": {
         "summary": "★ Remove the admin from a masjid; `deletionRequested=true` = because of their deletion request (409 when they took it back)",
         "tags": [

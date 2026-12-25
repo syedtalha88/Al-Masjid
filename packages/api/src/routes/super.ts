@@ -21,6 +21,7 @@ import {
 } from '@mc/db/repos';
 import {
   acknowledgeGrievance,
+  changeMasjidRole,
   changeMasjidStatus,
   createAdminForMasjid,
   createInvite,
@@ -91,6 +92,7 @@ import {
   superAdminCreatedSchema,
   superAdminCreateSchema,
   superAdminListSchema,
+  superAdminRoleSchema,
   superDashboardSchema,
   superMasjidCreatedSchema,
   superMasjidCreateSchema,
@@ -1041,6 +1043,27 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
           onAccessEnded: deps.accessEnded?.(clock.now()),
         });
         void deps.alerts?.raise({ type: 'super_admin_locked', to: { kind: 'super' }, key: idText(adminId) });
+        return reply(204, {});
+      },
+    }),
+    defineRoute({
+      method: 'patch',
+      path: '/admins/:id/masjids/:masjidId',
+      summary:
+        "★ Change the admin's role in this masjid (409 `LAST_OWNER` while no other owner can log in); applies to their next request",
+      tags: ['super'],
+      auth: 'super_step_up',
+      rateLimit: writes,
+      request: { params: z.object({ id: Id, masjidId: Id }), body: superAdminRoleSchema },
+      responses: { 204: Empty },
+      handler: async ({ auth, params, body, clock, requestId, reply }) => {
+        await changeMasjidRole(db, auth.scope, {
+          adminId: idOr404(params.id, 'ADMIN_NOT_FOUND'),
+          masjidId: idOr404(params.masjidId, 'MASJID_NOT_FOUND'),
+          role: body.role,
+          now: clock.now(),
+          requestId,
+        });
         return reply(204, {});
       },
     }),
