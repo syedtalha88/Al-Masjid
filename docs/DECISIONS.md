@@ -2699,8 +2699,21 @@ T5.7 pass the 4-locale admin screenshots found two display bugs (Urdu amounts, a
   name and janaza place; the note of a hadith / ayah / dua; the title of a voice note; what is typed into a notice
   template (blood camp place); bayan title, speaker and description; special-date label, slot labels and note; contact
   name, role and topics; Ruqyah title, note and own text; the payee name of the masjid's own UPI details. A new field
-  that followers read calls it too. Not checked: what the Super Admin writes or approves (masjid name and address, library,
-  notice templates) or reads (change requests, notes on UPI requests). Posts stored before this are not re-checked.)
+  that followers read calls it too. Not checked: the library and notice templates (only the Super Admin writes them) and
+  what followers never see (change requests, notes on UPI requests). Texts stored before this are not re-checked: F121.)
+  (26 Dec 2026, re-review, LOW: **the masjid's own names, area, city, state and address** are checked too, in
+  `insertMasjid` and `updateMasjid`. Leaving them out was wrong: a public registration supplies them, and the name is the
+  title of every push. A registration is still accepted with one; approving it is refused until the Super Admin corrects
+  the text in the form.
+  **With spaces or a line break around the "@"** ("name @ybl") only the handles of known UPI apps count, so "5 @ the
+  gate" stays allowed. The list is NPCI's "UPI 3rd party apps" (the page as archived on 9 Sep 2025: NPCI's site refuses
+  automated requests) with @upi and @barodampay from SEBI's list (7 Mar 2025). Handles that are only a bank's name (@sbi,
+  @icici, @axisbank) are left out: "10 to 14 @ SBI" is a place. The fields of one post are read together, title first, as
+  a push shows them. A `upi:` link counts, the word "UPI:" does not.
+  **Accepted limits:** a split ID with a bank's own or an unlisted handle, a handle written in pieces or with "at", and a
+  masjid name together with a post's text are not found; reports and moderation cover them. "Bayan 9pm@Masjid" stays
+  refused, because "9pm@…" can be a real UPI ID and an unknown handle can't be told from a word; the error text now says
+  to write the word instead of "@". Bring the list up to date when F121 is done.)
 - **L6** — the `v_pub_items` chanda filter fails closed (`type ≠ chanda_update OR chanda.visible = true`), same
   migration.
 - **Urdu amounts (T5.7 screenshots):** after Urdu words the bidi algorithm turned "₹12,500" into "12,500₹" and "25%"
@@ -4861,7 +4874,7 @@ A third masjid role, `member`, next to `owner` and `editor`: a helper who may sp
 - **May not:** timings, special dates, donations, chanda, UPI, needy people, contacts, Ruqyah, adhkar, videos, the masjid profile, the notification history, co-admins, anyone else's post. An unknown role counts as a member, never as an editor.
 - **How:** denied by default in the route layer (`members: true` opens a route), in the repositories (`requireOwnMasjid` / `requireMasjidMember`) and in the policy filters (02 §4.1). Migration 0038 adds the role to the validator.
 - **Alerts:** when moderation removes a post, the owners, the editors and the person who posted it are told; other members are not.
-- **Going live** needs an owner or editor who is active and has accepted the undertaking; a member who is ready does not count (review of 26 Dec 2026, L1).
+- **Going live** needs an owner or editor who is active and has accepted the undertaking; a member who is ready does not count (review of 26 Dec 2026, L1). **Ending a suspension** needs an active owner or editor too (`UNSUSPEND_REQUIREMENTS`), whichever version of the undertaking they accepted: a new version must not keep a masjid from coming back (re-review, 26 Dec 2026).
 - **Adding one:** Super Admin → masjid → Add admin → role "Community member". They count in the limit of 5 per masjid. A role cannot be changed in the app: remove the person and invite them again.
 - **Known limit (review of 26 Dec 2026, L2; F119):** someone who signs in with an e-mail address or Google can't use the **same address** after that. The invite makes a new record, and the removed one keeps its address until it is anonymized a year later, so signing up says "already in use" (`EMAIL_TAKEN`). The invite stays usable: another address or a passkey works. The check must not simply skip removed records: the address is unique in the database, and the old record can be added back. The solution is a real "change role" (F119). A test in `email-auth.int` holds today's behaviour.
 - **Considered:** letting a member's posts wait for an owner's approval. Not built: the Super Admin adds members by hand, the moderation tools cover the rest, and a waiting list is one more thing for an imam to look after.
