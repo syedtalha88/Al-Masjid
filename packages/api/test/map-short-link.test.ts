@@ -55,6 +55,17 @@ describe('resolveMapShortLink (DECISIONS #211)', () => {
     });
   });
 
+  it('never asks a pasted link on another port or over http', async () => {
+    for (const link of ['https://maps.app.goo.gl:8443/AbC123', 'http://maps.app.goo.gl/AbC123']) {
+      const google = fakeGoogle({ [link]: 'https://www.google.com/maps/@17.3,78.4,15z' });
+      await expect(resolveMapShortLink(link, google.fetchImpl), link).resolves.toEqual({
+        found: false,
+        reason: 'not_a_short_link',
+      });
+      expect(google.asked).toEqual([]);
+    }
+  });
+
   it('never follows a redirect off Google, to http, or to an internal address', async () => {
     for (const target of [
       'https://evil.example/maps/@17.3,78.4,15z',

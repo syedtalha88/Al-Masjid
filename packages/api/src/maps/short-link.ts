@@ -41,6 +41,8 @@ export async function resolveMapShortLink(text: string, fetchImpl: MapLinkFetch)
   const start = shortMapLink(text);
   if (!start) return { found: false, reason: 'not_a_short_link' };
   let url = new URL(start);
+  // The pasted link itself is held to the rule for every hop (`https`, Google's host, no other port).
+  if (!isMapRedirectHost(url)) return { found: false, reason: 'not_a_short_link' };
   let place: Coordinates | null = null;
   /** The end of the chain without coordinates: the named place, if a hop had one. */
   const without = (reason: 'no_coordinates' | 'unreachable'): MapLinkResult =>
