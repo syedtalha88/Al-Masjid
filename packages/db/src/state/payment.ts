@@ -6,7 +6,7 @@
 // "Payment details updated" notice with a push that bypasses the daily quota. The first profile takes the same path.
 // F82 (DECISIONS #233): the Super Admin can switch the live details off at once (`active` → `stopped`) and show the same
 // ones again; nothing here makes *other* details live without the full path above.
-import { cleanUpiText, isValidVpa, mentionsPaymentAddress, normalizeVpa, vpaKey } from '@mc/domain/upi';
+import { cleanUpiText, isValidVpa, normalizeVpa, vpaKey } from '@mc/domain/upi';
 import { MongoServerError, type UUID } from 'mongodb';
 
 import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
@@ -331,7 +331,7 @@ export async function switchIdOf(
 function stopReason(text: string): string {
   const reason = text.trim();
   if (reason.length < 1 || reason.length > 300) throw new StateError('PAYMENT_INVALID');
-  if (mentionsPaymentAddress(reason)) throw new StateError('PAYMENT_DETAILS_IN_TEXT');
+  refusePaymentDetails(reason);
   return reason;
 }
 

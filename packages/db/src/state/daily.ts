@@ -56,7 +56,7 @@ export async function dailyContent(
   masjidId: UUID,
 ): Promise<{ content: ItemContent; kind: DailyKind }> {
   const { libraryId, note } = daily;
-  refusePaymentDetails(note);
+  refusePaymentDetails(daily.title, note);
   if (libraryId === undefined) {
     if (!daily.voice || daily.kind === undefined) throw new StateError('VOICE_INVALID');
     return {

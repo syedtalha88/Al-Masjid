@@ -6,13 +6,14 @@ import { StateError } from '../effects.ts';
 
 /**
  * Refuses text that names a UPI ID or a `upi:` link. Every field a masjid writes and followers can read goes through
- * this, in the function that publishing and editing share.
+ * this, in the function that publishing and editing share. The fields are checked together, one per line, because a push
+ * shows the title right above the text: "name@" and "ybl" read as one UPI ID there.
  *
- * @param texts - the fields as typed; absent ones are skipped.
+ * @param texts - the fields as typed, in the order a reader sees them (title first); absent ones are skipped.
  * @throws StateError PAYMENT_DETAILS_IN_TEXT.
  */
 export function refusePaymentDetails(...texts: readonly (string | undefined)[]): void {
-  if (texts.some((text) => text !== undefined && mentionsPaymentAddress(text))) {
+  if (mentionsPaymentAddress(texts.filter((text) => text !== undefined).join('\n'))) {
     throw new StateError('PAYMENT_DETAILS_IN_TEXT');
   }
 }

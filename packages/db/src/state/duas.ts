@@ -68,7 +68,7 @@ export async function duaContent(
   ) {
     throw new StateError('DUA_INVALID');
   }
-  refusePaymentDetails(dua.message, dua.personName, dua.janazaPlace); // the message is in the push as well
+  refusePaymentDetails(dua.title, dua.message, dua.personName, dua.janazaPlace); // title and message are in the push
   // The admin cell reads verified entries only.
   const entry = await scoped(ctx, 'content_library').findOne({ _id: dua.libraryId, kind: 'dua' });
   if (!entry) throw new StateError('LIBRARY_ENTRY_NOT_FOUND');

@@ -338,4 +338,42 @@ describe('mentionsPaymentAddress (DECISIONS #160)', () => {
     ])
       expect(mentionsPaymentAddress(text), JSON.stringify(text)).toBe(false);
   });
+
+  it('finds a UPI ID with a space or a line break around its "@" when the handle is a real one', () => {
+    for (const text of [
+      'Pay test.person @ybl',
+      'Pay test.person@ ybl',
+      'Pay test.person @ okaxis now',
+      'Pay test.person@\nptsbi',
+      'Pay test.person\n@OKHDFCBANK, thank you',
+      'Pay test.person \u00A0@\u00A0 upi.',
+      'Pay test.person @ ybl...thank you',
+      'Pay test.person @ ybl-thank you',
+      'Pay test.person\u200E @\u200F \uFF59\uFF42\uFF4C', // invisible marks, full-width letters
+      'Pay \u0966\u0967\u0968\u0969 @ paytm', // Devanagari digits
+      'Test title test.person@\nybl', // a title and a text, one under the other as a push shows them
+    ])
+      expect(mentionsPaymentAddress(text), JSON.stringify(text)).toBe(true);
+  });
+
+  it('a spaced "@" before anything else is a place or a time', () => {
+    for (const text of [
+      'Jamaat 10 @ the gate',
+      'Camp from 10 to 14 @ SBI, main road', // a bank's own name is also a place
+      'Meet at 5:15 @ Masjid Test',
+      'Test upstairs @ upiana hall', // only the whole handle counts
+      'Write to info @ paytm.example',
+      'Write to info @ ybl-example.org',
+      '@ybl',
+      'a @ybl',
+    ])
+      expect(mentionsPaymentAddress(text), JSON.stringify(text)).toBe(false);
+  });
+
+  it('refuses a upi: link, not the word UPI before a colon', () => {
+    for (const text of ['upi:pay?pa=test', 'UPI:/pay?pa=test', 'upi://mandate?pa=test', 'UPI: someone@paytm'])
+      expect(mentionsPaymentAddress(text), text).toBe(true);
+    for (const text of ['Chanda by cash or UPI: ask the office', 'UPI:', 'UPI: pay at the office'])
+      expect(mentionsPaymentAddress(text), text).toBe(false);
+  });
 });

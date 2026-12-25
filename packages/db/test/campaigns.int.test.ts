@@ -193,6 +193,11 @@ describe('create', () => {
         }),
       ),
     ).toBe('PAYMENT_DETAILS_IN_TEXT');
+    // A new title is read together with the text that stays.
+    const edit = (patch: { title?: string; description?: string }) =>
+      code(updateCampaign(as('admin'), alpha, { masjidId: ALPHA, itemId: idOf(item.id), patch, now: NOW }));
+    expect(await edit({ description: 'ybl' })).toBe('ok');
+    expect(await edit({ title: 'Test: other.person@' })).toBe('PAYMENT_DETAILS_IN_TEXT');
     await completeCampaign(as('admin'), alpha, { masjidId: ALPHA, itemId: idOf(item.id), now: NOW });
   });
 

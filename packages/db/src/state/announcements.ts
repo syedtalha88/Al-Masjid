@@ -96,7 +96,8 @@ export async function announcementContent(
       throw new StateError('ANNOUNCEMENT_INVALID');
     }
     // What the admin typed into the template (a place, a name …); times, dates and numbers can't hold one.
-    refusePaymentDetails(...Object.values(content.params).filter((value) => typeof value === 'string'));
+    const typed = Object.values(content.params).filter((value) => typeof value === 'string');
+    refusePaymentDetails(announcement.title, ...typed);
   }
   const voice = voiceContent(idText(masjidId), announcement, content.kind === 'text' ? content.title : undefined);
   return {

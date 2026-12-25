@@ -173,8 +173,28 @@ function asRead(text: string): string {
     .replace(/\p{Nd}/gu, '0');
 }
 
+// The handles of the UPI apps: NPCI's list "UPI 3rd party apps" (npci.org.in/what-we-do/upi/3rd-party-apps, as archived
+// on 9 Sep 2025), and @upi and @barodampay from SEBI's list of apps with UPI handles (sebi.gov.in, intmId=43, 7 Mar 2025).
+// Left out are handles that are only a bank's name (@icici, @axisbank, @idfcbank, @sbi …): "10 to 14 @ SBI" is a place.
+const APP_HANDLES = [
+  ...['abcdicici', 'abfspay', 'apl', 'axisb', 'axl', 'barodampay', 'bpunity', 'fifederal', 'fkaxis', 'freoicici'],
+  ...['goaxb', 'ibl', 'ikwik', 'inhdfc', 'jarunity', 'jupiteraxis', 'kbaxis', 'kphdfc', 'mvhdfc', 'naviaxis'],
+  ...['niyoicici', 'okaxis', 'okhdfcbank', 'okicici', 'oksbi', 'oneyes', 'paytm', 'pingpay', 'ptaxis', 'pthdfc'],
+  ...['ptsbi', 'ptyes', 'rapl', 'rmrbl', 'seyes', 'shriramhdfcbank', 'superyes', 'tapicici', 'timecosmos', 'upi'],
+  ...['waaxis', 'wahdfcbank', 'waicici', 'wasbi', 'yapl', 'ybl', 'yescred', 'yescurie', 'yesfam', 'yesg', 'yespop'],
+  'yestp',
+];
+// With spaces or a line break around the "@" only these count, never an unknown word ("5 @ the gate") or a domain.
+const SPACED_ID = new RegExp(
+  `[a-z0-9._-]{2}\\s*@\\s*(?:${APP_HANDLES.join('|')})(?![a-z0-9]|[a-z0-9-]*\\.[a-z0-9])`,
+  'i',
+);
+
+// A link a UPI app opens (`upi://pay?…`, `upi:pay?…`), not the word before a colon ("cash or UPI: ask the office").
+const UPI_LINK = /upi:(?:\/|pay)/i;
+
 function namesPayee(text: string): boolean {
-  if (/upi:/i.test(text)) return true;
+  if (UPI_LINK.test(text) || SPACED_ID.test(text)) return true;
   for (const match of text.matchAll(HANDLE_LIKE)) {
     if (!USER_END.test(text.slice(Math.max(0, match.index - 2), match.index))) continue;
     // Group 1 always takes part. Two dots in a row are the sentence's, never part of a domain.
@@ -187,10 +207,11 @@ function namesPayee(text: string): boolean {
 }
 
 /**
- * Does free text name a payee — a `upi:` link or a UPI ID ("pay to someone@ybl")? Masjid donation texts and notices
- * must not: followers pay only the masjid's change-locked UPI details (04 R1, DECISIONS #160 — security review M2).
- * An email address (`info@masjid.org`: its domain has a dot) is not a UPI ID; a sentence's full stop after a UPI ID
- * does not hide it. The text is checked as typed and as a reader sees it (without invisible characters).
+ * Does free text name a payee — a `upi:` link or a UPI ID ("pay to someone@ybl")? Texts followers read must not:
+ * followers pay only the masjid's change-locked UPI details (04 R1, DECISIONS #160 — security review M2). An email
+ * address (`info@masjid.org`: its domain has a dot) is not a UPI ID; a sentence's full stop after a UPI ID does not hide
+ * it. With spaces or line breaks around the "@" only the handles of known apps count. The text is checked as typed and
+ * as a reader sees it (without invisible characters).
  *
  * @returns true when the text should be refused.
  */
