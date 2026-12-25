@@ -1412,7 +1412,7 @@ errors,FOLLOW_LIMIT_REACHED,You already follow the most masjids allowed. Unfollo
 errors,ADMIN_LIMIT_REACHED,This masjid already has the most admins allowed.,اس مسجد کے پہلے ہی زیادہ سے زیادہ ایڈمن ہیں۔,no
 errors,ALREADY_MEMBER,This person is already an admin of this masjid.,یہ شخص پہلے سے اس مسجد کا ایڈمن ہے۔,no
 errors,NOT_MEMBER,This person is not an admin of this masjid.,یہ شخص اس مسجد کا ایڈمن نہیں ہے۔,no
-errors,LAST_OWNER,This person is the only owner of this masjid. First add another owner and wait until they have logged in.,یہ شخص اس مسجد کا واحد مالک ہے۔ پہلے دوسرا مالک شامل کریں اور اس کے لاگ اِن کرنے تک انتظار کریں۔,no
+errors,LAST_OWNER,This person is the only owner of this masjid who can log in. First add another owner and wait until they have logged in.,یہ شخص اس مسجد کا واحد مالک ہے جو لاگ اِن کر سکتا ہے۔ پہلے دوسرا مالک شامل کریں اور اس کے لاگ اِن کرنے تک انتظار کریں۔,no
 errors,INVALID_TRANSITION,This change isn’t possible right now.,یہ تبدیلی ابھی ممکن نہیں ہے۔,no
 errors,ACTIVATION_REQUIREMENTS,This masjid needs an active admin who has accepted the undertaking before it can go live.,مسجد فعال کرنے سے پہلے ایک فعال ایڈمن چاہیے جس نے عہد نامہ قبول کیا ہو۔,no
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,براہِ کرم پہلے ایڈمن عہد نامہ پڑھ کر قبول کریں۔,no

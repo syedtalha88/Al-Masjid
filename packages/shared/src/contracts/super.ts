@@ -210,7 +210,7 @@ export const superDeletionRequestsSchema = z
             id: z.string(),
             name: z.string(),
             role: z.enum(['owner', 'editor']),
-            /** Another owner must be in use before they can be removed (409 `LAST_OWNER`). */
+            /** Another owner must be able to log in before they can be removed (409 `LAST_OWNER`). */
             onlyOwner: z.boolean(),
           }),
         ),

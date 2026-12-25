@@ -2,7 +2,7 @@
 // migrated database. A request deletes nothing; it waits for the Super Admin, who hands the ownership over first.
 import { randomBytes } from 'node:crypto';
 
-import type { UUID } from 'mongodb';
+import { Binary, type UUID } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { MIGRATIONS } from '../migrations/index.ts';
@@ -288,6 +288,23 @@ describe('the Super Admin’s side', () => {
     expect(await raw('admin_users').findOne({ _id: owner.adminId })).toHaveProperty('removed_at');
     // The new owner never asked: the Super Admin removes them as before.
     expect(await code(remove(masjidId, next.adminId))).toBe('ok');
+  });
+
+  it('an owner whose logins were all removed is nobody to hand over to, until they can log in again', async () => {
+    const masjidId = await masjid();
+    const owner = await admin(masjidId);
+    const other = await admin(masjidId);
+    await ask(owner);
+    const onlyOwner = async () =>
+      (await listDeletionRequests(h(), boss())).find((r) => r.adminId.equals(owner.adminId))?.masjids[0]?.onlyOwner;
+    expect(await onlyOwner()).toBe(false);
+    await revokeAdminPasskeys(h(), boss(), { adminId: other.adminId });
+    expect(await onlyOwner()).toBe(true);
+    expect(await code(remove(masjidId, owner.adminId))).toBe('LAST_OWNER');
+    // A sign-in address is a way in too.
+    await raw('admin_users').updateOne({ _id: other.adminId }, { $set: { email_hash: new Binary(randomBytes(32)) } });
+    expect(await onlyOwner()).toBe(false);
+    expect(await code(remove(masjidId, owner.adminId))).toBe('ok');
   });
 
   it('a deleted masjid needs no owner', async () => {

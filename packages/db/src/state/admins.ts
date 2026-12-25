@@ -134,8 +134,9 @@ export async function addAdminToMasjid(
 }
 
 /**
- * Whether the masjid would be left without an owner if this admin went: no other owner whose account is in use (an invited one
- * who never logged in does not count). Always `false` for an editor and for a deleted masjid.
+ * Whether the masjid would be left without an owner if this admin went: no other owner who can log in, which takes an active
+ * account (an invited one never logged in) with a passkey or a sign-in address (after "Remove all logins" there is neither).
+ * Always `false` for an editor and for a deleted masjid.
  */
 export async function isOnlyOwner(
   db: Db,
@@ -149,10 +150,18 @@ export async function isOnlyOwner(
     .toArray();
   if (!owners.some((owner) => owner.admin_id.equals(input.adminId))) return false;
   const others = owners.map((owner) => owner.admin_id).filter((id) => !id.equals(input.adminId));
-  const inUse = await db
-    .collection<{ _id: UUID; status: string }>('admin_users')
-    .countDocuments({ _id: { $in: others }, status: 'active' }, { ...options, limit: 1 });
-  if (inUse > 0) return false;
+  const active = await db
+    .collection<{ _id: UUID; status: string; email_hash?: unknown }>('admin_users')
+    .find({ _id: { $in: others }, status: 'active' }, { ...options, projection: { email_hash: 1 } })
+    .toArray();
+  if (active.some((owner) => owner.email_hash !== undefined)) return false;
+  const passkeys = await db
+    .collection<{ admin_id: UUID; revoked_at?: Date }>('webauthn_credentials')
+    .countDocuments(
+      { admin_id: { $in: active.map((owner) => owner._id) }, revoked_at: { $exists: false } },
+      { ...options, limit: 1 },
+    );
+  if (passkeys > 0) return false;
   const masjid = await db
     .collection<{ _id: UUID; deleted_at?: Date }>('masjids')
     .countDocuments({ _id: input.masjidId, deleted_at: { $exists: false } }, { ...options, limit: 1 });

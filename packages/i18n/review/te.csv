@@ -1412,7 +1412,7 @@ errors,FOLLOW_LIMIT_REACHED,You already follow the most masjids allowed. Unfollo
 errors,ADMIN_LIMIT_REACHED,This masjid already has the most admins allowed.,ఈ మస్జిద్‌కు ఇప్పటికే గరిష్ఠ సంఖ్యలో అడ్మిన్‌లు ఉన్నారు.,no
 errors,ALREADY_MEMBER,This person is already an admin of this masjid.,ఈ వ్యక్తి ఇప్పటికే ఈ మస్జిద్ అడ్మిన్.,no
 errors,NOT_MEMBER,This person is not an admin of this masjid.,ఈ వ్యక్తి ఈ మస్జిద్ అడ్మిన్ కాదు.,no
-errors,LAST_OWNER,This person is the only owner of this masjid. First add another owner and wait until they have logged in.,"ఈ వ్యక్తి ఈ మస్జిద్‌కు ఉన్న ఒకే యజమాని. ముందుగా మరో యజమానిని జోడించి, వారు లాగిన్ అయ్యే వరకు వేచి ఉండండి.",no
+errors,LAST_OWNER,This person is the only owner of this masjid who can log in. First add another owner and wait until they have logged in.,"ఈ మస్జిద్ యజమానులలో లాగిన్ కాగలిగేది ఈ వ్యక్తి ఒక్కరే. ముందుగా మరో యజమానిని జోడించి, వారు లాగిన్ అయ్యే వరకు వేచి ఉండండి.",no
 errors,INVALID_TRANSITION,This change isn’t possible right now.,ఈ మార్పు ప్రస్తుతం సాధ్యం కాదు.,no
 errors,ACTIVATION_REQUIREMENTS,This masjid needs an active admin who has accepted the undertaking before it can go live.,మస్జిద్‌ను ప్రారంభించే ముందు హామీ పత్రాన్ని అంగీకరించిన ఒక యాక్టివ్ అడ్మిన్ ఉండాలి.,no
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,దయచేసి ముందుగా అడ్మిన్ హామీ పత్రాన్ని చదివి అంగీకరించండి.,no
