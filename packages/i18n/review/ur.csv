@@ -1413,6 +1413,7 @@ errors,ADMIN_LIMIT_REACHED,This masjid already has the most admins allowed.,اس
 errors,ALREADY_MEMBER,This person is already an admin of this masjid.,یہ شخص پہلے سے اس مسجد کا ایڈمن ہے۔,no
 errors,NOT_MEMBER,This person is not an admin of this masjid.,یہ شخص اس مسجد کا ایڈمن نہیں ہے۔,no
 errors,LAST_OWNER,This person is the only owner of this masjid who can log in. First add another owner and wait until they have logged in.,یہ شخص اس مسجد کا واحد مالک ہے جو لاگ اِن کر سکتا ہے۔ پہلے دوسرا مالک شامل کریں اور اس کے لاگ اِن کرنے تک انتظار کریں۔,no
+errors,DELETION_REQUEST_WITHDRAWN,This person took the request back and wants to keep the account. Nobody was removed. Close this and open the person again.,اس شخص نے درخواست واپس لے لی ہے اور اکاؤنٹ رکھنا چاہتا ہے۔ کسی کو نہیں ہٹایا گیا۔ اسے بند کریں اور اس شخص کو دوبارہ کھولیں۔,no
 errors,INVALID_TRANSITION,This change isn’t possible right now.,یہ تبدیلی ابھی ممکن نہیں ہے۔,no
 errors,ACTIVATION_REQUIREMENTS,This masjid needs an active admin who has accepted the undertaking before it can go live.,مسجد فعال کرنے سے پہلے ایک فعال ایڈمن چاہیے جس نے عہد نامہ قبول کیا ہو۔,no
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,براہِ کرم پہلے ایڈمن عہد نامہ پڑھ کر قبول کریں۔,no
@@ -2174,6 +2175,8 @@ super,admin.viewPhone,Show phone,فون دکھائیں,no
 super,admin.noPhone,No phone saved,کوئی فون محفوظ نہیں,no
 super,admin.removeConfirmTitle,Remove this admin?,اس ایڈمن کو ہٹائیں؟,no
 super,admin.removeConfirmBody,They will no longer be able to manage this masjid.,وہ اس مسجد کا انتظام نہیں کر سکیں گے۔,no
+super,admin.askedDeletion,"This person asked on {date} for the deletion of their account. When they are out of their last masjid, all their logins end too.",اس شخص نے {date} کو اپنا اکاؤنٹ حذف کرنے کی درخواست کی۔ آخری مسجد سے ہٹنے پر ان کے تمام لاگ اِن بھی ختم ہو جاتے ہیں۔,no
+super,admin.noDeletionRequest,This person has no open request to delete their account.,اس شخص کی اکاؤنٹ حذف کرنے کی کوئی کھلی درخواست نہیں ہے۔,no
 super,admin.passkeysConfirmTitle,Remove all logins?,تمام لاگ اِن ہٹائیں؟,no
 super,admin.passkeysConfirmBody,Their phones are logged out and login links you sent before stop working. They can’t log in again until you send a new login link.,ان کے فون لاگ آؤٹ ہو جائیں گے اور پہلے بھیجے گئے لاگ اِن لنک کام کرنا بند کر دیں گے۔ نیا لاگ اِن لنک بھیجنے تک وہ لاگ اِن نہیں کر سکیں گے۔,no
 super,admin.inviteReady,Login link ready,لاگ اِن لنک تیار ہے,no

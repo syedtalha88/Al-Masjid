@@ -5120,6 +5120,10 @@
           "lastLoginAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "deletionRequestedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -18117,7 +18121,7 @@
     },
     "/api/super/admins/{id}/masjids/{masjidId}": {
       "delete": {
-        "summary": "★ Remove the admin from a masjid",
+        "summary": "★ Remove the admin from a masjid; `deletionRequested=true` = because of their deletion request (409 when they took it back)",
         "tags": [
           "super"
         ],
@@ -18139,6 +18143,17 @@
             "required": true,
             "name": "masjidId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true"
+              ]
+            },
+            "required": false,
+            "name": "deletionRequested",
+            "in": "query"
           }
         ],
         "responses": {

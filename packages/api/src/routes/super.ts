@@ -100,6 +100,7 @@ import {
   superPilotResponseSchema,
   superPilotSchema,
   superQuotaSchema,
+  superRemoveAdminQuerySchema,
   superSettingsPatchSchema,
   superSettingsSchema,
   superStatsSchema,
@@ -203,6 +204,7 @@ const adminOut = (a: AdminOfMasjid) => ({
   hasPhone: a.hasPhone,
   ...(a.undertakingVersion ? { undertakingVersion: a.undertakingVersion } : {}),
   ...(a.lastLoginAt ? { lastLoginAt: a.lastLoginAt.toISOString() } : {}),
+  ...(a.deletionRequestedAt ? { deletionRequestedAt: a.deletionRequestedAt.toISOString() } : {}),
 });
 
 /** Drops `undefined` values so optional input fields stay absent (exactOptionalPropertyTypes). */
@@ -1039,16 +1041,18 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
     defineRoute({
       method: 'delete',
       path: '/admins/:id/masjids/:masjidId',
-      summary: '★ Remove the admin from a masjid',
+      summary:
+        '★ Remove the admin from a masjid; `deletionRequested=true` = because of their deletion request (409 when they took it back)',
       tags: ['super'],
       auth: 'super_step_up',
       rateLimit: writes,
-      request: { params: z.object({ id: Id, masjidId: Id }) },
+      request: { params: z.object({ id: Id, masjidId: Id }), query: superRemoveAdminQuerySchema },
       responses: { 204: Empty },
-      handler: async ({ auth, params, clock, requestId, reply }) => {
+      handler: async ({ auth, params, query, clock, requestId, reply }) => {
         await removeAdminFromMasjid(db, auth.scope, {
           adminId: idOr404(params.id, 'ADMIN_NOT_FOUND'),
           masjidId: idOr404(params.masjidId, 'MASJID_NOT_FOUND'),
+          deletionRequested: query.deletionRequested === 'true',
           now: clock.now(),
           requestId,
           onAccessEnded: deps.accessEnded?.(clock.now()),

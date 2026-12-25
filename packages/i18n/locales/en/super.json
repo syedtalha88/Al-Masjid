@@ -155,6 +155,8 @@
     "noPhone": "No phone saved",
     "removeConfirmTitle": "Remove this admin?",
     "removeConfirmBody": "They will no longer be able to manage this masjid.",
+    "askedDeletion": "This person asked on {date} for the deletion of their account. When they are out of their last masjid, all their logins end too.",
+    "noDeletionRequest": "This person has no open request to delete their account.",
     "passkeysConfirmTitle": "Remove all logins?",
     "passkeysConfirmBody": "Their phones are logged out and login links you sent before stop working. They can’t log in again until you send a new login link.",
     "inviteReady": "Login link ready",

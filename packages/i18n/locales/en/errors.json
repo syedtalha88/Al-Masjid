@@ -25,6 +25,7 @@
   "ALREADY_MEMBER": "This person is already an admin of this masjid.",
   "NOT_MEMBER": "This person is not an admin of this masjid.",
   "LAST_OWNER": "This person is the only owner of this masjid who can log in. First add another owner and wait until they have logged in.",
+  "DELETION_REQUEST_WITHDRAWN": "This person took the request back and wants to keep the account. Nobody was removed. Close this and open the person again.",
   "INVALID_TRANSITION": "This change isn’t possible right now.",
   "ACTIVATION_REQUIREMENTS": "This masjid needs an active admin who has accepted the undertaking before it can go live.",
   "UNDERTAKING_REQUIRED": "Please read and accept the admin undertaking first.",

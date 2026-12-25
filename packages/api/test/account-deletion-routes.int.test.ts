@@ -1,7 +1,12 @@
 // "My data" and "Request account deletion" over HTTP (05 §4, F84, DECISIONS #249), as api-admin's own database user. The data
 // layer's rules (only owner, races, policy) are in packages/db/test/account-deletion.int.test.ts.
 import { parseId } from '@mc/db';
-import { myDataSchema, superDashboardSchema, superDeletionRequestsSchema } from '@mc/shared/contracts';
+import {
+  myDataSchema,
+  superDashboardSchema,
+  superDeletionRequestsSchema,
+  superMasjidDetailSchema,
+} from '@mc/shared/contracts';
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -193,6 +198,26 @@ describe('the Super Admin’s list', () => {
     expect(await list()).toMatchObject({ masjids: [], removedAt: expect.any(String) as string });
     expect(await open()).toBe(before - 1);
     expect((await as(owner.cookie, 'get', MY_DATA)).status).toBe(401); // logged out with the removal
+  });
+
+  it('a request taken back while the Super Admin had the old list open: 409, nobody is removed', async () => {
+    const masjidId = await masjid();
+    const editor = await admin(masjidId, 'editor');
+    await confirm(editor.adminId);
+    const asked = (await as(editor.cookie, 'post', REQUEST)).body as { requestedAt: string };
+    const row = async () =>
+      superMasjidDetailSchema.parse((await asSuper('get', `/masjids/${masjidId}`)).body).admins[0];
+    expect(await row()).toMatchObject({ id: editor.adminId, deletionRequestedAt: asked.requestedAt });
+    await as(editor.cookie, 'delete', REQUEST);
+    const path = `/admins/${editor.adminId}/masjids/${masjidId}`;
+    expect((await asSuper('delete', `${path}?deletionRequested=true`)).body).toMatchObject({
+      status: 409,
+      code: 'DELETION_REQUEST_WITHDRAWN',
+    });
+    expect(await row()).toMatchObject({ id: editor.adminId });
+    expect(await row()).not.toHaveProperty('deletionRequestedAt');
+    expect((await asSuper('delete', `${path}?deletionRequested=maybe`)).status).toBe(400);
+    expect((await asSuper('delete', path)).status).toBe(204);
   });
 
   it('is closed to masjid admins and without a login', async () => {

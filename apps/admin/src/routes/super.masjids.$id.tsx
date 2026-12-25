@@ -493,6 +493,7 @@ function AdminActionsSheet({
   readonly onChanged: () => Promise<unknown>;
 }) {
   const { t } = useTranslation('super');
+  const { format } = useLocale();
   const navigator = useNavigator();
   const toast = useToast();
   const errorText = useErrorText();
@@ -526,7 +527,7 @@ function AdminActionsSheet({
           await onChanged();
           return;
         case 'remove':
-          await run(() => superApi.removeAdmin(admin.id, masjidId));
+          await run(() => superApi.removeAdmin(admin.id, masjidId, admin.deletionRequestedAt !== undefined));
           setConfirm(null);
           onClose();
           await onChanged();
@@ -541,14 +542,20 @@ function AdminActionsSheet({
     },
     onError: (error, kind) => {
       // Why a removal is refused (the only owner — DECISIONS #249) is a task: it stays in the dialog, a toast would lie below it.
-      if (kind === 'remove' && !(error instanceof StepUpCancelled)) setRefusal(errorText(error));
-      else fail(error);
+      if (kind === 'remove' && !(error instanceof StepUpCancelled)) {
+        setRefusal(errorText(error));
+        void onChanged(); // the list below may be old: a request taken back, somebody removed already
+      } else fail(error);
     },
   });
   const close = () => {
     setPhone(undefined);
     onClose();
   };
+  /** Said both ways: who comes from the deletion requests must see when there is none (any more). */
+  const asked = admin?.deletionRequestedAt
+    ? t('admin.askedDeletion', { date: format.date(new Date(admin.deletionRequestedAt), 'medium') })
+    : t('admin.noDeletionRequest');
   return (
     <>
       <Sheet open={admin !== null && confirm === null} onClose={close} title={admin?.displayName ?? ''}>
@@ -558,6 +565,7 @@ function AdminActionsSheet({
               <Tag tone="primary">{t(`admin.roles.${admin.role}`)}</Tag>
               <Tag tone={admin.status === 'active' ? 'primary' : 'neutral'}>{t(`admin.statuses.${admin.status}`)}</Tag>
             </div>
+            {admin.deletionRequestedAt ? <InfoNote>{asked}</InfoNote> : null}
             {admin.hasPhone ? (
               phone === undefined ? (
                 <Button
@@ -652,6 +660,7 @@ function AdminActionsSheet({
         body={
           <span className="flex flex-col gap-2">
             <span>{confirm === 'remove' ? t('admin.removeConfirmBody') : t('admin.passkeysConfirmBody')}</span>
+            {confirm === 'remove' ? <span>{asked}</span> : null}
             {refusal ? (
               <span role="alert" className="text-danger">
                 {refusal}

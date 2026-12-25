@@ -1413,6 +1413,7 @@ errors,ADMIN_LIMIT_REACHED,This masjid already has the most admins allowed.,इ�
 errors,ALREADY_MEMBER,This person is already an admin of this masjid.,यह व्यक्ति पहले से इस मस्जिद का एडमिन है।,no
 errors,NOT_MEMBER,This person is not an admin of this masjid.,यह व्यक्ति इस मस्जिद का एडमिन नहीं है।,no
 errors,LAST_OWNER,This person is the only owner of this masjid who can log in. First add another owner and wait until they have logged in.,यह व्यक्ति इस मस्जिद का अकेला मालिक है जो लॉग इन कर सकता है। पहले दूसरा मालिक जोड़ें और उसके लॉग इन करने तक रुकें।,no
+errors,DELETION_REQUEST_WITHDRAWN,This person took the request back and wants to keep the account. Nobody was removed. Close this and open the person again.,इस व्यक्ति ने अनुरोध वापस ले लिया है और खाता रखना चाहता है। किसी को नहीं हटाया गया। इसे बंद करें और व्यक्ति को फिर से खोलें।,no
 errors,INVALID_TRANSITION,This change isn’t possible right now.,यह बदलाव अभी नहीं हो सकता।,no
 errors,ACTIVATION_REQUIREMENTS,This masjid needs an active admin who has accepted the undertaking before it can go live.,मस्जिद चालू करने से पहले एक सक्रिय एडमिन चाहिए जिसने वचन-पत्र स्वीकार किया हो।,no
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,कृपया पहले एडमिन वचन-पत्र पढ़कर स्वीकार करें।,no
@@ -2174,6 +2175,8 @@ super,admin.viewPhone,Show phone,फ़ोन दिखाएँ,no
 super,admin.noPhone,No phone saved,कोई फ़ोन नहीं सहेजा गया,no
 super,admin.removeConfirmTitle,Remove this admin?,इस एडमिन को हटाएँ?,no
 super,admin.removeConfirmBody,They will no longer be able to manage this masjid.,वे इस मस्जिद को संभाल नहीं पाएँगे।,no
+super,admin.askedDeletion,"This person asked on {date} for the deletion of their account. When they are out of their last masjid, all their logins end too.",इस व्यक्ति ने {date} को अपना खाता हटाने का अनुरोध किया। आखिरी मस्जिद से हटने पर उनके सभी लॉग इन भी बंद हो जाते हैं।,no
+super,admin.noDeletionRequest,This person has no open request to delete their account.,इस व्यक्ति का खाता हटाने का कोई खुला अनुरोध नहीं है।,no
 super,admin.passkeysConfirmTitle,Remove all logins?,सभी लॉग इन हटाएँ?,no
 super,admin.passkeysConfirmBody,Their phones are logged out and login links you sent before stop working. They can’t log in again until you send a new login link.,उनके फ़ोन लॉग आउट हो जाएँगे और पहले भेजे गए लॉग इन लिंक काम करना बंद कर देंगे। नया लॉग इन लिंक भेजने तक वे लॉग इन नहीं कर सकेंगे।,no
 super,admin.inviteReady,Login link ready,लॉग इन लिंक तैयार है,no

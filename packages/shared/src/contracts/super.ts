@@ -124,6 +124,8 @@ export const superAdminRowSchema = z
     hasPhone: z.boolean(),
     undertakingVersion: z.string().optional(),
     lastLoginAt: z.iso.datetime().optional(),
+    /** They asked for the deletion of their account (F84, DECISIONS #249). */
+    deletionRequestedAt: z.iso.datetime().optional(),
   })
   .meta({ id: 'SuperMasjidAdmin' });
 export type SuperAdminRow = z.infer<typeof superAdminRowSchema>;
@@ -220,6 +222,11 @@ export const superDeletionRequestsSchema = z
   .meta({ id: 'SuperDeletionRequests' });
 export type SuperDeletionRequests = z.infer<typeof superDeletionRequestsSchema>;
 export const invitePurposeSchema = z.object({ purpose: z.enum(['register', 'add_device', 'recovery']) });
+/**
+ * `DELETE /admins/:id/masjids/:masjidId?deletionRequested=true`: the removal answers a deletion request the Super Admin saw; 409
+ * `DELETION_REQUEST_WITHDRAWN` when it was taken back meanwhile. Absent = a removal for any other reason.
+ */
+export const superRemoveAdminQuerySchema = z.object({ deletionRequested: z.literal('true').optional() });
 export const countSchema = z.object({ count: z.number() }).meta({ id: 'SuperCount' });
 export const adminPhoneSchema = z.object({ phone: z.string().nullable() }).meta({ id: 'SuperAdminPhone' });
 

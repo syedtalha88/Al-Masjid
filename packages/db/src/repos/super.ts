@@ -146,6 +146,8 @@ export interface AdminOfMasjid {
   readonly hasPhone: boolean;
   readonly undertakingVersion: string | undefined;
   readonly lastLoginAt: Date | undefined;
+  /** They asked for the deletion of their account (DECISIONS #249). */
+  readonly deletionRequestedAt: Date | undefined;
 }
 
 /**
@@ -210,6 +212,8 @@ export async function getMasjidDetail(
           undertakingVersion:
             typeof admin['undertaking_version'] === 'string' ? admin['undertaking_version'] : undefined,
           lastLoginAt: admin['last_login_at'] instanceof Date ? admin['last_login_at'] : undefined,
+          deletionRequestedAt:
+            admin['deletion_requested_at'] instanceof Date ? admin['deletion_requested_at'] : undefined,
         },
       ];
     }),

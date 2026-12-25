@@ -1413,6 +1413,7 @@ errors,ADMIN_LIMIT_REACHED,This masjid already has the most admins allowed.,ఈ 
 errors,ALREADY_MEMBER,This person is already an admin of this masjid.,ఈ వ్యక్తి ఇప్పటికే ఈ మస్జిద్ అడ్మిన్.,no
 errors,NOT_MEMBER,This person is not an admin of this masjid.,ఈ వ్యక్తి ఈ మస్జిద్ అడ్మిన్ కాదు.,no
 errors,LAST_OWNER,This person is the only owner of this masjid who can log in. First add another owner and wait until they have logged in.,"ఈ మస్జిద్ యజమానులలో లాగిన్ కాగలిగేది ఈ వ్యక్తి ఒక్కరే. ముందుగా మరో యజమానిని జోడించి, వారు లాగిన్ అయ్యే వరకు వేచి ఉండండి.",no
+errors,DELETION_REQUEST_WITHDRAWN,This person took the request back and wants to keep the account. Nobody was removed. Close this and open the person again.,"ఈ వ్యక్తి అభ్యర్థనను వెనక్కి తీసుకున్నారు, ఖాతాను ఉంచాలనుకుంటున్నారు. ఎవరినీ తీసేయలేదు. దీన్ని మూసి, ఆ వ్యక్తిని మళ్లీ తెరవండి.",no
 errors,INVALID_TRANSITION,This change isn’t possible right now.,ఈ మార్పు ప్రస్తుతం సాధ్యం కాదు.,no
 errors,ACTIVATION_REQUIREMENTS,This masjid needs an active admin who has accepted the undertaking before it can go live.,మస్జిద్‌ను ప్రారంభించే ముందు హామీ పత్రాన్ని అంగీకరించిన ఒక యాక్టివ్ అడ్మిన్ ఉండాలి.,no
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,దయచేసి ముందుగా అడ్మిన్ హామీ పత్రాన్ని చదివి అంగీకరించండి.,no
@@ -2174,6 +2175,8 @@ super,admin.viewPhone,Show phone,ఫోన్ చూపించు,no
 super,admin.noPhone,No phone saved,ఫోన్ సేవ్ చేయలేదు,no
 super,admin.removeConfirmTitle,Remove this admin?,ఈ అడ్మిన్‌ను తొలగించాలా?,no
 super,admin.removeConfirmBody,They will no longer be able to manage this masjid.,వారు ఇకపై ఈ మస్జిద్‌ను నిర్వహించలేరు.,no
+super,admin.askedDeletion,"This person asked on {date} for the deletion of their account. When they are out of their last masjid, all their logins end too.",ఈ వ్యక్తి {date}న తమ ఖాతాను తొలగించమని అడిగారు. చివరి మస్జిద్ నుండి తీసేసినప్పుడు వారి అన్ని లాగిన్‌లు కూడా ముగుస్తాయి.,no
+super,admin.noDeletionRequest,This person has no open request to delete their account.,ఖాతాను తొలగించమని ఈ వ్యక్తి నుండి తెరిచి ఉన్న అభ్యర్థన ఏదీ లేదు.,no
 super,admin.passkeysConfirmTitle,Remove all logins?,అన్ని లాగిన్‌లను తొలగించాలా?,no
 super,admin.passkeysConfirmBody,Their phones are logged out and login links you sent before stop working. They can’t log in again until you send a new login link.,"వారి ఫోన్‌లు లాగౌట్ అవుతాయి, ముందు పంపిన లాగిన్ లింక్‌లు పనిచేయవు. మీరు కొత్త లాగిన్ లింక్ పంపే వరకు వారు మళ్లీ లాగిన్ కాలేరు.",no
 super,admin.inviteReady,Login link ready,లాగిన్ లింక్ సిద్ధంగా ఉంది,no

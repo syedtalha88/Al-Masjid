@@ -179,7 +179,9 @@ export async function isOnlyOwner(
  * last masjid their passkeys end too: the account they wanted gone has no login left. The sign-in address stays on the record
  * like the name and phone (it logs nobody in while they are removed).
  *
- * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, NOT_MEMBER, LAST_OWNER.
+ * @param input.deletionRequested - the caller removes them because of their deletion request, as the list showed it: refused when
+ *   they took it back meanwhile.
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, DELETION_REQUEST_WITHDRAWN, LAST_OWNER, NOT_MEMBER.
  */
 export async function removeAdminFromMasjid(
   handle: DbHandle,
@@ -187,6 +189,7 @@ export async function removeAdminFromMasjid(
   input: {
     masjidId: UUID;
     adminId: UUID;
+    deletionRequested?: boolean;
     requestId?: string;
     now?: Date;
     /** Told after the commit whom to tell (their phones and address from before the change). */
@@ -205,6 +208,7 @@ export async function removeAdminFromMasjid(
     const asked = await ctx.db
       .collection<{ _id: UUID; deletion_requested_at?: Date }>('admin_users')
       .countDocuments({ _id: input.adminId, deletion_requested_at: { $exists: true } }, { ...session, limit: 1 });
+    if (input.deletionRequested && asked === 0) throw new StateError('DELETION_REQUEST_WITHDRAWN');
     if (asked > 0 && (await isOnlyOwner(ctx.db, input, ctx.session))) throw new StateError('LAST_OWNER');
     const removed = await ctx.db
       .collection<{ masjid_id: UUID; admin_id: UUID }>('masjid_admins')

@@ -10,7 +10,7 @@ import type { DbHandle } from '../src/client.ts';
 import { StateError } from '../src/effects.ts';
 import { runMigrations } from '../src/migrate/index.ts';
 import { PolicyDeniedError } from '../src/policy.ts';
-import { getDashboard, listDeletionRequests } from '../src/repos/index.ts';
+import { getDashboard, getMasjidDetail, listDeletionRequests } from '../src/repos/index.ts';
 import { adminScope, deviceScope, publicScope, superScope, systemScope } from '../src/scope.ts';
 import { scoped } from '../src/scoped.ts';
 import {
@@ -110,7 +110,8 @@ const ask = (who: Awaited<ReturnType<typeof admin>>, now?: Date) =>
   requestAccountDeletion(h(), who.me, { sessionId: who.sessionId, ...(now ? { now } : {}) });
 const audited = (adminId: UUID, action: string) =>
   raw('audit_log').countDocuments({ action, target_id: adminId.toHexString() });
-const remove = (masjidId: UUID, adminId: UUID) => removeAdminFromMasjid(h(), boss(), { masjidId, adminId });
+const remove = (masjidId: UUID, adminId: UUID, deletionRequested?: boolean) =>
+  removeAdminFromMasjid(h(), boss(), { masjidId, adminId, ...(deletionRequested ? { deletionRequested } : {}) });
 
 beforeAll(async () => {
   test = await createTestDatabase('account-deletion');
@@ -305,6 +306,22 @@ describe('the Super Admin’s side', () => {
     await raw('admin_users').updateOne({ _id: other.adminId }, { $set: { email_hash: new Binary(randomBytes(32)) } });
     expect(await onlyOwner()).toBe(false);
     expect(await code(remove(masjidId, owner.adminId))).toBe('ok');
+  });
+
+  it('a removal because of the request is refused when it was taken back; for another reason it goes through', async () => {
+    const [one, two] = [await masjid(), await masjid()];
+    const editor = await admin(one, 'editor');
+    await addAdminToMasjid(h(), boss(), { masjidId: two, adminId: editor.adminId, role: 'editor' });
+    await ask(editor);
+    const shown = (await getMasjidDetail(h(), boss(), one))?.admins[0]?.deletionRequestedAt;
+    expect(shown).toBeInstanceOf(Date);
+    await cancelAccountDeletion(h(), editor.me);
+    expect(await code(remove(one, editor.adminId, true))).toBe('DELETION_REQUEST_WITHDRAWN');
+    expect(await raw('masjid_admins').countDocuments({ admin_id: editor.adminId })).toBe(2);
+    expect((await getMasjidDetail(h(), boss(), one))?.admins[0]?.deletionRequestedAt).toBeUndefined();
+    expect(await code(remove(one, editor.adminId))).toBe('ok');
+    await ask(editor);
+    expect(await code(remove(two, editor.adminId, true))).toBe('ok');
   });
 
   it('a deleted masjid needs no owner', async () => {
