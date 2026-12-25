@@ -42,8 +42,9 @@ test.describe('community member (#253)', () => {
     // The Super Admin invites them with the new role.
     await page.goto(`${ADMIN_URL}/super/masjids/${masjidId}`);
     await page.getByRole('button', { name: 'Add admin' }).click();
-    const sheet = page.getByRole('dialog');
-    await sheet.getByRole('combobox', { name: 'Role' }).selectOption({ label: 'Community member' });
+    const sheet = page.getByRole('dialog', { name: 'Add admin' });
+    await sheet.getByRole('button', { name: /^Role/ }).click();
+    await page.getByRole('radio', { name: 'Community member' }).click();
     await expect(sheet.getByText(/Changes only their own posts/)).toBeVisible();
     const invited = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
       headers: CSRF,
@@ -62,7 +63,7 @@ test.describe('community member (#253)', () => {
       await expect(quick.getByRole('button')).toHaveText(['Notice', 'Hadith / Ayah / Dua', 'Dua Request', 'My Posts']);
       await expect(member.getByText('You help this masjid as a community member.', { exact: false })).toBeVisible();
       await expect(member.locator('[data-group]')).toHaveCount(0);
-      await expect(member.getByRole('button', { name: 'Show the masjid QR code' })).toBeVisible();
+      await expect(member.getByRole('button', { name: 'Show the masjid’s QR code' })).toBeVisible();
       expect(await axeViolations(member)).toEqual([]);
 
       await quick.getByRole('button', { name: 'Notice' }).click();
