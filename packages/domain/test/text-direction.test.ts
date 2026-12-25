@@ -96,6 +96,25 @@ describe('timeParts', () => {
     ]);
   });
 
+  it.each([
+    'https://example.org/5pm',
+    'www.example.org/10:00AM/hall',
+    'info5pm@example.org',
+    'info@5pm.example.org',
+    'testmasjid.5pm@okexample',
+  ])('leaves an address whole that holds something like a time: %s', (address) => {
+    expect(timeParts(address)).toEqual([{ text: address, time: false }]);
+    expect(timeParts(`5 PM ${address} 10:00 AM`)).toEqual([
+      { text: '5 PM', time: true },
+      { text: ` ${address} `, time: false },
+      { text: '10:00 AM', time: true },
+    ]);
+  });
+
+  it('leaves an address whole when only its beginning looks like the end of a time', () => {
+    expect(timeParts('5 pm@example.org')).toEqual([{ text: '5 pm@example.org', time: false }]);
+  });
+
   it('leaves a time alone that a template has isolated already', () => {
     const text = `${isolated('10:00 AM')} سے`;
     expect(timeParts(text)).toEqual([{ text, time: false }]);
@@ -112,6 +131,15 @@ describe('markDirection', () => {
   it('marks each line of its own run', () => {
     expect(markDirection(`${URDU}\n\n5 PM\nNo water`)).toBe(`${URDU}\n\n${RLM}${isolated('5 PM')}\nNo water`);
   });
+
+  it.each(['https://example.org/5pm', 'info5pm@example.org', 'testmasjid.5pm@okexample'])(
+    'puts no mark into an address: %s',
+    (address) => {
+      expect(markDirection(`${URDU} ${address}`)).toBe(`${URDU} ${address}`);
+      expect(markDirection(`5 PM ${URDU} ${address}`)).toBe(`${RLM}${isolated('5 PM')} ${URDU} ${address}`);
+      expect(markDirection(address)).toBe(address);
+    },
+  );
 
   it('marks an English line that begins with an Urdu word', () => {
     const text = 'اعلان: the hall is closed for repairs tomorrow';

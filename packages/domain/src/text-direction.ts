@@ -73,17 +73,21 @@ export interface TextPart {
 }
 
 /**
- * `text` cut at its clock times with AM / PM. A time that already stands in an isolate (a template's) is left alone.
+ * `text` cut at its clock times with AM / PM. Left alone are a time that already stands in an isolate (a template's) and
+ * what looks like one in a link, an e-mail address or a UPI ID: a mark in there would break the address.
  *
  * @returns the parts in order, none of them empty; put together they are `text` again.
  */
 export function timeParts(text: string): readonly TextPart[] {
+  const addresses = Array.from(text.matchAll(ADDRESS), ({ index, 0: found }) => ({ index, end: index + found.length }));
   const parts: TextPart[] = [];
   let from = 0;
   for (const match of text.matchAll(TIME)) {
+    const end = match.index + match[0].length;
     if (text[match.index - 1] === LRI) continue;
+    if (addresses.some((address) => match.index < address.end && end > address.index)) continue;
     if (match.index > from) parts.push({ text: text.slice(from, match.index), time: false });
-    from = match.index + match[0].length;
+    from = end;
     parts.push({ text: match[0], time: true });
   }
   if (from < text.length) parts.push({ text: text.slice(from), time: false });
