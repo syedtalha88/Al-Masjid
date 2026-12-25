@@ -1433,7 +1433,7 @@ errors,LAST_OWNER,This person is the only owner of this masjid who can log in. F
 errors,DELETION_REQUEST_WITHDRAWN,This person took the request back and wants to keep the account. Nobody was removed. Close this and open the person again.,اس شخص نے درخواست واپس لے لی ہے اور اکاؤنٹ رکھنا چاہتا ہے۔ کسی کو نہیں ہٹایا گیا۔ اسے بند کریں اور اس شخص کو دوبارہ کھولیں۔,no
 errors,INVALID_TRANSITION,This change isn’t possible right now.,یہ تبدیلی ابھی ممکن نہیں ہے۔,no
 errors,ACTIVATION_REQUIREMENTS,This masjid needs an active owner or editor who has accepted the undertaking before it can go live.,مسجد فعال کرنے سے پہلے ایک فعال مالک یا ایڈیٹر چاہیے جس نے عہد نامہ قبول کیا ہو۔,no
-errors,UNSUSPEND_REQUIREMENTS,This masjid needs an active owner or editor before it can be shown again. Add one first.,مسجد کو دوبارہ دکھانے سے پہلے ایک فعال مالک یا ایڈیٹر چاہیے۔ پہلے انہیں شامل کریں۔,no
+errors,UNSUSPEND_REQUIREMENTS,This masjid needs an active owner or editor before it can be shown again. Add one and wait until they have logged in.,مسجد کو دوبارہ دکھانے سے پہلے ایک فعال مالک یا ایڈیٹر چاہیے۔ پہلے انہیں شامل کریں اور ان کے لاگ اِن کرنے تک انتظار کریں۔,no
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,براہِ کرم پہلے ایڈمن عہد نامہ پڑھ کر قبول کریں۔,no
 errors,CODE_INVALID,"That code didn’t work. Check the latest e-mail, or ask for a new code.",یہ کوڈ کام نہیں کیا۔ سب سے نیا ای میل دیکھیں، یا نیا کوڈ مانگیں۔,no
 errors,EMAIL_TAKEN,Another admin already logs in with this e-mail address. Please use a different one.,اس ای میل پتے سے کوئی دوسرا ایڈمن پہلے سے لاگ اِن کرتا ہے۔ براہِ کرم کوئی دوسرا پتہ استعمال کریں۔,no
@@ -2179,7 +2179,7 @@ super,detail.followers,"{count, plural, one {# follower} other {# followers}}","
 super,detail.removals90d,Removed by moderation (90 days),ماڈریشن کے ذریعے ہٹائی گئیں (90 دن),no
 super,detail.followCode,Follow code,فالو کوڈ,no
 super,detail.activate,Activate,فعال کریں,no
-super,detail.activateHint,"Needs at least one admin who has logged in and accepted the undertaking, and all five jamaat times set.",کم از کم ایک ایڈمن چاہیے جس نے لاگ اِن کر کے عہد نامہ قبول کیا ہو، اور پانچوں جماعت کے اوقات طے ہوں۔,no
+super,detail.activateHint,"Needs at least one owner or editor who has logged in and accepted the undertaking, and all five jamaat times set.",کم از کم ایک مالک یا ایڈیٹر چاہیے جس نے لاگ اِن کر کے عہد نامہ قبول کیا ہو، اور پانچوں جماعت کے اوقات طے ہوں۔,no
 super,detail.suspend,Suspend,معطل کریں,no
 super,detail.unsuspend,Unsuspend,معطلی ختم کریں,no
 super,detail.delete,Delete masjid,مسجد حذف کریں,no

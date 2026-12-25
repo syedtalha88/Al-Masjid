@@ -28,7 +28,7 @@
   "DELETION_REQUEST_WITHDRAWN": "This person took the request back and wants to keep the account. Nobody was removed. Close this and open the person again.",
   "INVALID_TRANSITION": "This change isn’t possible right now.",
   "ACTIVATION_REQUIREMENTS": "This masjid needs an active owner or editor who has accepted the undertaking before it can go live.",
-  "UNSUSPEND_REQUIREMENTS": "This masjid needs an active owner or editor before it can be shown again. Add one first.",
+  "UNSUSPEND_REQUIREMENTS": "This masjid needs an active owner or editor before it can be shown again. Add one and wait until they have logged in.",
   "UNDERTAKING_REQUIRED": "Please read and accept the admin undertaking first.",
   "CODE_INVALID": "That code didn’t work. Check the latest e-mail, or ask for a new code.",
   "EMAIL_TAKEN": "Another admin already logs in with this e-mail address. Please use a different one.",

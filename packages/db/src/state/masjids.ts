@@ -8,6 +8,7 @@ import { bumpMasjidVersion, StateError, withFollowCode, writeAudit } from '../ef
 import { PRAYER } from '../schema/enums.ts';
 import type { Scope } from '../scope.ts';
 import { newId } from '../values.ts';
+import { someoneCanLogIn } from './admins.ts';
 import { refusePaymentDetails } from './free-text.ts';
 import { requireSuper } from './guards.ts';
 
@@ -161,8 +162,8 @@ const TRANSITIONS: Readonly<
 
 /**
  * Changes a masjid's status (Super Admin; suspend/unsuspend/delete are ★ and need a fresh step-up). Activation needs at
- * least one ACTIVE owner or editor of the masjid who accepted the current undertaking version (00 §3.1, PHASE_01 T1.11).
- * Unsuspending needs an active owner or editor too, whichever version they accepted: a new version must not keep a masjid
+ * least one ACTIVE owner or editor of the masjid who can log in and accepted the current undertaking version (00 §3.1,
+ * PHASE_01 T1.11). Unsuspending needs an active owner or editor who can log in too, whichever version they accepted: a new version must not keep a masjid
  * from coming back.
  *
  * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, MASJID_NOT_FOUND, INVALID_TRANSITION, ACTIVATION_REQUIREMENTS,
@@ -182,7 +183,7 @@ export async function changeMasjidStatus(
     if (!current) throw new StateError('MASJID_NOT_FOUND');
     if (!rule.from.includes(current.status)) throw new StateError('INVALID_TRANSITION');
     if (input.transition === 'activate') await assertActivatable(ctx, input.masjidId);
-    if (input.transition === 'unsuspend' && (await countRunners(ctx, input.masjidId)) === 0) {
+    if (input.transition === 'unsuspend' && !(await hasRunner(ctx, input.masjidId))) {
       throw new StateError('UNSUSPEND_REQUIREMENTS');
     }
     const now = new Date();
@@ -212,17 +213,20 @@ export async function changeMasjidStatus(
   });
 }
 
-/** How many active owners and editors the masjid has (`filter`: what else they need). A community member only posts and
+/** Whether an owner or editor of the masjid can log in (`filter`: what else they need). A community member only posts and
  * doesn't count (DECISIONS #253). */
-async function countRunners(ctx: TxContext, masjidId: UUID, filter: { undertaking_version?: string } = {}) {
+async function hasRunner(ctx: TxContext, masjidId: UUID, filter: { undertaking_version?: string } = {}) {
   const session = { session: ctx.session };
   const members = await ctx.db
     .collection<{ masjid_id: UUID; admin_id: UUID; role: string }>('masjid_admins')
     .find({ masjid_id: masjidId, role: { $in: ['owner', 'editor'] } }, { ...session, projection: { admin_id: 1 } })
     .toArray();
-  return ctx.db
-    .collection<{ _id: UUID; status: string; undertaking_version?: string }>('admin_users')
-    .countDocuments({ ...filter, _id: { $in: members.map((m) => m.admin_id) }, status: 'active' }, session);
+  return someoneCanLogIn(
+    ctx.db,
+    members.map((member) => member.admin_id),
+    session,
+    filter,
+  );
 }
 
 async function assertActivatable(ctx: TxContext, masjidId: UUID): Promise<void> {
@@ -230,8 +234,8 @@ async function assertActivatable(ctx: TxContext, masjidId: UUID): Promise<void> 
   const settings = await ctx.db
     .collection<{ _id: string; undertaking_version?: string }>('app_settings')
     .findOne({ _id: 'global' }, session);
-  const ready = await countRunners(ctx, masjidId, { undertaking_version: settings?.undertaking_version ?? '' });
-  if (ready === 0) throw new StateError('ACTIVATION_REQUIREMENTS');
+  const ready = await hasRunner(ctx, masjidId, { undertaking_version: settings?.undertaking_version ?? '' });
+  if (!ready) throw new StateError('ACTIVATION_REQUIREMENTS');
   // PHASE_03 T3.2: followers must see a jamaat time for every prayer from day one.
   const timings = await ctx.db
     .collection<{ _id: UUID; prayers?: Record<string, { jamaat_mode?: string } | undefined> }>('masjid_timings')

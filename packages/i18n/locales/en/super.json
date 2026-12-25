@@ -115,7 +115,7 @@
     "removals90d": "Removed by moderation (90 days)",
     "followCode": "Follow code",
     "activate": "Activate",
-    "activateHint": "Needs at least one admin who has logged in and accepted the undertaking, and all five jamaat times set.",
+    "activateHint": "Needs at least one owner or editor who has logged in and accepted the undertaking, and all five jamaat times set.",
     "suspend": "Suspend",
     "unsuspend": "Unsuspend",
     "delete": "Delete masjid",

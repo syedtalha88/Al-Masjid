@@ -26,6 +26,7 @@ import {
   followMasjid,
   INVITE_TTL_MS,
   removeAdminFromMasjid,
+  revokeAdminPasskeys,
   unfollowMasjid,
 } from '../src/state/index.ts';
 import { createTestDatabase, type TestDatabase, testMongoUri } from '../src/testing/index.ts';
@@ -51,6 +52,21 @@ const fixture = (name: string, doc: Raw) => {
   const unique = field ? { [field]: randomBytes(8).toString('hex') } : {};
   return raw(name).insertOne({ ...unique, ...doc }, { bypassDocumentValidation: true });
 };
+
+/** A passkey as the validator wants it: the admin can log in. */
+const addPasskey = (adminId: UUID) =>
+  raw('webauthn_credentials').insertOne({
+    _id: new UUID(),
+    admin_id: adminId,
+    credential_id: new Binary(randomBytes(32)),
+    public_key: new Binary(randomBytes(77)),
+    sign_count: Long.fromNumber(0),
+    transports: ['internal'],
+    backed_up: true,
+    device_type: 'multiDevice',
+    label: 'Test phone',
+    created_at: new Date(),
+  });
 
 /** Validator-complete child documents (the visibility mirror updates them, and updates are validated). */
 const validTimings = (masjidId: UUID) =>
@@ -242,6 +258,11 @@ describe('masjids', () => {
       { _id: id },
       { $set: { 'prayers.asr.jamaat_mode': 'none' }, $unset: { 'prayers.asr.jamaat_offset_min': '' } },
     );
+    // Active and accepted, but without any login: nobody could run it.
+    expect(await errorCode(changeMasjidStatus(h(), superNow(), { masjidId: id, transition: 'activate' }))).toBe(
+      'ACTIVATION_REQUIREMENTS',
+    );
+    await addPasskey(adminId);
     expect(await errorCode(changeMasjidStatus(h(), superNow(), { masjidId: id, transition: 'activate' }))).toBe(
       'ACTIVATION_TIMINGS_REQUIRED',
     );
@@ -278,6 +299,11 @@ describe('masjids', () => {
     expect(await raw('masjids').findOne({ _id: id })).toMatchObject({ status: 'suspended' });
     // A newer undertaking doesn't keep the masjid away: its owner is asked for it at the next login.
     await raw('admin_users').updateOne({ _id: adminId }, { $set: { status: 'active', undertaking_version: 'old-0' } });
+    // After "Remove all logins" the owner is still active, but can't log in.
+    expect(await revokeAdminPasskeys(h(), superNow(), { adminId })).toBe(1);
+    expect(await raw('admin_users').findOne({ _id: adminId })).toMatchObject({ status: 'active' });
+    expect(await back()).toBe('UNSUSPEND_REQUIREMENTS');
+    await addPasskey(adminId);
     expect(await back()).toBe('ok');
     await changeMasjidStatus(h(), superNow(), { masjidId: id, transition: 'delete' });
     const deleted = await raw('masjids').findOne({ _id: id });
