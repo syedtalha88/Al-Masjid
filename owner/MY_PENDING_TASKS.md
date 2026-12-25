@@ -2,10 +2,10 @@
 
 > Things only I can do. Tick them as I go and tell Claude Code "O<n> done".
 > The same list is kept in `docs/PROGRESS.md` → "Waiting for the owner".
-> Last updated: 24 Dec 2026. Setup tasks I do now, one by one. Checks, testing and reviews come in one pass after Phase 9 (my rule, DECISIONS #183).
+> Last updated: 25 Dec 2026. Setup tasks I do now, one by one. Checks, testing and reviews come in one pass after Phase 9 (my rule, DECISIONS #183).
 >
 > **What first:**
-> 1. **O83**, as soon as Claude Code says the build is on `main`. Until then staging keeps the old version. Then O74.
+> 1. **O83, now**: the build has been on `main` since 25 Dec. Until it is done staging keeps the old version. Then O74.
 > 2. **Start early, others need days or weeks:** O55 (lawyer), O31 and O32 (translators, scholar), O97 (Google checks your ID).
 > 3. **Decide, a few minutes each:** O104, O79, O40, O98, O95, O107.
 > 4. **Setup:** O109 (two-step login on your accounts), O6 and O52, O8, O84, O89, O87, O90, O91, O41.
@@ -63,7 +63,7 @@
 
 | # | What | Time |
 |---|---|---|
-| O83 | **Server scripts update. First thing after the merge to `main`:** Claude Code gives you the commit and the fingerprint. Staging keeps running the old version until this is done. One run covers everything since 22 Dec (server watch, log search, Redis settings, live app before staging, database check, stricter `check.sh`). Steps in "O83" below. Before O84 and O87 | 10 min |
+| O83 | **Server scripts update. First thing after the merge to `main`:** The merge was on 25 Dec, the commit and the fingerprint are in the steps. Staging keeps running the old version until this is done. One run covers everything since 22 Dec (server watch, log search, Redis settings, live app before staging, database check, stricter `check.sh`). Steps in "O83" below. Before O84 and O87 | 10 min |
 | O74 | **Quick look on staging after the deploy (about 10 min, on your phone):** ① a masjid photo and a notice photo look sharp in the musalli app; ② a voice note plays: record a short one in the admin app first (this was O71); ③ Super Admin → Add masjid → paste a `maps.app.goo.gl` link → the location is read; ④ open a notification → the unread number goes down; ⑤ admin → Hadith/Ayah → **Only a voice note** → publish without a title; ⑥ the library is small now (40 ayat, 50 hadith — your 20 Dec request): search "2:255", "surah 112", a word in Urdu. Nothing to set up: migration 0032 and the search-text refresh run by themselves, with no new Atlas role. | 10 min |
 | O73 | **Decide the adhkar source** (DECISIONS #215): get written permission for *Hisn al-Muslim* from binwahaf.com, IslamHouse / Rowwad, or the hisnmuslim.com operator (recommended); **or** send a scholar-checked adhkar spreadsheet; **or** tell Claude Code to move the paragraph-long "adhkar" into hadith for now (the Adhkar screen would then be empty). Claude Code may not write adhkar itself. | your call |
 
@@ -171,14 +171,18 @@ client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 
 ## O83 — step by step (server scripts update for T9.5, about 10 min)
 
-Claude Code gives you two values when the build is on `main` (the deploy to staging stops until you have done this, on purpose; afterwards Claude Code starts it again): the **commit** (40 characters) and the **fingerprint** of
-`provision.sh` (64 characters). Then, through the WireGuard tunnel, on the server:
+The build is on `main` since 25 Dec 2026. The deploy to staging stops until you have done this, on purpose; afterwards Claude Code starts it again. The two values:
+
+- **commit:** `360860946d2bfcd13944c26dccd70893386523a2`
+- **fingerprint** of `provision.sh`: `97c1ac3eef0e80ad4956dfc4d3c9b0aa5ee4bd1d571c057b0ce2784fd5bebe96`
+
+Through the WireGuard tunnel, on the server:
 
 ```bash
 cd /tmp
-curl -fsSLO https://raw.githubusercontent.com/syedtalha88/Al-Masjid/<commit>/infra/vps/provision.sh
+curl -fsSLO https://raw.githubusercontent.com/syedtalha88/Al-Masjid/360860946d2bfcd13944c26dccd70893386523a2/infra/vps/provision.sh
 sha256sum provision.sh        # must print exactly the fingerprint; if not: stop and tell Claude Code
-sudo bash provision.sh host <commit>
+sudo bash provision.sh host 360860946d2bfcd13944c26dccd70893386523a2
 ```
 
 Wait 10 minutes, then run `sudo /usr/local/lib/masjid-connect/check.sh` and send Claude Code the summary line and any
