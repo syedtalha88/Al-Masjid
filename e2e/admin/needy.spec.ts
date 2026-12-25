@@ -101,7 +101,7 @@ test.describe('needy people (T5.8)', () => {
       await registerWithInvite(admin, inviteUrl, 'Test Committee', 'en');
       await admin.getByRole('checkbox', { name: 'I have read and I agree' }).check();
       await admin.getByRole('button', { name: 'Continue' }).click();
-      const tile = homeFeature(admin, 'Help the Needy');
+      const tile = homeFeature(admin, 'Needy people');
       await expect(tile.ready).toBeVisible();
       expect(
         (

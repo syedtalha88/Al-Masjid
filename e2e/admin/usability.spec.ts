@@ -22,6 +22,8 @@ import {
 //   5. Delete a post.
 
 const TAP_BUDGET = 6;
+/** Dua Request left the quick actions for Needy people on the owner's word (DECISIONS #251). */
+const DUA_TAP_BUDGET = 7;
 const TIMINGS = {
   prayers: Object.fromEntries(
     ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map((name) => [
@@ -58,7 +60,11 @@ async function home(admin: Page) {
 test.describe('T3.12 usability script — tap counts', () => {
   test.skip(!HOOKS, 'needs the runtime-test stack: E2E_TEST_HOOKS=1 and `pnpm stack:up:test`');
 
-  test('the five tasks each take at most 6 taps from Admin Home', async ({ page, browser, browserName }) => {
+  test('the five tasks each take at most 6 taps from Admin Home (a dua request 7)', async ({
+    page,
+    browser,
+    browserName,
+  }) => {
     test.skip(browserName !== 'chromium', 'the virtual authenticator is a Chromium DevTools feature');
     test.setTimeout(180_000);
     await resetRateLimits(page.request);
@@ -144,7 +150,8 @@ test.describe('T3.12 usability script — tap counts', () => {
 
       // 4. Illness dua request: the ready message, the name kept private (the default), a library dua.
       taps.start('dua');
-      await taps.tap(admin.getByRole('button', { name: 'Dua Request', exact: true }));
+      // Under Announcements since DECISIONS #251: one tap more than a quick action.
+      for (const target of await homeFeature(admin, 'Dua Request').taps()) await taps.tap(target);
       await taps.tap(admin.locator('[data-category="illness"]'));
       await expect(admin.getByRole('switch', { name: /^Keep name private/ })).toHaveAttribute('aria-checked', 'true');
       await taps.tap(admin.getByRole('button', { name: 'Next: Choose the dua' }));
@@ -173,7 +180,7 @@ test.describe('T3.12 usability script — tap counts', () => {
       .attach('tap-counts', { body: JSON.stringify(taps.counts, null, 2), contentType: 'application/json' });
     test.info().annotations.push({ type: 'tap-counts', description: JSON.stringify(taps.counts) });
     for (const [task, count] of Object.entries(taps.counts)) {
-      expect(count, `${task}: ${String(count)} taps`).toBeLessThanOrEqual(TAP_BUDGET);
+      expect(count, `${task}: ${String(count)} taps`).toBeLessThanOrEqual(task === 'dua' ? DUA_TAP_BUDGET : TAP_BUDGET);
     }
     expect(Object.keys(taps.counts)).toHaveLength(5);
   });

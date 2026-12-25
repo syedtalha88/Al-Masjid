@@ -20,20 +20,25 @@ describe('Admin Home tiles', () => {
   });
 });
 
-// Demo plan D3 (DECISIONS #197): six groups instead of fourteen tiles; nothing lost, nothing twice.
+// Demo plan D3 (DECISIONS #197, #251): five groups instead of fourteen tiles; nothing lost, nothing twice.
 describe('home groups', () => {
-  it.each([true, false])('every visible tile is in exactly one group (coming soon shown: %s)', (soon) => {
-    const grouped = visibleGroups(soon).flatMap((group) => group.tiles.map((tile) => tile.key));
-    expect([...grouped].sort()).toEqual(
-      visibleTiles(soon)
-        .map((tile) => tile.key)
-        .sort(),
-    );
-  });
+  it.each([true, false])(
+    'every visible tile is in exactly one group, or only a quick action (coming soon shown: %s)',
+    (soon) => {
+      const grouped = visibleGroups(soon).flatMap((group) => group.tiles.map((tile) => tile.key));
+      expect(grouped).not.toContain('needy');
+      expect(QUICK_ACTIONS).toContain('needy');
+      expect([...grouped, 'needy'].sort()).toEqual(
+        visibleTiles(soon)
+          .map((tile) => tile.key)
+          .sort(),
+      );
+    },
+  );
 
-  it('six groups, none empty; the quick actions are real tiles', () => {
+  it('five groups, none empty; the quick actions are real tiles', () => {
     const groups = visibleGroups(false);
-    expect(groups).toHaveLength(6);
+    expect(groups).toHaveLength(5);
     expect(groups.every((group) => group.tiles.length > 0)).toBe(true);
     expect(QUICK_ACTIONS.every((key) => TILES.some((tile) => tile.key === key))).toBe(true);
   });

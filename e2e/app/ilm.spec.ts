@@ -4,17 +4,17 @@ import type { Page } from '@playwright/test';
 import { APP_URL } from '../../playwright.config.ts';
 import { followByCode, gotoAfterStart } from '../support/device.ts';
 
-// PHASE_03 T3.16 — A21 "Ask the masjid": the dev seed lists two Ilm contacts on Test Masjid Alpha (TESTA001), one for
+// PHASE_03 T3.16 — A21 "Ask questions": the dev seed lists two Ilm contacts on Test Masjid Alpha (TESTA001), one for
 // brothers and one for sisters (fake numbers +91000000000{1,2}). A brothers device sees only the brothers' contact and a
 // sisters device only the sisters' one; the number is never on screen (text or attribute); "Message" opens wa.me with
 // the greeting in the app language. Test Masjid Beta (TESTB002) lists none → no row. Needs the dev seed.
 
 const screen = (page: Page) => page.locator('section[data-screen]:not([inert])');
 const ROW: Readonly<Record<string, string>> = {
-  en: 'Ask the masjid',
-  hi: 'मस्जिद से पूछें',
-  ur: 'مسجد سے پوچھیں',
-  te: 'మస్జిద్‌ను అడగండి',
+  en: 'Ask questions',
+  hi: 'सवाल पूछें',
+  ur: 'سوال پوچھیں',
+  te: 'ప్రశ్నలు అడగండి',
 };
 const GREETING: Readonly<Record<string, string>> = {
   en: 'Assalamu alaikum',
@@ -23,12 +23,14 @@ const GREETING: Readonly<Record<string, string>> = {
   te: 'అస్సలాము అలైకుమ్',
 };
 
-/** Follows a seed masjid, opens Masjid Detail and taps "Ask the masjid" (the in-app path). */
+/** Follows a seed masjid, opens Masjid Detail and taps "Ask questions" (the in-app path). */
 async function openIlm(page: Page, row: string): Promise<void> {
   await page.goto(APP_URL);
   const [masjidId = ''] = await followByCode(page, APP_URL, ['TESTA001']);
   await gotoAfterStart(page, `${APP_URL}/masjid/${masjidId}`);
-  await screen(page).getByRole('button', { name: row }).click();
+  // Twice there: the round button beside Directions, and the first row (DECISIONS #251).
+  await expect(screen(page).getByRole('button', { name: row })).toHaveCount(2);
+  await screen(page).getByRole('button', { name: row }).first().click();
   await expect(page.locator('[data-ilm-list] [data-ilm-contact]').first()).toBeVisible();
 }
 
@@ -71,7 +73,7 @@ for (const [audience, own, other, number] of [
   });
 }
 
-test('a masjid without contacts for this device shows no "Ask the masjid" row', async ({ page }) => {
+test('a masjid without contacts for this device shows no "Ask questions" row', async ({ page }) => {
   await page.goto(APP_URL);
   const [masjidId = ''] = await followByCode(page, APP_URL, ['TESTB002']);
   await gotoAfterStart(page, `${APP_URL}/masjid/${masjidId}`);
@@ -82,7 +84,7 @@ test('a masjid without contacts for this device shows no "Ask the masjid" row', 
 });
 
 for (const locale of APP_LOCALES) {
-  test.describe(`A21 Ask the masjid (${locale})`, () => {
+  test.describe(`A21 Ask questions (${locale})`, () => {
     test.use({ appLocale: locale });
 
     test('intro, the contact card and its Message button in the app language', async ({

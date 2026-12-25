@@ -29,7 +29,7 @@ for (const run of [1, 2, 3])
     const sheet = admin.locator('dialog[open]');
     await open(admin, ADMIN_URL);
 
-    await tapLikeAPerson(admin, top.getByRole('button', { name: /^Community care/ }).first());
+    await tapLikeAPerson(admin, top.getByRole('button', { name: /^Announcements/ }).first());
     await expect(sheet).toBeVisible();
     await settle(admin);
     await tapLikeAPerson(admin, sheet.getByRole('button', { name: /^Dua Request/ }));

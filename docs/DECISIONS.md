@@ -4835,3 +4835,9 @@ Both run on one server, strictly separated, but somebody who breaks out of a sta
 - **Also:** a link without `https://` is read; a Google Maps link without any position says "only the place's name" instead of "no location found".
 - **Not proven:** a real `maps.app.goo.gl` link through the staging server. The network this was built on answers that name with an address that does not respond, so the redirect was only tested with a pretended Google. The owner tries it on staging.
 - *Rejected again:* reading Google's HTML, and the paid Places API (#211).
+
+### #251 — Simpler masjid dashboard; the masjid's QR for its own admins; "Ask questions" — ACCEPTED (owner request, 25 Dec 2026)
+**Owner:** the masjid must be able to show and share its QR from the dashboard; the fourth quick action becomes Needy people; the card that holds it goes; "Ask the masjid" becomes "Ask questions", at the top and on the first screen of the masjid page.
+- **QR button** top right on Admin Home → sheet with the QR (the same follow link as the poster), the follow code, Share (picture and link through the phone's share sheet, else WhatsApp), Copy link, Save picture. `followCode` is new in `GET /masjids/:masjidId`; it is public already (poster, app). The printed poster (C3) stays with the Super Admin.
+- **Quick actions:** Notice · Prayer Times · Hadith / Ayah / Dua · Needy people. The card "Community care" is gone; "Needy people" (was "Help the Needy") is only a quick action. **Dua Request** moved to the Announcements card: nothing else leads to it, and it is a core feature. It takes 7 taps now instead of 6 (07 B3 budget).
+- **"Ask questions"** (was "Ask the masjid"): first row of the masjid's Overview and fourth round button beside Notifications, Share and Directions. As before only when the masjid lists a contact for the device's Brother / Sister choice, so nobody opens an empty page.

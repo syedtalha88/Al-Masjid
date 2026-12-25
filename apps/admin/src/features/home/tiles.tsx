@@ -13,6 +13,7 @@ import {
   MoonStarsIcon,
   PlayCircleIcon,
   ShieldCheckIcon,
+  UsersIcon,
 } from '@mc/ui/icons';
 import type { ReactNode } from 'react';
 
@@ -34,7 +35,7 @@ const TILE_LIST = [
   { key: 'adhkar', icon: <MoonStarsIcon size={28} />, tone: 'primary', phase: 3, route: '/adhkar' },
   { key: 'ruqyah', icon: <ShieldCheckIcon size={28} />, tone: 'info', phase: 3, route: '/ruqyah' },
   { key: 'bloodCamp', icon: <DropIcon size={28} />, tone: 'danger', phase: 3, route: '/blood-camp' },
-  { key: 'needy', icon: <HandsPrayingIcon size={28} />, tone: 'heart', phase: 5, route: '/needy' },
+  { key: 'needy', icon: <UsersIcon size={28} />, tone: 'heart', phase: 5, route: '/needy' },
   { key: 'myPosts', icon: <ListBulletsIcon size={28} />, tone: 'neutral', phase: 3, route: '/posts' },
   { key: 'profile', icon: <GearIcon size={28} />, tone: 'slate', phase: 3, route: '/profile' },
 ] as const satisfies readonly {
@@ -71,15 +72,19 @@ export const visibleTiles = (showComingSoon: boolean) =>
   TILES.filter((tile) => showComingSoon || (tile.phase <= CURRENT_PHASE && tile.route !== null));
 
 /**
- * Admin Home groups (demo plan D3, DECISIONS #197): six cards instead of fourteen tiles. Each card names what is inside
+ * Admin Home groups (demo plan D3, DECISIONS #197): five cards instead of fourteen tiles. Each card names what is inside
  * (its hint) and opens a sheet of its features, each with a one-line "what it is for". Every tile is in exactly one
- * group (unit test).
+ * group, except "Needy people": only a Quick action, so it isn't there twice (DECISIONS #251; unit test).
  */
 const GROUP_LIST = [
   { key: 'prayer', icon: <ClockIcon size={28} />, tone: 'primary', tiles: ['prayerTimes', 'specialDates'] },
-  { key: 'announcements', icon: <MegaphoneIcon size={28} />, tone: 'danger', tiles: ['notice', 'video', 'bloodCamp'] },
+  {
+    key: 'announcements',
+    icon: <MegaphoneIcon size={28} />,
+    tone: 'danger',
+    tiles: ['notice', 'dua', 'video', 'bloodCamp'],
+  },
   { key: 'deen', icon: <BookOpenIcon size={28} />, tone: 'info', tiles: ['hadithAyah', 'adhkar', 'ruqyah'] },
-  { key: 'care', icon: <HandsPrayingIcon size={28} />, tone: 'rose', tiles: ['dua', 'needy'] },
   { key: 'donations', icon: <HeartIcon size={28} filled />, tone: 'heart', tiles: ['donation', 'chanda'] },
   { key: 'myMasjid', icon: <GearIcon size={28} />, tone: 'slate', tiles: ['myPosts', 'profile'] },
 ] as const satisfies readonly { key: string; icon: ReactNode; tone: Tone; tiles: readonly TileKey[] }[];
@@ -107,6 +112,7 @@ export const visibleGroups = (showComingSoon: boolean): readonly TileGroup[] => 
 
 /**
  * The everyday tasks, one tap from Home (07 B3 usability: ≤ 6 taps for the five core tasks — the groups add a tap, so
- * the first four stay here as Quick actions; deleting a post goes through "My masjid").
+ * the first three stay here; deleting a post goes through "My masjid"), and Needy people in place of Dua Request, which
+ * is under Announcements now (owner, 25 Dec 2026, DECISIONS #251).
  */
-export const QUICK_ACTIONS: readonly TileKey[] = ['notice', 'prayerTimes', 'hadithAyah', 'dua'];
+export const QUICK_ACTIONS: readonly TileKey[] = ['notice', 'prayerTimes', 'hadithAyah', 'needy'];

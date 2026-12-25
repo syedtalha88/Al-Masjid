@@ -1,6 +1,6 @@
 // A5 Masjid Detail (07 A5, ref-1/3, 08 §4 hero parallax): full-bleed hero (ThumbHash → photo) under a scrim with back and
 // "…" over it; an overlapping sheet with name + Verified, location, Notifications (per-masjid mute, stored on the server)
-// / Share / Directions; tabs Overview · Prayer Timings · Announcements (swipeable). Overview: next jamaat, today's strip,
+// / Share / Directions / Ask questions (with contacts for this device's audience); tabs Overview · Prayer Timings · Announcements (swipeable). Overview: next jamaat, today's strip,
 // Ramadan card, section rows with unseen counts (only sections with content). Scrolling moves the hero at 0.4× and grows
 // it on overscroll; the bar turns solid with the masjid name once the hero is ~80% gone. Suspended → greyed hero +
 // message + Unfollow.
@@ -65,7 +65,7 @@ import { ReportSheetOnDemand } from '../moderation/MoreMenu.tsx';
 import { shareNatively, ShareSheet, type ShareTarget } from './components/ShareSheet.tsx';
 import { TimingsContent } from './components/TimingsContent.tsx';
 import { useMasjidDetail } from './hooks/useMasjidDetail.ts';
-import { directionsLink, followLink, type SectionId, sectionRows } from './lib/detail-view.ts';
+import { contactsFor, directionsLink, followLink, type SectionId, sectionRows } from './lib/detail-view.ts';
 import { heroTransform } from './lib/hero-motion.ts';
 
 type TabId = 'overview' | 'timings' | 'announcements';
@@ -268,7 +268,7 @@ function Detail({ masjidId }: { readonly masjidId: string }) {
                 <MapPinIcon size={18} className="shrink-0" />
                 <span>{[masjidPlace(bundle.masjid), bundle.masjid.state].filter(Boolean).join(', ')}</span>
               </p>
-              <div className="mt-4 flex justify-center gap-8 large:flex-wrap large:gap-4">
+              <div className="mt-4 flex justify-evenly gap-2 large:flex-wrap large:gap-4">
                 {detail.follow ? (
                   <CircleAction
                     icon={muted ? <BellSlashIcon /> : <BellIcon />}
@@ -285,6 +285,15 @@ function Detail({ masjidId }: { readonly masjidId: string }) {
                     window.open(directionsLink(bundle.masjid.lat, bundle.masjid.lng), '_blank', 'noopener,noreferrer');
                   }}
                 />
+                {contactsFor(bundle, detail.audience).length > 0 ? (
+                  <CircleAction
+                    icon={<ChatCircleIcon />}
+                    label={t('ilm')}
+                    onPress={() => {
+                      navigator.push(`/masjid/${masjidId}/ilm`);
+                    }}
+                  />
+                ) : null}
               </div>
               <UnderlineTabs
                 className="mt-5"

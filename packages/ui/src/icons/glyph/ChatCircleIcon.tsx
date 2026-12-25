@@ -1,6 +1,6 @@
 import { IconFrame, type IconProps } from '../Icon.tsx';
 
-/** Ask the masjid / Message (Ilm contacts) — Phosphor `chat-circle` (regular), MIT (../PHOSPHOR_LICENSE). */
+/** Ask questions / Message (Ilm contacts) — Phosphor `chat-circle` (regular), MIT (../PHOSPHOR_LICENSE). */
 export function ChatCircleIcon(props: IconProps) {
   return (
     <IconFrame {...props}>

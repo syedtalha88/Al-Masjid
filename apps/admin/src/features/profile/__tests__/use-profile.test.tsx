@@ -22,6 +22,7 @@ const client = () => new QueryClient({ defaultOptions: { queries: { retry: false
 const PROFILE: AdminMasjidProfile = {
   id: 'm1',
   name: 'Test Masjid',
+  followCode: 'TESTA001',
   nameI18n: {},
   area: 'Test Area',
   city: 'Hyderabad',

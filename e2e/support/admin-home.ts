@@ -12,8 +12,7 @@ const GROUP_OF: Readonly<Record<string, string>> = {
   'Hadith / Ayah': 'Daily deen',
   Adhkar: 'Daily deen',
   Ruqyah: 'Daily deen',
-  'Dua Request': 'Community care',
-  'Help the Needy': 'Community care',
+  'Dua Request': 'Announcements', // DECISIONS #251
   'Donation Drive': 'Donations',
   Chanda: 'Donations',
   'My Posts': 'My masjid',

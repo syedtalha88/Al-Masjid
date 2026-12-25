@@ -127,7 +127,7 @@ describe('sectionRows', () => {
     expect(sectionRows(none, pages, undefined, null, 'brothers').map((row) => row.id)).toEqual(['chanda']);
   });
 
-  it('"Ask the masjid" (A21) shows only when there are contacts for the device’s own audience', () => {
+  it('"Ask questions" (A21) shows only when there are contacts for the device’s own audience', () => {
     const pages = new Map<ItemType, FeedItem[]>();
     const contact = (audience: 'brothers' | 'sisters') => ({
       id: `00000000-0000-4000-8000-00000000000${audience === 'brothers' ? '1' : '2'}`,
@@ -143,11 +143,11 @@ describe('sectionRows', () => {
     ]);
     // A bundle cached before T3.16 has no contacts.
     expect(contactsFor(bundle(false, 0), 'sisters')).toEqual([]);
-    // After Ruqyah, before chanda.
+    // First of all rows (DECISIONS #251).
     const both = { ...bundle(true, 2), sections: { ruqyah: 1, needy: 0 }, contacts: [contact('brothers')] };
     expect(sectionRows(both, pages, undefined, null, 'brothers').map((row) => row.id)).toEqual([
-      'ruqyah',
       'ilm',
+      'ruqyah',
       'chanda',
     ]);
   });

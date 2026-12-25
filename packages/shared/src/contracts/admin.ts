@@ -555,6 +555,8 @@ export const adminMasjidProfileSchema = z
   .object({
     id: z.string(),
     name: z.string(),
+    /** The code in the masjid's QR (public: it is on the poster) — the QR sheet of B3. */
+    followCode: z.string(),
     nameI18n: z.object({ hi: z.string().optional(), ur: z.string().optional(), te: z.string().optional() }),
     area: z.string(),
     city: z.string(),

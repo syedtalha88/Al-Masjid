@@ -513,7 +513,7 @@ Start from Settings → My data → Clear all data, or a fresh install.
 | MU-5.2 | Scroll | Header moves (parallax); nav bar shows the name when the photo is gone | |
 | MU-5.3 | 3 round buttons: **Notifications** (mute), **Share**, **Directions** | Mute shows bell-slash; Share opens share sheet / WhatsApp; Directions opens Google Maps | |
 | MU-5.4 | Tabs: Overview · Prayer Timings · Announcements | Slide between tabs | |
-| MU-5.5 | Overview rows | Only rows with content: Announcements · Hadith & Quran · Dua Requests · Donation Campaigns · Weekly Chanda · Bayans · Adhkar · Ruqyah · Ask the masjid · Help the needy | |
+| MU-5.5 | Overview rows | Only rows with content: Announcements · Hadith & Quran · Dua Requests · Donation Campaigns · Weekly Chanda · Bayans · Adhkar · Ruqyah · Ask questions · Help the needy | |
 | MU-5.6 | ⋯ menu | Share, Mute/Unmute, Report masjid, Unfollow | |
 
 ### MU-6 Prayer Timings
@@ -579,13 +579,13 @@ Start from Settings → My data → Clear all data, or a fresh install.
 | MU-12.2 | Open → nothing loads from YouTube until **Play** | "Plays from YouTube"; after tap the player plays; full screen works | |
 | MU-12.3 | Brother vs Sister phone | Sisters-only bayan visible only on Sister phone | |
 
-### MU-13 Adhkar · Ruqyah · Ask the masjid · Blood camp
+### MU-13 Adhkar · Ruqyah · Ask questions · Blood camp
 
 | # | Do this | Expected | ✅/❌ |
 |---|---|---|---|
 | MU-13.1 | Adhkar list | Ordered dhikr, repeat count, tap counter with a vibration tick | |
 | MU-13.2 | Ruqyah | Sections in order (Nazar, black magic, Shifa, Daily, General); "Added by <masjid>" for masjid text | |
-| MU-13.3 | **Ask the masjid** on a Sister phone, then a Brother phone | Sister sees the sister contact; Brother does not; **Message** opens WhatsApp with "Assalamu alaikum"; number never printed | |
+| MU-13.3 | **Ask questions** on a Sister phone, then a Brother phone | Sister sees the sister contact; Brother does not; **Message** opens WhatsApp with "Assalamu alaikum"; number never printed | |
 | MU-13.4 | Blood camp card | Date, time, place, Contact on WhatsApp | |
 
 ### MU-14 Help the needy & My zakat

@@ -1,4 +1,4 @@
-// A21 Ilm — "Ask the masjid" (07 A21, DECISIONS #104): the people the masjid lists for Islamic questions and advice,
+// A21 Ilm — "Ask questions" (07 A21, DECISIONS #104): the people the masjid lists for Islamic questions and advice,
 // only those for this device's Brother/Sister choice. Each row opens a WhatsApp chat with "Assalamu alaikum" in the app
 // language; the number is never shown. The contacts come with the masjid's bundle, so the list works offline (opening
 // WhatsApp needs it installed or a connection).

@@ -14,12 +14,12 @@ export type SectionId =
  * shows by the bundle, and its `chanda_update` items only count what is new — T5.6).
  */
 export const SECTIONS: readonly { readonly id: SectionId; readonly type: ItemType | null }[] = [
+  { id: 'ilm', type: null }, // first: "Ask questions" (owner, 25 Dec 2026, DECISIONS #251)
   { id: 'announcements', type: 'announcement' },
   { id: 'hadith', type: 'daily_content' },
   { id: 'duas', type: 'dua_request' },
   { id: 'adhkar', type: null },
   { id: 'ruqyah', type: null },
-  { id: 'ilm', type: null },
   { id: 'campaigns', type: 'campaign' },
   { id: 'needy', type: null },
   { id: 'chanda', type: 'chanda_update' },
@@ -43,7 +43,7 @@ export interface SectionRow {
 
 /**
  * The Overview rows: a section shows when it has content (the first page of its feed is not empty; "Adhkar after salah"
- * when the masjid has a set; Ruqyah when the bundle counts entries; "Ask the masjid" when it lists contacts for this
+ * when the masjid has a set; Ruqyah when the bundle counts entries; "Ask questions" when it lists contacts for this
  * device's audience; "Help the needy" when the bundle counts listed people (07 A23); Weekly Chanda when the masjid shows it and has weeks — also before its feed page arrived), with
  * the count of items not seen yet.
  *

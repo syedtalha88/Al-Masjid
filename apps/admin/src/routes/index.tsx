@@ -1,12 +1,20 @@
 import { useTranslation } from '@mc/i18n/react';
 import { AdminTile } from '@mc/ui/admin';
 import { CountBadge, EmptyState, IconButton, IconCircle, ListRow, RadioCardGroup, Sheet } from '@mc/ui/components';
-import { CaretDownIcon, CaretRightIcon, InfoIcon, MasjidTile, ShieldCheckIcon, UserCircleIcon } from '@mc/ui/icons';
+import {
+  CaretDownIcon,
+  CaretRightIcon,
+  InfoIcon,
+  MasjidTile,
+  QrCodeIcon,
+  ShieldCheckIcon,
+  UserCircleIcon,
+} from '@mc/ui/icons';
 import { Pressable } from '@mc/ui/motion';
 import { Screen, useNavigator } from '@mc/ui/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { SHOW_COMING_SOON } from '../app/build.ts';
 import { useSignedInAdmin } from '../features/auth/hooks/use-session.ts';
@@ -18,6 +26,11 @@ import { useMinute } from '../features/home/hooks/use-minute.ts';
 import { useSelectedMasjid } from '../features/home/hooks/use-selected-masjid.ts';
 import { QUICK_ACTIONS, type TileGroup, TILES, visibleGroups, visibleTiles } from '../features/home/tiles.tsx';
 import { superApi } from '../features/super/api/super-api.ts';
+
+// The QR generator loads with the sheet, not with Home.
+const MasjidQrSheet = lazy(() =>
+  import('../features/masjid-qr/components/MasjidQrSheet.tsx').then((m) => ({ default: m.MasjidQrSheet })),
+);
 
 const SHOWN = visibleTiles(SHOW_COMING_SOON);
 const GROUPS = visibleGroups(SHOW_COMING_SOON);
@@ -71,9 +84,9 @@ function SuperEntry({ className }: { readonly className?: string }) {
 
 /**
  * B3 Admin Home: the masjid (switcher when the admin has several) with its followers, the today strip (next jamaat,
- * edit timings), Quick actions (the four everyday tasks, one tap) and six group cards that open a sheet of their
+ * edit timings), Quick actions (the everyday tasks and Needy people, one tap) and five group cards that open a sheet of their
  * features with hints (demo plan D3, DECISIONS #197) — a group with one feature opens it directly — a tile opens its screen once its task has landed, else "Coming soon";
- * later phases' tiles exist in dev/staging builds only — today's notification quota, and the account button. Super
+ * later phases' tiles exist in dev/staging builds only — today's notification quota, and top right the masjid's QR code to show or share (DECISIONS #251) and the account button. Super
  * Admins also get their console here. On top: read-only mode and the maintenance banner (T8.9).
  */
 function Home() {
@@ -89,6 +102,7 @@ function Home() {
   const { masjid, select } = useSelectedMasjid(me.masjids);
   const [switching, setSwitching] = useState(false);
   const [group, setGroup] = useState<TileGroup | null>(null);
+  const [qr, setQr] = useState<'closed' | 'open' | 'closing'>('closed');
   const several = me.masjids.length > 1;
   const isSuper = me.admin.role === 'super_admin';
   const now = useMinute();
@@ -102,13 +116,24 @@ function Home() {
       title={masjid?.name ?? t('home.title')}
       variant="large"
       actions={
-        <IconButton
-          label={t('home.account')}
-          icon={<UserCircleIcon size={28} />}
-          onPress={() => {
-            navigator.push('/account');
-          }}
-        />
+        <>
+          {masjid ? (
+            <IconButton
+              label={t('qr.open')}
+              icon={<QrCodeIcon size={28} />}
+              onPress={() => {
+                setQr('open');
+              }}
+            />
+          ) : null}
+          <IconButton
+            label={t('home.account')}
+            icon={<UserCircleIcon size={28} />}
+            onPress={() => {
+              navigator.push('/account');
+            }}
+          />
+        </>
       }
       {...(several
         ? {
@@ -199,6 +224,17 @@ function Home() {
               open(tile.route, tile.key);
             }}
           />
+          {qr === 'closed' ? null : (
+            <Suspense fallback={null}>
+              <MasjidQrSheet
+                masjidId={masjid.id}
+                open={qr === 'open'}
+                onClose={() => {
+                  setQr('closing');
+                }}
+              />
+            </Suspense>
+          )}
           {quota.data ? (
             <QuotaPill
               used={quota.data.used}

@@ -18,6 +18,8 @@ export const CHANGE_REQUEST_DAYS = 90;
 export interface MasjidProfileView {
   readonly id: string;
   readonly name: string;
+  /** The code in the QR and on the poster (public). */
+  readonly followCode: string;
   readonly nameI18n: { readonly hi?: string; readonly ur?: string; readonly te?: string };
   readonly area: string;
   readonly city: string;
@@ -58,6 +60,7 @@ export async function getMasjidProfile(
   return {
     id: idOf(doc),
     name: need(doc, 'name'),
+    followCode: need(doc, 'follow_code'),
     nameI18n: names(objectOf(doc, 'name_i18n')),
     area: need(doc, 'area'),
     city: need(doc, 'city'),

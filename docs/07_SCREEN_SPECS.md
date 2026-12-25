@@ -63,9 +63,9 @@ Device registration failure → retry banner; onboarding continues offline and r
 ## A5. Masjid Detail — [ref-1/3]
 - Full-bleed hero photo (16:10, thumbhash placeholder) with top scrim; overlay: back chevron (white) top-start; "…" in white circle top-end → menu sheet: Share, Mute/Unmute notifications, Report masjid, Unfollow.
 - Overlapping white sheet (radius 28 top, overlaps hero 24px): name `title1` + `VerifiedBadge`; location row (pin icon + "Banjara Hills, Hyderabad, Telangana").
-- 3 `CircleAction`s: **Notifications** (bell; toggles mute with state shown — bell-slash when muted), **Share**, **Directions** (opens Google Maps directions URL in new tab).
+- Up to 4 `CircleAction`s: **Notifications** (bell; toggles mute with state shown — bell-slash when muted), **Share**, **Directions** (opens Google Maps directions URL in new tab), **Ask questions** (→ A21; only when contacts exist for the device's audience — DECISIONS #251).
 - `UnderlineTabs`: **Overview** · **Prayer Timings** · **Announcements** (tab content swaps with horizontal slide; Prayer Timings tab embeds the same content as A6 without its nav bar).
-- Overview: `NextPrayerPanel`; `PrayerStrip` (highlight current); Ramadan card if active; then section rows (`ListRow` with icon, label, count badge of unseen, chevron): Announcements · Hadith & Quran · Dua Requests · Donation Campaigns · Weekly Chanda (only if shown) · Bayans.
+- Overview: `NextPrayerPanel`; `PrayerStrip` (highlight current); Ramadan card if active; then section rows (`ListRow` with icon, label, count badge of unseen, chevron): Ask questions (first, #251) · Announcements · Hadith & Quran · Dua Requests · Donation Campaigns · Weekly Chanda (only if shown) · Bayans.
 - Suspended masjid: hero greyed, message "This masjid is temporarily unavailable", Unfollow button.
 - Parallax: hero scales/translates on scroll; nav bar becomes solid with masjid name when hero leaves.
 
@@ -173,7 +173,7 @@ Large title "Settings". Grouped list (iOS style, white grouped cards on canvas):
 - List screen (also from Masjid Detail row "Adhkar"): ordered dhikr cards — Arabic, transliteration (toggle as A8),
   translation, reference; repeat count with a large tap counter (haptic tick, resets per session — device only).
 
-## A21. Ilm — Masjid Detail row "Ask the masjid" (only when contacts exist for the device's audience)
+## A21. Ilm — Masjid Detail row "Ask questions" (only when contacts exist for the device's audience)
 - Intro line "For Islamic questions and advice, contact:". Contact rows: avatar initial, name, role, topics, a
   WhatsApp button "Message" → `https://wa.me/<number>?text=<"Assalamu alaikum" in the UI language>`. The number is
   not printed. Only contacts for the device's Brother/Sister choice.
@@ -224,19 +224,18 @@ Design principles: **icons first, words second, numbers by tapping, never a blan
 - Scrollable plain-language bullet list (icons per point) + checkbox "I agree" + "Continue". Version shown small.
 
 ## B3. Admin Home
-- Header: masjid photo thumb + name (switcher chevron if multiple masjids) + followers count chip ("1,240 followers").
+- Header: masjid photo thumb + name (switcher chevron if multiple masjids) + followers count chip ("1,240 followers"). Top right: **QR button** → sheet with the masjid's QR code, its follow code, Share (picture + link, else WhatsApp), Copy link, Save picture (DECISIONS #251); then the account button.
 - Today strip: next jamaat + "Edit timings" small button.
-- **Quick actions** (DECISIONS #197): the four everyday tasks, one tap each, in a 2-column row of compact buttons —
-  Notice · Prayer Times · Hadith / Ayah · Dua Request (keeps the ≤ 6-tap usability budget).
-- **Everything for your masjid**: six 2-column `AdminTile` group cards (icon circle color per category), each with a
+- **Quick actions** (DECISIONS #197): the everyday tasks and Needy people, one tap each, in a 2-column row of compact buttons —
+  Notice · Prayer Times · Hadith / Ayah / Dua · Needy people (≤ 6 taps for the everyday tasks; a dua request takes 7, DECISIONS #251).
+- **Everything for your masjid**: five 2-column `AdminTile` group cards (icon circle color per category), each with a
   one-line hint naming what is inside; a tap opens a sheet of its features (icon, name, one-line "what it is for"); a
   group with a single visible feature opens it directly:
   1. Prayer & calendar — Prayer Times, Special Dates & Ramadan
-  2. Announcements — Notice, Bayan Video, Blood Camp
-  3. Daily deen — Hadith / Ayah, Adhkar, Ruqyah
-  4. Community care — Dua Request, Help the Needy
-  5. Donations — Donation Drive, Chanda
-  6. My masjid — My Posts, Masjid Profile
+  2. Announcements — Notice, Dua Request, Bayan Video, Blood Camp
+  3. Daily deen — Hadith / Ayah / Dua, Adhkar, Ruqyah
+  4. Donations — Donation Drive, Chanda
+  5. My masjid — My Posts, Masjid Profile
   (Was: one flat grid of 14 tiles — 10 here plus Adhkar, Ruqyah, Blood Camp, Help the Needy from DECISIONS #104 / #129.)
 - Bottom: notifications quota pill "Notifications today: 2 of 8 used" → opens **Notification history** (PHASE_04 T4.5): every notification of the masjid, newest first — its post, when, audience (everyone / brothers / sisters) and how many phones it reached (sent · failed); waiting and sending ones refresh by themselves; empty state "No notifications yet". While the Super Admin has paused notifications the home and the `PublishBar` show "Notifications are temporarily paused" (T4.7); the `PublishBar` shows "Will notify N people" for the chosen audience.
 - Inbox banner (if moderation notices / payment status updates).

@@ -13,7 +13,7 @@ import {
 } from './helpers.ts';
 
 // PHASE_03 T3.16 — B17 + A21: an admin adds an Ilm contact for sisters in Masjid Profile — Save stays off until the
-// consent box is ticked — and a brothers device shows no "Ask the masjid" row; once the masjid also lists a brother, the
+// consent box is ticked — and a brothers device shows no "Ask questions" row; once the masjid also lists a brother, the
 // brothers device shows the row with only him (one version poll later). A new number clears the tick; removing a
 // contact asks first. Needs the runtime-test stack (`pnpm stack:up:test`). Fake names and numbers only.
 
@@ -106,7 +106,7 @@ test.describe('B17 Ilm contacts (T3.16)', () => {
       await expect(rows).toHaveCount(1);
       await expect(rows.first()).toContainText('For sisters');
 
-      // A brothers device (the fixture's default): no "Ask the masjid" row.
+      // A brothers device (the fixture's default): no "Ask questions" row.
       const musalli = await page.context().newPage();
       await musalli.clock.install();
       await musalli.goto(APP_URL);
@@ -116,7 +116,7 @@ test.describe('B17 Ilm contacts (T3.16)', () => {
       const view = musalli.locator('section[data-screen]:not([inert])');
       await expect(view.getByRole('heading', { level: 1, name })).toBeVisible();
       await musalli.waitForLoadState('networkidle');
-      await expect(view.getByRole('button', { name: 'Ask the masjid' })).toHaveCount(0);
+      await expect(view.getByRole('button', { name: 'Ask questions' })).toHaveCount(0);
 
       // The masjid also lists a brother: one version poll (60 s) later the row shows — with him only.
       const brother = await admin.request.post(`${ADMIN_URL}/api/admin/masjids/${masjidId}/contacts`, {
@@ -125,7 +125,7 @@ test.describe('B17 Ilm contacts (T3.16)', () => {
       });
       expect(brother.status()).toBe(201);
       await musalli.clock.fastForward('01:05');
-      await view.getByRole('button', { name: 'Ask the masjid' }).click();
+      await view.getByRole('button', { name: 'Ask questions' }).first().click();
       const list = musalli.locator('[data-ilm-list]');
       await expect(list.locator('[data-ilm-contact]')).toHaveCount(1);
       await expect(list.getByText('Test Contact Brother')).toBeVisible();

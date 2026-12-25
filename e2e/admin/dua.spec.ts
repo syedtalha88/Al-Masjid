@@ -2,6 +2,7 @@ import { expect, test } from '@mc/config/playwright';
 import { devices } from '@playwright/test';
 
 import { ADMIN_URL, APP_URL } from '../../playwright.config.ts';
+import { homeFeature } from '../support/admin-home.ts';
 import { followByCode, registerDevice } from '../support/device.ts';
 import { awaitNewestJob, awaitPushes, capturedPushes, fakeSubscription, subscribeDevice } from '../support/push.ts';
 import {
@@ -77,8 +78,8 @@ test.describe('B7 dua request creator (T3.8)', () => {
       await registerWithInvite(admin, inviteUrl, 'Test Imam', 'en');
       await admin.getByRole('checkbox', { name: 'I have read and I agree' }).check();
       await admin.getByRole('button', { name: 'Continue' }).click();
-      const tile = admin.getByRole('button', { name: 'Dua Request', exact: true });
-      await expect(tile).toBeVisible(); // the undertaking is accepted
+      const tile = homeFeature(admin, 'Dua Request');
+      await expect(tile.ready).toBeVisible(); // the undertaking is accepted
       const timings = await admin.request.put(`${ADMIN_URL}/api/admin/masjids/${masjidId}/timings`, {
         headers: { ...CSRF, 'If-Match': '"0"' },
         data: TIMINGS,

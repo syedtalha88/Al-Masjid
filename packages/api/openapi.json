@@ -2617,6 +2617,9 @@
           "name": {
             "type": "string"
           },
+          "followCode": {
+            "type": "string"
+          },
           "nameI18n": {
             "type": "object",
             "properties": {
@@ -2677,6 +2680,7 @@
         "required": [
           "id",
           "name",
+          "followCode",
           "nameI18n",
           "area",
           "city",

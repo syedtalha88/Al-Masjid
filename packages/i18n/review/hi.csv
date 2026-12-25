@@ -103,7 +103,7 @@ admin,home.tiles.myPosts,My Posts,मेरी पोस्ट,no
 admin,home.tiles.profile,Masjid Profile,मस्जिद प्रोफ़ाइल,no
 admin,home.tiles.ruqyah,Ruqyah,रुक़्या,no
 admin,home.tiles.bloodCamp,Blood Camp,रक्तदान शिविर,no
-admin,home.tiles.needy,Help the Needy,ज़रूरतमंदों की मदद,no
+admin,home.tiles.needy,Needy people,ज़रूरतमंद लोग,no
 admin,home.superAdmin,Super Admin,सुपर एडमिन,no
 admin,home.followers,"{count, plural, one {# follower} other {# followers}}","{count, plural, one {# फ़ॉलोअर} other {# फ़ॉलोअर}}",no
 admin,home.today.nextJamaat,Next jamaat,अगली जमात,no
@@ -120,7 +120,6 @@ admin,home.allFeatures,Everything for your masjid,आपकी मस्जि�
 admin,home.groups.prayer,Prayer & calendar,नमाज़ और कैलेंडर,no
 admin,home.groups.announcements,Announcements,ऐलान,no
 admin,home.groups.deen,Daily deen,रोज़ाना दीन,no
-admin,home.groups.care,Community care,समाज की देखभाल,no
 admin,home.groups.donations,Donations,चंदा और दान,no
 admin,home.groups.myMasjid,My masjid,मेरी मस्जिद,no
 admin,home.tileHints.prayerTimes,"Adhan and jamaat times, Jumu'ah","अज़ान और जमात का समय, जुमा",no
@@ -989,6 +988,16 @@ admin,whatsNew.voice.body,A voice note needs no title. A hadith or ayah post can
 admin,whatsNew.search.title,Search finds more,खोज अब ज़्यादा ढूँढती है,no
 admin,whatsNew.search.body,"Type the start of a word, or the number of the surah and ayah.","शब्द का शुरुआती हिस्सा, या सूरह और आयत का नंबर लिखें।",no
 admin,whatsNew.guide.body,Six steps with pictures. Open it at the bottom of the first screen.,तस्वीरों के साथ छह क़दम। पहली स्क्रीन पर सबसे नीचे से खोलें।,no
+admin,qr.open,Show the masjid’s QR code,मस्जिद का QR कोड दिखाएँ,no
+admin,qr.title,Masjid QR code,मस्जिद का QR कोड,no
+admin,qr.lead,Anyone who scans this can follow your masjid in the app. You can also share it.,"जो इसे स्कैन करेगा, वह ऐप में आपकी मस्जिद को फ़ॉलो कर सकेगा। आप इसे शेयर भी कर सकते हैं।",no
+admin,qr.label,QR code of {name},{name} का QR कोड,no
+admin,qr.code,Masjid code,मस्जिद कोड,no
+admin,qr.share,Share,शेयर करें,no
+admin,qr.shareText,Follow {name} on {app}. Masjid code: {code},{app} पर {name} को फ़ॉलो करें। मस्जिद कोड: {code},no
+admin,qr.copy,Copy link,लिंक कॉपी करें,no
+admin,qr.copied,Link copied,लिंक कॉपी हो गया,no
+admin,qr.save,Save picture,तस्वीर सेव करें,no
 common,appError.title,Something went wrong,कुछ गड़बड़ हो गई,no
 common,appError.body,"Please try again. If it keeps happening, check your internet connection.","कृपया फिर से कोशिश करें। अगर बार-बार हो, तो अपना इंटरनेट कनेक्शन जाँचें।",no
 common,appError.retry,Try again,फिर कोशिश करें,no
@@ -1283,7 +1292,7 @@ content,counterDone,Done: {total} of {total},पूरा हुआ: {total} म
 content,resetCount,Start the count again,गिनती फिर से शुरू करें,no
 content,emptyRuqyah,No Ruqyah entries yet,अभी कोई रुक़्या नहीं है,no
 content,emptyRuqyahBody,"When the masjid adds Ruqyah, it will appear here.","जब मस्जिद रुक़्या जोड़ेगी, वह यहाँ दिखेगा।",no
-content,ilmTitle,Ask the masjid,मस्जिद से पूछें,no
+content,ilmTitle,Ask questions,सवाल पूछें,no
 content,ilmIntro,"For Islamic questions and advice, contact:",इस्लामी सवालों और सलाह के लिए संपर्क करें:,no
 content,emptyIlm,No contacts yet,अभी कोई संपर्क नहीं,no
 content,emptyIlmBody,"When the masjid lists people you can ask, they will appear here.","जब मस्जिद उन लोगों को जोड़ेगी जिनसे आप पूछ सकते हैं, वे यहाँ दिखेंगे।",no
@@ -1735,7 +1744,7 @@ masjid,hadith,Hadith & Quran,हदीस और क़ुरआन,no
 masjid,duas,Dua Requests,दुआ की गुज़ारिशें,no
 masjid,adhkar,Adhkar after salah,नमाज़ के बाद के अज़कार,no
 masjid,ruqyah,Ruqyah,रुक़्या,no
-masjid,ilm,Ask the masjid,मस्जिद से पूछें,no
+masjid,ilm,Ask questions,सवाल पूछें,no
 masjid,campaigns,Donation Campaigns,चंदा अभियान,no
 masjid,needy,Help the needy,ज़रूरतमंदों की मदद,no
 masjid,chanda,Weekly Chanda,हफ़्ते का चंदा,no
@@ -2118,6 +2127,10 @@ super,form.locationFound,"Location: {latitude}, {longitude}","जगह: {latitu
 super,form.locationReading,Reading the location from the link…,लिंक से जगह पढ़ी जा रही है…,no
 super,form.locationPlaceOnly,"This link has only the place's name, not its position. In Google Maps, touch and hold the masjid's roof to drop a pin, tap Share, and paste that link here.","इस लिंक में सिर्फ़ जगह का नाम है, उसकी सही स्थिति नहीं। गूगल मैप्स में मस्जिद की छत पर दबाकर रखें ताकि पिन लगे, फिर शेयर दबाएँ और वह लिंक यहाँ डालें।",no
 super,form.locationLinkFailed,"Could not open this link. Check the internet and try again, or type the location like 17.3850, 78.4867.","यह लिंक नहीं खुला। इंटरनेट जाँचकर दोबारा कोशिश करें, या जगह ऐसे लिखें: 17.3850, 78.4867",no
+super,form.locationApproximate,"This position is approximate, because the link names the place but doesn't give its exact point. Check it on the map. If it is wrong: in Google Maps touch and hold the masjid's roof, copy the two numbers that appear, and paste them here.","यह जगह लगभग सही है, क्योंकि लिंक में जगह का नाम है, सटीक स्थान नहीं। इसे नक़्शे पर देख लें। अगर ग़लत हो: गूगल मैप्स में मस्जिद की छत पर दबाकर रखें, जो दो नंबर दिखें उन्हें कॉपी करके यहाँ डालें।",no
+super,form.locationCheck,Check on Google Maps,गूगल मैप्स पर देखें,no
+super,form.locationChecked,I checked: the pin is on the masjid,मैंने देख लिया: पिन मस्जिद पर है,no
+super,form.locationCheckFirst,"Check the position on the map first, then tick the box.","पहले नक़्शे पर जगह देखें, फिर इस बॉक्स पर निशान लगाएँ।",no
 super,form.calcMethod,Prayer time calculation,नमाज़ के समय की गणना,no
 super,form.calcMethods.karachi,Karachi (University of Islamic Sciences),कराची (इस्लामिक साइंसेज़ विश्वविद्यालय),no
 super,form.calcMethods.mwl,Muslim World League,मुस्लिम वर्ल्ड लीग,no

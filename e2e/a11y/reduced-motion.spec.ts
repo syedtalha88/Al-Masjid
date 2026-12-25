@@ -302,7 +302,7 @@ test.describe('reduced motion: admin app (T9.4)', () => {
 
     await step(
       'group card → sheet',
-      () => press(/^Community care/),
+      () => press(/^Announcements/),
       () => expect(sheet).toBeVisible(),
     );
     await step(

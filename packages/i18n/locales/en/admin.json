@@ -113,7 +113,7 @@
       "profile": "Masjid Profile",
       "ruqyah": "Ruqyah",
       "bloodCamp": "Blood Camp",
-      "needy": "Help the Needy"
+      "needy": "Needy people"
     },
     "superAdmin": "Super Admin",
     "followers": "{count, plural, one {# follower} other {# followers}}",
@@ -134,7 +134,6 @@
       "prayer": "Prayer & calendar",
       "announcements": "Announcements",
       "deen": "Daily deen",
-      "care": "Community care",
       "donations": "Donations",
       "myMasjid": "My masjid"
     },
@@ -1150,5 +1149,17 @@
     "guide": {
       "body": "Six steps with pictures. Open it at the bottom of the first screen."
     }
+  },
+  "qr": {
+    "open": "Show the masjid’s QR code",
+    "title": "Masjid QR code",
+    "lead": "Anyone who scans this can follow your masjid in the app. You can also share it.",
+    "label": "QR code of {name}",
+    "code": "Masjid code",
+    "share": "Share",
+    "shareText": "Follow {name} on {app}. Masjid code: {code}",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "save": "Save picture"
   }
 }

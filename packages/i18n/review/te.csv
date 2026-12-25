@@ -103,7 +103,7 @@ admin,home.tiles.myPosts,My Posts,నా పోస్ట్‌లు,no
 admin,home.tiles.profile,Masjid Profile,మస్జిద్ ప్రొఫైల్,no
 admin,home.tiles.ruqyah,Ruqyah,రుఖ్యా,no
 admin,home.tiles.bloodCamp,Blood Camp,రక్తదాన శిబిరం,no
-admin,home.tiles.needy,Help the Needy,అవసరంలో ఉన్నవారికి సహాయం,no
+admin,home.tiles.needy,Needy people,అవసరంలో ఉన్నవారు,no
 admin,home.superAdmin,Super Admin,సూపర్ అడ్మిన్,no
 admin,home.followers,"{count, plural, one {# follower} other {# followers}}","{count, plural, one {# ఫాలోవర్} other {# ఫాలోవర్లు}}",no
 admin,home.today.nextJamaat,Next jamaat,తదుపరి జమాత్,no
@@ -120,7 +120,6 @@ admin,home.allFeatures,Everything for your masjid,మీ మస్జిద్ �
 admin,home.groups.prayer,Prayer & calendar,నమాజ్ & క్యాలెండర్,no
 admin,home.groups.announcements,Announcements,ప్రకటనలు,no
 admin,home.groups.deen,Daily deen,రోజువారీ దీన్,no
-admin,home.groups.care,Community care,సమాజ సేవ,no
 admin,home.groups.donations,Donations,విరాళాలు,no
 admin,home.groups.myMasjid,My masjid,నా మస్జిద్,no
 admin,home.tileHints.prayerTimes,"Adhan and jamaat times, Jumu'ah","అజాన్, జమాత్ సమయాలు, జుమా",no
@@ -989,6 +988,16 @@ admin,whatsNew.voice.body,A voice note needs no title. A hadith or ayah post can
 admin,whatsNew.search.title,Search finds more,శోధన ఇప్పుడు ఎక్కువ కనుగొంటుంది,no
 admin,whatsNew.search.body,"Type the start of a word, or the number of the surah and ayah.","పదం మొదటి భాగం, లేదా సూరా మరియు ఆయత్ సంఖ్య టైప్ చేయండి.",no
 admin,whatsNew.guide.body,Six steps with pictures. Open it at the bottom of the first screen.,చిత్రాలతో ఆరు దశలు. మొదటి స్క్రీన్‌లో అన్నిటికంటే కింద తెరవండి.,no
+admin,qr.open,Show the masjid’s QR code,మస్జిద్ QR కోడ్ చూపించండి,no
+admin,qr.title,Masjid QR code,మస్జిద్ QR కోడ్,no
+admin,qr.lead,Anyone who scans this can follow your masjid in the app. You can also share it.,దీన్ని స్కాన్ చేసినవారు యాప్‌లో మీ మస్జిద్‌ను ఫాలో చేయగలరు. మీరు దీన్ని షేర్ కూడా చేయవచ్చు.,no
+admin,qr.label,QR code of {name},{name} QR కోడ్,no
+admin,qr.code,Masjid code,మస్జిద్ కోడ్,no
+admin,qr.share,Share,షేర్ చేయండి,no
+admin,qr.shareText,Follow {name} on {app}. Masjid code: {code},{app}లో {name}ను ఫాలో చేయండి. మస్జిద్ కోడ్: {code},no
+admin,qr.copy,Copy link,లింక్ కాపీ చేయండి,no
+admin,qr.copied,Link copied,లింక్ కాపీ అయింది,no
+admin,qr.save,Save picture,చిత్రాన్ని సేవ్ చేయండి,no
 common,appError.title,Something went wrong,ఏదో పొరపాటు జరిగింది,no
 common,appError.body,"Please try again. If it keeps happening, check your internet connection.","దయచేసి మళ్లీ ప్రయత్నించండి. మళ్లీ మళ్లీ జరిగితే, మీ ఇంటర్నెట్ కనెక్షన్ చూడండి.",no
 common,appError.retry,Try again,మళ్లీ ప్రయత్నించండి,no
@@ -1283,7 +1292,7 @@ content,counterDone,Done: {total} of {total},పూర్తయింది: {to
 content,resetCount,Start the count again,లెక్క మళ్ళీ మొదలుపెట్టు,no
 content,emptyRuqyah,No Ruqyah entries yet,ఇంకా రుఖ్యా ఏదీ లేదు,no
 content,emptyRuqyahBody,"When the masjid adds Ruqyah, it will appear here.","మస్జిద్ రుఖ్యా చేర్చినప్పుడు, అది ఇక్కడ కనిపిస్తుంది.",no
-content,ilmTitle,Ask the masjid,మస్జిద్‌ను అడగండి,no
+content,ilmTitle,Ask questions,ప్రశ్నలు అడగండి,no
 content,ilmIntro,"For Islamic questions and advice, contact:","ఇస్లామిక్ ప్రశ్నలు, సలహాల కోసం సంప్రదించండి:",no
 content,emptyIlm,No contacts yet,ఇంకా పరిచయాలు లేవు,no
 content,emptyIlmBody,"When the masjid lists people you can ask, they will appear here.","మీరు అడగగల వ్యక్తులను మస్జిద్ చేర్చినప్పుడు, వారు ఇక్కడ కనిపిస్తారు.",no
@@ -1735,7 +1744,7 @@ masjid,hadith,Hadith & Quran,హదీస్ & ఖుర్ఆన్,no
 masjid,duas,Dua Requests,దువా విన్నపాలు,no
 masjid,adhkar,Adhkar after salah,నమాజ్ తర్వాత అజ్కార్,no
 masjid,ruqyah,Ruqyah,రుఖ్యా,no
-masjid,ilm,Ask the masjid,మస్జిద్‌ను అడగండి,no
+masjid,ilm,Ask questions,ప్రశ్నలు అడగండి,no
 masjid,campaigns,Donation Campaigns,విరాళాల ప్రచారాలు,no
 masjid,needy,Help the needy,అవసరంలో ఉన్నవారికి సహాయం,no
 masjid,chanda,Weekly Chanda,వారపు చందా,no
@@ -2118,6 +2127,10 @@ super,form.locationFound,"Location: {latitude}, {longitude}","స్థానం
 super,form.locationReading,Reading the location from the link…,లింక్ నుండి స్థానాన్ని చదువుతోంది…,no
 super,form.locationPlaceOnly,"This link has only the place's name, not its position. In Google Maps, touch and hold the masjid's roof to drop a pin, tap Share, and paste that link here.","ఈ లింక్‌లో ప్రదేశం పేరు మాత్రమే ఉంది, దాని ఖచ్చితమైన స్థానం లేదు. గూగుల్ మ్యాప్స్‌లో మస్జిద్ పైకప్పుపై నొక్కి పట్టుకుని పిన్ వేయండి, షేర్ నొక్కి, ఆ లింక్‌ను ఇక్కడ పేస్ట్ చేయండి.",no
 super,form.locationLinkFailed,"Could not open this link. Check the internet and try again, or type the location like 17.3850, 78.4867.","ఈ లింక్ తెరవలేకపోయాము. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి, లేదా స్థానాన్ని ఇలా టైప్ చేయండి: 17.3850, 78.4867",no
+super,form.locationApproximate,"This position is approximate, because the link names the place but doesn't give its exact point. Check it on the map. If it is wrong: in Google Maps touch and hold the masjid's roof, copy the two numbers that appear, and paste them here.","ఈ స్థానం సుమారుగా ఉంది, ఎందుకంటే లింక్‌లో ప్రదేశం పేరు ఉంది కానీ ఖచ్చితమైన చోటు లేదు. దీన్ని మ్యాప్‌లో చూడండి. తప్పుగా ఉంటే: గూగుల్ మ్యాప్స్‌లో మస్జిద్ పైకప్పుపై నొక్కి పట్టుకుని, కనిపించే రెండు సంఖ్యలను కాపీ చేసి ఇక్కడ పేస్ట్ చేయండి.",no
+super,form.locationCheck,Check on Google Maps,గూగుల్ మ్యాప్స్‌లో చూడండి,no
+super,form.locationChecked,I checked: the pin is on the masjid,నేను చూశాను: పిన్ మస్జిద్ మీద ఉంది,no
+super,form.locationCheckFirst,"Check the position on the map first, then tick the box.","ముందు మ్యాప్‌లో స్థానాన్ని చూడండి, తర్వాత ఈ పెట్టెలో టిక్ పెట్టండి.",no
 super,form.calcMethod,Prayer time calculation,నమాజ్ సమయాల లెక్కింపు,no
 super,form.calcMethods.karachi,Karachi (University of Islamic Sciences),కరాచీ (ఇస్లామిక్ సైన్సెస్ విశ్వవిద్యాలయం),no
 super,form.calcMethods.mwl,Muslim World League,ముస్లిం వరల్డ్ లీగ్,no

@@ -11,6 +11,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { displayCode, followUrl } from '../features/masjid-qr/lib/masjid-link.ts';
 import { type PaperSize, usePrintPage } from '../features/print/hooks/use-print-page.ts';
 import { superApi } from '../features/super/api/super-api.ts';
 
@@ -20,9 +21,6 @@ export const Route = createFileRoute('/super/masjids/$id/poster')({
 
 type Size = PaperSize;
 type Masjid = SuperMasjidDetail['masjid'];
-
-/** The follow link the poster's QR opens (04 §6: only `https://<app origin>/m/<code>` is accepted by the app). */
-export const followUrl = (appOrigin: string, code: string): string => new URL(`/m/${code}`, appOrigin).toString();
 
 const APP_ORIGIN = import.meta.env.VITE_PUBLIC_APP_ORIGIN;
 const RTL = new Set<Locale>(['ur']);
@@ -185,7 +183,6 @@ function PosterTools({
   );
 }
 
-const displayCode = (code: string) => `${code.slice(0, 4)}-${code.slice(4)}`;
 /** Word joiner (keeps "ABCD-EFGH" on one line), left-to-right isolate and its end (the code inside Urdu text). */
 const WJ = String.fromCodePoint(0x2060);
 const LRI = String.fromCodePoint(0x2066);
