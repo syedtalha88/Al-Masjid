@@ -75,7 +75,9 @@ export async function createAdmin(
  * Adds an admin to a masjid (Super Admin). The masjid's `admin_count` is incremented only while it is below 5, in the
  * same transaction as the membership insert, so concurrent requests can never exceed the limit.
  *
- * @throws StateError FORBIDDEN, MASJID_NOT_FOUND, ADMIN_LIMIT_REACHED, ALREADY_MEMBER.
+ * Only an account that is still in use: one that was anonymized or locked would take a place that nobody can fill.
+ *
+ * @throws StateError FORBIDDEN, ADMIN_NOT_FOUND (unknown or disabled), MASJID_NOT_FOUND, ADMIN_LIMIT_REACHED, ALREADY_MEMBER.
  */
 export async function addAdminToMasjid(
   handle: DbHandle,
@@ -87,7 +89,8 @@ export async function addAdminToMasjid(
     await withTransaction(handle, scope, async (ctx) => {
       const session = { session: ctx.session };
       // With a removal from their last masjid at the same moment, one of the two runs second and sees the other's result.
-      await holdAdmin(ctx, input.adminId, new Date());
+      const admin = await holdAdmin(ctx, input.adminId, new Date());
+      if (!admin || admin.status === 'disabled') throw new StateError('ADMIN_NOT_FOUND');
       const masjids = ctx.db.collection<{ _id: UUID; admin_count: number; deleted_at?: Date }>('masjids');
       const counted = await masjids.updateOne(
         { _id: input.masjidId, admin_count: { $lt: MAX_ADMINS_PER_MASJID }, deleted_at: { $exists: false } },

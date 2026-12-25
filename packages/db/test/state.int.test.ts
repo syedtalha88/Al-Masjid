@@ -359,6 +359,18 @@ describe('admins (02 §5 admin limit)', () => {
     ).toBe('ALREADY_MEMBER');
     expect(await raw('masjids').findOne({ _id: other.id })).toMatchObject({ admin_count: 1 }); // rolled back
   });
+
+  it('an unknown or disabled account is not added to a masjid, and takes no place there', async () => {
+    const { id } = await createMasjid(h(), superNow(), MASJID_INPUT);
+    const adminId = await createAdmin(h(), superNow(), { displayName: 'Test Admin Gone', uiLocale: 'en' });
+    await raw('admin_users').updateOne({ _id: adminId }, { $set: { status: 'disabled' } });
+    for (const who of [adminId, new UUID()]) {
+      const added = addAdminToMasjid(h(), superNow(), { masjidId: id, adminId: who, role: 'editor' });
+      expect(await errorCode(added)).toBe('ADMIN_NOT_FOUND');
+    }
+    expect(await raw('masjids').findOne({ _id: id })).toMatchObject({ admin_count: 0 });
+    expect(await raw('masjid_admins').countDocuments({ masjid_id: id })).toBe(0);
+  });
 });
 
 describe('invites (04 R3)', () => {
