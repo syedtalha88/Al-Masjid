@@ -32,7 +32,7 @@ export interface PermissionStepsProps {
   readonly place?: PermissionPlace;
 }
 
-/** How to allow the camera, the microphone or notifications when the browser doesn't ask (any more) — #255. */
+/** How to allow the camera, the microphone or notifications when the browser doesn't ask (any more) — DECISIONS #255. */
 export function PermissionSteps({ what, app, onRetry, busy = false, place = permissionPlace() }: PermissionStepsProps) {
   const { t, ready } = useTranslation('permission');
   if (!ready) return <div aria-busy className="h-40" />;

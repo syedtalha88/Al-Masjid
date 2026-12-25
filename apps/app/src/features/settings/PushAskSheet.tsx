@@ -43,7 +43,7 @@ export default function PushAskSheet({ onClose }: { readonly onClose: () => void
             fullWidth
             loading={push.busy}
             onPress={() => {
-              // Stays open with the steps when the phone never asked, or with the error when it failed (#255).
+              // Stays open with the steps when the phone never asked, or with the error when it failed (DECISIONS #255).
               void push.enable().then((outcome) => {
                 if (outcome === 'on' || outcome === 'answered') close();
               });

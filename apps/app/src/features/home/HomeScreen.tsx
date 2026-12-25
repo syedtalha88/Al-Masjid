@@ -1,4 +1,4 @@
-// A2 Home (07 A2, ref-1/1): large title "Assalamu Alaikum" with Gregorian · Hijri date, Qibla and bell; today's dua / hadith / ayah of a followed masjid (#254); the followed
+// A2 Home (07 A2, ref-1/1): large title "Assalamu Alaikum" with Gregorian · Hijri date, Qibla and bell; today's dua / hadith / ayah of a followed masjid (DECISIONS #254); the followed
 // masjids as a snapping carousel (next jamaat + countdown + jamaat strip each); Ramadan, Eid and "Adhkar after salah"
 // (07 A20) cards; the 5 newest updates; empty state; pull-to-refresh; the Super Admin's incident / maintenance banners
 // on top (07 A17, T8.9). Everything renders from the persisted cache offline; the clock re-renders

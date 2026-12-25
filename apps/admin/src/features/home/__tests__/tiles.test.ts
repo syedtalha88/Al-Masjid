@@ -20,7 +20,7 @@ describe('Admin Home tiles', () => {
   });
 });
 
-// Demo plan D3 (DECISIONS #197, #251): five groups instead of fourteen tiles; nothing lost, nothing twice.
+// Demo plan D3 (DECISIONS #197, DECISIONS #251): five groups instead of fourteen tiles; nothing lost, nothing twice.
 describe('home groups', () => {
   it.each([true, false])(
     'every visible tile is in exactly one group, or only a quick action (coming soon shown: %s)',
