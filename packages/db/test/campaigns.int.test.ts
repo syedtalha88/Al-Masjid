@@ -175,6 +175,7 @@ describe('create', () => {
     for (const bad of [
       campaign({ title: 'Pay test.person@okexample' }),
       campaign({ description: 'Scan upi://pay?pa=test@okexample or send to test.other@ybl.' }),
+      campaign({ description: 'Send to test.other\u200F@ybl' }), // read without invisible characters
     ]) {
       expect(await code(create(ALPHA, bad)), JSON.stringify(bad)).toBe('PAYMENT_DETAILS_IN_TEXT');
     }

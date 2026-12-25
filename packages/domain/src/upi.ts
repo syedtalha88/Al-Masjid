@@ -153,19 +153,44 @@ export function parseUpiUri(text: string): ScannedUpi | null {
 // A UPI-ID-shaped token: user part, "@", then the handle (bank handles have no dot: `@ybl`, `@okaxis`, `@paytm`).
 const ADDRESS_LIKE = /[a-zA-Z0-9._-]{2,256}@([a-zA-Z][a-zA-Z0-9.-]{1,64})/g;
 
+// Not seen by a reader: format characters, whatever Unicode says to draw as nothing (joiners, direction marks, soft
+// hyphen, variation selectors …), control characters except line breaks and tabs, and marks on top of a letter.
+const UNSEEN = /(?![\t-\r])[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\p{M}]/gu;
+const NARROW_SPACES = /[\u2005\u2006\u2008-\u200A\u202F\u205F]/g;
+
+/**
+ * The text as a reader sees it, for {@link mentionsPaymentAddress} only (never stored or shown): compatibility forms
+ * as the plain character (NFKD: full-width letters and "@"), without invisible characters, marks and spaces too narrow
+ * to notice; every digit of any script is a "0", because only "a digit" matters to the check.
+ */
+function asRead(text: string): string {
+  return text
+    .replace(NARROW_SPACES, '')
+    .normalize('NFKD')
+    .replace(UNSEEN, '')
+    .replace(/\p{Nd}/gu, '0');
+}
+
+function namesPayee(text: string): boolean {
+  if (/upi:/i.test(text)) return true;
+  for (const match of text.matchAll(ADDRESS_LIKE)) {
+    // Group 1 always takes part. Two dots in a row are the sentence's, never part of a domain.
+    const handle = String(match[1])
+      .replace(/\.{2}.*$/, '')
+      .replace(/[.-]+$/, '');
+    if (!handle.includes('.')) return true;
+  }
+  return false;
+}
+
 /**
  * Does free text name a payee — a `upi:` link or a UPI ID ("pay to someone@ybl")? Masjid donation texts and notices
  * must not: followers pay only the masjid's change-locked UPI details (04 R1, DECISIONS #160 — security review M2).
  * An email address (`info@masjid.org`: its domain has a dot) is not a UPI ID; a sentence's full stop after a UPI ID
- * does not hide it.
+ * does not hide it. The text is checked as typed and as a reader sees it (without invisible characters).
  *
  * @returns true when the text should be refused.
  */
 export function mentionsPaymentAddress(text: string): boolean {
-  if (/upi:/i.test(text)) return true;
-  for (const match of text.matchAll(ADDRESS_LIKE)) {
-    const handle = String(match[1]).replace(/[.-]+$/, ''); // group 1 always takes part
-    if (!handle.includes('.')) return true;
-  }
-  return false;
+  return namesPayee(text) || namesPayee(asRead(text));
 }

@@ -266,4 +266,64 @@ describe('mentionsPaymentAddress (DECISIONS #160)', () => {
     ])
       expect(mentionsPaymentAddress(text), text).toBe(false);
   });
+
+  it('reads the text without invisible characters', () => {
+    // Every invisible character free text may hold (safeText), and the ones it refuses.
+    const invisible = [
+      ...['\u200C', '\u200D', '\u200E', '\u200F', '\u061C', '\uFE0E', '\uFE0F'],
+      ...['\u00AD', '\u034F', '\u200B', '\u2060', '\u2068', '\uFEFF', '\u{E0001}', '\u0000'],
+    ];
+    for (const char of invisible) {
+      for (const text of [
+        `Pay test.person${char}@okexample now`,
+        `Pay test.person@${char}okexample now`,
+        `Pay test.person${char}@${char}okexample now`,
+        `Pay ${Array.from('test.person@okexample').join(char)} now`,
+        `Scan u${char}pi${char}://pay`,
+      ])
+        expect(mentionsPaymentAddress(text), JSON.stringify(text)).toBe(true);
+    }
+  });
+
+  it('reads other forms of a letter, digit or sign as the plain one', () => {
+    for (const text of [
+      'Pay test.person\uFF20okexample', // full-width @
+      'Pay test.person\uFE6Bokexample', // small @
+      'Pay \uFF54\uFF45\uFF53\uFF54\uFF20\uFF59\uFF42\uFF4C', // full-width letters
+      'Pay test.person@\u{1D428}\u{1D424}example', // mathematical letters
+      'Scan \uFF55\uFF50\uFF49\uFF1A//pay',
+      'Pay \u0966\u0967\u0968\u0969@okexample', // Devanagari digits
+      'Pay \u06F0\u06F1\u06F2\u06F3@okexample', // Urdu digits
+      'Pay test.person@\u0323okexample', // a combining mark
+      'Pay test.person\u200A@\u2009okexample', // spaces too narrow to be seen as one
+    ])
+      expect(mentionsPaymentAddress(text), JSON.stringify(text)).toBe(true);
+  });
+
+  it('dots that end or interrupt a sentence do not make a UPI ID an e-mail address', () => {
+    for (const text of [
+      'Pay test.person@okexample\u2026',
+      'Pay test.person@okexample\u2026thank you',
+      'Pay test.person@okexample...thank you',
+      'Pay test.person\u200E@okexample\u2026thank you',
+      'Pay test.person@okexample.\u200Ethank you',
+    ])
+      expect(mentionsPaymentAddress(text), JSON.stringify(text)).toBe(true);
+  });
+
+  it('lets ordinary text in the four languages, e-mail addresses and times through', () => {
+    for (const text of [
+      'Jamaat 5:15\u202FPM @ the main hall',
+      'Meet at 5 \u200E@ the gate',
+      'Write to info@masjid.org\u200E, or call',
+      'Write to info\u200E@masjid.org\u2026',
+      'Write to info\uFF20masjid\uFF0Eorg',
+      'Mail: info@example.co.in...thank you',
+      // Test words with joiners and marks, as Hindi, Telugu and Urdu spelling needs them.
+      '\u092A\u0930\u0940\u0915\u094D\u200D\u0937\u093E \u096B:\u0967\u096B @ \u0939\u0949\u0932',
+      '\u0C2A\u0C30\u0C40\u0C15\u0C4D\u200C\u0C37 5:15 @ \u0C39\u0C3E\u0C32\u0C4D',
+      '\u0622\u0632\u0645\u0627\u0626\u0634\u200C \u06F5:\u06F1\u06F5 @ \u06C1\u0627\u0644\u200F info@example.org',
+    ])
+      expect(mentionsPaymentAddress(text), JSON.stringify(text)).toBe(false);
+  });
 });

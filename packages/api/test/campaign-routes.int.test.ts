@@ -165,6 +165,14 @@ describe('donation drives (B8)', () => {
     }
     const payee = await call('patch', `/${campaignId}`).send({ description: 'Pay test.person@okexample instead' });
     expect([payee.status, codeOf(payee)]).toEqual([400, 'PAYMENT_DETAILS_IN_TEXT']);
+    // The check reads the text without invisible characters; a direction mark elsewhere is ordinary text, kept as typed.
+    const marked = await call('patch', `/${campaignId}`).send({ description: 'Pay test.person\u200E@okexample' });
+    expect([marked.status, codeOf(marked)]).toEqual([400, 'PAYMENT_DETAILS_IN_TEXT']);
+    const created = await call('post', '').send({ ...valid, title: 'Pay test.person@\u200Dokexample' });
+    expect([created.status, codeOf(created)]).toEqual([400, 'PAYMENT_DETAILS_IN_TEXT']);
+    const typed = 'Test lights\u200E, info@example.org';
+    expect((await call('patch', `/${campaignId}`).send({ description: typed })).status).toBe(204);
+    expect(await testDatabase().db.collection('items').countDocuments({ body: typed })).toBe(1);
     expect((await call('post', `/${campaignId}/complete`).send({})).status).toBe(204);
     const again = await call('post', `/${campaignId}/complete`).send({});
     expect([again.status, codeOf(again)]).toEqual([409, 'CAMPAIGN_NOT_ACTIVE']);

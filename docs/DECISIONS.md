@@ -2692,6 +2692,8 @@ T5.7 pass the 4-locale admin screenshots found two display bugs (Urdu amounts, a
   covered): a `upi:` link or a UPI-ID-shaped token whose handle has no dot (`name@ybl`; `info@masjid.org` passes).
   Refused with `PAYMENT_DETAILS_IN_TEXT` (400, text ×4) in drive title / description (create and edit), chanda notes,
   needy name / reason and free-text notices.
+  (25 Dec 2026, F113: the check reads the text as a reader does, without invisible characters and with other forms of a
+  letter, digit or "@" as the plain one. Only for the check; the text is stored as typed.)
 - **L6** — the `v_pub_items` chanda filter fails closed (`type ≠ chanda_update OR chanda.visible = true`), same
   migration.
 - **Urdu amounts (T5.7 screenshots):** after Urdu words the bidi algorithm turned "₹12,500" into "12,500₹" and "25%"
