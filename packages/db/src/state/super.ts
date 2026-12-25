@@ -1,6 +1,5 @@
 // Super Admin state functions (02 §3, 03 §5, PHASE_01 T1.11) and the admin's undertaking acceptance (T1.10). Each
 // asserts its scope (★ = fresh step-up), runs in one transaction and writes its audit entry there.
-import { mentionsPaymentAddress } from '@mc/domain/upi';
 import type { UUID } from 'mongodb';
 
 import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
@@ -15,6 +14,7 @@ import {
   whoToTell,
   withTransactionAndTell,
 } from './access.ts';
+import { refusePaymentDetails } from './free-text.ts';
 import { requireSuper } from './guards.ts';
 
 /** Masjid fields the Super Admin edits through `PATCH /masjids/:id` (status/code/counters never — 04 §5). */
@@ -40,7 +40,8 @@ const round6 = (value: number) => Math.round(value * 1e6) / 1e6;
  * the same transaction (02 §5). `hijriOffset: null` removes the masjid's own offset (global offset applies).
  *
  * @returns the database field names that changed (for the audit entry).
- * @throws StateError FORBIDDEN, MASJID_NOT_FOUND (unknown or deleted), NOTHING_TO_UPDATE.
+ * @throws StateError FORBIDDEN, MASJID_NOT_FOUND (unknown or deleted), NOTHING_TO_UPDATE, PAYMENT_DETAILS_IN_TEXT (a
+ *   UPI ID in a name or the address).
  */
 export async function updateMasjid(
   handle: DbHandle,
@@ -49,6 +50,8 @@ export async function updateMasjid(
 ): Promise<readonly string[]> {
   requireSuper(scope);
   const p = input.patch;
+  // Followers read these, and the name is the title of every push (DECISIONS #160).
+  refusePaymentDetails(p.name, ...Object.values(p.nameI18n ?? {}), p.area, p.city, p.state, p.address);
   const set: Record<string, unknown> = {
     ...(p.name === undefined ? {} : { name: p.name }),
     ...(p.nameI18n === undefined ? {} : { name_i18n: { ...p.nameI18n } }),
@@ -412,8 +415,7 @@ export async function updateSettings(
   const p = input.patch;
   const actor = requireSuper(scope, { stepUp: setsBanner(p), now: input.now ?? new Date() });
   for (const banner of [p.maintenanceBanner, p.incidentBanner]) {
-    if (banner && [banner.en, banner.hi, banner.ur, banner.te].some((text) => mentionsPaymentAddress(text)))
-      throw new StateError('PAYMENT_DETAILS_IN_TEXT');
+    if (banner) refusePaymentDetails(banner.en, banner.hi, banner.ur, banner.te);
   }
   const set: Record<string, unknown> = {
     ...(p.globalHijriOffset === undefined ? {} : { global_hijri_offset: p.globalHijriOffset }),

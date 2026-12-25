@@ -83,7 +83,7 @@ test.describe('Masjid self-registration (#199 D5e)', () => {
     await applicant.getByLabel('Area / locality').fill('Test Area');
     await applicant.getByLabel('City or town').fill('Hyderabad');
     await applicant.getByLabel('State').fill('Telangana');
-    await applicant.getByLabel('Address').fill('Test address 1');
+    await applicant.getByLabel('Address').fill('Test address 1, pay someone @paytm');
     await applicant.getByLabel('Google Maps link').fill('https://www.google.com/maps/@17.385,78.4867,17z');
     await applicant.getByLabel('Your name').fill('Test Applicant');
     // The role cards sit just above the sticky "Send request" bar: choose with the keyboard, as a screen-reader user would.
@@ -122,6 +122,10 @@ test.describe('Masjid self-registration (#199 D5e)', () => {
     await page.getByRole('button', { name: 'Approve…' }).click();
     await expect(page.getByLabel('Name (English)')).toHaveValue(MASJID);
     await expect(page.getByLabel('Location')).toHaveValue('https://www.google.com/maps/@17.385,78.4867,17z');
+    // Followers will read the address: a UPI ID in it is refused, with a sentence that says so (DECISIONS #160).
+    await page.getByRole('button', { name: 'Approve and create the masjid' }).click();
+    await confirm(page.locator('form').getByText('Please remove the UPI ID or payment link from the text.'));
+    await page.getByLabel('Address').fill('Test address 1');
     await page.getByRole('button', { name: 'Approve and create the masjid' }).click();
     await confirm(page.getByText('Approved — the masjid was created as pending.').first());
     await expect(page).toHaveURL(/\/super\/masjids\/[0-9a-f-]+$/);

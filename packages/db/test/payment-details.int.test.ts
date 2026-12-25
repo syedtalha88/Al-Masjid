@@ -1,6 +1,7 @@
 // 04 R1, DECISIONS #160 (review of 26 Dec 2026, M1): no text a masjid writes and followers read may name a UPI ID — every
-// field of every kind, when it is added and when it is changed, as the real `mc_admin` user. Donation drives, chanda
-// notes and needy people have the same check in their own files. Fake UPI IDs and texts only (10 §Fixtures).
+// field of every kind, when it is added and when it is changed, as the real `mc_admin` user; the masjid's own name and
+// address too, which only the Super Admin writes. Donation drives, chanda notes and the other texts of needy people have
+// the same check in their own files. Fake UPI IDs and texts only (10 §Fixtures).
 import type { UUID } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -8,18 +9,22 @@ import { MIGRATIONS } from '../migrations/index.ts';
 import type { DbHandle } from '../src/client.ts';
 import { StateError } from '../src/effects.ts';
 import { runMigrations } from '../src/migrate/index.ts';
-import { adminScope, systemScope } from '../src/scope.ts';
+import { adminScope, superScope, systemScope } from '../src/scope.ts';
 import { buildDevSeed, seedId, writeDevSeed } from '../src/seed/index.ts';
 import {
   addContact,
   addRuqyahEntry,
   type AnnouncementInput,
+  type BeneficiaryInput,
   type ContactInput,
+  createBeneficiary,
+  createMasjid,
   type DailyContentInput,
   type DuaRequestInput,
   editItem,
   editVideo,
   type ItemEdit,
+  type NewMasjid,
   publishAnnouncement,
   publishDailyContent,
   publishDuaRequest,
@@ -28,7 +33,9 @@ import {
   type RuqyahEntryInput,
   saveSpecialDate,
   type SpecialDateInput,
+  updateBeneficiary,
   updateContact,
+  updateMasjid,
   updateRuqyahEntry,
 } from '../src/state/index.ts';
 import { createTestDatabase, processUserHandle, type TestDatabase } from '../src/testing/index.ts';
@@ -250,6 +257,68 @@ describe('no UPI ID in text that followers read (DECISIONS #160)', () => {
       requestPaymentChange(adm(), own, { ...base, vpa: 'alpha.masjid@okexample', payeeName });
     expect(await code(ask(PAY))).toBe(REFUSED);
     expect(await raw('payment_profiles').countDocuments({ masjid_id: ALPHA, open: true })).toBe(0);
+  });
+
+  it('the payee name of a needy person, when they are added and when they are changed', async () => {
+    const good: BeneficiaryInput = {
+      displayName: 'Test Person',
+      category: 'widow',
+      reason: 'Placeholder reason for a test',
+      reasonLocale: 'en',
+      vpa: 'person.one@okexample',
+      payeeName: 'Test Payee',
+      capPaise: 100_000,
+      zakatEligible: false,
+      consentConfirmed: true,
+    };
+    const bad = { ...good, payeeName: PAY };
+    const before = await raw('beneficiaries').countDocuments({ masjid_id: ALPHA });
+    expect(await code(createBeneficiary(adm(), own, { ...base, person: bad }))).toBe(REFUSED);
+    expect(await raw('beneficiaries').countDocuments({ masjid_id: ALPHA })).toBe(before);
+    const { id } = await createBeneficiary(adm(), own, { ...base, person: good });
+    expect(await code(updateBeneficiary(adm(), own, { ...base, id: idOf(id), person: bad }))).toBe(REFUSED);
+    expect(await raw('beneficiaries').findOne({ _id: idOf(id) })).toMatchObject({ payee_name: 'Test Payee' });
+  });
+
+  it('a UPI ID split over the title and the text, as a push shows them', async () => {
+    const split = (title: string, body: string) =>
+      notice({ ...NOTICE, content: { kind: 'text', title, body, locale: 'en' } });
+    const id = await publish(notice(NOTICE));
+    const ifMatch = await updatedAt(id);
+    for (const bad of [split('Test: other.person@', 'ybl'), split('Test: other.person', '@paytm, thank you')]) {
+      expect(await code(publish(bad)), 'publish').toBe(REFUSED);
+      expect(await code(editItem(adm(), own, { ...base, itemId: idOf(id), ifMatch, edit: bad })), 'edit').toBe(REFUSED);
+    }
+    expect(await code(publish(dua({ voice, title: 'Test: other.person@', message: 'ybl' })))).toBe(REFUSED);
+    expect(await code(publish(daily({ voice, title: 'Test: other.person@', note: 'ybl' })))).toBe(REFUSED);
+    expect(await code(publish(split('Test title', '5 @ the gate')))).toBe('ok');
+  });
+
+  it.each<Partial<NewMasjid>>([
+    { name: PAY },
+    { nameI18n: { ur: PAY } },
+    { area: PAY },
+    { city: PAY },
+    { state: PAY },
+    { address: PAY },
+  ])('the masjid itself, when it is made and when it is changed: %o', async (bad) => {
+    const good: NewMasjid = {
+      name: 'Test Masjid Epsilon',
+      area: 'Test Area',
+      city: 'Test City',
+      state: 'Telangana',
+      address: 'Test address',
+      lat: 17.385,
+      lng: 78.4867,
+    };
+    const boss = superScope(newId(), new Date());
+    const before = await raw('masjids').countDocuments({});
+    expect(await code(createMasjid(adm(), boss, { ...good, ...bad }))).toBe(REFUSED);
+    expect(await raw('masjids').countDocuments({})).toBe(before);
+    const { id } = await createMasjid(adm(), boss, good);
+    expect(await code(updateMasjid(adm(), boss, { masjidId: id, patch: bad }))).toBe(REFUSED);
+    expect(JSON.stringify(await raw('masjids').findOne({ _id: id }))).not.toContain('okexample');
+    expect(await code(updateMasjid(adm(), boss, { masjidId: id, patch: { address: 'Test address 2' } }))).toBe('ok');
   });
 
   it('an email address stays allowed', async () => {

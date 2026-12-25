@@ -8,6 +8,7 @@ import { bumpMasjidVersion, StateError, withFollowCode, writeAudit } from '../ef
 import { PRAYER } from '../schema/enums.ts';
 import type { Scope } from '../scope.ts';
 import { newId } from '../values.ts';
+import { refusePaymentDetails } from './free-text.ts';
 import { requireSuper } from './guards.ts';
 
 export interface NewMasjid {
@@ -59,6 +60,8 @@ const round6 = (value: number) => Math.round(value * 1e6) / 1e6;
  * approval, DECISIONS #201). The follow code must be fresh; a duplicate aborts the transaction (`withFollowCode`).
  *
  * @returns the new masjid id.
+ * @throws StateError PAYMENT_DETAILS_IN_TEXT (a UPI ID in a name or the address: followers read them, and the name is
+ *   the title of every push — DECISIONS #160).
  */
 export async function insertMasjid(
   ctx: TxContext,
@@ -67,6 +70,14 @@ export async function insertMasjid(
   now: Date,
   adminCount: number,
 ): Promise<UUID> {
+  refusePaymentDetails(
+    input.name,
+    ...Object.values(input.nameI18n ?? {}),
+    input.area,
+    input.city,
+    input.state,
+    input.address,
+  );
   const settings = await ctx.db
     .collection<{ _id: string; default_push_quota?: number }>('app_settings')
     .findOne({ _id: 'global' }, { session: ctx.session });
@@ -106,7 +117,8 @@ export async function insertMasjid(
  * Creates a pending masjid with a unique follow code and its stats document (Super Admin).
  *
  * @returns the new id and follow code.
- * @throws StateError FORBIDDEN, FOLLOW_CODE_EXHAUSTED; a MongoDB validation error for values 02 forbids.
+ * @throws StateError FORBIDDEN, FOLLOW_CODE_EXHAUSTED, PAYMENT_DETAILS_IN_TEXT; a MongoDB validation error
+ *   for values 02 forbids.
  */
 export async function createMasjid(
   handle: DbHandle,

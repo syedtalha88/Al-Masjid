@@ -204,6 +204,12 @@ describe('decisions (★)', () => {
     expect(await code(approveRegistration(h(), superScope(superId), { id, masjid: masjidInput, now: NOW }))).toBe(
       'STEP_UP_REQUIRED',
     );
+    // The applicant wrote these texts: a UPI ID in one is refused, and nothing is made (DECISIONS #160).
+    for (const bad of [{ name: 'Pay other.person@okexample' }, { address: 'Test, pay other.person @ybl' }]) {
+      const masjid = { ...masjidInput, ...bad };
+      expect(await code(approveRegistration(h(), stepped(), { id, masjid, now: NOW }))).toBe('PAYMENT_DETAILS_IN_TEXT');
+    }
+    expect(await raw('masjid_registrations').findOne({ _id: id })).toMatchObject({ status: 'open' });
     const done = await approveRegistration(h(), stepped(), { id, masjid: masjidInput, now: NOW, requestId: 'req-1' });
     expect(done).toMatchObject({ emailEnc: EMAIL_CIPHER, applicantName: 'Test Applicant', uiLocale: 'te' });
 

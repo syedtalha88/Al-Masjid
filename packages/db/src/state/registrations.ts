@@ -265,7 +265,7 @@ const decisionOf = (doc: RegistrationDoc): RegistrationDecision => ({
  *
  * @returns the masjid id, follow code, admin id and what the approval mail needs.
  * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, REGISTRATION_NOT_FOUND (unknown or already decided), EMAIL_TAKEN
- *   (the address signs another admin in since), FOLLOW_CODE_EXHAUSTED.
+ *   (the address signs another admin in since), FOLLOW_CODE_EXHAUSTED, PAYMENT_DETAILS_IN_TEXT.
  */
 export async function approveRegistration(
   handle: DbHandle,
