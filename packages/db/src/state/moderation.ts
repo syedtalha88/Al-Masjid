@@ -19,6 +19,7 @@ interface ItemDoc {
   public_id: string;
   type: string;
   status: string;
+  created_by: UUID;
 }
 
 export interface RemovedItem {
@@ -119,7 +120,11 @@ export async function removeItem(
     }
     const admins = await ctx.db
       .collection<{ admin_id: UUID }>('masjid_admins')
-      .find({ masjid_id: item.masjid_id }, { session: ctx.session, projection: { admin_id: 1 } })
+      // Who runs the masjid and whoever posted it — not every community member (DECISIONS #253).
+      .find(
+        { masjid_id: item.masjid_id, $or: [{ role: { $in: ['owner', 'editor'] } }, { admin_id: item.created_by }] },
+        { session: ctx.session, projection: { admin_id: 1 } },
+      )
       .toArray();
     await writeAudit(ctx, {
       action: 'item.remove',

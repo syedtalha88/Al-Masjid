@@ -7,7 +7,7 @@ import type { UUID } from 'mongodb';
 import type { DbHandle } from '../client.ts';
 import { StateError } from '../effects.ts';
 import { ASR_MADHAB, CALC_METHOD, SPECIAL_TYPE } from '../schema/enums.ts';
-import { type Scope, scopeMasjidIds } from '../scope.ts';
+import { managedMasjidIds, type Scope, scopeMasjidIds } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
 import { arrayOf, compact, idOf, need, numberOf, oneOf, text, timingsOf } from './read.ts';
@@ -17,12 +17,35 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 /** `push_quota_usage._id` (02): "<masjid id>:<IST day>" — shared with the publish path that increments it. */
 export const quotaUsageId = (masjidId: UUID, day: string): string => `${idText(masjidId)}:${day}`;
 
-/** @throws StateError `MASJID_NOT_FOUND` unless `masjidId` is one of the admin's masjids. */
+/**
+ * Refuses a masjid the admin does not run. The default for every read and write; what a community member may do asks for
+ * {@link requireMasjidMember} instead.
+ *
+ * @throws StateError `MASJID_NOT_FOUND` for a masjid outside the admin's scope (or another kind of scope), `FORBIDDEN`
+ *   for a community member of it (DECISIONS #253).
+ */
 export function requireOwnMasjid(scope: Scope, masjidId: UUID): void {
+  requireMasjidMember(scope, masjidId);
+  if (!managedMasjidIds(scope).some((id) => id.equals(masjidId))) throw new StateError('FORBIDDEN');
+}
+
+/**
+ * Refuses a masjid the admin has no part in — owner, editor and community member pass (DECISIONS #253). Only for the
+ * posts a member may write, their photos and voice notes, and what those screens read.
+ *
+ * @throws StateError `MASJID_NOT_FOUND`.
+ */
+export function requireMasjidMember(scope: Scope, masjidId: UUID): void {
   if (scope.kind !== 'admin' || !scopeMasjidIds(scope).some((id) => id.equals(masjidId))) {
     throw new StateError('MASJID_NOT_FOUND');
   }
 }
+
+/** The filter that keeps a community member to their own posts; empty for an owner or editor of the masjid. */
+export const ownPostsOnly = (scope: Scope, masjidId: UUID): { created_by?: UUID } =>
+  scope.kind === 'admin' && !managedMasjidIds(scope).some((id) => id.equals(masjidId))
+    ? { created_by: scope.adminId }
+    : {};
 
 /**
  * Admin Home header numbers (07 B3, 03 §4 `GET /stats`).
@@ -38,7 +61,7 @@ export async function getMasjidStats(
   masjidId: UUID,
   now: Date,
 ): Promise<{ followers: number; itemsThisWeek: number; ameenThisWeek: number }> {
-  requireOwnMasjid(scope, masjidId);
+  requireMasjidMember(scope, masjidId);
   const db = await handle.db();
   const stats = await scoped({ scope, db }, 'masjid_stats').findOne({ _id: masjidId });
   const itemsThisWeek = await scoped({ scope, db }, 'items').count({
@@ -65,7 +88,7 @@ export async function getPushQuota(
   masjidId: UUID,
   now: Date,
 ): Promise<{ used: number; limit: number; resetsAt: Date }> {
-  requireOwnMasjid(scope, masjidId);
+  requireMasjidMember(scope, masjidId);
   const db = await handle.db();
   const masjid = await scoped({ scope, db }, 'masjids').findOne({ _id: masjidId });
   if (!masjid) throw new StateError('MASJID_NOT_FOUND');
@@ -86,7 +109,7 @@ export async function getPushQuota(
  * @throws StateError `MASJID_NOT_FOUND` for a masjid outside the admin's scope.
  */
 export async function getAdminSchedule(handle: DbHandle, scope: Scope, masjidId: UUID) {
-  requireOwnMasjid(scope, masjidId);
+  requireMasjidMember(scope, masjidId);
   const db = await handle.db();
   const masjid = await scoped({ scope, db }, 'masjids').findOne({ _id: masjidId });
   if (!masjid) throw new StateError('MASJID_NOT_FOUND');
@@ -168,7 +191,7 @@ export async function countNotifyAudience(
   masjidId: UUID,
   audience: 'everyone' | 'brothers' | 'sisters',
 ): Promise<number> {
-  requireOwnMasjid(scope, masjidId);
+  requireMasjidMember(scope, masjidId);
   const db = await handle.db();
   return scoped({ scope, db }, 'v_admin_follow_audience').count({
     masjid_id: masjidId,

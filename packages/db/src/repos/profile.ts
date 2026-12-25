@@ -8,7 +8,7 @@ import { StateError } from '../effects.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
-import { requireOwnMasjid } from './admin.ts';
+import { requireMasjidMember } from './admin.ts';
 import { compact, idOf, need, numberOf, objectOf, text } from './read.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -51,7 +51,7 @@ export async function getMasjidProfile(
   scope: Scope,
   masjidId: UUID,
 ): Promise<MasjidProfileView | null> {
-  requireOwnMasjid(scope, masjidId);
+  requireMasjidMember(scope, masjidId);
   const db = await handle.db();
   const doc = await scoped({ scope, db }, 'masjids').findOne({ _id: masjidId });
   if (!doc) return null;

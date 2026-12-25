@@ -15,7 +15,7 @@ import { DHIKR_OCCASION, DUA_CATEGORY, LIBRARY_KIND, LIBRARY_STATUS } from '../s
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
-import { requireOwnMasjid } from './admin.ts';
+import { requireMasjidMember, requireOwnMasjid } from './admin.ts';
 import { adhkarOf, compact, idOf, iso, maybeOneOf, need, numberOf, objectOf, oneOf, text } from './read.ts';
 
 const PAGE = 30;
@@ -223,7 +223,7 @@ export async function listLibraryForAdmin(
   masjidId: UUID,
   input: LibraryFilter & { cursor?: string },
 ): Promise<{ rows: AdminLibraryRow[]; next: string | undefined }> {
-  requireOwnMasjid(scope, masjidId);
+  requireMasjidMember(scope, masjidId);
   return page(handle, scope, queriesOf(input, { kind: 1, reference: 1, _id: 1 }), input.cursor, contentOf);
 }
 
@@ -240,7 +240,7 @@ export async function suggestLibraryEntry(
   masjidId: UUID,
   input: { kind: 'hadith' | 'ayah'; now: Date },
 ): Promise<AdminLibraryRow | null> {
-  requireOwnMasjid(scope, masjidId);
+  requireMasjidMember(scope, masjidId);
   const db = await handle.db();
   const items = await scoped({ scope, db }, 'items').find({
     masjid_id: masjidId,
@@ -278,7 +278,7 @@ export async function dailyPublishedToday(
   masjidId: UUID,
   input: { kind: 'hadith' | 'ayah'; now: Date },
 ): Promise<boolean> {
-  requireOwnMasjid(scope, masjidId);
+  requireMasjidMember(scope, masjidId);
   const db = await handle.db();
   const today = await scoped({ scope, db }, 'items').count({
     masjid_id: masjidId,

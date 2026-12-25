@@ -116,6 +116,7 @@ admin,home.quota,Notifications today: {used} of {limit} used,आज की स�
 admin,home.soon,Soon,जल्द,no
 admin,home.readOnly,Changes are paused for a short while for maintenance. You can still see everything. Please try again later.,रखरखाव के लिए बदलाव कुछ समय के लिए रोके गए हैं। आप सब कुछ देख सकते हैं। कृपया थोड़ी देर बाद फिर कोशिश करें।,no
 admin,home.quickActions,Quick actions,जल्दी के काम,no
+admin,home.memberNote,You help this masjid as a community member. You can change or delete your own posts.,आप समुदाय सदस्य के तौर पर इस मस्जिद की मदद करते हैं। आप अपनी पोस्ट बदल या हटा सकते हैं।,no
 admin,home.allFeatures,Everything for your masjid,आपकी मस्जिद के लिए सब कुछ,no
 admin,home.groups.prayer,Prayer & calendar,नमाज़ और कैलेंडर,no
 admin,home.groups.announcements,Announcements,ऐलान,no
@@ -205,6 +206,7 @@ admin,myData.masjids,Your masjids,आपकी मस्जिदें,no
 admin,myData.noMasjids,You are not on any masjid.,आप किसी मस्जिद से जुड़े नहीं हैं।,no
 admin,myData.owner,Owner,मालिक,no
 admin,myData.editor,Editor,संपादक,no
+admin,myData.member,Community member,समुदाय सदस्य,no
 admin,myData.since,Since {date},{date} से,no
 admin,myData.lastUsed,Last used {time},आख़िरी बार {time},no
 admin,myData.agreed,What you agreed to,आपने किस पर सहमति दी,no
@@ -2174,6 +2176,10 @@ super,admin.language,App language,ऐप की भाषा,no
 super,admin.role,Role,भूमिका,no
 super,admin.roles.owner,Owner,मालिक,no
 super,admin.roles.editor,Editor,संपादक,no
+super,admin.roles.member,Community member,समुदाय सदस्य,no
+super,admin.roleHints.owner,"Everything for this masjid, also its UPI details.","इस मस्जिद का सब कुछ, UPI की जानकारी भी।",no
+super,admin.roleHints.editor,"Everything for this masjid, but not its UPI details.","इस मस्जिद का सब कुछ, पर UPI की जानकारी नहीं।",no
+super,admin.roleHints.member,"Notices, blood camps, dua requests and the daily hadith, ayah or dua. Changes only their own posts.","सूचनाएँ, रक्तदान शिविर, दुआ की दरख़्वास्त और रोज़ की हदीस, आयत या दुआ। सिर्फ़ अपनी पोस्ट बदल सकते हैं।",no
 super,admin.statuses.invited,Invited,आमंत्रित,no
 super,admin.statuses.active,Active,सक्रिय,no
 super,admin.statuses.disabled,Disabled,बंद,no
@@ -2659,6 +2665,7 @@ super,deletions.asked,Asked on {date},अनुरोध किया: {date},no
 super,deletions.onlyOwner,Only owner,अकेला मालिक,no
 super,deletions.role.owner,Owner,मालिक,no
 super,deletions.role.editor,Editor,संपादक,no
+super,deletions.role.member,Community member,समुदाय सदस्य,no
 super,deletions.noMasjid,Not on any masjid,किसी मस्जिद में नहीं,no
 super,deletions.legal,Is this person part of an open legal order or complaint? Then ask your lawyer first.,क्या यह व्यक्ति किसी खुले कानूनी आदेश या शिकायत से जुड़ा है? तो पहले अपने वकील से पूछें।,no
 super,deletions.done,Done,पूरा हुआ,no

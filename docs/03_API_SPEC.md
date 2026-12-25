@@ -143,6 +143,8 @@ Masjid Profile (T3.10, DECISIONS #125): `GET /masjids/:id` → `{id, name, nameI
 
 Voice notes (T3.13, DECISIONS #126): `POST /masjids/:id/audio?rightsConfirmed=true&durationS=<seconds>&peaks=<48 comma-separated 0…255>` (multipart `file`, ≤ 25 MB, container by magic bytes) → 201 `{audioKey, durationS, peaks}`; not audio `422 AUDIO_INVALID`; over 10 minutes (the storage's own measurement when it has one, else the declared length) `422 AUDIO_TOO_LONG` and nothing kept. Posts (T3.13 part 2, #127): the announcement / daily-content / dua publish and edit bodies take `voice?: {key, durationS, peaks[48]}` plus a top-level `title` (≤ 120) for posts without one of their own — only together with a voice note; another masjid's recording or a voice note without a title is `400 VOICE_INVALID`. Public items carry `voice {key, durationS, peaks?}` (the app plays `<media origin>/a/m4a/<key>`).
 
+**Community members** (DECISIONS #253) may use only: `GET` masjid, `stats`, `notifications/quota`, `timings`, `templates`, `library`, `library/suggestion`, `items` (their own); `POST images`, `audio`, `items/announcement`, `items/daily-content`, `items/dua`; `PATCH` / `DELETE items/:itemId` (their own, else 404). Every other `/masjids/:masjidId/…` route: 403 `FORBIDDEN`.
+
 ## 5. Super Admin API — `admin.<domain>/api/super` (role super_admin; ★ = step-up required)
 | Area | Endpoints |
 |---|---|

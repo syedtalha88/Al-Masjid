@@ -62,13 +62,16 @@ const same = (a: unknown, b: unknown): boolean => {
 };
 
 /**
- * Whether a document satisfies a tenant filter (top-level equality and `$in` — the only shapes cells produce). As in
+ * Whether a document satisfies a tenant filter (equality, `$in`, `$and` and `$or` — the only shapes cells produce). As in
  * MongoDB, `null` inside `$in` also matches a missing field.
  */
 export function matchesTenant(doc: Document, filter: Filter<Document>): boolean {
   return Object.entries(filter).every(([field, condition]) => {
     if (field === '$and' && Array.isArray(condition)) {
       return (condition as Filter<Document>[]).every((part) => matchesTenant(doc, part));
+    }
+    if (field === '$or' && Array.isArray(condition)) {
+      return (condition as Filter<Document>[]).some((part) => matchesTenant(doc, part));
     }
     const value: unknown = doc[field];
     if (isPlain(condition) && '$in' in condition && Array.isArray(condition['$in'])) {
@@ -120,10 +123,12 @@ function assertMayAsk(rule: AskRule, namespace: string, operation: Operation, sc
   }
 }
 
-/** The fields a tenant filter names (cells produce equality, `$in` and `$and` only). */
+/** The fields a tenant filter names (cells produce equality, `$in`, `$and` and `$or` only). */
 const fieldsOf = (filter: Filter<Document>): string[] =>
   Object.entries(filter).flatMap(([field, condition]) =>
-    field === '$and' && Array.isArray(condition) ? (condition as Filter<Document>[]).flatMap(fieldsOf) : [field],
+    (field === '$and' || field === '$or') && Array.isArray(condition)
+      ? (condition as Filter<Document>[]).flatMap(fieldsOf)
+      : [field],
   );
 
 function assertWritable(cell: Cell, namespace: string, scope: string, update: UpdateFilter<Document>) {

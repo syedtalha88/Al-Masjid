@@ -1,6 +1,6 @@
 import type { OpenAPIRegistry, RouteConfig, ZodMediaTypeObject } from '@asteasolutions/zod-to-openapi';
 import { parseId } from '@mc/db';
-import { requireOwnMasjid } from '@mc/db/repos';
+import { requireMasjidMember } from '@mc/db/repos';
 import { type Clock, systemClock } from '@mc/shared/clock';
 import type { Request, RequestHandler, Response, Router } from 'express';
 import { z } from 'zod';
@@ -81,6 +81,11 @@ export interface RouteSpec<
    */
   readonly undertaking?: 'exempt';
   /**
+   * May a community member of the masjid use this `/masjids/:masjidId/…` route (DECISIONS #253)? Without it a member is
+   * refused with 403 `FORBIDDEN` here, before the handler; the repositories and the policy layer refuse it again.
+   */
+  readonly members?: true;
+  /**
    * Admin read-only mode (PHASE_08 T8.9): while the Super Admin has it on, masjid admins' writes answer 503
    * `READ_ONLY_MODE`. `exempt` only for keeping the account safe: signing out, ending sessions, the step-up, the alert
    * subscription and accepting the undertaking.
@@ -137,6 +142,8 @@ const reply = <R extends Responses>(status: number, body: unknown): RouteResult<
 export interface RouteDefinition {
   readonly method: HttpMethod;
   readonly path: string;
+  /** Open to community members of the masjid (DECISIONS #253) — read by the route tests. */
+  readonly members: boolean;
   readonly openapi: Omit<RouteConfig, 'path'>;
   readonly handle: RequestHandler;
 }
@@ -204,7 +211,16 @@ const NAMES_MASJID = /\/:masjidId(?:\/|$)/;
 function requireOwnUploadTarget(req: Request, { scope }: AuthedSession): void {
   const id = parseId(String(req.params['masjidId']));
   if (!id) throw new ApiProblem(404, 'MASJID_NOT_FOUND');
-  requireOwnMasjid(scope, id);
+  requireMasjidMember(scope, id);
+}
+
+/**
+ * Is the session only a community member of the masjid the path names? (Any other id is the handler's to refuse.)
+ */
+function isMemberOnly(req: Request, authed: AuthedSession | undefined): boolean {
+  if (authed?.scope.kind !== 'admin') return false;
+  const id = parseId(String(req.params['masjidId']));
+  return id !== undefined && authed.scope.masjids.some((masjid) => masjid.role === 'member' && masjid.id.equals(id));
 }
 
 /** `/masjids/:id` → `/masjids/{id}` for OpenAPI. */
@@ -215,7 +231,8 @@ export const toOpenApiPath = (path: string): string => path.replace(/:([A-Za-z0-
  * (lint rule `mc/no-raw-routes`). The returned definition:
  * 0. authenticates per `auth` (03 §0 step 5) → 401 `SESSION_REQUIRED` / 403 `FORBIDDEN` / 403 `STEP_UP_REQUIRED`;
  *    the handler gets the session and its DB scope as `auth`; a masjid admin's write is refused with 403
- *    `UNDERTAKING_REQUIRED` (T1.10) or 503 `READ_ONLY_MODE` (T8.9) unless the route is exempt,
+ *    `UNDERTAKING_REQUIRED` (T1.10) or 503 `READ_ONLY_MODE` (T8.9) unless the route is exempt; a community member gets
+ *    403 `FORBIDDEN` on every `:masjidId` route without `members` (DECISIONS #253),
  * 1. applies the route's rate limits (or the default per-IP, per-route limit, F66) — step 6, before validation →
  *    429 `RATE_LIMITED` with `Retry-After`,
  * 2. rejects `$`/`.` keys anywhere in params/query/body (R11),
@@ -246,7 +263,9 @@ export function defineRoute<
   if (spec.upload && spec.request?.body) throw new Error('defineRoute: `upload` and `request.body` exclude each other');
   // Super Admins may write to every masjid; their routes name it `:id`.
   const ownMasjidOnly = spec.upload !== undefined && (spec.auth === 'session' || spec.auth === 'session_step_up');
-  if (ownMasjidOnly && !NAMES_MASJID.test(spec.path)) {
+  const namesMasjid = NAMES_MASJID.test(spec.path);
+  if (spec.members && !namesMasjid) throw new Error('defineRoute: `members` needs a path with `:masjidId`');
+  if (ownMasjidOnly && !namesMasjid) {
     throw new Error('defineRoute: an upload route for a session must name its masjid as `:masjidId`');
   }
 
@@ -270,6 +289,7 @@ export function defineRoute<
     ) {
       throw new ApiProblem(503, 'READ_ONLY_MODE');
     }
+    if (namesMasjid && spec.members !== true && isMemberOnly(req, authed)) throw new ApiProblem(403, 'FORBIDDEN');
     return { device, authed };
   };
 
@@ -420,7 +440,7 @@ export function defineRoute<
     ),
   };
 
-  return { method: spec.method, path: spec.path, openapi, handle };
+  return { method: spec.method, path: spec.path, members: spec.members === true, openapi, handle };
 }
 
 /**

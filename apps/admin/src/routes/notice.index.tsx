@@ -49,9 +49,13 @@ function ChooseNoticeScreen() {
               setNoticeDraft(draftForText(locale));
               fill();
             }}
-            onDonation={() => {
-              navigator.push('/donation');
-            }}
+            onDonation={
+              masjid?.role === 'member'
+                ? undefined
+                : () => {
+                    navigator.push('/donation');
+                  }
+            }
           />
         ) : (
           <SkeletonGroup className="grid grid-cols-2 gap-3">

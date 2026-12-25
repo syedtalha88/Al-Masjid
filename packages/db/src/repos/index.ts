@@ -7,6 +7,7 @@ export {
   getRamadan,
   listSpecialDates,
   quotaUsageId,
+  requireMasjidMember,
   requireOwnMasjid,
 } from './admin.ts';
 export {

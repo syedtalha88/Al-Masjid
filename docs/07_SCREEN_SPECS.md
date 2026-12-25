@@ -237,6 +237,7 @@ Design principles: **icons first, words second, numbers by tapping, never a blan
   4. Donations — Donation Drive, Chanda
   5. My masjid — My Posts, Masjid Profile
   (Was: one flat grid of 14 tiles — 10 here plus Adhkar, Ruqyah, Blood Camp, Help the Needy from DECISIONS #104 / #129.)
+- **Community member** (DECISIONS #253): a line that says what the role is for and four actions — Notice · Hadith / Ayah / Dua · Dua Request · My Posts. No "Edit timings", no groups, no quota pill; the notice picker has no donation tile.
 - Bottom: notifications quota pill "Notifications today: 2 of 8 used" → opens **Notification history** (PHASE_04 T4.5): every notification of the masjid, newest first — its post, when, audience (everyone / brothers / sisters) and how many phones it reached (sent · failed); waiting and sending ones refresh by themselves; empty state "No notifications yet". While the Super Admin has paused notifications the home and the `PublishBar` show "Notifications are temporarily paused" (T4.7); the `PublishBar` shows "Will notify N people" for the chosen audience.
 - Inbox banner (if moderation notices / payment status updates).
 

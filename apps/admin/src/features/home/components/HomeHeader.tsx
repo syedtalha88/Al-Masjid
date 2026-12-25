@@ -29,7 +29,8 @@ export function TodayStrip({
 }: {
   readonly schedule: AdminSchedule | undefined;
   readonly now: Date;
-  readonly onEdit: () => void;
+  /** Left out for a community member, who can't change the timings (DECISIONS #253). */
+  readonly onEdit?: (() => void) | undefined;
 }) {
   const { t } = useTranslation(['admin', 'common']);
   const strip = useMemo(() => (schedule ? todayStrip(schedule, now) : undefined), [schedule, now]);
@@ -54,9 +55,11 @@ export function TodayStrip({
           </p>
         )}
       </div>
-      <Button variant={strip.kind === 'unset' ? 'primary' : 'outline'} fullWidth onPress={onEdit}>
-        {strip.kind === 'unset' ? t('home.today.set') : t('home.today.edit')}
-      </Button>
+      {onEdit ? (
+        <Button variant={strip.kind === 'unset' ? 'primary' : 'outline'} fullWidth onPress={onEdit}>
+          {strip.kind === 'unset' ? t('home.today.set') : t('home.today.edit')}
+        </Button>
+      ) : null}
     </Card>
   );
 }

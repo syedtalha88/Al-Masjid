@@ -7,7 +7,7 @@ import { Binary, type ClientSession, type Db, type UUID } from 'mongodb';
 
 import { type DbHandle, withTransaction } from '../client.ts';
 import { StateError, writeAudit } from '../effects.ts';
-import type { Scope } from '../scope.ts';
+import type { MasjidRole, Scope } from '../scope.ts';
 import { newId } from '../values.ts';
 import {
   closeInvites,
@@ -80,7 +80,7 @@ export async function createAdmin(
 export async function addAdminToMasjid(
   handle: DbHandle,
   scope: Scope,
-  input: { masjidId: UUID; adminId: UUID; role: 'owner' | 'editor'; requestId?: string },
+  input: { masjidId: UUID; adminId: UUID; role: MasjidRole; requestId?: string },
 ): Promise<void> {
   const actor = requireSuper(scope);
   try {
@@ -366,7 +366,7 @@ export async function createAdminForMasjid(
     uiLocale: 'en' | 'hi' | 'ur' | 'te';
     phoneEnc?: string;
     masjidId: UUID;
-    role: 'owner' | 'editor';
+    role: MasjidRole;
     inviteTokenHash: Buffer;
     requestId?: string;
     now?: Date;

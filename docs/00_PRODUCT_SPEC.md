@@ -12,9 +12,10 @@ A calm, beautiful, trustworthy companion that keeps Indian Muslims connected to 
 |---|---|---|---|
 | **Musalli** | Any member of the public | Scan masjid QR / open share link / enter follow code. No account. | Follow up to **20** masjids; view all published content; receive push; say Ameen; report content; Qibla; settings. |
 | **Masjid Admin** (`owner` or `editor`) | Imam, mutawalli, committee member | Single-use invite link from Super Admin → create passkey | Manage **only their masjid(s)**: timings, special dates, Ramadan settings, posts, dua requests, campaigns, chanda, videos, masjid profile (limited fields). Request UPI change. |
+| **Community member** (`member` of a masjid, DECISIONS #253) | A helper the masjid trusts | As a masjid admin: invite link from the Super Admin → passkey | Publish notices, blood camps, dua requests and the daily hadith / ayah / dua (same daily notification quota); edit or delete **only their own** posts; show the masjid's QR. Nothing else: no timings, money, needy people, contacts, videos or masjid profile. |
 | **Super Admin** | Project owner (+ trusted co-moderators later) | Passkey (seeded at deploy via CLI bootstrap) | Everything: onboard/verify/suspend masjids, invite/revoke admins, approve UPI changes, moderation & takedowns, grievances, legal orders, content library, templates, global settings, audit log, QR posters. |
 
-A masjid has **1–5 admins**. `owner` admins can see the admin list of their masjid; only the Super Admin can add/remove admins (keeps the "who is the legitimate committee" question with a human who has paperwork).
+A masjid has **1–5 admins**, community members included. `owner` admins can see the admin list of their masjid; only the Super Admin can add/remove admins (keeps the "who is the legitimate committee" question with a human who has paperwork).
 
 ## 3. Core flows
 

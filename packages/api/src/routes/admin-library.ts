@@ -49,6 +49,7 @@ export function adminLibraryRoutes(deps: AdminLibraryRouteDeps): RouteDefinition
       summary: 'Verified Content Library entries: kind, category and tag chips, search (B6/B7)',
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       request: { params: Params, query: adminLibraryQuerySchema },
       responses: { 200: adminLibraryListSchema },
       handler: async ({ auth, params, query, reply }) => {
@@ -69,6 +70,7 @@ export function adminLibraryRoutes(deps: AdminLibraryRouteDeps): RouteDefinition
         "Today's hadith/ayah suggestion — same all day, not one published in the last 60 days — and whether one of the kind went out today (B6)",
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       request: { params: Params, query: librarySuggestionQuerySchema },
       responses: { 200: librarySuggestionSchema },
       handler: async ({ auth, params, query, clock, reply }) => {

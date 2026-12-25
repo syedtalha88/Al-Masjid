@@ -6,7 +6,7 @@ import type { UUID } from 'mongodb';
 
 import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { contentWrite, StateError, writeAudit } from '../effects.ts';
-import { requireOwnMasjid } from '../repos/admin.ts';
+import { requireMasjidMember } from '../repos/admin.ts';
 import { numberOf } from '../repos/read.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
@@ -105,7 +105,7 @@ export async function publishDuaRequest(
     readonly now?: Date | undefined;
   },
 ): Promise<DuaRequestPublished> {
-  requireOwnMasjid(scope, input.masjidId);
+  requireMasjidMember(scope, input.masjidId);
   if (scope.kind !== 'admin') throw new StateError('FORBIDDEN');
   const adminId = scope.adminId;
   const now = input.now ?? new Date();

@@ -387,6 +387,73 @@ describe('tenant isolation', () => {
     expect(await raw('ameens').countDocuments({ _id: theirAmeen })).toBe(1);
   });
 
+  it('a community member reads and writes only what posting needs (DECISIONS #253)', async () => {
+    const masjidE = new UUID();
+    const member = adminScope({ adminId: new UUID(), masjids: [{ id: masjidE, role: 'member' }] });
+    const imam = new UUID();
+    const as = (namespace: Namespace) => scoped({ scope: member, db: db(), contentMasjidId: masjidE }, namespace);
+    await raw('masjids').insertOne({ _id: masjidE, name: 'Test Masjid Epsilon', follow_code: 'EEEEEEEE' });
+    for (const namespace of ['masjid_timings', 'masjid_stats']) await raw(namespace).insertOne({ _id: masjidE });
+    for (const namespace of MASJID_SCOPED.filter((name) => name !== 'items')) {
+      await raw(namespace).insertOne({ _id: new UUID(), masjid_id: masjidE, admin_id: imam });
+    }
+    await raw('admin_users').insertOne({ _id: imam, display_name: 'Test Imam E' });
+    await raw('device_follows').insertOne({ _id: new UUID(), device_id: new UUID(), masjid_id: masjidE, muted: false });
+
+    // Reads: the masjid, its times, counts and quota. Nothing of money, people, reports, the audit trail or co-admins.
+    const readable = ['masjids', 'masjid_timings', 'masjid_stats', 'push_quota_usage', 'v_admin_follow_audience'];
+    const seen: string[] = [];
+    for (const namespace of [...MASJID_SCOPED, ...readable, 'admin_users'] as Namespace[]) {
+      if ((await as(namespace).count({})) > 0) seen.push(namespace);
+    }
+    expect([...new Set(seen)].sort()).toEqual([...readable].sort());
+
+    // Posts: their own of the three kinds, and the masjid's daily posts (read only).
+    const post = (type: string, by: UUID) => ({
+      _id: new UUID(),
+      masjid_id: masjidE,
+      type,
+      created_by: by,
+      status: 'published',
+    });
+    const theirs = ['announcement', 'daily_content', 'dua_request', 'campaign'].map((type) => post(type, imam));
+    await raw('items').insertMany(theirs);
+    const mine = post('announcement', member.adminId);
+    await as('items').insertOne(mine);
+    for (const refused of [
+      post('announcement', imam), // in someone else's name
+      post('campaign', member.adminId),
+      post('video', member.adminId),
+      post('chanda_update', member.adminId),
+      { ...post('announcement', member.adminId), masjid_id: masjidC },
+    ]) {
+      await expect(as('items').insertOne(refused), refused.type).rejects.toBeInstanceOf(PolicyDeniedError);
+    }
+    const read = await as('items').find({});
+    expect(read.map((item) => String(item['type'])).sort()).toEqual(['announcement', 'daily_content']);
+    expect(await as('items').updateMany({}, { $set: { title: 'Test change' } })).toBe(1);
+    expect(await raw('items').findOne({ _id: mine._id })).toMatchObject({ title: 'Test change' });
+
+    // Other writes: refused or without effect.
+    for (const namespace of [
+      'special_timings',
+      'chanda_weeks',
+      'ruqyah_entries',
+      'masjid_contacts',
+      'beneficiaries',
+      'campaign_amount_history',
+    ] as const) {
+      await expect(
+        as(namespace).insertOne({ _id: new UUID(), masjid_id: masjidE, status: 'active' }),
+        namespace,
+      ).rejects.toBeInstanceOf(PolicyDeniedError);
+    }
+    await expect(as('masjid_timings').insertOne({ _id: masjidE })).rejects.toBeInstanceOf(PolicyDeniedError);
+    expect(await as('masjid_timings').updateMany({}, { $set: { rev: 9 } })).toBe(0);
+    expect(await as('masjids').updateMany({}, { $set: { show_chanda: true } })).toBe(0);
+    expect(await as('chanda_weeks').updateMany({}, { $set: { note: 'x' } })).toBe(0);
+  });
+
   it('an admin without memberships (e.g. all removed) sees no masjid data', async () => {
     const nobody = adminScope({ adminId: new UUID(), masjids: [] });
     expect(await scoped({ scope: nobody, db: db() }, 'items').count({})).toBe(0);

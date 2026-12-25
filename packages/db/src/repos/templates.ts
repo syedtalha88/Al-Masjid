@@ -7,7 +7,7 @@ import { StateError } from '../effects.ts';
 import { ANNOUNCEMENT_CATEGORY, TEMPLATE_PARAM_TYPE, TEMPLATE_STATUS } from '../schema/enums.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
-import { requireOwnMasjid } from './admin.ts';
+import { requireMasjidMember } from './admin.ts';
 import { noticeTemplateOf } from './public.ts';
 import { arrayOf, iso, need, objectOf, oneOf } from './read.ts';
 
@@ -78,7 +78,7 @@ export async function getTemplateForSuper(
  * @throws StateError MASJID_NOT_FOUND for a masjid outside the admin's scope.
  */
 export async function listTemplatesForAdmin(handle: DbHandle, scope: Scope, masjidId: UUID) {
-  requireOwnMasjid(scope, masjidId);
+  requireMasjidMember(scope, masjidId);
   const docs = await scoped({ scope, db: await handle.db() }, 'notice_templates').find({}, { limit: 500 });
   return docs.map(noticeTemplateOf).sort((a, b) => a.category.localeCompare(b.category) || a.key.localeCompare(b.key));
 }

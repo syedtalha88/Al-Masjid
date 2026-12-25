@@ -4,7 +4,7 @@ import type { UUID } from 'mongodb';
 
 import { type DbHandle, withTransaction } from '../client.ts';
 import { writeAudit } from '../effects.ts';
-import { requireOwnMasjid } from '../repos/admin.ts';
+import { requireMasjidMember } from '../repos/admin.ts';
 import type { Scope } from '../scope.ts';
 
 export type ImagePurpose = 'announcement' | 'campaign' | 'masjid';
@@ -19,7 +19,7 @@ export async function recordImageUpload(
   scope: Scope,
   input: { readonly masjidId: UUID; readonly key: string; readonly purpose: ImagePurpose; readonly requestId?: string },
 ): Promise<void> {
-  requireOwnMasjid(scope, input.masjidId);
+  requireMasjidMember(scope, input.masjidId);
   await withTransaction(handle, scope, (ctx) =>
     writeAudit(ctx, {
       action: 'image.upload',
@@ -43,7 +43,7 @@ export async function recordAudioUpload(
   scope: Scope,
   input: { readonly masjidId: UUID; readonly key: string; readonly durationS: number; readonly requestId?: string },
 ): Promise<void> {
-  requireOwnMasjid(scope, input.masjidId);
+  requireMasjidMember(scope, input.masjidId);
   await withTransaction(handle, scope, (ctx) =>
     writeAudit(ctx, {
       action: 'audio.upload',

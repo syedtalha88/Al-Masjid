@@ -9,7 +9,7 @@ import type { DbHandle } from '../client.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
-import { requireOwnMasjid } from './admin.ts';
+import { ownPostsOnly, requireMasjidMember } from './admin.ts';
 import {
   decodeCursor,
   encodeCursor,
@@ -68,12 +68,13 @@ export async function listItemsForAdmin(
     readonly now: Date;
   },
 ): Promise<{ rows: AdminItemRow[]; next: string | null }> {
-  requireOwnMasjid(scope, masjidId);
+  requireMasjidMember(scope, masjidId);
   const db = await handle.db();
   const after = input.cursor ? decodeCursor(input.cursor) : undefined;
   const docs = await scoped({ scope, db }, 'items').find(
     {
       masjid_id: masjidId,
+      ...ownPostsOnly(scope, masjidId), // a community member sees and changes their own (DECISIONS #253)
       status: { $in: input.status ? [input.status] : [...STATUSES] },
       ...(input.type ? { type: input.type } : {}),
       ...(after

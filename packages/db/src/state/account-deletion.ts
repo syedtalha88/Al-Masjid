@@ -5,7 +5,7 @@ import type { UUID } from 'mongodb';
 
 import { type DbHandle, withTransaction } from '../client.ts';
 import { StateError, writeAudit } from '../effects.ts';
-import type { Scope } from '../scope.ts';
+import type { MasjidRole, Scope } from '../scope.ts';
 import { holdAdmin } from './access.ts';
 import { requireSteppedUpSession } from './auth.ts';
 
@@ -27,7 +27,7 @@ interface AccountDoc {
 interface MembershipDoc {
   masjid_id: UUID;
   admin_id: UUID;
-  role: 'owner' | 'editor';
+  role: MasjidRole;
   created_at: Date;
 }
 
@@ -44,7 +44,7 @@ export interface OwnAccount {
   readonly masjids: readonly {
     readonly id: UUID;
     readonly name: string;
-    readonly role: 'owner' | 'editor';
+    readonly role: MasjidRole;
     readonly since: Date;
   }[];
   /** Every accepted version of the undertaking, newest first. */

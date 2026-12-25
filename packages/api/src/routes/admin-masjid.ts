@@ -13,6 +13,7 @@ import {
   listNotificationJobs,
   listSpecialDates,
   listTemplatesForAdmin,
+  requireMasjidMember,
   requireOwnMasjid,
 } from '@mc/db/repos';
 import {
@@ -223,6 +224,7 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       summary: 'Followers, items published and Ameens in the last 7 days (B3 header)',
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       request: { params: Params },
       responses: { 200: adminMasjidStatsSchema },
       handler: async ({ auth, params, clock, reply }) =>
@@ -234,6 +236,7 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       summary: "Today's notifying publishes against the masjid's daily push quota (IST day)",
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       request: { params: Params },
       responses: { 200: pushQuotaSchema },
       handler: async ({ auth, params, clock, reply }) => {
@@ -262,6 +265,7 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       summary: 'Location, calculation settings and raw timings — resolved on the phone (today strip, editor)',
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       request: { params: Params },
       responses: { 200: adminScheduleSchema },
       handler: async ({ auth, params, reply }) =>
@@ -411,13 +415,14 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       summary: 'Upload a photo (≤ 10 MB; JPEG, PNG, WebP or AVIF by content): sanitized, re-encoded, then stored',
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       rateLimit: uploads,
       upload: { maxBytes: IMAGE_MAX_BYTES },
       request: { params: Params, query: imageUploadQuerySchema },
       responses: { 201: imageUploadedSchema },
       handler: async ({ auth, params, query, file, requestId, reply }) => {
         const masjidId = masjidIdOf(params.masjidId);
-        requireOwnMasjid(auth.scope, masjidId);
+        requireMasjidMember(auth.scope, masjidId);
         if (!file) throw new ApiProblem(503, 'SERVICE_UNAVAILABLE');
         const { key, image } = await storeImage(masjidId, file.bytes);
         await recordImageUpload(db, auth.scope, { masjidId, key, purpose: query.purpose, requestId });
@@ -438,6 +443,7 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       summary: 'Notice templates an admin may pick (active, not system) in all four languages (B5)',
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       request: { params: Params },
       responses: { 200: templateListSchema },
       handler: async ({ auth, params, reply }) =>
@@ -449,6 +455,7 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       summary: 'Publish a notice — a template with its params or own text; optionally notify followers (B5)',
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       rateLimit: writes,
       request: { params: Params, body: announcementPublishSchema },
       responses: { 201: itemPublishedSchema },
@@ -483,6 +490,7 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       summary: "Publish today's hadith or ayah — a verified library entry or a voice note, and an optional note (B6)",
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       rateLimit: writes,
       request: { params: Params, body: dailyContentPublishSchema },
       responses: { 201: itemPublishedSchema },
@@ -514,6 +522,7 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       summary: 'Publish a dua request — message, optional private name, a verified dua, an inteqal janaza (B7)',
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       rateLimit: writes,
       request: { params: Params, body: duaPublishSchema },
       responses: { 201: itemPublishedSchema },
@@ -546,6 +555,7 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       summary: 'My Posts: every status, newest first, with the edit window and the If-Match value (B12)',
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       request: { params: Params, query: adminItemListQuerySchema },
       responses: { 200: adminItemListSchema },
       handler: async ({ auth, params, query, clock, reply }) => {
@@ -565,6 +575,7 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
         'Edit a post within 24 h of publishing (If-Match: "<updatedAt>"; 412 when someone saved in between; never notifies)',
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       rateLimit: writes,
       request: { params: ItemParams, body: itemEditSchema },
       responses: { 200: itemEditedSchema },
@@ -586,6 +597,7 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       summary: 'Delete a post (followers stop seeing it after their next version poll; kept 180 days, then purged)',
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       rateLimit: writes,
       request: { params: ItemParams },
       responses: { 204: Empty },
@@ -605,6 +617,7 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       summary: 'Masjid Profile: names in four scripts, place, photo, the Hijri adjustment (B13)',
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       request: { params: Params },
       responses: { 200: adminMasjidProfileSchema },
       handler: async ({ auth, params, reply }) => reply(200, await profileOf(auth.scope, masjidIdOf(params.masjidId))),
@@ -631,13 +644,14 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
         'Upload a voice note (up to 25 MB and 10 minutes; Ogg, WebM, MP4/M4A/AAC/3GP, MP3 or WAV by content) with its waveform',
       tags: ['masjid'],
       auth: 'session',
+      members: true,
       rateLimit: uploads,
       upload: { maxBytes: AUDIO_MAX_BYTES },
       request: { params: Params, query: audioUploadQuerySchema },
       responses: { 201: audioUploadedSchema },
       handler: async ({ auth, params, query, file, requestId, reply }) => {
         const masjidId = masjidIdOf(params.masjidId);
-        requireOwnMasjid(auth.scope, masjidId);
+        requireMasjidMember(auth.scope, masjidId);
         if (!media || !file) throw new ApiProblem(503, 'SERVICE_UNAVAILABLE');
         const type = sniffAudio(file.bytes);
         if (!type) throw new ApiProblem(422, 'AUDIO_INVALID');

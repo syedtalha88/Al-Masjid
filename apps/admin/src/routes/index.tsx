@@ -24,7 +24,15 @@ import { FollowersChip, QuotaPill, TodayStrip } from '../features/home/component
 import { useMasjidHome } from '../features/home/hooks/use-masjid-home.ts';
 import { useMinute } from '../features/home/hooks/use-minute.ts';
 import { useSelectedMasjid } from '../features/home/hooks/use-selected-masjid.ts';
-import { QUICK_ACTIONS, type TileGroup, TILES, visibleGroups, visibleTiles } from '../features/home/tiles.tsx';
+import {
+  MEMBER_ACTIONS,
+  QUICK_ACTIONS,
+  type TileGroup,
+  type TileKey,
+  TILES,
+  visibleGroups,
+  visibleTiles,
+} from '../features/home/tiles.tsx';
 import { superApi } from '../features/super/api/super-api.ts';
 
 // The QR generator loads with the sheet, not with Home.
@@ -34,7 +42,9 @@ const MasjidQrSheet = lazy(() =>
 
 const SHOWN = visibleTiles(SHOW_COMING_SOON);
 const GROUPS = visibleGroups(SHOW_COMING_SOON);
-const QUICK = QUICK_ACTIONS.flatMap((key) => SHOWN.filter((tile) => tile.key === key));
+const tilesOf = (keys: readonly TileKey[]) => keys.flatMap((key) => SHOWN.filter((tile) => tile.key === key));
+const QUICK = tilesOf(QUICK_ACTIONS);
+const MEMBER_QUICK = tilesOf(MEMBER_ACTIONS);
 const PRAYER_TIMES = TILES.find((tile) => tile.key === 'prayerTimes');
 
 export const Route = createFileRoute('/')({
@@ -87,7 +97,7 @@ function SuperEntry({ className }: { readonly className?: string }) {
  * edit timings), Quick actions (the everyday tasks and Needy people, one tap) and five group cards that open a sheet of their
  * features with hints (demo plan D3, DECISIONS #197) — a group with one feature opens it directly — a tile opens its screen once its task has landed, else "Coming soon";
  * later phases' tiles exist in dev/staging builds only — today's notification quota, and top right the masjid's QR code to show or share (DECISIONS #251) and the account button. Super
- * Admins also get their console here. On top: read-only mode and the maintenance banner (T8.9).
+ * Admins also get their console here. A community member sees four actions and nothing else (DECISIONS #253). On top: read-only mode and the maintenance banner (T8.9).
  */
 function Home() {
   const { t } = useTranslation('admin');
@@ -105,6 +115,7 @@ function Home() {
   const [qr, setQr] = useState<'closed' | 'open' | 'closing'>('closed');
   const several = me.masjids.length > 1;
   const isSuper = me.admin.role === 'super_admin';
+  const isMember = masjid?.role === 'member';
   const now = useMinute();
   const { stats, quota, schedule } = useMasjidHome(masjid?.id);
   const open = (route: string | null, key: string) => {
@@ -162,9 +173,13 @@ function Home() {
               <TodayStrip
                 schedule={schedule.data}
                 now={now}
-                onEdit={() => {
-                  open(PRAYER_TIMES?.route ?? null, 'prayerTimes');
-                }}
+                onEdit={
+                  isMember
+                    ? undefined
+                    : () => {
+                        open(PRAYER_TIMES?.route ?? null, 'prayerTimes');
+                      }
+                }
               />
             )}
           </div>
@@ -172,8 +187,9 @@ function Home() {
             <h2 id="quick-actions" className="type-headline text-text">
               {t('home.quickActions')}
             </h2>
+            {isMember ? <p className="type-subhead text-text-secondary">{t('home.memberNote')}</p> : null}
             <ul className="grid grid-cols-2 gap-3 @max-[19.5rem]:grid-cols-1">
-              {QUICK.map((tile) => (
+              {(isMember ? MEMBER_QUICK : QUICK).map((tile) => (
                 <li key={tile.key} className="flex">
                   <Pressable
                     kind="button"
@@ -191,29 +207,31 @@ function Home() {
               ))}
             </ul>
           </section>
-          <section aria-labelledby="all-features" className="@container flex flex-col gap-3 pb-6">
-            <h2 id="all-features" className="type-headline text-text">
-              {t('home.allFeatures')}
-            </h2>
-            <ul className="grid grid-cols-2 gap-3 @max-[19.5rem]:grid-cols-1">
-              {GROUPS.map((item) => (
-                <li key={item.key} className="flex">
-                  <AdminTile
-                    icon={item.icon}
-                    tone={item.tone}
-                    label={t(`home.groups.${item.key}`)}
-                    hint={item.tiles.map((tile) => t(`home.tiles.${tile.key}`)).join(' · ')}
-                    data-group={item.key}
-                    onPress={() => {
-                      const [only] = item.tiles;
-                      if (item.tiles.length === 1 && only) open(only.route, only.key);
-                      else setGroup(item);
-                    }}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
+          {isMember ? null : (
+            <section aria-labelledby="all-features" className="@container flex flex-col gap-3 pb-6">
+              <h2 id="all-features" className="type-headline text-text">
+                {t('home.allFeatures')}
+              </h2>
+              <ul className="grid grid-cols-2 gap-3 @max-[19.5rem]:grid-cols-1">
+                {GROUPS.map((item) => (
+                  <li key={item.key} className="flex">
+                    <AdminTile
+                      icon={item.icon}
+                      tone={item.tone}
+                      label={t(`home.groups.${item.key}`)}
+                      hint={item.tiles.map((tile) => t(`home.tiles.${tile.key}`)).join(' · ')}
+                      data-group={item.key}
+                      onPress={() => {
+                        const [only] = item.tiles;
+                        if (item.tiles.length === 1 && only) open(only.route, only.key);
+                        else setGroup(item);
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <GroupSheet
             group={group}
             onClose={() => {
@@ -235,7 +253,7 @@ function Home() {
               />
             </Suspense>
           )}
-          {quota.data ? (
+          {quota.data && !isMember ? (
             <QuotaPill
               used={quota.data.used}
               limit={quota.data.limit}

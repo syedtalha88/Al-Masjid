@@ -5,6 +5,8 @@
 //   3. Another masjid's photo, recording or row id inside a body → refused.
 //   After every attack the whole database is as before. Then the rightful admin sends the same requests and succeeds:
 //   the ids were real and the bodies valid, so nothing above was refused for another reason.
+//   A community member of the masjid (DECISIONS #253): 403 on every route not marked `members`, and never another
+//   person's post.
 //   4. Every `/api/super` route → 403 for a masjid admin, 401 without a session.
 // Placeholder texts only.
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -273,6 +275,8 @@ let photo: Buffer | undefined;
 const voice = Buffer.concat([Buffer.from('OggS', 'latin1'), Buffer.alloc(64)]);
 let attacker = { masjidId: '', cookie: '' };
 let victim = { masjidId: '', cookie: '' };
+/** A community member of the victim masjid (DECISIONS #253). */
+let memberCookie = '';
 let ids: Ids | undefined;
 const victimIds = (): Ids => {
   if (!ids) throw new Error('no rows yet');
@@ -382,6 +386,19 @@ beforeAll(async () => {
   await activatePaymentNotice();
   attacker = await activeMasjid('Test Masjid Attacker');
   victim = await activeMasjid('Test Masjid Victim');
+  const invited = await asSuper('post', '/admins').send({
+    displayName: 'Test Member',
+    uiLocale: 'en',
+    masjidId: victim.masjidId,
+    role: 'member',
+  });
+  memberCookie = await register((invited.body as { inviteUrl: string }).inviteUrl);
+  const { undertakingVersion } = (await asSuper('get', '/settings')).body as { undertakingVersion: string };
+  await request(app())
+    .post('/api/admin/auth/undertaking')
+    .set('Cookie', memberCookie)
+    .set(CSRF)
+    .send({ version: undertakingVersion });
   // The worker's part after the waiting time: both UPI IDs become the live ones.
   clock.set(new Date(clock.now().getTime() + 60_000));
   const system = await processUserHandle(testDatabase(), 'mc_system');
@@ -515,6 +532,70 @@ describe('A1 — another masjid is out of reach on every admin route', () => {
     expect([403, 404]).toContain((await as(attacker.cookie, 'delete', `/passkeys/${passkey}`)).status);
     expect(await snapshot()).toBe(before);
     expect((await as(victim.cookie, 'get', '/me')).status).toBe(200);
+  });
+
+  /** What a community member may use: written down here, not read from the code (DECISIONS #253). */
+  const MEMBER_ROUTES: readonly string[] = [
+    `get ${M}`,
+    `get ${M}/stats`,
+    `get ${M}/notifications/quota`,
+    `get ${M}/timings`,
+    `get ${M}/templates`,
+    `get ${M}/library`,
+    `get ${M}/library/suggestion`,
+    `get ${M}/items`,
+    `post ${M}/images`,
+    `post ${M}/audio`,
+    `post ${M}/items/announcement`,
+    `post ${M}/items/daily-content`,
+    `post ${M}/items/dua`,
+    `patch ${M}/items/:itemId`,
+    `delete ${M}/items/:itemId`,
+  ];
+
+  it('a community member: exactly the listed routes are open', () => {
+    const open = routes().routes.filter((route) => route.members);
+    expect(open.map((route) => `${route.method} ${route.path}`).sort()).toEqual([...MEMBER_ROUTES].sort());
+  });
+
+  it.each(names.filter((route) => !MEMBER_ROUTES.includes(route)))(
+    '%s: 403 for a community member, nothing changes',
+    async (route) => {
+      const before = await snapshot();
+      expect(outcome(await send(route, victim.masjidId, memberCookie))).toEqual([403, 'FORBIDDEN']);
+      expect(await snapshot()).toBe(before);
+    },
+  );
+
+  it("a community member neither sees, edits nor deletes someone else's post", async () => {
+    const before = await snapshot();
+    const listed = await send(`get ${M}/items`, victim.masjidId, memberCookie);
+    expect((listed.body as { items: unknown[] }).items).toEqual([]);
+    for (const route of [`patch ${M}/items/:itemId`, `delete ${M}/items/:itemId`]) {
+      expect(outcome(await send(route, victim.masjidId, memberCookie)), route).toEqual([404, 'ITEM_NOT_FOUND']);
+    }
+    expect(await snapshot()).toBe(before);
+  });
+
+  it('a community member posts, then edits and deletes their own post; the other listed routes answer', async () => {
+    for (const route of MEMBER_ROUTES.filter((entry) => !entry.includes(':itemId'))) {
+      const response = await send(route, victim.masjidId, memberCookie);
+      expect(response.status, `${route} ${JSON.stringify(response.body)}`).toBeLessThan(300);
+    }
+    const own = (await send(`get ${M}/items`, victim.masjidId, memberCookie)).body as {
+      items: { id: string; item: { type: string } }[];
+    };
+    expect(own.items.map((entry) => entry.item.type).sort()).toEqual(['announcement', 'daily_content', 'dua_request']);
+    const notice = own.items.find((entry) => entry.item.type === 'announcement')?.id ?? '';
+    const change = (method: 'patch' | 'delete') =>
+      request(app())
+        [method](`/api/admin/masjids/${victim.masjidId}/items/${notice}`)
+        .set('Cookie', memberCookie)
+        .set(CSRF)
+        .set('If-Match', updatedAt());
+    const edited = await change('patch').send({ type: 'announcement', ...NOTICE, category: 'event' });
+    expect(edited.status, JSON.stringify(edited.body)).toBe(200);
+    expect((await change('delete')).status).toBe(204);
   });
 
   it('control: the same requests succeed for the rightful admin', async () => {

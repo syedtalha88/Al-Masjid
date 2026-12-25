@@ -112,4 +112,6 @@ export const SCHEMA_AREAS: Readonly<
   '0036_upi_refused': { collections: ['beneficiaries'] },
   // F84 (DECISIONS #249): an admin asked for the deletion of their account.
   '0037_admin_deletion_request': { collections: ['admin_users'] },
+  // DECISIONS #253: the role `member` (community member) in a masjid.
+  '0038_community_member': { collections: ['masjid_admins'] },
 };

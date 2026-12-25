@@ -395,7 +395,7 @@ function AddAdminSheet({
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [locale, setLocale] = useState<'en' | 'hi' | 'ur' | 'te'>('en');
-  const [role, setRole] = useState<'owner' | 'editor'>('owner');
+  const [role, setRole] = useState<SuperAdminRow['role']>('owner');
   const phoneInvalid = phone.trim() !== '' && !/^\+?[0-9]{10,15}$/.test(phone.replace(/[\s-]/g, ''));
   const create = useMutation({
     mutationFn: () =>
@@ -464,15 +464,17 @@ function AddAdminSheet({
             { value: 'te', label: 'తెలుగు' },
           ]}
         />
-        <Select<'owner' | 'editor'>
+        <Select<SuperAdminRow['role']>
           label={t('admin.role')}
           value={role}
           onChange={setRole}
           options={[
             { value: 'owner', label: t('admin.roles.owner') },
             { value: 'editor', label: t('admin.roles.editor') },
+            { value: 'member', label: t('admin.roles.member') },
           ]}
         />
+        <InfoNote>{t(`admin.roleHints.${role}`)}</InfoNote>
         {create.error ? <InfoNote>{errorText(create.error)}</InfoNote> : null}
       </div>
     </Sheet>

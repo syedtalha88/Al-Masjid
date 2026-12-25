@@ -9,7 +9,7 @@ import { StateError } from '../effects.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
-import { quotaUsageId, requireOwnMasjid } from './admin.ts';
+import { quotaUsageId, requireMasjidMember, requireOwnMasjid } from './admin.ts';
 import { decodeCursor } from './public.ts';
 import { numberOf, objectOf, oneOf, text } from './read.ts';
 
@@ -50,7 +50,7 @@ export async function getNotificationStatus(
   masjidId: UUID,
   now: Date,
 ): Promise<PushQuotaView> {
-  requireOwnMasjid(scope, masjidId);
+  requireMasjidMember(scope, masjidId);
   const db = await handle.db();
   const masjid = await scoped({ scope, db }, 'masjids').findOne({ _id: masjidId });
   if (!masjid) throw new StateError('MASJID_NOT_FOUND');

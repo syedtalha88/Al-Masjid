@@ -25,7 +25,7 @@
 ```
 masjid_status:        pending | active | suspended | deleted
 admin_role:           super_admin | masjid_admin
-masjid_admin_role:    owner | editor
+masjid_admin_role:    owner | editor | member   (member = community member, DECISIONS #253)
 admin_status:         invited | active | disabled
 invite_purpose:       register | add_device | recovery
 calc_method:          karachi | mwl | isna | egypt | umm_al_qura | other_custom
@@ -244,6 +244,8 @@ reveal it. The one exception is the admin library search on `search_text` (DECIS
 (no S in its column) may name only `_id` and the fields of its own tenant filter. A filter, sort or update that is not a plain object is refused.
 
 Every cell (allowed **and** denied) has a test (10 §1, "Policy matrix"). A generated checklist test asserts the number of (collection × scope × operation) cells equals the number of tests.
+
+**Community member** (`masjid_admins.role = member`, DECISIONS #253). "Own" in the masjid-admin column means the masjids the admin **runs** (owner, editor). Of a masjid where they are a member they get only: S on `masjids`, `masjid_stats`, `masjid_timings`, `push_quota_usage`, `v_admin_follow_audience`; S/I/U on `items` with `created_by` = themselves and type `announcement`, `daily_content` or `dua_request`; S on every `daily_content` item (the suggestion must not repeat one); I on `notification_jobs` and I/U on `push_quota_usage` (the publish transaction); I on `audit_log` as themselves; and the shared library, templates and settings. Everything else has no rows for them.
 
 ### 4.2 Views (read-only, created by migrations; pipelines start with `$match` so indexes are used)
 | View | Source | Filter | Exposes |

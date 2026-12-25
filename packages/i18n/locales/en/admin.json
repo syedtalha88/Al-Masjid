@@ -129,6 +129,7 @@
     "soon": "Soon",
     "readOnly": "Changes are paused for a short while for maintenance. You can still see everything. Please try again later.",
     "quickActions": "Quick actions",
+    "memberNote": "You help this masjid as a community member. You can change or delete your own posts.",
     "allFeatures": "Everything for your masjid",
     "groups": {
       "prayer": "Prayer & calendar",
@@ -228,6 +229,7 @@
     "noMasjids": "You are not on any masjid.",
     "owner": "Owner",
     "editor": "Editor",
+    "member": "Community member",
     "since": "Since {date}",
     "lastUsed": "Last used {time}",
     "agreed": "What you agreed to",

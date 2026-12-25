@@ -28,7 +28,7 @@ export const adminMeSchema = z
       role: z.enum(['super_admin', 'masjid_admin']),
       uiLocale: LOCALE,
     }),
-    masjids: z.array(z.object({ id: z.string(), name: z.string(), role: z.enum(['owner', 'editor']) })),
+    masjids: z.array(z.object({ id: z.string(), name: z.string(), role: z.enum(['owner', 'editor', 'member']) })),
     undertakingRequired: z.boolean(),
     /** The version the admin accepted last (B13 shows it). */
     undertakingVersion: z.string().optional(),
@@ -92,7 +92,12 @@ export const myDataSchema = z
       lastLoginAt: z.iso.datetime().optional(),
     }),
     masjids: z.array(
-      z.object({ id: z.string(), name: z.string(), role: z.enum(['owner', 'editor']), since: z.iso.datetime() }),
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        role: z.enum(['owner', 'editor', 'member']),
+        since: z.iso.datetime(),
+      }),
     ),
     /** The live logins. */
     sessions: z.array(

@@ -8,7 +8,7 @@ import { Binary, Long, type UUID } from 'mongodb';
 
 import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { StateError, writeAudit } from '../effects.ts';
-import type { Scope } from '../scope.ts';
+import type { MasjidRole, Scope } from '../scope.ts';
 import { newId } from '../values.ts';
 import {
   closeInvites,
@@ -592,7 +592,7 @@ export interface ResolvedSession {
   /** The admin accepted the CURRENT undertaking version (app_settings) — masjid admins may not write until then. */
   readonly undertakingCurrent: boolean;
   readonly stepUpAt: Date | undefined;
-  readonly masjids: readonly { readonly id: UUID; readonly role: 'owner' | 'editor' }[];
+  readonly masjids: readonly { readonly id: UUID; readonly role: MasjidRole }[];
   /** Admin read-only mode (app_settings, PHASE_08 T8.9) — masjid admins' writes are refused while it is on. */
   readonly readOnly: boolean;
   /** The maintenance banner (app_settings, T8.9), shown in the admin app while set. */
@@ -638,7 +638,7 @@ export async function resolveSession(
     );
   }
   const memberships = await db
-    .collection<{ masjid_id: UUID; admin_id: UUID; role: 'owner' | 'editor' }>('masjid_admins')
+    .collection<{ masjid_id: UUID; admin_id: UUID; role: MasjidRole }>('masjid_admins')
     .find({ admin_id: admin._id })
     .toArray();
   const settings = await db

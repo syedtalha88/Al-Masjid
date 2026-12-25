@@ -8,7 +8,7 @@ import type { Document, UUID } from 'mongodb';
 
 import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { contentWrite, markItemForPurge, StateError, writeAudit } from '../effects.ts';
-import { requireOwnMasjid } from '../repos/admin.ts';
+import { ownPostsOnly, requireMasjidMember } from '../repos/admin.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
@@ -36,9 +36,9 @@ export type ItemEdit =
  */
 const isLocked = (item: Document): boolean => item['template_key'] === PAYMENT_NOTICE_TEMPLATE;
 
-/** The admin's own, non-removed item (the admin cells' fences), or `null`. */
+/** The admin's own, non-removed item (the admin cells' fences; a community member: one they posted), or `null`. */
 const ownItem = (ctx: TxContext, masjidId: UUID, itemId: UUID): Promise<Document | null> =>
-  scoped(ctx, 'items').findOne({ _id: itemId, masjid_id: masjidId });
+  scoped(ctx, 'items').findOne({ _id: itemId, masjid_id: masjidId, ...ownPostsOnly(ctx.scope, masjidId) });
 
 async function contentOf(ctx: TxContext, masjidId: UUID, edit: ItemEdit, now: Date): Promise<ItemContent> {
   switch (edit.type) {
@@ -73,7 +73,7 @@ export async function editItem(
     readonly now?: Date | undefined;
   },
 ): Promise<{ readonly updatedAt: string }> {
-  requireOwnMasjid(scope, input.masjidId);
+  requireMasjidMember(scope, input.masjidId);
   if (scope.kind !== 'admin') throw new StateError('FORBIDDEN');
   const now = input.now ?? new Date();
 
@@ -132,7 +132,7 @@ export async function deleteItem(
     readonly now?: Date | undefined;
   },
 ): Promise<void> {
-  requireOwnMasjid(scope, input.masjidId);
+  requireMasjidMember(scope, input.masjidId);
   if (scope.kind !== 'admin') throw new StateError('FORBIDDEN');
   const now = input.now ?? new Date();
 

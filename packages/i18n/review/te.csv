@@ -116,6 +116,7 @@ admin,home.quota,Notifications today: {used} of {limit} used,ఈరోజు న
 admin,home.soon,Soon,త్వరలో,no
 admin,home.readOnly,Changes are paused for a short while for maintenance. You can still see everything. Please try again later.,నిర్వహణ కోసం మార్పులు కొద్దిసేపు ఆపివేయబడ్డాయి. మీరు అన్నీ చూడవచ్చు. దయచేసి కొంతసేపటి తర్వాత మళ్లీ ప్రయత్నించండి.,no
 admin,home.quickActions,Quick actions,త్వరిత పనులు,no
+admin,home.memberNote,You help this masjid as a community member. You can change or delete your own posts.,మీరు సమాజ సభ్యులుగా ఈ మస్జిద్‌కు సహాయం చేస్తున్నారు. మీ పోస్ట్‌లను మీరు మార్చవచ్చు లేదా తొలగించవచ్చు.,no
 admin,home.allFeatures,Everything for your masjid,మీ మస్జిద్ కోసం అన్నీ,no
 admin,home.groups.prayer,Prayer & calendar,నమాజ్ & క్యాలెండర్,no
 admin,home.groups.announcements,Announcements,ప్రకటనలు,no
@@ -205,6 +206,7 @@ admin,myData.masjids,Your masjids,మీ మస్జిద్‌లు,no
 admin,myData.noMasjids,You are not on any masjid.,మీరు ఏ మస్జిద్‌లోనూ లేరు.,no
 admin,myData.owner,Owner,యజమాని,no
 admin,myData.editor,Editor,ఎడిటర్,no
+admin,myData.member,Community member,సమాజ సభ్యులు,no
 admin,myData.since,Since {date},{date} నుండి,no
 admin,myData.lastUsed,Last used {time},చివరిసారి {time},no
 admin,myData.agreed,What you agreed to,మీరు దేనికి అంగీకరించారు,no
@@ -2174,6 +2176,10 @@ super,admin.language,App language,యాప్ భాష,no
 super,admin.role,Role,పాత్ర,no
 super,admin.roles.owner,Owner,యజమాని,no
 super,admin.roles.editor,Editor,ఎడిటర్,no
+super,admin.roles.member,Community member,సమాజ సభ్యులు,no
+super,admin.roleHints.owner,"Everything for this masjid, also its UPI details.","ఈ మస్జిద్‌కు సంబంధించిన అన్నీ, UPI వివరాలు కూడా.",no
+super,admin.roleHints.editor,"Everything for this masjid, but not its UPI details.","ఈ మస్జిద్‌కు సంబంధించిన అన్నీ, UPI వివరాలు తప్ప.",no
+super,admin.roleHints.member,"Notices, blood camps, dua requests and the daily hadith, ayah or dua. Changes only their own posts.","ప్రకటనలు, రక్తదాన శిబిరాలు, దువా అభ్యర్థనలు, రోజువారీ హదీస్, ఆయత్ లేదా దువా. తమ పోస్ట్‌లను మాత్రమే మార్చగలరు.",no
 super,admin.statuses.invited,Invited,ఆహ్వానించబడింది,no
 super,admin.statuses.active,Active,యాక్టివ్,no
 super,admin.statuses.disabled,Disabled,నిలిపివేయబడింది,no
@@ -2659,6 +2665,7 @@ super,deletions.asked,Asked on {date},అడిగిన తేదీ: {date},no
 super,deletions.onlyOwner,Only owner,ఒకే యజమాని,no
 super,deletions.role.owner,Owner,యజమాని,no
 super,deletions.role.editor,Editor,ఎడిటర్,no
+super,deletions.role.member,Community member,సమాజ సభ్యులు,no
 super,deletions.noMasjid,Not on any masjid,ఏ మస్జిద్‌లోనూ లేరు,no
 super,deletions.legal,Is this person part of an open legal order or complaint? Then ask your lawyer first.,ఈ వ్యక్తి తెరిచి ఉన్న చట్టపరమైన ఆదేశం లేదా ఫిర్యాదులో భాగమా? అయితే ముందుగా మీ న్యాయవాదిని అడగండి.,no
 super,deletions.done,Done,పూర్తయింది,no

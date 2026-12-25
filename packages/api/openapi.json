@@ -151,7 +151,8 @@
                   "type": "string",
                   "enum": [
                     "owner",
-                    "editor"
+                    "editor",
+                    "member"
                   ]
                 }
               },
@@ -394,7 +395,8 @@
                   "type": "string",
                   "enum": [
                     "owner",
-                    "editor"
+                    "editor",
+                    "member"
                   ]
                 },
                 "since": {
@@ -5099,7 +5101,8 @@
             "type": "string",
             "enum": [
               "owner",
-              "editor"
+              "editor",
+              "member"
             ]
           },
           "status": {
@@ -6324,7 +6327,8 @@
                         "type": "string",
                         "enum": [
                           "owner",
-                          "editor"
+                          "editor",
+                          "member"
                         ]
                       },
                       "onlyOwner": {
@@ -16278,7 +16282,8 @@
                     "type": "string",
                     "enum": [
                       "owner",
-                      "editor"
+                      "editor",
+                      "member"
                     ]
                   }
                 },

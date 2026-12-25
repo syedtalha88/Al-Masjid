@@ -50,8 +50,8 @@ export interface TemplateGridProps {
   readonly templates: readonly NoticeTemplate[];
   readonly onTemplate: (template: NoticeTemplate) => void;
   readonly onWriteOwn: () => void;
-  /** Opens the donation drive screens (not a notice). */
-  readonly onDonation: () => void;
+  /** Opens the donation drive screens (not a notice); no tile without it (a community member, DECISIONS #253). */
+  readonly onDonation?: (() => void) | undefined;
 }
 
 /** Step 1: icon + short name tiles in the admin language, two per row: "Write your own" first, the ready ones, a donation drive. */
@@ -84,16 +84,18 @@ export function TemplateGrid({ templates, onTemplate, onWriteOwn, onDonation }: 
           />
         </li>
       ))}
-      <li className="flex">
-        <AdminTile
-          className="flex-1"
-          data-template="donation"
-          icon={<HeartIcon size={28} filled />}
-          tone="heart"
-          label={t('home.tiles.donation')}
-          onPress={onDonation}
-        />
-      </li>
+      {onDonation ? (
+        <li className="flex">
+          <AdminTile
+            className="flex-1"
+            data-template="donation"
+            icon={<HeartIcon size={28} filled />}
+            tone="heart"
+            label={t('home.tiles.donation')}
+            onPress={onDonation}
+          />
+        </li>
+      ) : null}
     </ul>
   );
 }

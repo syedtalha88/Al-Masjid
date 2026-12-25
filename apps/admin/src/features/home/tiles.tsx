@@ -116,3 +116,9 @@ export const visibleGroups = (showComingSoon: boolean): readonly TileGroup[] => 
  * is under Announcements now (owner, 25 Dec 2026, DECISIONS #251).
  */
 export const QUICK_ACTIONS: readonly TileKey[] = ['notice', 'prayerTimes', 'hadithAyah', 'needy'];
+
+/**
+ * A community member's Home (DECISIONS #253): what the role may post, and their own posts. No groups: the server
+ * refuses every other feature.
+ */
+export const MEMBER_ACTIONS: readonly TileKey[] = ['notice', 'hadithAyah', 'dua', 'myPosts'];

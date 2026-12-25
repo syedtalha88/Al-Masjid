@@ -6,7 +6,7 @@ import { ObjectId, type UUID } from 'mongodb';
 import type { DbHandle } from '../client.ts';
 import { StateError } from '../effects.ts';
 import { ACTOR_TYPE } from '../schema/enums.ts';
-import type { Scope } from '../scope.ts';
+import type { MasjidRole, Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { isOnlyOwner } from '../state/admins.ts';
 
@@ -140,7 +140,7 @@ export async function listPilotMasjidIds(handle: DbHandle, scope: Scope): Promis
 export interface AdminOfMasjid {
   readonly id: UUID;
   readonly displayName: string;
-  readonly role: 'owner' | 'editor';
+  readonly role: MasjidRole;
   readonly status: 'invited' | 'active' | 'disabled';
   readonly uiLocale: 'en' | 'hi' | 'ur' | 'te';
   readonly hasPhone: boolean;
@@ -257,7 +257,7 @@ export interface DeletionRequest {
   readonly masjids: readonly {
     readonly id: UUID;
     readonly name: string;
-    readonly role: 'owner' | 'editor';
+    readonly role: MasjidRole;
     /** The ownership must be handed over first: the removal answers LAST_OWNER until then. */
     readonly onlyOwner: boolean;
   }[];
@@ -298,7 +298,7 @@ export async function listDeletionRequests(handle: DbHandle, scope: Scope): Prom
           return {
             id: masjidId,
             name: String(masjid?.['name']),
-            role: membership['role'] as 'owner' | 'editor',
+            role: membership['role'] as MasjidRole,
             onlyOwner: await isOnlyOwner(db, { masjidId, adminId }),
           };
         }),

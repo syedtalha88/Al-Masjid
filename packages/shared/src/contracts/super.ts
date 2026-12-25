@@ -124,7 +124,7 @@ export const superAdminRowSchema = z
   .object({
     id: z.string(),
     displayName: z.string(),
-    role: z.enum(['owner', 'editor']),
+    role: z.enum(['owner', 'editor', 'member']),
     status: z.enum(['invited', 'active', 'disabled']),
     uiLocale: LOCALE,
     hasPhone: z.boolean(),
@@ -178,7 +178,7 @@ export const superAdminCreateSchema = z.object({
     .optional(),
   uiLocale: LOCALE,
   masjidId: z.string().max(64),
-  role: z.enum(['owner', 'editor']),
+  role: z.enum(['owner', 'editor', 'member']),
 });
 export type SuperAdminCreate = z.infer<typeof superAdminCreateSchema>;
 
@@ -217,7 +217,7 @@ export const superDeletionRequestsSchema = z
           z.object({
             id: z.string(),
             name: z.string(),
-            role: z.enum(['owner', 'editor']),
+            role: z.enum(['owner', 'editor', 'member']),
             /** Another owner must be able to log in before they can be removed (409 `LAST_OWNER`). */
             onlyOwner: z.boolean(),
           }),

@@ -2,7 +2,8 @@
 
 export const MASJID_STATUS = ['pending', 'active', 'suspended', 'deleted'] as const;
 export const ADMIN_ROLE = ['super_admin', 'masjid_admin'] as const;
-export const MASJID_ADMIN_ROLE = ['owner', 'editor'] as const;
+/** `member`: a community member — posts of their own only (DECISIONS #253). */
+export const MASJID_ADMIN_ROLE = ['owner', 'editor', 'member'] as const;
 export const ADMIN_STATUS = ['invited', 'active', 'disabled'] as const;
 export const INVITE_PURPOSE = ['register', 'add_device', 'recovery'] as const;
 /** Masjid self-registration (DECISIONS #199 D5e / #201): a request waits for the Super Admin's decision. */

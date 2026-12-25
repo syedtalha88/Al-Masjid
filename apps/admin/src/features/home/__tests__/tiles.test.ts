@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { CURRENT_PHASE, QUICK_ACTIONS, TILES, visibleGroups, visibleTiles } from '../tiles.tsx';
+import { CURRENT_PHASE, MEMBER_ACTIONS, QUICK_ACTIONS, TILES, visibleGroups, visibleTiles } from '../tiles.tsx';
 
 // PHASE_03 T3.1: later phases' tiles are "Coming soon" in dev/staging builds and absent from production builds.
 
@@ -41,5 +41,10 @@ describe('home groups', () => {
     expect(groups).toHaveLength(5);
     expect(groups.every((group) => group.tiles.length > 0)).toBe(true);
     expect(QUICK_ACTIONS.every((key) => TILES.some((tile) => tile.key === key))).toBe(true);
+  });
+
+  it('a community member gets what the role may post and their own posts (DECISIONS #253)', () => {
+    expect(MEMBER_ACTIONS).toEqual(['notice', 'hadithAyah', 'dua', 'myPosts']);
+    expect(MEMBER_ACTIONS.every((key) => visibleTiles(false).some((tile) => tile.key === key))).toBe(true);
   });
 });

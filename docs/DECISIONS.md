@@ -4847,3 +4847,12 @@ Both run on one server, strictly separated, but somebody who breaks out of a sta
 - The picker shows **Write your own** · **Blood donation camp** · **Donation Drive** (opens the donation screens). `DROPPED_TEMPLATES` (`@mc/i18n/template-args`) lists the 14 dropped keys: hidden in the picker, not added by "Add starter templates", so the owner has fewer translations to review.
 - **Not retired in the database:** old notices must still render and be editable, and the migration user may only insert, not update; a wider privilege is not worth this. A template the Super Admin creates later in C9 still appears in the picker.
 - **Cost, accepted:** a hand-written notice is shown in the language it was written in. Only the blood camp is in all four languages.
+
+### #253 — Role "community member" — ACCEPTED (owner request, 25 Dec 2026: "you decide")
+A third masjid role, `member`, next to `owner` and `editor`: a helper who may speak for the masjid, but not run it.
+- **May:** publish notices, blood camps, dua requests and the daily hadith / ayah / dua, with photos and voice notes, and notify followers within the masjid's daily quota; see, edit (24 h) and delete **their own** posts; show the masjid's QR.
+- **May not:** timings, special dates, donations, chanda, UPI, needy people, contacts, Ruqyah, adhkar, videos, the masjid profile, the notification history, co-admins, anyone else's post. An unknown role counts as a member, never as an editor.
+- **How:** denied by default in the route layer (`members: true` opens a route), in the repositories (`requireOwnMasjid` / `requireMasjidMember`) and in the policy filters (02 §4.1). Migration 0038 adds the role to the validator.
+- **Alerts:** when moderation removes a post, the owners, the editors and the person who posted it are told; other members are not.
+- **Adding one:** Super Admin → masjid → Add admin → role "Community member". They count in the limit of 5 per masjid. A role cannot be changed in the app: remove the person and invite them again.
+- **Considered:** letting a member's posts wait for an owner's approval. Not built: the Super Admin adds members by hand, the moderation tools cover the rest, and a waiting list is one more thing for an imam to look after.

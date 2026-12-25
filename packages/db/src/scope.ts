@@ -5,7 +5,8 @@ import type { UUID } from 'mongodb';
 
 const BRAND: unique symbol = Symbol('mc.scope');
 
-export type MasjidRole = 'owner' | 'editor';
+/** `member`: a community member, who may post and change their own posts, nothing else (DECISIONS #253). */
+export type MasjidRole = 'owner' | 'editor' | 'member';
 
 export interface MasjidMembership {
   readonly id: UUID;
@@ -76,7 +77,15 @@ export function isScope(value: unknown): value is Scope {
   return typeof value === 'object' && value !== null && BRAND in value && Object.isFrozen(value);
 }
 
-/** The ids of the masjids an admin scope may act on (empty for every other scope). */
+/** Does this membership run the masjid (owner, editor)? A community member does not. An unknown role never does. */
+const manages = (membership: MasjidMembership): boolean => membership.role === 'owner' || membership.role === 'editor';
+
+/** The ids of the masjids an admin scope runs: owner or editor, never a community member (empty for other scopes). */
+export function managedMasjidIds(scope: Scope): readonly UUID[] {
+  return scope.kind === 'admin' ? scope.masjids.filter(manages).map((m) => m.id) : [];
+}
+
+/** The ids of the masjids an admin scope belongs to, in any role — for what a community member may do too. */
 export function scopeMasjidIds(scope: Scope): readonly UUID[] {
   return scope.kind === 'admin' ? scope.masjids.map((m) => m.id) : [];
 }

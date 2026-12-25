@@ -142,7 +142,13 @@
     "role": "Role",
     "roles": {
       "owner": "Owner",
-      "editor": "Editor"
+      "editor": "Editor",
+      "member": "Community member"
+    },
+    "roleHints": {
+      "owner": "Everything for this masjid, also its UPI details.",
+      "editor": "Everything for this masjid, but not its UPI details.",
+      "member": "Notices, blood camps, dua requests and the daily hadith, ayah or dua. Changes only their own posts."
     },
     "statuses": {
       "invited": "Invited",
@@ -705,7 +711,8 @@
     "onlyOwner": "Only owner",
     "role": {
       "owner": "Owner",
-      "editor": "Editor"
+      "editor": "Editor",
+      "member": "Community member"
     },
     "noMasjid": "Not on any masjid",
     "legal": "Is this person part of an open legal order or complaint? Then ask your lawyer first.",

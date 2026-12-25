@@ -5,7 +5,7 @@
 import type { ClientSession, Db, Document, Filter, UUID } from 'mongodb';
 
 import type { Namespace } from './collections.ts';
-import { isScope, type Scope } from './scope.ts';
+import { isScope, managedMasjidIds, type Scope, scopeMasjidIds } from './scope.ts';
 
 export type Operation = 'find' | 'insert' | 'update' | 'delete';
 type Kind = Exclude<Scope['kind'], 'system' | 'hook'>;
@@ -52,14 +52,33 @@ export interface Cell {
 type Cells = Partial<Record<Kind, Partial<Record<Operation, Cell>>>>;
 
 // --- tenant filters ---------------------------------------------------------------------------------------------------
-const adminMasjids = (ctx: PolicyContext): UUID[] =>
-  ctx.scope.kind === 'admin' ? ctx.scope.masjids.map((m) => m.id) : [];
+// `own`: the masjids the admin runs (owner, editor) — the default. `belongs`: a community member's masjids too, only on
+// the few cells a member needs to post (DECISIONS #253).
+const adminMasjids = (ctx: PolicyContext): UUID[] => [...managedMasjidIds(ctx.scope)];
+const belongs = (field: string) => (ctx: PolicyContext) => ({ [field]: { $in: [...scopeMasjidIds(ctx.scope)] } });
 const own = (field: string) => (ctx: PolicyContext) => ({ [field]: { $in: adminMasjids(ctx) } });
 const selfAdmin = (field: string) => (ctx: PolicyContext) => ({
   [field]: ctx.scope.kind === 'admin' || ctx.scope.kind === 'super' ? ctx.scope.adminId : null,
 });
 const selfDevice = (field: string) => (ctx: PolicyContext) => ({
   [field]: ctx.scope.kind === 'device' ? ctx.scope.deviceId : null,
+});
+/** The masjids where the admin is a community member only. */
+const memberMasjids = (ctx: PolicyContext): UUID[] => {
+  const managed = managedMasjidIds(ctx.scope);
+  return scopeMasjidIds(ctx.scope).filter((id) => !managed.some((other) => other.equals(id)));
+};
+/** What a community member may post. */
+const MEMBER_ITEM_TYPES = ['announcement', 'daily_content', 'dua_request'];
+/** Posts: every one of a masjid the admin runs; where they are a community member, the ones `member` allows. */
+const posts = (ctx: PolicyContext, member: readonly Filter<Document>[]): Filter<Document> => {
+  const ids = memberMasjids(ctx);
+  if (ids.length === 0) return own('masjid_id')(ctx);
+  return { $or: [own('masjid_id')(ctx), ...member.map((part) => ({ masjid_id: { $in: ids }, ...part }))] };
+};
+const theirPosts = (ctx: PolicyContext) => ({
+  ...selfAdmin('created_by')(ctx),
+  type: { $in: MEMBER_ITEM_TYPES },
 });
 /** Admin: self + co-admins of the admin's masjids (02 §4.1 admin_users). */
 const selfAndCoAdmins = async (ctx: PolicyContext) => {
@@ -83,7 +102,7 @@ const sessionOf = (ctx: PolicyContext) => (ctx.session ? { session: ctx.session 
 const ownAuditEntry = (ctx: PolicyContext) => ({
   actor_type: 'admin',
   ...selfAdmin('actor_id')(ctx),
-  masjid_id: { $in: [...adminMasjids(ctx), null] },
+  masjid_id: { $in: [...scopeMasjidIds(ctx.scope), null] }, // a community member's posts are audited too
 });
 /** Device audit entries (follow / unfollow): actor = this device as `device` — never an admin, super admin or system. */
 
@@ -289,14 +308,14 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
   masjids: {
     admin: {
       // `pilot` is the Super Admin's own note (T9.8, DECISIONS #220): a masjid admin never reads it.
-      find: { filter: own('_id'), hidden: ['pilot'] },
+      find: { filter: belongs('_id'), hidden: ['pilot'] },
       update: { filter: own('_id'), writable: ADMIN_MASJID_FIELDS },
     },
     super: { find: S, insert: { check: noPilot }, update: { writable: SUPER_MASJID_FIELDS } },
   },
   masjid_stats: {
     device: { update: { writable: ['followers'] } },
-    admin: { find: { filter: own('_id') } },
+    admin: { find: { filter: belongs('_id') } },
     super: { find: S },
   },
   admin_users: {
@@ -333,7 +352,7 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
   },
   masjid_timings: {
     admin: {
-      find: { filter: own('_id') },
+      find: { filter: belongs('_id') },
       insert: { filter: own('_id') },
       update: { filter: own('_id'), writable: TIMING_WRITABLE },
       delete: { filter: own('_id') },
@@ -351,10 +370,11 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
   },
   items: {
     admin: {
-      find: { filter: own('masjid_id'), redact: removedRedaction },
-      insert: { filter: own('masjid_id'), check: itemCheck },
+      // A member also reads the masjid's daily posts, whoever sent them: the suggestion must not repeat one (B6).
+      find: { filter: (ctx) => posts(ctx, [theirPosts(ctx), { type: 'daily_content' }]), redact: removedRedaction },
+      insert: { filter: (ctx) => posts(ctx, [theirPosts(ctx)]), check: itemCheck },
       update: {
-        filter: (ctx) => ({ ...own('masjid_id')(ctx), ...notTakenDown }),
+        filter: (ctx) => ({ ...posts(ctx, [theirPosts(ctx)]), ...notTakenDown }),
         writable: ITEM_WRITABLE,
         check: itemCheck,
       },
@@ -504,14 +524,14 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
   // The publish transaction runs as the admin: it counts the notification and writes the pending outbox job (DECISIONS #9,
   // #115). Jobs are insert-only and start pending; only the quota's `count` ever changes.
   notification_jobs: {
-    admin: { find: { filter: own('masjid_id') }, insert: { filter: own('masjid_id'), check: pendingJob } },
+    admin: { find: { filter: own('masjid_id') }, insert: { filter: belongs('masjid_id'), check: pendingJob } },
     super: { find: S },
   },
   push_quota_usage: {
     admin: {
-      find: { filter: own('masjid_id') },
-      insert: { filter: own('masjid_id'), check: quotaCount },
-      update: { filter: own('masjid_id'), writable: ['count'], check: quotaCount },
+      find: { filter: belongs('masjid_id') },
+      insert: { filter: belongs('masjid_id'), check: quotaCount },
+      update: { filter: belongs('masjid_id'), writable: ['count'], check: quotaCount },
     },
     super: { find: S },
   },
@@ -590,7 +610,7 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
   v_pub_contacts: viewCells(),
   v_pub_beneficiaries: viewCells(),
   // Counts for push audiences without device ids (02 §4.2) — admins see only their own masjids.
-  v_admin_follow_audience: { admin: { find: { filter: own('masjid_id') } }, super: { find: S } },
+  v_admin_follow_audience: { admin: { find: { filter: belongs('masjid_id') } }, super: { find: S } },
 };
 
 /**

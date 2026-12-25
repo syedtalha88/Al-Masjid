@@ -1,0 +1,56 @@
+{
+  "collections": [
+    {
+      "name": "masjid_admins",
+      "jsonSchema": {
+        "bsonType": "object",
+        "required": ["_id", "masjid_id", "admin_id", "role", "added_by", "created_at"],
+        "additionalProperties": false,
+        "properties": {
+          "_id": {
+            "bsonType": "binData"
+          },
+          "masjid_id": {
+            "bsonType": "binData"
+          },
+          "admin_id": {
+            "bsonType": "binData"
+          },
+          "role": {
+            "bsonType": "string",
+            "enum": ["owner", "editor", "member"]
+          },
+          "added_by": {
+            "bsonType": "binData"
+          },
+          "created_at": {
+            "bsonType": "date"
+          }
+        }
+      },
+      "indexes": [
+        {
+          "name": "masjid_admin_unique",
+          "key": {
+            "masjid_id": {
+              "$numberInt": "1"
+            },
+            "admin_id": {
+              "$numberInt": "1"
+            }
+          },
+          "unique": true
+        },
+        {
+          "name": "admin",
+          "key": {
+            "admin_id": {
+              "$numberInt": "1"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "views": []
+}

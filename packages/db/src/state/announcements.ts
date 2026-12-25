@@ -8,7 +8,7 @@ import type { Document, UUID } from 'mongodb';
 
 import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { contentWrite, StateError, writeAudit } from '../effects.ts';
-import { requireOwnMasjid } from '../repos/admin.ts';
+import { requireMasjidMember } from '../repos/admin.ts';
 import { arrayOf, need, numberOf, oneOf } from '../repos/read.ts';
 import { TEMPLATE_PARAM_TYPE } from '../schema/enums.ts';
 import type { Scope } from '../scope.ts';
@@ -127,7 +127,7 @@ export async function publishAnnouncement(
     readonly now?: Date | undefined;
   },
 ): Promise<AnnouncementPublished> {
-  requireOwnMasjid(scope, input.masjidId);
+  requireMasjidMember(scope, input.masjidId);
   if (scope.kind !== 'admin') throw new StateError('FORBIDDEN');
   const adminId = scope.adminId;
   const now = input.now ?? new Date();
