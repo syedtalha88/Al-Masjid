@@ -17,9 +17,32 @@
 | 07 | Qibla compass | **DONE — owner checks pending** (13 Nov 2026, DECISIONS #162): security review #167, phase-verifier FAIL → fixed (#169), e2e 12/12 on Pixel 7 + iPhone 14; CI + staging with the merge into `main`. Waiting: O29 (mihrab check) | [final](reports/PHASE_07_REPORT.md) | – |
 | 08 | Moderation, grievance, legal pages, QR posters | **DONE — owner checks pending** (15 Nov 2026, DECISIONS #162, #182 bare-minimum close): CI green on `ci/phase-08` `84e3f37` (run 43621150271); merged into `main` `1caf675` (owner chose merge before O59). Waiting: **O59** (Atlas roles, now), O53, then O51, O54, O56–O58 | [final](reports/PHASE_08_REPORT.md) | – |
 | D | **Demo readiness** (`docs/plans/DEMO_READINESS.md`) — client demo on an installed phone **19 Dec 2026** | **IN PROGRESS** (DECISIONS #202) — D1–D6, D8 done; **D7 done locally** (e2e fixes `d83d4ae`, security review fixed `cb5c11d` #205, bayans `691f038`, visual baselines `a81c149`); D9 script written (`owner/DEMO_SCRIPT.md`) — merge → staging waits for **O60** — see CHECKPOINT 19 Dec ~02:40 | – | – |
-| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 open again (#247: staging scan O107, O105, O109); T9.8 done, T9.4 done (phone run = O81), T9.5 done on Claude Code's side (owner: O83 – O91), T9.2 and T9.3 measured (open: #235, F98, O96), T9.7 done on Claude Code's side (owner: O97 – O103), T9.6 + T9.9 prepared (owner: O104 – O106) | – | – |
+| 09 | Hardening, Play Store & pilot launch | **IN PROGRESS** — owner's list of 25 Dec (#250 to #255) built, checks and release open; — resumed 23 Dec 2026 on the owner's word (demo hold #202 over); started 14 Dec 2026 (#184); T9.1 open again (#247: staging scan O107, O105, O109); T9.8 done, T9.4 done (phone run = O81), T9.5 done on Claude Code's side (owner: O83 – O91), T9.2 and T9.3 measured (open: #235, F98, O96), T9.7 done on Claude Code's side (owner: O97 – O103), T9.6 + T9.9 prepared (owner: O104 – O106) | – | – |
 
-## ▶ CHECKPOINT 25 Dec 2026, 14:25 IST — START HERE (newest; the blocks below are older history)
+## ▶ CHECKPOINT 25 Dec 2026, 21:45 IST — START HERE (newest; the blocks below are older history)
+
+Stopped on the owner's word. No timers, no helper, no background job running. The owner gave a list of changes to do **before** the rest of Phase 9; all nine are built, **the checks before the push are not done**.
+
+- **State:** `feat/phase-09`, last code commit **4b82f92a**, then this checkpoint; pushed to `feat/phase-09` only (starts no CI). `main` = `ci/phase-09` = 95c766dc, which staging runs. Clean tree except the owner's `.claude/settings.json`. No stash.
+- **Done (the owner's list, one commit each):**
+  - e68440b8 (#250) a map link that only names a place · b2c00364 (#251) masjid QR on the admin Home, "Needy people" as fourth quick action, "Community care" card gone, "Ask questions" first · 56ca8e90 (#252) three choices for a notice
+  - cedaeff7 (#253, migration 0038) role "Community member": posts only, sees and changes only their own posts
+  - bbb20162 (#254, migration 0039) dua of the day, on top of the musalli Home · 9086f667 (#255) steps when the phone doesn't ask for notifications, camera or microphone (`@mc/ui/permission`) · 4b82f92a e2e for both
+- **Last checks:** green per item: the affected unit and component tests; db `policy`, `migrations`, `daily`, `library`; api `tenant-isolation`, `template-routes`, `admin-masjid`, `super-map-link`; `i18n:check`; OpenAPI regenerated; typecheck of the root and all changed packages; lint in the commit hooks.
+  **Not run:** a complete `verify:quick` (first try red on a type in an e2e file, fixed in 4b82f92a; the second was stopped early, no result), `test:coverage`, the full `db:test` and api `test:int` (`profile.int` may need a change near line 128, where it unsets `follow_code`), **every e2e and visual spec**, `size`. **The security review of 8fb6451a..4b82f92a was started and stopped without a result.**
+- **Local environment:** Docker Desktop and the stack `mc-dev-*` run, but with images from before these changes: `pnpm stack:up:test` first, and `pnpm db:reset` for migrations 0038 and 0039. Only about 3.5 GB of memory was free: one heavy job at a time, `TURBO_CONCURRENCY=2` (1 for coverage).
+- **NEXT, in this order:**
+  1. Gate of CLAUDE.md §4.2, whole. e2e at least: admin `daily`, `notice`, `screens`, `usability`, `voice-recording`, `community-member` (never run), `notifications.push` (project `push`); app `settings`, `home`, `onboarding`, `follow`; `scan.scan` (project `scan`). Then `pnpm test:visual`: Home, Settings → Notifications and the masjid pages may have changed on purpose.
+  2. `security-reviewer` on `8fb6451a..HEAD`, mainly the member role (routes without `members: true`, repositories, policy, a member who is owner elsewhere, role and session after a removal) and the server's fetch of map links. Fix the findings.
+  3. **One push** to `ci/phase-09`; when green, `main` (staging). No host-layer step and no new Atlas role: `infra/` is unchanged.
+  4. On staging: the health version, then ask the owner for O112.
+  5. Then the Phase 9 list of the 14:25 block below, "NEXT": **H1, H2, H3**, F88, F102 + F87, F78, F105 to F108, Android package name, F116, phase-end protocol. Already looked at for H1: `createInvite` (`packages/db/src/state/admins.ts:264`) and `registerCredential` (`packages/db/src/state/auth.ts:227`) check only `status`; `addMembership` clears `removed_at`, so refusing while it is set doesn't block coming back.
+     H3: the sweep would go beside `adminSessions` in `packages/db/src/state/retention.ts`.
+- **To tell the owner with the release:** "Ask questions" shows only where the masjid lists contacts for the person's Brother/Sister choice · a dua request takes one tap more · hand-written notices are not translated · community members count in the 5 admins of a masjid, and a role is changed by removing and inviting again.
+- **Next free numbers:** DECISIONS #256, migration 0040, F119, O113.
+- **Needs you:** **O83, its last command**, then **O74** · **O79** · **O89** · **O104 part 1** · O97 · O94 and O107 · O109 · O111 · after the next release O112. All others: `owner/MY_PENDING_TASKS.md`.
+
+## ▶ 25 Dec 2026, 14:25 IST — the block before (its NEXT list is still valid, after the steps above)
 
 Soft stop on the owner's word (10:30). **Night mode is off, no timers, no helper running.** Details of the night before the last: the 04:51 block at the top of `docs/progress-archive/HANDOFFS_2026-11_to_12.md`.
 
@@ -352,6 +375,7 @@ resume point from before the demo hold is there: the 14 Dec 2026 block ("next T9
 | O109 | **Two-step login on every owner account** | T9.1 (MFA) | 45 min | before the pilot |
 | O110 | **Five notifications after flight mode** on an Android phone | F109 (pushes that waited; only tested with the test tool) | 5 min | the later pass, with O38 |
 | O111 | **Decide with the lawyer: when do name, phone and e-mail go for an admin who asked for deletion?** (#249: A one year, B 180 days, C at once; A recommended until the lawyer has answered) | F84 | 5 min | with O55, before the launch |
+| O112 | **Try the changes of 25 Dec on staging:** a real Google Maps link, and the permission steps on both phones | #250, #255 (no real short link was tried; the iPhone steps are not confirmed by an Apple page) | 15 min | after the next release |
 
 ## Current phase task checklist
 
@@ -804,6 +828,8 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | F114 | F113, 25 Dec 2026 | **Scope of the rule "no other payee in a text" (04 R1).** Review it together with #160 and the log scrubber (`packages/shared/src/observability/scrub.ts`) | Before the pilot |
 | F115 | CI on `main`, 25 Dec 2026 | **Split the CI job "Build · budgets · images · e2e · Lighthouse"** into independent jobs that run at the same time (for example visual, Pixel 7, iPhone 14). It takes 71 to 74 minutes when green; the limit was raised from 75 to 100 | Before the pilot |
 | F116 | Nightly run 51702090956, 25 Dec 2026 | **Is the push from Home to Masjid Detail slower than before?** `e2e/app/screens.perf.spec.ts:64` was red: longest task 69 to 95 ms, most of it in the tap handler (input:click 29 to 49 ms) and UpdateLayoutTree. The same code in CI run 51680287026: 41 to 61 ms, passed; ad95d3c7 in run 51505825475: 35 to 43 ms. Probably a slower runner, but a small slowdown between ad95d3c7 and 36086094 is not ruled out: compare the two builds in short pairs taken in turns (#241) | Before the pilot |
+| F117 | #252, 25 Dec 2026 | **The dropped notice templates are still in existing databases** (old notices need them), so the Super Admin's template list on staging still shows them although masjids are not offered them. Hide or archive them there | Phase 9, low |
+| F118 | #255, 25 Dec 2026 | **Location (Qibla) has no steps yet** when the phone doesn't ask; it still has one sentence. Add `location` to `PermissionSteps` once it is checked where an installed Android app keeps that setting | Phase 9, low |
 | F75 | Phase 06 verifier (#167) | Admin B10 visual baselines (visual suite is musalli-only; admin screens use per-locale attachments + axe); LOW polish: oEmbed read through Zod, `Intl.ListFormat` for the missing-fields list (Urdu "،"), focus after Play, play-glyph size from tokens, pin the 31st lookup in the 30/hour test | Phase 9 polish |
 | F72 | #165 L12 — `sandbox` on the bayan iframe | Add `allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox` once real-device checks show playback, fullscreen and "Watch on YouTube" still work | Phase 9 hardening — **re-targeted 14 Dec 2026:** enable after the owner's real-device playback check (owner verification pass, #183) |
 | F73 | ~~#165 L13 — removed posts' media deliverable during preservation~~ — **closed 13 Nov 2026 (#171)** | Make removed items' media undeliverable at removal (Cloudinary access control or private type) and purge the CDN then, keeping the copy for 180 days | Phase 8 T8.2 |
@@ -813,6 +839,7 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 
 | Date | Phase/Task | Summary |
 |---|---|---|
+| 2026-12-25 | 09 / owner's list | Nine changes before the rest of Phase 9 (#250 to #255), built and committed on `feat/phase-09`, not released. Next: full gate with e2e, security review, one push, then H1 to H3 |
 | 2026-12-25 | 09 / night mode | 24 Dec 23:10 to 25 Dec 10:30: uploads finished and reviewed (#247) · L1, L2, L4 · both causes of the red CI · push rework (F109) · F99, F111, F113 (#248, #160) · F84 with G1 to G5 (#249) · `main` twice fast-forwarded after a green CI, now 4602c31f · owner: O83, O95, O98, O104 part 2. Next: CI of F84, merge, H1 to H3, F88 |
 | 2026-12-24 | 09 / review fixes | Night mode 17:15 to 18:45, stopped by the owner: security review of 6156808a..a6180cf8 (no HIGH), three MEDIUM about uploads fixed b16c7d8d, a100c1e5 (#247); CI on ad95d3c7 completely green. Next: finish the checks of a100c1e5, L1, L2, L4, merge. |
 | 2026-12-14 | 09 / start + T9.1 | Owner tasks split setup-now / checks-later (#183); O59 PASS 17/17; Phase 9 started (#184). T9.1: F66 default per-route IP limit (#185), F62 abortable jobs (#186), F63 Retry-After (#187), F70 `payment_live` + migrations 0028/0029 (#188, owner O60) + person-bound needy ciphertext + `mc/db-repos` (#189), audit: mongodb 7.9.1 + cross-spawn (#190), F77 (#191), web-push 4.0.0 (#192), F68 QR photos refused with zxing-wasm 3.1.8 (#193), ASVS L2 checklist + abuse tests docs. db int 449, api int 549. |
