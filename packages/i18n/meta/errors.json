@@ -11,6 +11,9 @@
   "ITEM_NOT_FOUND": {
     "context": "A shared or notified post was deleted, removed or is not for this audience; calm wording"
   },
+  "EMAIL_TAKEN": {
+    "context": "The address is on another admin account; that may be the reader's own old account, removed from its masjid"
+  },
   "TURNSTILE_FAILED": {
     "context": "Bot check during first-run registration failed; ask to try again"
   }

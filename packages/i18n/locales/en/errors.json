@@ -31,7 +31,7 @@
   "UNSUSPEND_REQUIREMENTS": "This masjid needs an active owner or editor before it can be shown again. Add one and wait until they have logged in.",
   "UNDERTAKING_REQUIRED": "Please read and accept the admin undertaking first.",
   "CODE_INVALID": "That code didn’t work. Check the latest e-mail, or ask for a new code.",
-  "EMAIL_TAKEN": "Another admin already logs in with this e-mail address. Please use a different one.",
+  "EMAIL_TAKEN": "This e-mail address already belongs to an admin account, maybe an older one. Please use a different one.",
   "REGISTRATION_EXPIRED": "Please confirm your e-mail again — the confirmation lasts 30 minutes.",
   "REGISTRATION_OPEN": "You have already sent a request with this e-mail. We will e-mail you when it is decided.",
   "REGISTRATIONS_FULL": "We are checking many requests right now. Please try again tomorrow.",

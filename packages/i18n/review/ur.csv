@@ -1439,7 +1439,7 @@ errors,ACTIVATION_REQUIREMENTS,This masjid needs an active owner or editor who h
 errors,UNSUSPEND_REQUIREMENTS,This masjid needs an active owner or editor before it can be shown again. Add one and wait until they have logged in.,مسجد کو دوبارہ دکھانے سے پہلے ایک فعال مالک یا ایڈیٹر چاہیے۔ پہلے انہیں شامل کریں اور ان کے لاگ اِن کرنے تک انتظار کریں۔,no
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,براہِ کرم پہلے ایڈمن عہد نامہ پڑھ کر قبول کریں۔,no
 errors,CODE_INVALID,"That code didn’t work. Check the latest e-mail, or ask for a new code.",یہ کوڈ کام نہیں کیا۔ سب سے نیا ای میل دیکھیں، یا نیا کوڈ مانگیں۔,no
-errors,EMAIL_TAKEN,Another admin already logs in with this e-mail address. Please use a different one.,اس ای میل پتے سے کوئی دوسرا ایڈمن پہلے سے لاگ اِن کرتا ہے۔ براہِ کرم کوئی دوسرا پتہ استعمال کریں۔,no
+errors,EMAIL_TAKEN,"This e-mail address already belongs to an admin account, maybe an older one. Please use a different one.",یہ ای میل پتہ پہلے سے کسی ایڈمن اکاؤنٹ کا ہے، شاید کسی پرانے اکاؤنٹ کا۔ براہِ کرم کوئی دوسرا پتہ استعمال کریں۔,no
 errors,REGISTRATION_EXPIRED,Please confirm your e-mail again — the confirmation lasts 30 minutes.,براہِ کرم اپنا ای میل دوبارہ تصدیق کریں — تصدیق 30 منٹ تک رہتی ہے۔,no
 errors,REGISTRATION_OPEN,You have already sent a request with this e-mail. We will e-mail you when it is decided.,آپ اس ای میل سے پہلے ہی درخواست بھیج چکے ہیں۔ فیصلہ ہونے پر ہم آپ کو ای میل کریں گے۔,no
 errors,REGISTRATIONS_FULL,We are checking many requests right now. Please try again tomorrow.,ابھی ہم بہت سی درخواستیں جانچ رہے ہیں۔ براہِ کرم کل دوبارہ کوشش کریں۔,no

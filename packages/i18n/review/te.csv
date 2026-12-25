@@ -1439,7 +1439,7 @@ errors,ACTIVATION_REQUIREMENTS,This masjid needs an active owner or editor who h
 errors,UNSUSPEND_REQUIREMENTS,This masjid needs an active owner or editor before it can be shown again. Add one and wait until they have logged in.,"మస్జిద్‌ను మళ్లీ చూపించే ముందు ఒక యాక్టివ్ యజమాని లేదా ఎడిటర్ ఉండాలి. ముందుగా వారిని జోడించి, వారు లాగిన్ అయ్యే వరకు వేచి ఉండండి.",no
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,దయచేసి ముందుగా అడ్మిన్ హామీ పత్రాన్ని చదివి అంగీకరించండి.,no
 errors,CODE_INVALID,"That code didn’t work. Check the latest e-mail, or ask for a new code.","ఈ కోడ్ పని చేయలేదు. తాజా ఈ-మెయిల్ చూడండి, లేదా కొత్త కోడ్ అడగండి.",no
-errors,EMAIL_TAKEN,Another admin already logs in with this e-mail address. Please use a different one.,ఈ ఈ-మెయిల్ చిరునామాతో మరో అడ్మిన్ ఇప్పటికే లాగిన్ అవుతున్నారు. దయచేసి వేరే చిరునామా వాడండి.,no
+errors,EMAIL_TAKEN,"This e-mail address already belongs to an admin account, maybe an older one. Please use a different one.","ఈ ఈ-మెయిల్ చిరునామా ఇప్పటికే ఒక అడ్మిన్ ఖాతాకు చెందినది, అది పాత ఖాతా కావచ్చు. దయచేసి వేరే చిరునామా వాడండి.",no
 errors,REGISTRATION_EXPIRED,Please confirm your e-mail again — the confirmation lasts 30 minutes.,దయచేసి మీ ఈ-మెయిల్‌ను మళ్లీ నిర్ధారించండి — నిర్ధారణ 30 నిమిషాలు ఉంటుంది.,no
 errors,REGISTRATION_OPEN,You have already sent a request with this e-mail. We will e-mail you when it is decided.,మీరు ఈ ఈ-మెయిల్‌తో ఇప్పటికే అభ్యర్థన పంపారు. నిర్ణయం తీసుకున్నప్పుడు మీకు ఈ-మెయిల్ చేస్తాము.,no
 errors,REGISTRATIONS_FULL,We are checking many requests right now. Please try again tomorrow.,ప్రస్తుతం మేము చాలా అభ్యర్థనలను తనిఖీ చేస్తున్నాము. దయచేసి రేపు మళ్లీ ప్రయత్నించండి.,no

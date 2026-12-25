@@ -44,7 +44,8 @@ They asked by phone or e-mail? Send them there. They can't log in any more? Then
 3. The masjid → **Admins** → the person → **Remove from masjid** ★. Repeat it for every masjid in the request. The last one also logs them out everywhere and ends all their logins.
    The question must say **asked on …**. It says that there is no open request? Then they took it back: don't remove them.
    Are they also listed as an **Ilm contact** that everybody can see? That entry stays. The masjid has to remove it (**Ilm contacts** → the person → remove); if it doesn't, suspend ★ the masjid as described above.
-4. The request now stands under **Done**. Their name and phone number are deleted by themselves **one year** later. They want it now? Ask your lawyer if we may, and then Claude Code. Don't promise it.
+4. The request now stands under **Done**. Their name, phone number and e-mail address are deleted by themselves **one year** later. They want it now? Ask your lawyer if we may, and then Claude Code. Don't promise it.
+   Until then the e-mail address stays taken: with a new account, or when they register a masjid, the app says that it already belongs to an admin account. They use another address or a passkey. (How long all this stays is your open decision O111.)
 
 What stays: the record of who did what (2 years) and removed posts (180 days). The law asks for it.
 

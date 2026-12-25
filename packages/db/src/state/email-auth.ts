@@ -117,7 +117,7 @@ export async function completeEmailLogin(
  *
  * @param input.adminId - the admin the e-mailed code was issued for (must own the invite).
  * @throws StateError INVITE_INVALID (unknown / used / expired invite, wrong purpose or role, disabled or removed admin —
- *   uniform, 04 R3), EMAIL_TAKEN (another admin signs in with this address), FORBIDDEN (not the public or system scope).
+ *   uniform, 04 R3), EMAIL_TAKEN (the address is on another admin's record, a removed one's too), FORBIDDEN (not the public or system scope).
  */
 export async function acceptInviteWithEmail(
   handle: DbHandle,
@@ -346,7 +346,7 @@ export async function completeEmailStepUp(
  * Sets the signed-in masjid admin's sign-in address after they proved it with a code (replaces an earlier one).
  *
  * @param input.emailEnc - the address encrypted with the field key ring (`v1:` format).
- * @throws StateError EMAIL_TAKEN (another admin uses it), SESSION_INVALID (the session has ended), FORBIDDEN (not a masjid
+ * @throws StateError EMAIL_TAKEN (on another admin's record, a removed one's too), SESSION_INVALID (the session has ended), FORBIDDEN (not a masjid
  *   admin scope / not active).
  */
 export async function setSignInEmail(
