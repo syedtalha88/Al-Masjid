@@ -16139,7 +16139,7 @@
     },
     "/api/super/masjids/{id}/activate": {
       "post": {
-        "summary": "Activate (needs an active admin who accepted the undertaking, and all five jamaat times)",
+        "summary": "Activate (needs an active owner or editor who accepted the undertaking, and all five jamaat times)",
         "tags": [
           "super"
         ],
@@ -16207,7 +16207,7 @@
     },
     "/api/super/masjids/{id}/unsuspend": {
       "post": {
-        "summary": "★ Unsuspend with a reason",
+        "summary": "★ Unsuspend with a reason (needs an active owner or editor)",
         "tags": [
           "super"
         ],

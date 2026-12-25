@@ -271,7 +271,14 @@ describe('masjids', () => {
     expect(await errorCode(changeMasjidStatus(h(), superNow(), { masjidId: id, transition: 'activate' }))).toBe(
       'INVALID_TRANSITION',
     );
-    await changeMasjidStatus(h(), superNow(), { masjidId: id, transition: 'unsuspend' });
+    // Back only with someone who can run it: here only the community member is active (DECISIONS #253).
+    const back = () => errorCode(changeMasjidStatus(h(), superNow(), { masjidId: id, transition: 'unsuspend' }));
+    await raw('admin_users').updateOne({ _id: adminId }, { $set: { status: 'disabled' } });
+    expect(await back()).toBe('UNSUSPEND_REQUIREMENTS');
+    expect(await raw('masjids').findOne({ _id: id })).toMatchObject({ status: 'suspended' });
+    // A newer undertaking doesn't keep the masjid away: its owner is asked for it at the next login.
+    await raw('admin_users').updateOne({ _id: adminId }, { $set: { status: 'active', undertaking_version: 'old-0' } });
+    expect(await back()).toBe('ok');
     await changeMasjidStatus(h(), superNow(), { masjidId: id, transition: 'delete' });
     const deleted = await raw('masjids').findOne({ _id: id });
     expect(deleted).toMatchObject({ status: 'deleted' });

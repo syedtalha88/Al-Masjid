@@ -1432,7 +1432,8 @@ errors,NOT_MEMBER,This person is not an admin of this masjid.,ఈ వ్యక�
 errors,LAST_OWNER,This person is the only owner of this masjid who can log in. First add another owner and wait until they have logged in.,"ఈ మస్జిద్ యజమానులలో లాగిన్ కాగలిగేది ఈ వ్యక్తి ఒక్కరే. ముందుగా మరో యజమానిని జోడించి, వారు లాగిన్ అయ్యే వరకు వేచి ఉండండి.",no
 errors,DELETION_REQUEST_WITHDRAWN,This person took the request back and wants to keep the account. Nobody was removed. Close this and open the person again.,"ఈ వ్యక్తి అభ్యర్థనను వెనక్కి తీసుకున్నారు, ఖాతాను ఉంచాలనుకుంటున్నారు. ఎవరినీ తీసేయలేదు. దీన్ని మూసి, ఆ వ్యక్తిని మళ్లీ తెరవండి.",no
 errors,INVALID_TRANSITION,This change isn’t possible right now.,ఈ మార్పు ప్రస్తుతం సాధ్యం కాదు.,no
-errors,ACTIVATION_REQUIREMENTS,This masjid needs an active admin who has accepted the undertaking before it can go live.,మస్జిద్‌ను ప్రారంభించే ముందు హామీ పత్రాన్ని అంగీకరించిన ఒక యాక్టివ్ అడ్మిన్ ఉండాలి.,no
+errors,ACTIVATION_REQUIREMENTS,This masjid needs an active owner or editor who has accepted the undertaking before it can go live.,మస్జిద్‌ను ప్రారంభించే ముందు హామీ పత్రాన్ని అంగీకరించిన ఒక యాక్టివ్ యజమాని లేదా ఎడిటర్ ఉండాలి.,no
+errors,UNSUSPEND_REQUIREMENTS,This masjid needs an active owner or editor before it can be shown again. Add one first.,మస్జిద్‌ను మళ్లీ చూపించే ముందు ఒక యాక్టివ్ యజమాని లేదా ఎడిటర్ ఉండాలి. ముందుగా వారిని జోడించండి.,no
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,దయచేసి ముందుగా అడ్మిన్ హామీ పత్రాన్ని చదివి అంగీకరించండి.,no
 errors,CODE_INVALID,"That code didn’t work. Check the latest e-mail, or ask for a new code.","ఈ కోడ్ పని చేయలేదు. తాజా ఈ-మెయిల్ చూడండి, లేదా కొత్త కోడ్ అడగండి.",no
 errors,EMAIL_TAKEN,Another admin already logs in with this e-mail address. Please use a different one.,ఈ ఈ-మెయిల్ చిరునామాతో మరో అడ్మిన్ ఇప్పటికే లాగిన్ అవుతున్నారు. దయచేసి వేరే చిరునామా వాడండి.,no
@@ -1488,7 +1489,7 @@ errors,PAYMENT_UNCHANGED,These are already the payment details shown to everyone
 errors,PAYMENT_OWNER_ONLY,Only an owner of the masjid can ask to change the UPI details.,UPI వివరాలను మార్చమని మసీదు యజమాని మాత్రమే అడగగలరు.,no
 errors,PAYMENT_REQUEST_OPEN,A change is already waiting. You can ask again once it is decided.,ఒక మార్పు ఇప్పటికే వేచి ఉంది. దానిపై నిర్ణయం వచ్చాక మళ్ళీ అడగండి.,no
 errors,PAYMENT_NOTICE_UNAVAILABLE,"Activate the “Payment details updated” notice template first, so followers are told about the change.","ముందుగా “చెల్లింపు వివరాలు మారాయి” నోటీసు టెంప్లేట్‌ను యాక్టివేట్ చేయండి, తద్వారా ఫాలోవర్లకు మార్పు తెలుస్తుంది.",no
-errors,PAYMENT_DETAILS_IN_TEXT,Please remove the UPI ID or payment link from the text. Followers pay only to the masjid's verified UPI details.,దయచేసి టెక్స్ట్ నుండి UPI ID లేదా చెల్లింపు లింక్‌ను తీసివేయండి. ఫాలోవర్లు మస్జిద్ ధృవీకరించిన UPI వివరాలకు మాత్రమే చెల్లిస్తారు.,no
+errors,PAYMENT_DETAILS_IN_TEXT,"Please remove the UPI ID or payment link from the text. Followers pay only to the masjid's verified UPI details. If you wrote @ for “at”, use the word instead.","దయచేసి టెక్స్ట్ నుండి UPI ID లేదా చెల్లింపు లింక్‌ను తీసివేయండి. ఫాలోవర్లు మస్జిద్ ధృవీకరించిన UPI వివరాలకు మాత్రమే చెల్లిస్తారు. @ ను “వద్ద” అనే అర్థంలో రాసి ఉంటే, దాని బదులు పదాన్ని రాయండి.",no
 errors,PAYMENT_NOT_FOUND,This payment request no longer exists.,ఈ చెల్లింపు అభ్యర్థన ఇప్పుడు లేదు.,no
 errors,PAYMENT_NOT_PENDING,This request was already decided.,ఈ అభ్యర్థనపై ఇప్పటికే నిర్ణయం జరిగింది.,no
 errors,PAYMENT_REQUESTER_REMOVED,"The admin who asked no longer has access, so this request was stopped.","అడిగిన అడ్మిన్‌కు ఇప్పుడు యాక్సెస్ లేదు, కాబట్టి ఈ అభ్యర్థన ఆపివేయబడింది.",no

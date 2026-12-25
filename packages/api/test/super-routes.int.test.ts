@@ -4,7 +4,7 @@
 // UNDERTAKING_REQUIRED for masjid-admin writes.
 import { randomBytes } from 'node:crypto';
 
-import { type DbHandle, idText, isId, publicScope } from '@mc/db';
+import { type DbHandle, idText, isId, newId, parseId, publicScope } from '@mc/db';
 import { runMigrations } from '@mc/db/migrate';
 import { MIGRATIONS } from '@mc/db/migrations';
 import { registerCredential } from '@mc/db/state';
@@ -245,6 +245,23 @@ describe('/api/super role guard (04 §5)', () => {
 });
 
 describe('onboarding (T1.11 acceptance, API level)', () => {
+  it('refusals have a code the screens can explain: a UPI ID in a name or address, nobody to run a suspended masjid', async () => {
+    const pay = 'Test, pay other.person@okexample';
+    const made = await asSuper('post', '/masjids').send({ ...MASJID, name: pay });
+    expect(made.body).toMatchObject({ status: 400, code: 'PAYMENT_DETAILS_IN_TEXT' });
+    const { id } = (await asSuper('post', '/masjids').send(MASJID)).body as { id: string };
+    const changed = await asSuper('patch', `/masjids/${id}`).send({ address: pay });
+    expect(changed.body).toMatchObject({ status: 400, code: 'PAYMENT_DETAILS_IN_TEXT' });
+
+    const suspended = await t()
+      .db.collection<{ _id: ReturnType<typeof newId> }>('masjids')
+      .updateOne({ _id: parseId(id) ?? newId() }, { $set: { status: 'suspended' } });
+    expect(suspended.modifiedCount).toBe(1);
+    await stepUp();
+    const back = await asSuper('post', `/masjids/${id}/unsuspend`).send({ reason: 'Test reason' });
+    expect(back.body).toMatchObject({ status: 409, code: 'UNSUSPEND_REQUIREMENTS' });
+  });
+
   it('create masjid → create admin → invite → register → undertaking → activate → publicly visible; all audited', async () => {
     const created = await asSuper('post', '/masjids').send({ ...MASJID, nameI18n: { ur: 'ٹیسٹ مسجد' } });
     expect(created.status).toBe(201);

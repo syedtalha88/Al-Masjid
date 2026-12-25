@@ -514,10 +514,16 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
           'super',
           'post',
           '/masjids/:id/activate',
-          'Activate (needs an active admin who accepted the undertaking, and all five jamaat times)',
+          'Activate (needs an active owner or editor who accepted the undertaking, and all five jamaat times)',
         ],
         ['suspend', 'super_step_up', 'post', '/masjids/:id/suspend', '★ Suspend with a reason'],
-        ['unsuspend', 'super_step_up', 'post', '/masjids/:id/unsuspend', '★ Unsuspend with a reason'],
+        [
+          'unsuspend',
+          'super_step_up',
+          'post',
+          '/masjids/:id/unsuspend',
+          '★ Unsuspend with a reason (needs an active owner or editor)',
+        ],
         ['delete', 'super_step_up', 'delete', '/masjids/:id', '★ Delete (soft; retention applies)'],
       ] as const
     ).map(([transition, auth, method, path, summary]) =>

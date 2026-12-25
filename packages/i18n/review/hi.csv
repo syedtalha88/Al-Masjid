@@ -1432,7 +1432,8 @@ errors,NOT_MEMBER,This person is not an admin of this masjid.,यह व्य�
 errors,LAST_OWNER,This person is the only owner of this masjid who can log in. First add another owner and wait until they have logged in.,यह व्यक्ति इस मस्जिद का अकेला मालिक है जो लॉग इन कर सकता है। पहले दूसरा मालिक जोड़ें और उसके लॉग इन करने तक रुकें।,no
 errors,DELETION_REQUEST_WITHDRAWN,This person took the request back and wants to keep the account. Nobody was removed. Close this and open the person again.,इस व्यक्ति ने अनुरोध वापस ले लिया है और खाता रखना चाहता है। किसी को नहीं हटाया गया। इसे बंद करें और व्यक्ति को फिर से खोलें।,no
 errors,INVALID_TRANSITION,This change isn’t possible right now.,यह बदलाव अभी नहीं हो सकता।,no
-errors,ACTIVATION_REQUIREMENTS,This masjid needs an active admin who has accepted the undertaking before it can go live.,मस्जिद चालू करने से पहले एक सक्रिय एडमिन चाहिए जिसने वचन-पत्र स्वीकार किया हो।,no
+errors,ACTIVATION_REQUIREMENTS,This masjid needs an active owner or editor who has accepted the undertaking before it can go live.,मस्जिद चालू करने से पहले एक सक्रिय मालिक या संपादक चाहिए जिसने वचन-पत्र स्वीकार किया हो।,no
+errors,UNSUSPEND_REQUIREMENTS,This masjid needs an active owner or editor before it can be shown again. Add one first.,मस्जिद को फिर से दिखाने से पहले एक सक्रिय मालिक या संपादक चाहिए। पहले उन्हें जोड़ें।,no
 errors,UNDERTAKING_REQUIRED,Please read and accept the admin undertaking first.,कृपया पहले एडमिन वचन-पत्र पढ़कर स्वीकार करें।,no
 errors,CODE_INVALID,"That code didn’t work. Check the latest e-mail, or ask for a new code.","यह कोड काम नहीं किया। सबसे नया ई-मेल देखें, या नया कोड मांगें।",no
 errors,EMAIL_TAKEN,Another admin already logs in with this e-mail address. Please use a different one.,इस ई-मेल पते से कोई दूसरा एडमिन पहले से लॉग इन करता है। कृपया कोई दूसरा पता इस्तेमाल करें।,no
@@ -1488,7 +1489,7 @@ errors,PAYMENT_UNCHANGED,These are already the payment details shown to everyone
 errors,PAYMENT_OWNER_ONLY,Only an owner of the masjid can ask to change the UPI details.,UPI विवरण बदलने का अनुरोध सिर्फ़ मस्जिद के मालिक कर सकते हैं।,no
 errors,PAYMENT_REQUEST_OPEN,A change is already waiting. You can ask again once it is decided.,एक बदलाव पहले से इंतज़ार में है। उसका फ़ैसला होने के बाद फिर से माँगें।,no
 errors,PAYMENT_NOTICE_UNAVAILABLE,"Activate the “Payment details updated” notice template first, so followers are told about the change.","पहले “भुगतान विवरण बदला गया” सूचना टेम्पलेट चालू करें, ताकि फ़ॉलोअर्स को बदलाव की जानकारी मिले।",no
-errors,PAYMENT_DETAILS_IN_TEXT,Please remove the UPI ID or payment link from the text. Followers pay only to the masjid's verified UPI details.,कृपया टेक्स्ट से UPI ID या भुगतान लिंक हटाएँ। फ़ॉलोअर्स सिर्फ़ मस्जिद के सत्यापित UPI विवरण पर भुगतान करते हैं।,no
+errors,PAYMENT_DETAILS_IN_TEXT,"Please remove the UPI ID or payment link from the text. Followers pay only to the masjid's verified UPI details. If you wrote @ for “at”, use the word instead.","कृपया टेक्स्ट से UPI ID या भुगतान लिंक हटाएँ। फ़ॉलोअर्स सिर्फ़ मस्जिद के सत्यापित UPI विवरण पर भुगतान करते हैं। अगर आपने @ “पर” या “में” के लिए लिखा है, तो उसकी जगह शब्द लिखें।",no
 errors,PAYMENT_NOT_FOUND,This payment request no longer exists.,यह भुगतान अनुरोध अब मौजूद नहीं है।,no
 errors,PAYMENT_NOT_PENDING,This request was already decided.,इस अनुरोध पर पहले ही फ़ैसला हो चुका है।,no
 errors,PAYMENT_REQUESTER_REMOVED,"The admin who asked no longer has access, so this request was stopped.","माँगने वाले एडमिन की पहुँच अब नहीं है, इसलिए यह अनुरोध रोक दिया गया।",no
