@@ -253,3 +253,54 @@ test.describe('A16 for a first-time visitor', () => {
     await expect(screen(page).getByRole('heading', { level: 2, name: 'Children’s weekend class' })).toBeVisible();
   });
 });
+
+// DECISIONS #255: the browser refuses without a question; the app says how to allow it and goes on once it is allowed.
+test.describe('the phone does not ask for permission', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      let allowed = false;
+      const media = {
+        getUserMedia: () =>
+          allowed
+            ? Promise.resolve(document.createElement('canvas').captureStream())
+            : Promise.reject(new DOMException('refused', 'NotAllowedError')),
+      };
+      Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: media });
+      Object.defineProperty(navigator, 'permissions', {
+        configurable: true,
+        value: {
+          query: () => Promise.resolve(Object.assign(new EventTarget(), { state: allowed ? 'granted' : 'prompt' })),
+        },
+      });
+      // What the person does in the phone's settings.
+      Object.assign(window, {
+        allowInSettings: () => {
+          allowed = true;
+          document.dispatchEvent(new Event('visibilitychange'));
+        },
+      });
+    });
+  });
+
+  test('the scanner shows the steps, and starts when the camera was allowed meanwhile', async ({
+    page,
+    expectAxeClean,
+    capture,
+  }) => {
+    await page.goto(`${APP_URL}/scan`);
+    await page.getByRole('button', { name: 'Allow camera' }).click();
+    const steps = page.locator('[data-permission-steps="camera"]');
+    await expect(steps).toContainText('The camera isn’t allowed yet');
+    await expect(steps.getByRole('listitem').last()).toHaveText(/Come back here\.$/);
+    await expect(page.getByRole('button', { name: 'Enter code instead' })).toBeInViewport();
+    await expectAxeClean();
+    await capture('a4-camera-steps');
+    await steps.getByRole('button', { name: 'Try again' }).click(); // still refused: the steps stay
+    await expect(steps).toBeVisible();
+    await page.evaluate(() => {
+      (window as unknown as { allowInSettings: () => void }).allowInSettings(); // set by the init script above
+    });
+    await expect(steps).toHaveCount(0);
+    await expect(page.locator('video')).toBeVisible();
+  });
+});

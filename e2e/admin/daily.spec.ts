@@ -161,6 +161,24 @@ test.describe('B6 hadith / ayah publisher (T3.7)', () => {
       await admin.getByRole('button', { name: 'Done' }).click();
       await musalli.clock.fastForward('01:05');
       await expect(musalli.getByText(next, { exact: true })).toBeVisible();
+
+      // The dua of the day (DECISIONS #254): the third choice; it takes the top of the follower's Home.
+      const onHome = musalli.locator('[data-daily-today]');
+      await tile.click();
+      await admin.getByRole('radio', { name: 'Dua', exact: true }).click();
+      await expect(top.locator('[data-published-today]')).toHaveCount(0); // no dua yet today
+      await expect(suggestion.getByText(/^DEV-SAMPLE-\d{3}$/)).toBeVisible();
+      await admin.getByRole('button', { name: 'Use this' }).click();
+      await admin.getByRole('button', { name: 'Next: Preview' }).click();
+      await expect(admin.locator('[data-preview-locale]').getByText('Dua of the Day')).toBeVisible();
+      await admin.getByRole('switch', { name: 'Notify followers' }).click();
+      await admin.getByRole('button', { name: 'Publish', exact: true }).click();
+      await admin.getByRole('button', { name: 'Done' }).click();
+      await musalli.goto(APP_URL);
+      await musalli.clock.fastForward('01:05');
+      await expect(onHome).toHaveAttribute('data-daily-today', 'dua');
+      await onHome.click();
+      await expect(musalli).toHaveURL(/\/items\/[\w-]+$/);
     } finally {
       await phone.close();
     }
