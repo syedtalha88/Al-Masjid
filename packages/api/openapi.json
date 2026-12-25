@@ -16251,7 +16251,7 @@
     },
     "/api/super/admins": {
       "post": {
-        "summary": "Create a masjid admin and their one-time invite link",
+        "summary": "★ Create a masjid admin and their one-time invite link",
         "tags": [
           "super"
         ],

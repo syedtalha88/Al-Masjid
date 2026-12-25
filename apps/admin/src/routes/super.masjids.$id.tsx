@@ -393,6 +393,7 @@ function AddAdminSheet({
 }) {
   const { t } = useTranslation('super');
   const errorText = useErrorText();
+  const run = useStepUp();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [locale, setLocale] = useState<'en' | 'hi' | 'ur' | 'te'>('en');
@@ -400,13 +401,15 @@ function AddAdminSheet({
   const phoneInvalid = phone.trim() !== '' && !/^\+?[0-9]{10,15}$/.test(phone.replace(/[\s-]/g, ''));
   const create = useMutation({
     mutationFn: () =>
-      superApi.createAdmin({
-        displayName: name.trim(),
-        ...(phone.trim() ? { phone: phone.replace(/[\s-]/g, '') } : {}),
-        uiLocale: locale,
-        masjidId,
-        role,
-      }),
+      run(() =>
+        superApi.createAdmin({
+          displayName: name.trim(),
+          ...(phone.trim() ? { phone: phone.replace(/[\s-]/g, '') } : {}),
+          uiLocale: locale,
+          masjidId,
+          role,
+        }),
+      ),
     onSuccess: async (created) => {
       const shownName = name.trim();
       setName('');
@@ -476,7 +479,9 @@ function AddAdminSheet({
           ]}
         />
         <InfoNote>{t(`admin.roleHints.${role}`)}</InfoNote>
-        {create.error ? <InfoNote>{errorText(create.error)}</InfoNote> : null}
+        {create.error && !(create.error instanceof StepUpCancelled) ? (
+          <InfoNote>{errorText(create.error)}</InfoNote>
+        ) : null}
       </div>
     </Sheet>
   );

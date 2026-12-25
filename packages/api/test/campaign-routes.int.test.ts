@@ -60,6 +60,7 @@ beforeAll(async () => {
     lng: 78.4867,
   });
   masjidId = (masjid.body as { id: string }).id;
+  await stepUp(true);
   const admin = await asSuper('post', '/admins').send({
     displayName: 'Test Imam',
     uiLocale: 'en',

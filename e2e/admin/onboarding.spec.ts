@@ -4,6 +4,7 @@ import { devices } from '@playwright/test';
 import { ADMIN_URL } from '../../playwright.config.ts';
 import {
   HOOKS,
+  label,
   me,
   registerWithInvite,
   resetRateLimits,
@@ -53,6 +54,13 @@ test.describe('masjid onboarding (T1.11)', () => {
     await page.getByRole('button', { name: 'Add admin' }).click();
     await page.getByLabel('Name', { exact: true }).fill(adminName);
     await page.getByRole('button', { name: 'Create admin' }).click();
+    // ★ Cancelled: nothing is created, what was typed stays. Then with the passkey.
+    const confirm = page.getByRole('dialog', { name: label('en', 'super', 'stepUp.title') });
+    await confirm.getByRole('button', { name: 'Cancel' }).click();
+    await expect(confirm).toBeHidden();
+    await expect(page.getByLabel('Name', { exact: true })).toHaveValue(adminName);
+    await page.getByRole('button', { name: 'Create admin' }).click();
+    await confirm.getByRole('button', { name: label('en', 'super', 'stepUp.confirm') }).click();
     const sheet = page.getByRole('dialog', { name: 'Login link ready' });
     await expect(sheet).toBeVisible();
     const inviteUrl = (await sheet.getByText(/\/invite#/).innerText()).trim();
@@ -105,8 +113,6 @@ test.describe('masjid onboarding (T1.11)', () => {
 
     // Now the masjid can be activated.
     await page.getByRole('button', { name: 'Activate' }).click();
-    const confirm = page.getByRole('dialog', { name: 'Confirm it’s you' });
-    if (await confirm.isVisible().catch(() => false)) await confirm.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByText('Active', { exact: true }).first()).toBeVisible();
   });
 });

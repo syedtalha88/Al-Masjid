@@ -324,6 +324,7 @@ async function activeMasjid(name: string) {
     lng: 78.4867,
   });
   const masjidId = (masjid.body as { id: string }).id;
+  await stepUp(true);
   const invited = await asSuper('post', '/admins').send({
     displayName: 'Test Imam',
     uiLocale: 'en',
@@ -387,6 +388,7 @@ beforeAll(async () => {
   await activatePaymentNotice();
   attacker = await activeMasjid('Test Masjid Attacker');
   victim = await activeMasjid('Test Masjid Victim');
+  await stepUp(true);
   const invited = await asSuper('post', '/admins').send({
     displayName: 'Test Member',
     uiLocale: 'en',

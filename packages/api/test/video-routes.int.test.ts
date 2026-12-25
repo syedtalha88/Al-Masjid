@@ -48,7 +48,7 @@ const harness = superHarness('video_routes', new Date('2026-11-13T06:30:00Z'), e
   rateLimiter: memoryRateLimiter({ adminUploads: { points: 30, durationSec: 3600 } }),
   logger: logs.logger,
 });
-const { app, asSuper, register, testDatabase, clock } = harness;
+const { app, asSuper, stepUp, register, testDatabase, clock } = harness;
 
 let masjidId = '';
 let otherMasjidId = '';
@@ -89,6 +89,7 @@ beforeAll(async () => {
   lookup = mockVideoLookup(jpeg);
   masjidId = await masjid('Test Masjid Bayan');
   otherMasjidId = await masjid('Test Masjid Other');
+  await stepUp(true);
   const admin = await asSuper('post', '/admins').send({
     displayName: 'Test Imam',
     uiLocale: 'en',
@@ -261,6 +262,7 @@ describe('B10 bayans', () => {
   });
 
   it("another masjid's admin cannot spend this masjid's lookup budget (#165 M2)", async () => {
+    await stepUp(true);
     const other = await asSuper('post', '/admins').send({
       displayName: 'Test Other Imam',
       uiLocale: 'en',

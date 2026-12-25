@@ -431,12 +431,12 @@ export async function consumeInvite(
 }
 
 /**
- * Creates a masjid admin, adds them to the masjid and opens their `register` invite — ONE transaction, so a refused
+ * ★ Creates a masjid admin, adds them to the masjid and opens their `register` invite — ONE transaction, so a refused
  * addition (limit, unknown masjid) leaves no orphan admin behind (C2 "create admin" → `POST /api/super/admins`).
  *
  * @param phoneEnc - already encrypted (`encryptField`, T1.7).
  * @param inviteTokenHash - `hashToken(token, pepper)`; the token is returned to the Super Admin inside the link.
- * @throws StateError FORBIDDEN, MASJID_NOT_FOUND, ADMIN_LIMIT_REACHED, INVALID_TOKEN_HASH.
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, MASJID_NOT_FOUND, ADMIN_LIMIT_REACHED, INVALID_TOKEN_HASH.
  */
 export async function createAdminForMasjid(
   handle: DbHandle,
@@ -452,7 +452,7 @@ export async function createAdminForMasjid(
     now?: Date;
   },
 ): Promise<{ adminId: UUID; expiresAt: Date }> {
-  const actor = requireSuper(scope);
+  const actor = requireSuper(scope, { stepUp: true, ...(input.now ? { now: input.now } : {}) });
   if (input.inviteTokenHash.length !== 32) throw new StateError('INVALID_TOKEN_HASH');
   return withTransaction(handle, scope, async (ctx) => {
     const session = { session: ctx.session };

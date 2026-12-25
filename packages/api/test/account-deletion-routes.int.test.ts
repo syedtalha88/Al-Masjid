@@ -60,6 +60,7 @@ async function masjid(name = 'Test Masjid Delete') {
   return (created.body as { id: string }).id;
 }
 async function admin(masjidId: string, role: 'owner' | 'editor' = 'owner', displayName = 'Test Admin') {
+  await stepUp(true);
   const created = await asSuper('post', '/admins').send({ displayName, uiLocale: 'ur', masjidId, role, phone: PHONE });
   expect(created.status).toBe(201);
   const { adminId, inviteUrl } = created.body as { adminId: string; inviteUrl: string };

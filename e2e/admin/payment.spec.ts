@@ -12,6 +12,7 @@ import {
   registerWithInvite,
   resetRateLimits,
   seedSuperAdminInvite,
+  stepUp,
   virtualAuthenticator,
 } from './helpers.ts';
 
@@ -128,6 +129,7 @@ test.describe('journey 9 part 2 — UPI change-lock (T5.2)', () => {
     });
     expect(created.status()).toBe(201);
     const { id: masjidId, followCode } = (await created.json()) as { id: string; followCode: string };
+    await stepUp(page); // adding an admin is ★
     const invited = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
       headers: CSRF,
       data: { displayName: 'Test Mutawalli', uiLocale: 'en', masjidId, role: 'owner' },

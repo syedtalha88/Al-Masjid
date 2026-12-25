@@ -128,8 +128,8 @@ for (const locale of LOCALES) {
       await expect(importAll).toBeVisible();
       await shot('c8-import-report');
       await importAll.click();
-      const stepUp = page.getByRole('dialog', { name: label(locale, 'super', 'stepUp.title') });
-      await stepUp.getByRole('button', { name: label(locale, 'super', 'stepUp.confirm') }).click();
+      const stepUpDialog = page.getByRole('dialog', { name: label(locale, 'super', 'stepUp.title') });
+      await stepUpDialog.getByRole('button', { name: label(locale, 'super', 'stepUp.confirm') }).click();
       await expect(page.getByRole('button', { name: label(locale, 'super', 'library.reviewDrafts') })).toBeVisible();
       const listed = await page.request.get(`${ADMIN_URL}/api/super/library?q=${encodeURIComponent(`${reference}-1`)}`);
       const [first] = ((await listed.json()) as { entries: { id: string }[] }).entries;
@@ -151,6 +151,7 @@ for (const locale of LOCALES) {
       }
 
       // --- a masjid admin on their own phone ---
+      await stepUp(page); // adding an admin is ★
       const created = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
         headers: CSRF,
         data: { displayName: 'Test Imam', uiLocale: locale, masjidId, role: 'owner' },
@@ -580,7 +581,7 @@ for (const locale of LOCALES) {
       expect(listed.status()).toBe(200);
       const { admins } = (await listed.json()) as { admins: { id: string; displayName: string }[] };
       const earlier = admins.filter((entry) => entry.displayName === 'Test Treasurer');
-      if (earlier.length > 0) await stepUp(page);
+      await stepUp(page); // removing and adding an admin are ★
       for (const entry of earlier) {
         const removed = await page.request.delete(`${ADMIN_URL}/api/super/admins/${entry.id}/masjids/${delta.id}`, {
           headers: CSRF,

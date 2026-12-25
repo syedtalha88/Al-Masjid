@@ -65,7 +65,7 @@ Threat actors: opportunistic bots/scrapers, fraudsters targeting donations, comm
 - Resource ids from the URL are always re-resolved under the caller's scope (the policy layer adds `masjid_id ∈ scope.masjidIds` to every admin query); never trust ids in bodies.
 - Sensitive state changes only via the state functions in `packages/db/src/state/**` with explicit scope checks (02 §3) — no generic update method exists for `payment_profiles`, masjid `status`, item `removed` status, or invites.
 - Field allow-lists (replacing Postgres column grants) prevent admins from changing quotas, status, verification, follow code, counters, `content_version`, `masjid_visible` — tested with crafted payloads.
-- Super admin endpoints mounted on a separate Express router with a role guard at the router level + per-route step-up guard.
+- Super admin endpoints mounted on a separate Express router with a role guard at the router level + per-route step-up guard. Everything that gives, changes or takes an admin's access is ★: adding an admin with any role (`POST /admins`), approving a registration, login links, another role, removing, revoking logins, locking out a Super Admin. The state functions check the step-up again.
 - `systemScope()` and the system DB user exist only in the `worker` container and one-off scripts; `hookScope(name)` is reserved for future webhooks (none in v1); ESLint + Semgrep enforce the import bans; the forbidden-env boot assertion (01 §7) enforces the credential split.
 
 ## 6. Input validation & output encoding

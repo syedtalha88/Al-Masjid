@@ -16,7 +16,7 @@ import { CSRF, superHarness } from './super-harness.ts';
 
 // 2026-11-10 is a Tuesday (IST): the Friday week started 2026-11-06.
 const harness = superHarness('chanda_routes', new Date('2026-11-10T06:30:00Z'));
-const { app, asSuper, register, testDatabase, clock } = harness;
+const { app, asSuper, stepUp, register, testDatabase, clock } = harness;
 let asPublic: Awaited<ReturnType<typeof processUserHandle>> | undefined;
 let publicServer: ReturnType<typeof createPublicApp>['app'] | undefined;
 /** api-public as its own database user (the `v_pub_*` views only). */
@@ -80,6 +80,7 @@ beforeAll(async () => {
     lng: 78.4867,
   });
   masjidId = (masjid.body as { id: string }).id;
+  await stepUp(true);
   const invited = await asSuper('post', '/admins').send({
     displayName: 'Test Imam',
     uiLocale: 'en',

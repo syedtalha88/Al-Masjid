@@ -8,6 +8,7 @@ import {
   registerWithInvite,
   resetRateLimits,
   seedSuperAdminInvite,
+  stepUp,
   virtualAuthenticator,
 } from '../admin/helpers.ts';
 import { followByCode, registerDevice } from '../support/device.ts';
@@ -279,6 +280,7 @@ test('flows 9, 10: log in, change a jamaat time, publish a notice', async ({ pag
   });
   expect(created.status()).toBe(201);
   const { id: masjidId } = (await created.json()) as { id: string };
+  await stepUp(page); // adding an admin is ★
   const invited = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
     headers: CSRF,
     data: { displayName: 'Test Imam', uiLocale: 'en', masjidId, role: 'owner' },

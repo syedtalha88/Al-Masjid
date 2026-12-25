@@ -10,6 +10,7 @@ import {
   registerWithInvite,
   resetRateLimits,
   seedSuperAdminInvite,
+  stepUp,
   virtualAuthenticator,
 } from './helpers.ts';
 
@@ -58,6 +59,7 @@ test.describe('legal re-acceptance (T8.6)', () => {
       },
     });
     const { id: masjidId } = (await masjid.json()) as { id: string };
+    await stepUp(page); // adding an admin is ★
     const created = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
       headers: CSRF,
       data: { displayName: 'Test Imam', uiLocale: 'en', masjidId, role: 'owner' },

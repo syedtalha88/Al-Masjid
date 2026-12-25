@@ -55,6 +55,7 @@ describe('moderation without a job queue', () => {
     // A masjid status change commits too (its purge is skipped). Coming back needs an owner who can log in
     // (DECISIONS #253).
     const owner = { displayName: 'Test Owner', phone: '+919000000004', uiLocale: 'en', masjidId: ALPHA, role: 'owner' };
+    await stepUp(true);
     const { adminId } = (await asSuper('post', '/admins').send(owner)).body as { adminId: string };
     await harness
       .db()

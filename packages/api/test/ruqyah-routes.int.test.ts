@@ -45,6 +45,7 @@ async function activeMasjid(name: string) {
     lng: 78.4867,
   });
   const masjidId = (masjid.body as { id: string }).id;
+  await stepUp(true);
   const admin = await asSuper('post', '/admins').send({
     displayName: 'Test Imam',
     uiLocale: 'en',

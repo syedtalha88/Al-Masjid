@@ -56,6 +56,7 @@ const confirm = async (adminId: string, at: Date | null = clock.now()) => {
 async function masjidAdmin() {
   const masjid = await asSuper('post', '/masjids').send(MASJID);
   const masjidId = (masjid.body as { id: string }).id;
+  await stepUp(true);
   const created = await asSuper('post', '/admins').send({
     displayName: 'Test Admin',
     uiLocale: 'en',

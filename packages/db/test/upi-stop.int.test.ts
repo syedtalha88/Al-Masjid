@@ -165,7 +165,7 @@ beforeAll(async () => {
   await writeDevSeed(as('system'), systemScope(), buildDevSeed({ now: NOW, today: TODAY }));
   await raw('beneficiaries').deleteMany({});
   for (const masjid of [ALPHA, BETA, GAMMA]) {
-    const { adminId } = await createAdminForMasjid(as('admin'), superScope(SUPER), {
+    const { adminId } = await createAdminForMasjid(as('admin'), fresh(), {
       displayName: 'Test owner',
       uiLocale: 'en',
       masjidId: masjid,

@@ -213,6 +213,7 @@ describe('masjid admins: verified entries only (T3.4 acceptance), suggestion', (
       lng: 78.4867,
     });
     const masjidId = (masjid.body as { id: string }).id;
+    await stepUp(true);
     const admin = await asSuper('post', '/admins').send({
       displayName: 'Test Imam',
       uiLocale: 'en',
@@ -267,6 +268,7 @@ describe('daily content (T3.7): POST /items/daily-content and the "already today
       lng: 78.4867,
     });
     const masjidId = (masjid.body as { id: string }).id;
+    await stepUp(true);
     const admin = await asSuper('post', '/admins').send({
       displayName: 'Test Imam',
       uiLocale: 'en',
@@ -377,6 +379,7 @@ describe('dua requests (T3.8): POST /items/dua; a private name never reaches mus
       lng: 78.4867,
     });
     const masjidId = (masjid.body as { id: string }).id;
+    await stepUp(true);
     const admin = await asSuper('post', '/admins').send({
       displayName: 'Test Imam',
       uiLocale: 'en',
@@ -498,6 +501,7 @@ describe('adhkar after salah (T3.14): GET / PUT /adhkar', () => {
       lng: 78.4867,
     });
     const masjidId = (masjid.body as { id: string }).id;
+    await stepUp(true);
     const admin = await asSuper('post', '/admins').send({
       displayName: 'Test Imam',
       uiLocale: 'en',

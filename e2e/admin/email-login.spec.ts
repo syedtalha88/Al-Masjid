@@ -80,6 +80,7 @@ async function ownerInvite(page: Page, tag: string): Promise<string> {
     },
   });
   const { id: masjidId } = (await created.json()) as { id: string };
+  await confirmed(page); // adding an admin is ★
   const invited = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
     headers: CSRF,
     data: { displayName: 'Test Imam', uiLocale: 'en', masjidId, role: 'owner' },

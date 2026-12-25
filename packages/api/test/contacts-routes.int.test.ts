@@ -16,7 +16,7 @@ import { apiPublicRoutes } from '../src/routes/index.ts';
 import { silentLogger } from './helpers.ts';
 import { CSRF, superHarness } from './super-harness.ts';
 
-const { app, asSuper, register, db, testDatabase, clock } = superHarness('contact_routes');
+const { app, asSuper, stepUp, register, db, testDatabase, clock } = superHarness('contact_routes');
 
 /** A BSON UUID for raw database writes (this package cannot import the driver). */
 const uuid = (text: string = randomUUID()) => {
@@ -43,6 +43,7 @@ async function activeMasjid(name: string) {
     lng: 78.4867,
   });
   const masjidId = (masjid.body as { id: string }).id;
+  await stepUp(true);
   const admin = await asSuper('post', '/admins').send({
     displayName: 'Test Imam',
     uiLocale: 'en',

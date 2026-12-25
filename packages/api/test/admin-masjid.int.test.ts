@@ -156,6 +156,13 @@ beforeAll(async () => {
     ).id;
   own = await masjid('Test Masjid Own');
   other = await masjid('Test Masjid Other');
+  // Adding an admin is ★ (04 §3).
+  await test.db
+    .collection<{ token_hash: Buffer; step_up_at: Date }>('admin_sessions')
+    .updateOne(
+      { token_hash: hashToken(superCookie.split('=')[1] ?? '', pepper) },
+      { $set: { step_up_at: clock.now() } },
+    );
   const admin = await asSuper('/admins', { displayName: 'Test Admin', uiLocale: 'en', masjidId: own, role: 'owner' });
   adminCookie = await register((admin.body as { inviteUrl: string }).inviteUrl);
   // Writes need the accepted undertaking (B2); the reads above are exempt.

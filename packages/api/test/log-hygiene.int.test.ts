@@ -102,6 +102,9 @@ describe('log hygiene (T1.12)', () => {
       lat: 17.4,
       lng: 78.5,
     });
+    await test?.db
+      .collection<{ token_hash: Buffer; step_up_at: Date }>('admin_sessions')
+      .updateOne({ token_hash: hashToken(sessionToken, pepper) }, { $set: { step_up_at: clock.now() } });
     const admin = await request(app)
       .post('/api/super/admins')
       .set(CSRF)
@@ -119,9 +122,6 @@ describe('log hygiene (T1.12)', () => {
       .collection<{ display_name: string; phone_enc?: string }>('admin_users')
       .findOne({ display_name: 'Test Admin' });
     if (stored?.phone_enc) secrets.push(stored.phone_enc);
-    await test?.db
-      .collection<{ token_hash: Buffer; step_up_at: Date }>('admin_sessions')
-      .updateOne({ token_hash: hashToken(sessionToken, pepper) }, { $set: { step_up_at: clock.now() } });
     const phone = await request(app).get(`/api/super/admins/${created.adminId}/phone`).set('Cookie', cookie);
     expect(phone.body).toEqual({ phone: PHONE });
     await request(app).post('/api/admin/auth/logout').set(CSRF).set('Cookie', cookie);

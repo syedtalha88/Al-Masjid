@@ -11,6 +11,7 @@ import {
   registerWithInvite,
   resetRateLimits,
   seedSuperAdminInvite,
+  stepUp,
   virtualAuthenticator,
 } from './helpers.ts';
 
@@ -51,6 +52,7 @@ async function signInMasjidAdmin(owner: Page, admin: Page): Promise<void> {
     },
   });
   const { id: masjidId } = (await created.json()) as { id: string };
+  await stepUp(owner); // adding an admin is ★
   const invited = await owner.request.post(`${ADMIN_URL}/api/super/admins`, {
     headers: CSRF,
     data: { displayName: 'Test Imam', uiLocale: 'en', masjidId, role: 'owner' },

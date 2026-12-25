@@ -153,6 +153,7 @@ describe('concurrent api-admin requests (02 §4: scopes per request, never share
     const adminOf = async (name: string) => {
       const masjid = await asSuper('post', '/masjids').send({ ...MASJID, name });
       const masjidId = (masjid.body as { id: string }).id;
+      await stepUp();
       const admin = await asSuper('post', '/admins').send({
         displayName: `Admin of ${name}`,
         uiLocale: 'en',
@@ -191,6 +192,7 @@ describe('/api/super role guard (04 §5)', () => {
   it('no session → 401 on every super route; a masjid admin → 403 on every route and unknown paths', async () => {
     const created = await asSuper('post', '/masjids').send(MASJID);
     const masjidId = (created.body as { id: string }).id;
+    await stepUp();
     const admin = await asSuper('post', '/admins').send({
       displayName: 'Test Admin',
       uiLocale: 'en',
@@ -272,6 +274,7 @@ describe('onboarding (T1.11 acceptance, API level)', () => {
     const notReady = await asSuper('post', `/masjids/${masjidId}/activate`);
     expect(notReady.body).toMatchObject({ status: 409, code: 'ACTIVATION_REQUIREMENTS' });
 
+    await stepUp();
     const admin = await asSuper('post', '/admins').send({
       displayName: 'Test Imam',
       phone: '+919000000003',
@@ -354,6 +357,7 @@ describe('★ step-up routes', () => {
   it('refused without a recent passkey assertion; phone view decrypts and is audited; suspend needs a reason', async () => {
     const created = await asSuper('post', '/masjids').send(MASJID);
     const masjidId = (created.body as { id: string }).id;
+    await stepUp();
     const admin = await asSuper('post', '/admins').send({
       displayName: 'Test Admin',
       phone: '+919000000001',
@@ -369,6 +373,17 @@ describe('★ step-up routes', () => {
     });
     const role = (body: object) => asSuper('patch', `/admins/${adminId}/masjids/${masjidId}`).send(body);
     expect((await role({ role: 'member' })).body).toMatchObject({ code: 'STEP_UP_REQUIRED' });
+    // Adding an admin too, for every role: an owner made here may ask for new UPI details.
+    for (const added of ['owner', 'editor', 'member']) {
+      const refused = await asSuper('post', '/admins').send({
+        displayName: 'Test Added',
+        uiLocale: 'en',
+        masjidId,
+        role: added,
+      });
+      expect(refused.body, added).toMatchObject({ status: 403, code: 'STEP_UP_REQUIRED' });
+      expect(refused.body, added).not.toHaveProperty('inviteUrl');
+    }
     await stepUp();
     const phone = await asSuper('get', `/admins/${adminId}/phone`).set('X-Request-Id', 'phone-view-0001');
     expect(phone.body).toEqual({ phone: '+919000000001' });
@@ -525,6 +540,7 @@ describe('audit trail of every T1.11 action (phase-verifier 22 Oct 2026)', () =>
     await run('patch', `/masjids/${masjidId}/quotas`, { pushDailyQuota: 4 }, [
       { action: 'masjid.update', target: masjidId, masjid: masjidId },
     ]);
+    await stepUp();
     const admin = await asSuper('post', '/admins')
       .set('X-Request-Id', 't111-audit-admin')
       .send({ displayName: 'Test Audit Admin', phone: '+919000000002', uiLocale: 'en', masjidId, role: 'owner' });
@@ -555,6 +571,7 @@ describe('audit trail of every T1.11 action (phase-verifier 22 Oct 2026)', () =>
     await run('post', `/admins/${adminId}/revoke-passkeys`, undefined, [
       { action: 'credential.revoke', target: adminId },
     ]);
+    await stepUp();
     const helper = await asSuper('post', '/admins').send({
       displayName: 'Test Helper',
       uiLocale: 'en',

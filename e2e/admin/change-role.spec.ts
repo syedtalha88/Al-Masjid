@@ -10,6 +10,7 @@ import {
   registerWithInvite,
   resetRateLimits,
   seedSuperAdminInvite,
+  stepUp,
   virtualAuthenticator,
 } from './helpers.ts';
 
@@ -60,6 +61,7 @@ test.describe('change role (F119)', () => {
     });
     const { id: masjidId } = (await created.json()) as { id: string };
     const invite = async (displayName: string, role: 'owner' | 'member') => {
+      await stepUp(page); // adding an admin is ★
       const response = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
         headers: CSRF,
         data: { displayName, uiLocale: 'en', masjidId, role },
@@ -87,10 +89,6 @@ test.describe('change role (F119)', () => {
       let sheet = await choose('Test First', 'member');
       await expect(sheet.getByText(text('admin.roleFromOwner'), { exact: false })).toBeVisible();
       await sheet.getByRole('button', save).click();
-      await page
-        .getByRole('dialog', { name: text('stepUp.title') })
-        .getByRole('button', { name: 'Confirm' })
-        .click();
       await expect(sheet.getByRole('alert')).toHaveText(label('en', 'errors', 'LAST_OWNER'));
       expect(await axeViolations(page)).toEqual([]);
       await capture('c2-role-last-owner');

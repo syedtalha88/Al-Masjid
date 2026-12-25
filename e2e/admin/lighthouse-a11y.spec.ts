@@ -11,6 +11,7 @@ import {
   registerWithInvite,
   resetRateLimits,
   seedSuperAdminInvite,
+  stepUp,
   virtualAuthenticator,
 } from './helpers.ts';
 
@@ -53,6 +54,7 @@ test.describe('admin screens: Lighthouse accessibility (T1.10)', () => {
       },
     });
     const { id: masjidId } = (await masjid.json()) as { id: string };
+    await stepUp(page); // adding an admin is ★
     const created = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
       headers: CSRF,
       data: { displayName: 'Test Imam', uiLocale: 'en', masjidId, role: 'owner' },
@@ -73,6 +75,7 @@ test.describe('admin screens: Lighthouse accessibility (T1.10)', () => {
     // B2: an admin who registered but has not accepted the undertaking yet; B1: an invite nobody has opened (the page
     // only reads it — it is used up by registration, not by viewing). Phase-verifier N3, 22 Oct 2026.
     const newAdmin = async (displayName: string) => {
+      await stepUp(page); // adding an admin is ★
       const response = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
         headers: CSRF,
         data: { displayName, uiLocale: 'en', masjidId, role: 'editor' },

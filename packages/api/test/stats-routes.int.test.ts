@@ -8,7 +8,7 @@ import { CSRF, superHarness } from './super-harness.ts';
 
 const NOW = new Date('2026-11-13T08:00:00Z');
 const harness = superHarness('stats_routes', NOW);
-const { app, asSuper, register, db } = harness;
+const { app, asSuper, stepUp, register, db } = harness;
 
 const counts = (active: number, devices: number) => ({
   masjids: { pending: 1, active, suspended: 0, deleted: 0 },
@@ -45,6 +45,7 @@ beforeAll(async () => {
     lat: 17.385,
     lng: 78.4867,
   });
+  await stepUp(true);
   const admin = await asSuper('post', '/admins').send({
     displayName: 'Test Admin',
     uiLocale: 'en',

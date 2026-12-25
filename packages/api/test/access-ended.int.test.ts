@@ -180,6 +180,7 @@ async function masjidAdmin(label: string) {
     lng: 78.5,
   });
   const masjidId = (masjid.body as { id: string }).id;
+  await stepUp(true);
   const created = await asSuper('post', '/admins').send({
     displayName: 'Test Admin',
     uiLocale: 'hi',
@@ -353,6 +354,7 @@ describe('a masjid admin: every phone that was logged in, and the address from b
       { 'has-login': ['phone_added'], added: ['phone_added'] },
       [admin.address],
     ]);
+    await stepUp(true);
     const created = await asSuper('post', '/admins').send({
       displayName: 'Test New',
       uiLocale: 'te',

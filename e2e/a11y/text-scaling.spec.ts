@@ -230,7 +230,7 @@ async function deltaOwner(superPage: Page, browser: Browser): Promise<Page> {
   const listed = await superPage.request.get(`${ADMIN_URL}/api/super/admins?masjidId=${masjid.id}`);
   const { admins } = (await listed.json()) as { admins: { id: string; displayName: string }[] };
   const earlier = admins.filter((entry) => entry.displayName === 'Test Treasurer');
-  if (earlier.length > 0) await stepUp(superPage);
+  await stepUp(superPage); // removing and adding an admin are ★
   for (const entry of earlier) {
     const removed = await superPage.request.delete(`${ADMIN_URL}/api/super/admins/${entry.id}/masjids/${masjid.id}`, {
       headers: CSRF,

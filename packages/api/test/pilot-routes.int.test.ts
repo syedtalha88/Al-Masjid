@@ -18,7 +18,7 @@ import { CSRF, superHarness } from './super-harness.ts';
 
 const NOW = new Date('2026-12-23T06:30:00Z');
 const harness = superHarness('pilot-routes', NOW);
-const { asSuper, app, clock } = harness;
+const { asSuper, stepUp, app, clock } = harness;
 const ALPHA = idText(seedId('masjid-alpha'));
 const BETA = idText(seedId('masjid-beta'));
 
@@ -111,6 +111,7 @@ describe('pilot masjids (T9.8)', () => {
   });
 
   it("never in what the masjid's own admin gets; the admin cannot set it", async () => {
+    await stepUp(true);
     const created = await asSuper('post', '/admins').send({
       displayName: 'Test Imam',
       uiLocale: 'en',

@@ -9,6 +9,7 @@ import {
   registerWithInvite,
   resetRateLimits,
   seedSuperAdminInvite,
+  stepUp,
   virtualAuthenticator,
 } from './helpers.ts';
 
@@ -58,6 +59,7 @@ test.describe('UPI changes are an owner’s (#161)', () => {
     });
     const { id: masjidId } = (await created.json()) as { id: string };
     const invite = async (displayName: string, role: 'owner' | 'editor') => {
+      await stepUp(page); // adding an admin is ★
       const response = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
         headers: CSRF,
         data: { displayName, uiLocale: 'en', masjidId, role },

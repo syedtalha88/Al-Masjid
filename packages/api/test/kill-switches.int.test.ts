@@ -68,6 +68,7 @@ beforeAll(async () => {
     lng: 78.4867,
   });
   masjidId = (created.body as { id: string }).id;
+  await stepUp(true);
   const admin = await asSuper('post', '/admins').send({
     displayName: 'Test Admin',
     uiLocale: 'en',
@@ -136,6 +137,7 @@ describe('admin read-only mode ★ (T8.9)', () => {
 
   it('on: the account stays safe — the admin can still end other sessions and sign out', async () => {
     expect((await asAdmin('delete', '/auth/sessions')).status).toBe(204);
+    await stepUp(true);
     const other = await asSuper('post', '/admins').send({
       displayName: 'Test Admin Two',
       uiLocale: 'en',
@@ -155,6 +157,7 @@ describe('admin read-only mode ★ (T8.9)', () => {
     });
     expect(await db().collection('audit_log').countDocuments({ action: 'settings.read_only_off' })).toBe(1);
     // A new session for the first admin (the previous test ended theirs).
+    await stepUp(true);
     const again = await asSuper('post', '/admins').send({
       displayName: 'Test Admin Three',
       uiLocale: 'en',

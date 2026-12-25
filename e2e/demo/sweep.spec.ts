@@ -8,6 +8,7 @@ import {
   registerWithInvite,
   resetRateLimits,
   seedSuperAdminInvite,
+  stepUp,
   virtualAuthenticator,
 } from '../admin/helpers.ts';
 import { followByCode } from '../support/device.ts';
@@ -131,6 +132,7 @@ const SETTINGS_PAGES = [
 
 /** A masjid admin of the demo masjid on their own phone (invited by the signed-in Super Admin). */
 async function demoAdmin(browser: Browser, superPage: Page, locale: AppLocale, masjidId: string) {
+  await stepUp(superPage); // adding an admin is ★
   const invited = await superPage.request.post(`${ADMIN_URL}/api/super/admins`, {
     headers: CSRF,
     data: { displayName: 'Imran Qureshi', uiLocale: locale, masjidId, role: 'owner' },

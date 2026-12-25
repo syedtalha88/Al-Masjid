@@ -561,15 +561,15 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
     defineRoute({
       method: 'post',
       path: '/admins',
-      summary: 'Create a masjid admin and their one-time invite link',
+      summary: '★ Create a masjid admin and their one-time invite link',
       tags: ['super'],
-      auth: 'super',
+      auth: 'super_step_up',
       rateLimit: writes,
       request: {
         body: superAdminCreateSchema,
       },
       responses: { 201: superAdminCreatedSchema },
-      handler: async ({ auth, body, requestId, reply }) => {
+      handler: async ({ auth, body, clock, requestId, reply }) => {
         const token = newToken();
         const { adminId, expiresAt } = await createAdminForMasjid(db, auth.scope, {
           displayName: body.displayName,
@@ -578,6 +578,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
           masjidId: idOr404(body.masjidId, 'MASJID_NOT_FOUND'),
           role: body.role,
           inviteTokenHash: hashToken(token, deps.pepper),
+          now: clock.now(),
           requestId,
         });
         return reply(201, {

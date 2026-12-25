@@ -108,7 +108,7 @@ beforeAll(async () => {
 
 /** A real, active admin with a membership (the seed has none), through the Super Admin's own state function. */
 async function member(masjid: UUID, role: 'owner' | 'editor') {
-  const { adminId } = await createAdminForMasjid(as('admin'), superScope(SUPER), {
+  const { adminId } = await createAdminForMasjid(as('admin'), fresh(), {
     displayName: `Test ${role}`,
     uiLocale: 'en',
     masjidId: masjid,

@@ -351,6 +351,25 @@ describe('createAdminForMasjid (one transaction)', () => {
     ).toBe('MASJID_NOT_FOUND');
     expect(await raw('admin_users').countDocuments({})).toBe(before);
   });
+
+  it('needs a fresh step-up, whatever the role: nothing is created without one', async () => {
+    const { id } = await masjid();
+    const before = await raw('admin_users').countDocuments({});
+    const stale = superScope(newId(), new Date(Date.now() - 6 * 60_000));
+    for (const scope of [superScope(newId()), stale]) {
+      for (const role of ['owner', 'editor', 'member'] as const) {
+        const input = {
+          displayName: 'x',
+          uiLocale: 'en',
+          masjidId: id,
+          role,
+          inviteTokenHash: randomBytes(32),
+        } as const;
+        expect(await code(createAdminForMasjid(h(), scope, input)), role).toBe('STEP_UP_REQUIRED');
+      }
+    }
+    expect(await raw('admin_users').countDocuments({})).toBe(before);
+  });
 });
 
 describe('undertaking and settings', () => {

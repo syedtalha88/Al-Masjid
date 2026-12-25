@@ -46,6 +46,7 @@ async function codeFor(request: APIRequestContext, to: string, used: readonly st
 }
 
 async function newOwner(boss: Page, masjidId: string, displayName: string): Promise<{ id: string; inviteUrl: string }> {
+  await stepUp(boss); // adding an admin is ★
   const invited = await boss.request.post(`${ADMIN_URL}/api/super/admins`, {
     headers: CSRF,
     data: { displayName, uiLocale: 'en', masjidId, role: 'owner' },

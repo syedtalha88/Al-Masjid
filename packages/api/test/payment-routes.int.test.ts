@@ -103,6 +103,7 @@ beforeAll(async () => {
     lng: 78.4867,
   });
   masjidId = (masjid.body as { id: string }).id;
+  await stepUp(true);
   const admin = await asSuper('post', '/admins').send({
     displayName: 'Test Imam',
     uiLocale: 'en',
@@ -112,6 +113,7 @@ beforeAll(async () => {
   adminId = (admin.body as { adminId: string }).adminId;
   adminCookie = await register((admin.body as { inviteUrl: string }).inviteUrl);
   // DECISIONS #161 (F69): a second owner (alerted, never signed in here) and an editor (refused).
+  await stepUp(true);
   const second = await asSuper('post', '/admins').send({
     displayName: 'Test Mutawalli',
     uiLocale: 'en',
@@ -119,6 +121,7 @@ beforeAll(async () => {
     role: 'owner',
   });
   secondOwnerId = (second.body as { adminId: string }).adminId;
+  await stepUp(true);
   const editor = await asSuper('post', '/admins').send({
     displayName: 'Test Editor',
     uiLocale: 'en',

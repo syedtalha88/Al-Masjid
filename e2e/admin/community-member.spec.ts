@@ -8,6 +8,7 @@ import {
   registerWithInvite,
   resetRateLimits,
   seedSuperAdminInvite,
+  stepUp,
   virtualAuthenticator,
 } from './helpers.ts';
 
@@ -46,6 +47,7 @@ test.describe('community member (#253)', () => {
     await sheet.getByRole('button', { name: /^Role/ }).click();
     await page.getByRole('radio', { name: 'Community member' }).click();
     await expect(sheet.getByText(/Changes only their own posts/)).toBeVisible();
+    await stepUp(page); // adding an admin is ★
     const invited = await page.request.post(`${ADMIN_URL}/api/super/admins`, {
       headers: CSRF,
       data: { displayName: 'Test Member', uiLocale: 'en', masjidId, role: 'member' },
