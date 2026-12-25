@@ -61,8 +61,17 @@ function MyDataContent() {
   if (!my.data) return <SkeletonText lines={8} />;
   return (
     <div className="flex flex-col gap-8 pb-10">
-      <p className="type-callout text-text-secondary">{t('myData.lead')}</p>
-      <Details data={my.data} />
+      {/* Only text: focusable, so that a keyboard can scroll it (a Super Admin has no control below it). */}
+      <div
+        role="region"
+        aria-label={t('myData.title')}
+        // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- axe scrollable-region-focusable
+        tabIndex={0}
+        className="flex flex-col gap-8 rounded-md outline-offset-4 focus-visible:outline-2 focus-visible:outline-primary-700"
+      >
+        <p className="type-callout text-text-secondary">{t('myData.lead')}</p>
+        <Details data={my.data} />
+      </div>
       {my.data.profile.role === 'masjid_admin' ? <Deletion my={my} data={my.data} /> : null}
     </div>
   );
