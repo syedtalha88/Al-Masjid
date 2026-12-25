@@ -302,12 +302,13 @@ export async function runRetention(
 
   // Removed admins a year after removal (no masjid left): anonymized — name, phone, passkeys, sessions, alert
   // subscriptions go; the record (and audit references to its id) stays, disabled.
+  const cut = before(now, RETENTION.removedAdminMs);
   const removed = await db
     .collection<{ _id: UUID }>('admin_users')
     .find(
       {
         role: 'masjid_admin',
-        removed_at: { $lt: before(now, RETENTION.removedAdminMs) },
+        removed_at: { $lt: cut },
         display_name: { $ne: REMOVED_ADMIN_NAME },
       },
       { projection: { _id: 1 }, limit: size },
@@ -318,12 +319,15 @@ export async function runRetention(
     if (Date.now() >= options.deadline.getTime()) break;
     const stillMember = await db.collection('masjid_admins').countDocuments({ admin_id: adminId }, { limit: 1 });
     if (stillMember > 0) continue;
-    counts['removedAdmins'] += 1;
-    if (options.dryRun) continue;
-    await withTransaction(handle, scope, async (ctx) => {
+    if (options.dryRun) {
+      counts['removedAdmins'] += 1;
+      continue;
+    }
+    const anonymized = await withTransaction(handle, scope, async (ctx) => {
       const session = { session: ctx.session };
-      await ctx.db.collection<{ _id: UUID }>('admin_users').updateOne(
-        { _id: adminId },
+      // Asked again here: added to a masjid since the list was read, they are not removed any more and keep everything.
+      const { matchedCount } = await ctx.db.collection<{ _id: UUID; removed_at?: Date }>('admin_users').updateOne(
+        { _id: adminId, removed_at: { $lt: cut } },
         {
           $set: { display_name: REMOVED_ADMIN_NAME, status: 'disabled', undertaking_history: [], updated_at: now },
           // The sign-in e-mail too: kept, it would block the address for good and outlive 02 §6 (review D7 M4).
@@ -337,10 +341,13 @@ export async function runRetention(
         },
         session,
       );
+      if (matchedCount !== 1) return false;
       for (const name of ['webauthn_credentials', 'admin_sessions', 'admin_push_subscriptions', 'admin_invites']) {
         await ctx.db.collection<{ admin_id: UUID }>(name).deleteMany({ admin_id: adminId }, session);
       }
+      return true;
     });
+    if (anonymized) counts['removedAdmins'] += 1;
   }
 
   // Audit entries that name a device (follows, audited before security review M2): removed at once — a device's id must

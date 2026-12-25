@@ -352,6 +352,47 @@ describe('retention (T8.7)', () => {
     expect(Object.values(again).every((value) => value === 0)).toBe(true);
   });
 
+  it('a removed admin who is added to a masjid while the run goes on keeps everything', async () => {
+    const superAdmin = superScope(newId(), NOW);
+    const back = await createAdmin(handle(asAdmin), superAdmin, { displayName: 'Test Admin Back', uiLocale: 'en' });
+    await raw('admin_users').updateOne({ _id: back }, { $set: { removed_at: ago(RETENTION.removedAdminMs) } });
+    await plant('webauthn_credentials', [{ admin_id: back, credential_id: randomBytes(16) }]);
+    // Right after the run saw that they are on no masjid, the Super Admin adds them to one.
+    let added = 0;
+    const system = handle(asSystem);
+    const db = await system.db();
+    const watched = new Proxy(db, {
+      get: (target, key) => {
+        if (key !== 'collection') return Reflect.get(target, key, target) as unknown;
+        return (name: string) => {
+          const collection = target.collection(name);
+          if (name !== 'masjid_admins') return collection;
+          return {
+            countDocuments: async (filter: object, options: object) => {
+              const found = await collection.countDocuments(filter, options);
+              added += 1;
+              await addAdminToMasjid(handle(asAdmin), superAdmin, { masjidId: ALPHA, adminId: back, role: 'editor' });
+              return found;
+            },
+          };
+        };
+      },
+    });
+    const counts = await runRetention(
+      { ...system, client: system.client, db: () => Promise.resolve(watched) },
+      systemScope(),
+      { now: NOW, dryRun: false, deadline: far() },
+    );
+    expect(added).toBe(1);
+    expect(counts['removedAdmins']).toBe(0);
+    expect(await raw('admin_users').findOne({ _id: back })).toMatchObject({
+      display_name: 'Test Admin Back',
+      status: 'invited',
+    });
+    expect(await raw('webauthn_credentials').countDocuments({ admin_id: back })).toBe(1);
+    expect(await raw('masjid_admins').countDocuments({ admin_id: back })).toBe(1);
+  });
+
   it('Ruqyah: deleted entries 30 days on, with the recording only when nothing else uses it', async () => {
     const shared = `m/${ALPHA.toHexString(true)}/a/${newId().toHexString(true)}`;
     const own = `m/${ALPHA.toHexString(true)}/a/${newId().toHexString(true)}`;
