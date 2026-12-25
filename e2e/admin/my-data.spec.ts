@@ -194,7 +194,10 @@ test.describe('My data and the deletion request (F84)', () => {
 
       // They take the request back while this list is open: nobody is removed. Then they ask again.
       await boss.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click();
+      // While the question fades out it still takes the Escape key, and the sheet under it would stay open.
+      await expect(boss.getByRole('alertdialog')).toHaveCount(0);
       await boss.keyboard.press('Escape');
+      await expect(boss.getByRole('dialog')).toHaveCount(0);
       await keep.click();
       await expect(ask).toBeVisible();
       await remove();
