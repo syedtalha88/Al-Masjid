@@ -47,7 +47,7 @@ export async function processPaymentActivate(deps: PaymentActivateDeps): Promise
           kind: 'admins',
           adminIds: [...new Set([entry.requestedBy, ...entry.ownerIds].map((id) => idText(id)))].sort(),
         },
-        alert: { type: 'payment_active', params: {} },
+        alert: { type: 'payment_active', params: { masjid: idText(entry.masjidId) } }, // which masjid it opens (F123)
       },
       { jobId: `alert.payment_active.${profileId}` },
     );

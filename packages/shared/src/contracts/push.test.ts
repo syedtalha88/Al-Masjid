@@ -114,6 +114,14 @@ describe('admin alert payload', () => {
     expect(adminAlertPayloadSchema.safeParse({ ...alert, u: '/' }).success).toBe(true);
   });
 
+  it('may name the masjid it is about, by its id only', () => {
+    const m = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
+    expect(adminAlertPayloadSchema.parse({ ...alert, m })).toMatchObject({ m });
+    for (const bad of ['', 'x', `${m}&a=b`, 7]) {
+      expect(adminAlertPayloadSchema.safeParse({ ...alert, m: bad }).success).toBe(false);
+    }
+  });
+
   it('refuses another origin, a protocol-relative path and unknown types', () => {
     for (const u of ['https://evil.example/', '//evil.example', 'super', '/a?next=//x']) {
       expect(adminAlertPayloadSchema.safeParse({ ...alert, u }).success).toBe(false);

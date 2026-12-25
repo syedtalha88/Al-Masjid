@@ -128,7 +128,8 @@ export const ADMIN_ALERT_TYPES = [
 
 /**
  * An admin / Super Admin alert (03 §4 `PUT /auth/push`, 01 §5.8 `alert-send`): `t` / `b` the words, `u` the admin app
- * path it opens (same origin, no scheme or host), `tag` one per alert (a repeat replaces, never stacks), `l` the admin's
+ * path it opens (same origin, no scheme or host), `m` the masjid it is about (F123; the app selects it when it is one of the
+ * admin's own; a field of its own, because an older service worker takes only a plain path in `u`), `tag` one per alert (a repeat replaces, never stacks), `l` the admin's
  * app language.
  */
 export const adminAlertPayloadSchema = z.object({
@@ -138,6 +139,7 @@ export const adminAlertPayloadSchema = z.object({
   t: z.string().check(z.minLength(1), z.maxLength(PUSH_TITLE_MAX)),
   b: z.string().check(z.maxLength(PUSH_BODY_MAX)),
   u: z.string().check(z.regex(/^\/(?!\/)[A-Za-z0-9/_-]{0,120}$/, { error: 'must be an admin app path' })),
+  m: z.optional(uuidText),
   tag: z.string().check(z.regex(/^[A-Za-z0-9_.-]{1,120}$/)),
   l: z.enum(LOCALE_VALUES),
 });

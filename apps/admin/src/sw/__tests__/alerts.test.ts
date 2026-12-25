@@ -91,6 +91,27 @@ describe('alert push', () => {
 });
 
 describe('alert click', () => {
+  const MASJID = '6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
+
+  it('the masjid of the alert goes with the tap, in an open app and in a new one (F123)', async () => {
+    const pushed = worker();
+    await handleAlertPush(pushed.mock, data({ ...ALERT, u: '/payment', m: MASJID }));
+    const kept = (pushed.shown[0]?.options as { data: unknown }).data;
+    expect(kept).toEqual({ url: '/payment', masjid: MASJID });
+    const { client, state } = adminWindow('https://admin.test/payment');
+    await handleAlertClick(worker([client]).mock, kept);
+    expect(state.navigated).toEqual([`https://admin.test/payment?masjid=${MASJID}`]);
+    const closed = worker();
+    await handleAlertClick(closed.mock, kept);
+    expect(closed.opened).toEqual([`/payment?masjid=${MASJID}`]);
+  });
+
+  it.each(['x', `${MASJID}&next=//evil.example`, 7, null])('no id, no masjid in the address: %s', async (masjid) => {
+    const { mock, opened } = worker();
+    await handleAlertClick(mock, { url: '/payment', masjid });
+    expect(opened).toEqual(['/payment']);
+  });
+
   it('focuses the open admin app and navigates to the alert path', async () => {
     const { client, state } = adminWindow();
     const { mock, opened } = worker([client]);

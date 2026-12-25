@@ -7,9 +7,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { AppProviders } from './app/providers.tsx';
+import { keepLinkedMasjid } from './features/alerts/linked-masjid.ts';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('#root element missing from index.html');
+
+keepLinkedMasjid(); // before the router reads the address (F123)
 
 createRoot(container).render(
   <StrictMode>

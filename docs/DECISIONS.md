@@ -4910,3 +4910,12 @@ A third masjid role, `member`, next to `owner` and `editor`: a helper who may sp
 - **Always an end:** a notification question without an answer counts as not shown after 8 seconds; a service worker that is not ready within 10 seconds is an error with a retry. Logging out of the admin app doesn't wait for the worker at all (found by the e2e gate: the 10 seconds ended in an error and the person stayed logged in).
 - **A real "no" is respected:** the soft-ask and onboarding close as before when a person answered; they stay open only when nothing was on the screen (refused in under 0.4 s, or no answer).
 - **Where each setting lives:** an installed Android app keeps notifications in the phone's app settings, but camera and microphone in Chrome's site settings. The wording was checked against Google's help pages; Apple's could not be confirmed from an official page, so the iPhone steps need a look on a real phone.
+
+### #256 — A tapped alert opens the app with its masjid selected (F123) — ACCEPTED (Claude Code, 26 Dec 2026)
+Somebody with two masjids tapped an alert about one of them while the other was selected, and saw the wrong masjid's data or "No permission".
+- **The way:** the API gives the alert the masjid's id (`raise({masjidId})`: UPI requests and switches, needy people's UPI IDs, a removed post) → the worker sends it as `m` → the service worker opens `/payment?masjid=<id>` → the app takes it out of the address before the router starts, and selects that masjid when the first screen asks for one.
+- **Only their own:** the id is checked against the masjids of `/auth/me`. Another masjid's id, or something that is no id (Zod, in the worker, the service worker and the app), is forgotten, and the last choice stays. It gives no access: the server decides on every request, as before.
+- **App already open:** the tap loads it afresh at the new address, as it always did, so there is one way for both cases. The masjid stays selected afterwards, like one chosen by hand.
+- **Logged out:** the id waits in the tab's session storage until somebody is logged in, also when Google sign-in leaves the page, and is used once. After Google the app opens on Home, with that masjid.
+- **`m` is a field of its own**, not part of the path `u`: a service worker from before this version refuses a path with a query and would show only "Masjid update". It ignores an unknown field. In the job the id is in `params`, which the worker of the version before accepts too.
+- Super Admin alerts and those about the person's own account carry no masjid.

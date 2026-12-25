@@ -175,7 +175,7 @@ describe('request → approve ★ → hold → live', () => {
     expect(raised.slice(-2)).toEqual([
       { type: 'payment_request', to: { kind: 'super' }, key: requestId },
       // every owner — the requester's other phones too — never the editor (#161)
-      { type: 'payment_request_owner', to: { kind: 'admins', adminIds: owners() }, key: requestId },
+      { type: 'payment_request_owner', to: { kind: 'admins', adminIds: owners() }, key: requestId, masjidId },
     ]);
     const again = await asAdmin('post', '/payment/requests').send({ vpa: 'other.vpa@okbank', payeeName: 'X' });
     expect([again.status, errorCode(again)]).toEqual([409, 'PAYMENT_REQUEST_OPEN']);
@@ -209,6 +209,7 @@ describe('request → approve ★ → hold → live', () => {
       type: 'payment_approved',
       to: { kind: 'admins', adminIds: owners() }, // every owner (#161)
       key: requestId,
+      masjidId, // tapped, the app opens this masjid (F123)
     });
     const twice = await asSuper('post', `/payments/${requestId}/approve`).send({});
     expect([twice.status, errorCode(twice)]).toEqual([409, 'PAYMENT_NOT_PENDING']);
@@ -229,7 +230,7 @@ describe('request → approve ★ → hold → live', () => {
       payload: {
         alertId: `payment_active.${requestId}`,
         to: { kind: 'admins', adminIds: owners() },
-        alert: { type: 'payment_active' },
+        alert: { type: 'payment_active', params: { masjid: masjidId } },
       },
     });
     const status = adminPaymentSchema.parse((await asAdmin('get', '/payment')).body);
@@ -261,6 +262,7 @@ describe('request → approve ★ → hold → live', () => {
       type: 'payment_rejected',
       to: { kind: 'admins', adminIds: owners() },
       key: id,
+      masjidId,
     });
     const status = adminPaymentSchema.parse((await asAdmin('get', '/payment')).body);
     expect(status.request).toMatchObject({ id, status: 'rejected', rejectReason: 'Payee name does not match' });
@@ -309,7 +311,12 @@ describe('F82: stop showing a UPI ID (DECISIONS #233)', () => {
     expect([stopped.status, stopped.body]).toEqual([200, { changed: true, cdnPurgeQueued: true, alertsQueued: true }]);
     expect(purged.at(-1)?.tags).toEqual([`m-${masjidId}`]);
     expect(raised.slice(before)).toEqual([
-      { type: 'payment_stopped', to: { kind: 'admins', adminIds: owners() }, key: expect.any(String) as string },
+      {
+        type: 'payment_stopped',
+        to: { kind: 'admins', adminIds: owners() },
+        key: expect.any(String) as string,
+        masjidId,
+      },
       { type: 'super_upi_stopped', to: { kind: 'super' }, key: expect.any(String) as string },
     ]);
     const status = adminPaymentSchema.parse((await asAdmin('get', '/payment')).body);
@@ -392,7 +399,7 @@ describe('F82: stop showing a UPI ID (DECISIONS #233)', () => {
     expect([stopped.status, stopped.body]).toEqual([200, { changed: true, cdnPurgeQueued: true, alertsQueued: true }]);
     expect(purged.at(-1)?.tags).toEqual([`m-${masjidId}`]);
     expect(raised.slice(-2)).toMatchObject([
-      { type: 'needy_upi_stopped', to: { kind: 'admins', adminIds: owners() } },
+      { type: 'needy_upi_stopped', to: { kind: 'admins', adminIds: owners() }, masjidId },
       { type: 'super_upi_stopped', to: { kind: 'super' } },
     ]);
     const list = await asAdmin('get', '/beneficiaries');

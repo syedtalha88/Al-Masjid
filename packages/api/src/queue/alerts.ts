@@ -16,6 +16,8 @@ export interface AlertService {
    * Enqueues one alert. Never throws: an alert that cannot be enqueued is logged (the event itself is in the audit
    * log and on the Super Admin dashboard).
    *
+   * @param masjidId - the masjid it is about: tapped, the admin app opens with that masjid selected (F123). Not for Super
+   *   Admin alerts.
    * @param key - what makes this alert unique (`[A-Za-z0-9_.-]`, e.g. a credential id) — the same key sends once.
    * @returns whether it was enqueued.
    */
@@ -23,19 +25,20 @@ export interface AlertService {
     readonly type: AlertJob['alert']['type'];
     readonly to: AlertJob['to'];
     readonly key: string;
+    readonly masjidId?: string;
   }): Promise<boolean>;
 }
 
 /** The alert service over the job queues; `null` queues (unit tests) make it a no-op. */
 export function alertService(queues: JobQueues | null, logger: Logger): AlertService {
   return {
-    async raise({ type, to, key }) {
+    async raise({ type, to, key, masjidId }) {
       if (queues === null) return false;
       const alertId = `${type}.${key}`.slice(0, 120);
       try {
         await queues.enqueue(
           'alert-send',
-          { alertId, to, alert: { type, params: {} } },
+          { alertId, to, alert: { type, params: masjidId === undefined ? {} : { masjid: masjidId } } },
           // Push keys are in the job itself: nothing of it stays (05 §1 data minimisation).
           { jobId: `alert.${alertId}`, ...(to.kind === 'phone' ? { keepNothing: true } : {}) },
         );

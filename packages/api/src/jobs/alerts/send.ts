@@ -6,6 +6,7 @@ import { type DbHandle, parseId, systemScope } from '@mc/db';
 import { type AlertTarget, getAlertTargets, recordAlertDelivery } from '@mc/db/state';
 import { alertText } from '@mc/i18n/push-text';
 import type { Clock } from '@mc/shared/clock';
+import { uuidText } from '@mc/shared/contracts/public';
 import { type AdminAlertPayload, adminAlertPayloadSchema } from '@mc/shared/contracts/push';
 
 import type { createLogger } from '../../logger.ts';
@@ -113,6 +114,7 @@ export async function processAlertSend(
     return { delivered: 0, pruned: 0 };
   }
   const targets = await targetsOf(deps, payload.to);
+  const masjid = uuidText.safeParse(payload.alert.params['masjid']);
   const delivered: AlertTarget['id'][] = [];
   const gone: AlertTarget['id'][] = [];
   let [sent, pruned, retry] = [0, 0, 0];
@@ -128,6 +130,7 @@ export async function processAlertSend(
       t: words.title,
       b: words.body,
       u: ALERT_PATH[payload.alert.type],
+      ...(masjid.success ? { m: masjid.data } : {}),
       tag: payload.alertId,
       l: target.locale,
     });

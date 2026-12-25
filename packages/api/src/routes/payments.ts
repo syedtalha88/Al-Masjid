@@ -115,6 +115,7 @@ export function adminPaymentRoutes(deps: PaymentRouteDeps): RouteDefinition[] {
           type: 'payment_request_owner',
           to: { kind: 'admins', adminIds: created.ownerIds.map((id) => idText(id)).sort() },
           key: created.id,
+          masjidId: idText(masjidIdOf(params.masjidId)),
         });
         return reply(201, { id: created.id });
       },
@@ -158,7 +159,8 @@ async function afterUpiSwitch(
     const raise = async (input: Parameters<AlertService['raise']>[0]) => {
       told.push((await deps.alerts?.raise(input)) ?? false);
     };
-    if (adminIds.length > 0) await raise({ type: alert.owners, to: { kind: 'admins', adminIds }, key });
+    if (adminIds.length > 0)
+      await raise({ type: alert.owners, to: { kind: 'admins', adminIds }, key, masjidId: idText(result.masjidId) });
     await raise({ type: alert.supers, to: { kind: 'super' }, key });
   }
   return { changed: result.changed, cdnPurgeQueued, alertsQueued: !told.includes(false) };
@@ -199,6 +201,7 @@ export function superPaymentRoutes(deps: PaymentRouteDeps): RouteDefinition[] {
           type: 'payment_approved',
           to: { kind: 'admins', adminIds: recipients(approved) },
           key: params.id,
+          masjidId: idText(approved.masjidId),
         });
         return reply(200, { effectiveAt: approved.effectiveAt.toISOString() });
       },
@@ -223,6 +226,7 @@ export function superPaymentRoutes(deps: PaymentRouteDeps): RouteDefinition[] {
           type: 'payment_rejected',
           to: { kind: 'admins', adminIds: recipients(rejected) },
           key: params.id,
+          masjidId: idText(rejected.masjidId),
         });
         return reply(204, {});
       },

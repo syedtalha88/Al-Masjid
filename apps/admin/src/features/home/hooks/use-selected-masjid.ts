@@ -3,6 +3,8 @@
 import type { AdminMe } from '@mc/shared/contracts';
 import { useCallback, useState } from 'react';
 
+import { takeLinkedMasjid } from '../../alerts/linked-masjid.ts';
+
 const STORAGE_KEY = 'mc.admin.masjid';
 
 function readStored(): string | null {
@@ -21,6 +23,14 @@ function writeStored(id: string): void {
   }
 }
 
+/** The masjid of a tapped alert, when it is one of theirs (F123): from now on the chosen one. Otherwise the last choice. */
+function firstChoice(masjids: readonly AdminMasjid[]): string | null {
+  const linked = takeLinkedMasjid();
+  if (linked === null || !masjids.some((masjid) => masjid.id === linked)) return readStored();
+  writeStored(linked);
+  return linked;
+}
+
 export type AdminMasjid = AdminMe['masjids'][number];
 
 /**
@@ -32,7 +42,7 @@ export function useSelectedMasjid(masjids: readonly AdminMasjid[]): {
   masjid: AdminMasjid | undefined;
   select: (id: string) => void;
 } {
-  const [selected, setSelected] = useState<string | null>(readStored);
+  const [selected, setSelected] = useState<string | null>(() => firstChoice(masjids));
   const masjid = masjids.find((m) => m.id === selected) ?? masjids[0];
   const select = useCallback((id: string) => {
     writeStored(id);

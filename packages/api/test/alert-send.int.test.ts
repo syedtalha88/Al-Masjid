@@ -175,6 +175,24 @@ describe('alert-send', () => {
     expect(service.requests.some((entry) => entry.endpoint === off)).toBe(false);
   });
 
+  it('carries the masjid it is about, in a field of its own; anything that is no id is left out (F123)', async () => {
+    const owner = await admin('masjid_admin', 'en');
+    const target = await phone(owner);
+    const masjidId = idText(newId());
+    const send = async (alertId: string, params: JobPayload<'alert-send'>['alert']['params']) => {
+      const base = alert(alertId, 'payment_approved', { kind: 'admins', adminIds: [idText(owner)] });
+      await processAlertSend(deps(), { ...base, alert: { ...base.alert, params } }, { final: false });
+      return service.requests.filter((entry) => entry.endpoint === target).at(-1)?.payload ?? '{}';
+    };
+    expect(JSON.parse(await send('payment_approved.8', { masjid: masjidId }))).toMatchObject({
+      u: '/payment',
+      m: masjidId,
+    });
+    for (const [index, params] of [{}, { masjid: 'x' }, { masjid: 7 }].entries()) {
+      expect(JSON.parse(await send(`payment_approved.9${String(index)}`, params))).not.toHaveProperty('m');
+    }
+  });
+
   it('a retryable answer retries the job until its last attempt; nobody subscribed is a quiet no-op', async () => {
     const owner = await admin('super_admin', 'en');
     const flaky = await phone(owner);

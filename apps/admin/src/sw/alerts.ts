@@ -1,9 +1,12 @@
 // Alert pushes in the admin service worker (PHASE_04 T4.6, 01 §5.8 `alert-send`, 04 §11): every push shows a
 // notification — the alert's fixed words in the admin's language, or generic words when the payload does not validate.
-// A tap focuses the admin app and opens the alert's path (same origin only), or opens the app there. The worker's
+// A tap focuses the admin app and opens the alert's path (same origin only), or opens the app there, with the masjid the
+// alert is about (F123): the app selects it when it is one of the person's own. Both ways load the app afresh. The worker's
 // globals are passed in so the handlers are unit-tested without a service worker.
 import { pushText } from '@mc/i18n/push-text';
 import { type AdminAlertPayload, adminAlertPayloadSchema } from '@mc/shared/contracts/push';
+
+import { withMasjid } from '../features/alerts/masjid-link.ts';
 
 export const ALERT_ICON = '/icons/icon-192.png';
 export const ALERT_BADGE = '/icons/badge-96.png';
@@ -18,7 +21,7 @@ export interface AlertWorker {
   readonly origin: string;
   showNotification(
     title: string,
-    options: NotificationOptions & { readonly data: { readonly url: string } },
+    options: NotificationOptions & { readonly data: { readonly url: string; readonly masjid?: string } },
   ): Promise<void>;
   windows(): Promise<readonly AlertWindow[]>;
   openWindow(url: string): Promise<unknown>;
@@ -50,7 +53,7 @@ export async function handleAlertPush(
     lang: locale,
     dir: locale === 'ur' ? 'rtl' : 'ltr',
     requireInteraction: alert !== null && alert.type !== 'test',
-    data: { url: alert?.u ?? '/' },
+    data: { url: alert?.u ?? '/', ...(alert?.m ? { masjid: alert.m } : {}) },
   });
 }
 
@@ -60,8 +63,9 @@ const safePath = (value: unknown): string =>
 
 /** `notificationclick`: focus the open admin app at the alert's path, or open it there. */
 export async function handleAlertClick(worker: AlertWorker, data: unknown): Promise<void> {
-  const raw: unknown = typeof data === 'object' && data !== null ? Reflect.get(data, 'url') : undefined;
-  const path = safePath(raw);
+  const part = (key: string): unknown =>
+    typeof data === 'object' && data !== null ? Reflect.get(data, key) : undefined;
+  const path = withMasjid(safePath(part('url')), part('masjid'));
   const open = (await worker.windows()).find((client) => new URL(client.url).origin === worker.origin);
   if (open) {
     await open.focus();

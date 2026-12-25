@@ -146,7 +146,11 @@ describe('moderation (C5)', () => {
     expect(await getPublicItem(pub(), publicId, ['everyone', 'brothers', 'sisters'])).toBeNull();
     expect(purges.at(-1)?.tags).toEqual([`i-${publicId}`, `m-${idText(ALPHA)}`]);
     expect(access.at(-1)).toEqual({ itemId: id }); // F73: its files are re-checked (restricted: not published)
-    expect(raised.at(-1)).toMatchObject({ type: 'item_removed', to: { kind: 'admins', adminIds: [idText(OWNER)] } });
+    expect(raised.at(-1)).toMatchObject({
+      type: 'item_removed',
+      to: { kind: 'admins', adminIds: [idText(OWNER)] },
+      masjidId: idText(ALPHA),
+    });
     const open = await asSuper('get', '/reports');
     const queue = moderationQueueSchema.parse(open.body);
     expect(queue.targets.some((target) => target.item?.publicId === publicId)).toBe(false);

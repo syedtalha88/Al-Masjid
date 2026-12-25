@@ -884,8 +884,14 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
           .map((id) => idText(id))
           .sort()
           .slice(0, 20);
-        if (adminIds.length > 0)
-          await deps.alerts?.raise({ type: 'item_removed', to: { kind: 'admins', adminIds }, key });
+        if (adminIds.length > 0) {
+          await deps.alerts?.raise({
+            type: 'item_removed',
+            to: { kind: 'admins', adminIds },
+            key,
+            masjidId: idText(removed.masjidId),
+          });
+        }
         // Cached responses (tags) and the post's files (F73: no longer delivered) — both must be queued.
         const tagsQueued =
           (await deps.cdn?.purgeTags([`i-${removed.publicId}`, `m-${idText(removed.masjidId)}`], key)) ?? false;
