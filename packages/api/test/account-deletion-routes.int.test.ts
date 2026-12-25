@@ -144,6 +144,20 @@ describe('POST and DELETE /auth/deletion-request', () => {
     expect(await myData(owner.cookie)).not.toHaveProperty('deletionRequestedAt');
   });
 
+  it('409 once removed from the last masjid; My data says since when', async () => {
+    const owner = await admin(await masjid());
+    const removedAt = clock.now();
+    // A login that is still there after the removal (who did not ask keeps the passkey).
+    await db()
+      .collection<{ _id: ReturnType<typeof idOf> }>('admin_users')
+      .updateOne({ _id: idOf(owner.adminId) }, { $set: { removed_at: removedAt } });
+    await confirm(owner.adminId);
+    expect(await myData(owner.cookie)).toMatchObject({ removedAt: removedAt.toISOString() });
+    for (const method of ['post', 'delete'] as const)
+      expect((await as(owner.cookie, method, REQUEST)).body).toMatchObject({ status: 409, code: 'INVALID_TRANSITION' });
+    expect(raised).toEqual([]);
+  });
+
   it('403 for a Super Admin', async () => {
     const post = await harness.asSuperOnAdmin('post', '/auth/deletion-request');
     expect(post.body).toMatchObject({ status: 403, code: 'FORBIDDEN' });

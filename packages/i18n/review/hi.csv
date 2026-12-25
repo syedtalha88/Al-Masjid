@@ -221,6 +221,7 @@ admin,myData.confirmStays,"Some records stay for some time, for example who publ
 admin,myData.confirmYes,Send request,अनुरोध भेजें,no
 admin,myData.sent,Your request was sent,आपका अनुरोध भेज दिया गया,no
 admin,myData.waiting,You asked for this on {date}. The Masjid Connect team will look at it. Until then everything works as before.,आपने {date} को यह अनुरोध किया। Masjid Connect टीम इसे देखेगी। तब तक सब कुछ पहले की तरह चलेगा।,no
+admin,myData.removed,You were removed from your last masjid on {date}. Your account details are deleted by themselves later. Some records stay for some time.,आपको {date} को आपकी आखिरी मस्जिद से हटा दिया गया। आपके खाते की जानकारी बाद में अपने आप हट जाएगी। कुछ रिकॉर्ड कुछ समय तक रहते हैं।,no
 admin,myData.keep,Keep my account,मेरा खाता रहने दें,no
 admin,myData.kept,Your request was taken back. Your account stays.,आपका अनुरोध वापस ले लिया गया। आपका खाता बना रहेगा।,no
 admin,timings.prevDay,Previous day,पिछला दिन,no

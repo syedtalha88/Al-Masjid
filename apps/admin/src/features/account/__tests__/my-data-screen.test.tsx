@@ -128,6 +128,26 @@ describe('My data', () => {
     expect(show).toHaveBeenLastCalledWith({ message: 'msg:myData.kept', tone: 'success' });
   });
 
+  it('after the removal says so, with nothing to ask for or take back', async () => {
+    for (const asked of [{}, { deletionRequestedAt: DAY }]) {
+      myData.mockResolvedValue({ ...mine, ...asked, masjids: [], removedAt: DAY });
+      open();
+      expect(await screen.findByText('msg:myData.removed')).toBeTruthy();
+      expect(screen.queryAllByRole('button')).toEqual([]);
+      cleanup();
+    }
+  });
+
+  it('removed while the screen was open: "Keep my account" is refused and the screen shows the removal', async () => {
+    myData.mockResolvedValueOnce({ ...mine, deletionRequestedAt: DAY });
+    myData.mockResolvedValue({ ...mine, masjids: [], deletionRequestedAt: DAY, removedAt: DAY });
+    cancel.mockRejectedValue(new NetworkError('failed'));
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'msg:myData.keep' }));
+    expect(await screen.findByText('msg:myData.removed')).toBeTruthy();
+    expect(show).toHaveBeenCalledWith({ message: 'msg:error', tone: 'error' });
+  });
+
   it('says nothing when the screen lock is cancelled, and names any other failure', async () => {
     myData.mockResolvedValue({ ...mine, masjids: [] });
     request.mockRejectedValueOnce(new StepUpCancelled());

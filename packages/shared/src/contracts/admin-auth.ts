@@ -105,6 +105,8 @@ export const myDataSchema = z
     undertakings: z.array(z.object({ version: z.string(), acceptedAt: z.iso.datetime() })),
     /** They asked for the deletion of their account; the Super Admin has not finished it. */
     deletionRequestedAt: z.iso.datetime().optional(),
+    /** Removed from their last masjid: no request can be made or taken back any more (409 `INVALID_TRANSITION`). */
+    removedAt: z.iso.datetime().optional(),
   })
   .meta({ id: 'AdminMyData' });
 export type AdminMyData = z.infer<typeof myDataSchema>;

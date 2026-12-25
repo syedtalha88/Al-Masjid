@@ -14,6 +14,7 @@ import {
   deleteAlertPhones,
   holdAdmin,
   type OnAccessEnded,
+  revokeAllPasskeys,
   revokeAllSessions,
   whoToTell,
   withTransactionAndTell,
@@ -165,7 +166,9 @@ export async function isOnlyOwner(
  * adding them back needs no new link; e-mail and Google logins already refuse a removed admin.
  *
  * An admin who asked for the deletion of their account is not taken out of a masjid that would then have no owner: the
- * ownership is handed over first (05 §4, DECISIONS #249). Shutting somebody out at once is `revokeAdminPasskeys`.
+ * ownership is handed over first (05 §4, DECISIONS #249). Shutting somebody out at once is `revokeAdminPasskeys`. With their
+ * last masjid their passkeys end too: the account they wanted gone has no login left. The sign-in address stays on the record
+ * like the name and phone (it logs nobody in while they are removed).
  *
  * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, NOT_MEMBER, LAST_OWNER.
  */
@@ -211,6 +214,8 @@ export async function removeAdminFromMasjid(
       const count = await revokeAllSessions(ctx, input.adminId, end.reason, now);
       await deleteAlertPhones(ctx, input.adminId);
       await closeInvites(ctx, end);
+      if (asked > 0 && (await revokeAllPasskeys(ctx, input.adminId, now)) > 0)
+        await writeAudit(ctx, { action: 'credential.revoke', ...target, meta: { reason: end.reason } });
       if (count > 0)
         await writeAudit(ctx, { action: 'session.revoke', ...target, meta: { reason: end.reason, count } });
     }

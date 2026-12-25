@@ -192,7 +192,12 @@ function Deletion({ my, data }: { readonly my: ReturnType<typeof useMyData>; rea
   return (
     <section className="flex flex-col gap-3" data-account-deletion>
       <SectionHeader title={t('myData.deleteTitle')} />
-      {data.deletionRequestedAt ? (
+      {data.removedAt ? (
+        // Done: nothing to ask for or take back any more (DECISIONS #249).
+        <NoticeBanner tone="info">
+          {t('myData.removed', { date: format.date(new Date(data.removedAt), 'medium') })}
+        </NoticeBanner>
+      ) : data.deletionRequestedAt ? (
         <>
           <NoticeBanner tone="info">
             {t('myData.waiting', { date: format.date(new Date(data.deletionRequestedAt), 'medium') })}

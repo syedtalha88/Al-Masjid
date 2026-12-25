@@ -26,6 +26,7 @@ export function useMyData() {
     if (error instanceof StepUpCancelled) return;
     setConfirming(false); // a toast would lie below the dialog
     toast.show({ message: errorText(error), tone: 'error' });
+    void refresh(); // refused, because the Super Admin finished it meanwhile: the screen says so
   };
   const request = useMutation({
     mutationFn: () => runWithStepUp(authApi.requestDeletion),

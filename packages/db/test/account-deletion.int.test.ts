@@ -2,7 +2,7 @@
 // migrated database. A request deletes nothing; it waits for the Super Admin, who hands the ownership over first.
 import { randomBytes } from 'node:crypto';
 
-import { Binary, type UUID } from 'mongodb';
+import type { UUID } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { MIGRATIONS } from '../migrations/index.ts';
@@ -17,9 +17,13 @@ import {
   addAdminToMasjid,
   cancelAccountDeletion,
   changeMasjidStatus,
+  completeAssertion,
   createAdmin,
+  createInvite,
   createMasjid,
+  findLoginCredential,
   readOwnAccount,
+  registerCredential,
   removeAdminFromMasjid,
   requestAccountDeletion,
   revokeAdminPasskeys,
@@ -65,24 +69,42 @@ async function masjid(name = 'Test Masjid Beta'): Promise<UUID> {
   return id;
 }
 
-/** An active admin of `masjidId` with a session whose step-up is `stepUpAgoMs` old. */
+/** An active admin of `masjidId` with one passkey and a session whose step-up is `stepUpAgoMs` old. */
 async function admin(masjidId: UUID, role: 'owner' | 'editor' = 'owner', stepUpAgoMs = 1000) {
   const adminId = await createAdmin(h(), boss(), { displayName: 'Test Admin', uiLocale: 'ur', phoneEnc: PHONE });
   await addAdminToMasjid(h(), boss(), { masjidId, adminId, role });
-  await raw('admin_users').updateOne({ _id: adminId }, { $set: { status: 'active' } });
-  const sessionId = newId();
-  const at = new Date();
-  await raw('admin_sessions').insertOne({
-    _id: sessionId,
-    admin_id: adminId,
-    token_hash: new Binary(randomBytes(32)),
-    created_at: at,
-    last_seen_at: at,
-    idle_expires_at: new Date(at.getTime() + 60 * 60_000),
-    absolute_expires_at: new Date(at.getTime() + 60 * 60_000),
-    step_up_at: new Date(at.getTime() - stepUpAgoMs),
+  const inviteTokenHash = randomBytes(32);
+  await createInvite(h(), boss(), { adminId, purpose: 'register', tokenHash: inviteTokenHash });
+  const passkey = randomBytes(32);
+  const { sessionId } = await registerCredential(h(), publicScope(), {
+    inviteTokenHash,
+    credential: {
+      id: passkey,
+      publicKey: randomBytes(77),
+      counter: 0,
+      transports: ['internal'],
+      backedUp: true,
+      deviceType: 'multiDevice',
+      label: 'Test phone',
+    },
+    sessionTokenHash: randomBytes(32),
   });
-  return { adminId, sessionId, me: adminScope({ adminId, masjids: [{ id: masjidId, role }] }) };
+  await stepUp(sessionId, new Date(Date.now() - stepUpAgoMs));
+  return { adminId, sessionId, passkey, me: adminScope({ adminId, masjids: [{ id: masjidId, role }] }) };
+}
+const stepUp = (sessionId: UUID, at = new Date()) =>
+  raw('admin_sessions').updateOne({ _id: sessionId }, { $set: { step_up_at: at } });
+/** The person logs in with their passkey again: a new session, with a fresh step-up. `null` = the passkey is refused. */
+async function logIn(who: Awaited<ReturnType<typeof admin>>): Promise<Awaited<ReturnType<typeof admin>> | null> {
+  const found = await findLoginCredential(h(), publicScope(), who.passkey);
+  if (!found) return null;
+  const { sessionId } = await completeAssertion(h(), publicScope(), {
+    credentialDocId: found.credentialDocId,
+    newCounter: 0,
+    sessionTokenHash: randomBytes(32),
+  });
+  await stepUp(sessionId);
+  return { ...who, sessionId, me: adminScope({ adminId: who.adminId, masjids: [] }) };
 }
 const ask = (who: Awaited<ReturnType<typeof admin>>, now?: Date) =>
   requestAccountDeletion(h(), who.me, { sessionId: who.sessionId, ...(now ? { now } : {}) });
@@ -297,6 +319,91 @@ describe('the Super Admin’s side', () => {
     const doc = await raw('admin_users').findOne({ _id: editor.adminId });
     expect(doc).not.toHaveProperty('removed_at');
     expect(doc).not.toHaveProperty('deletion_requested_at');
+  });
+});
+
+describe('after the removal from the last masjid', () => {
+  it('who asked has no login left: passkey, session and links end, audited; name, number and address stay', async () => {
+    const [one, two] = [await masjid(), await masjid()];
+    const editor = await admin(one, 'editor');
+    await addAdminToMasjid(h(), boss(), { masjidId: two, adminId: editor.adminId, role: 'editor' });
+    await ask(editor);
+    // One masjid is left: nothing ends yet.
+    await remove(one, editor.adminId);
+    expect(await logIn(editor)).not.toBeNull();
+    expect(await audited(editor.adminId, 'credential.revoke')).toBe(0);
+
+    await remove(two, editor.adminId);
+    expect(await logIn(editor)).toBeNull();
+    for (const name of ['webauthn_credentials', 'admin_sessions'])
+      expect(await raw(name).countDocuments({ admin_id: editor.adminId, revoked_at: { $exists: false } }), name).toBe(
+        0,
+      );
+    const entries = await raw('audit_log')
+      .find({ action: 'credential.revoke', target_id: editor.adminId.toHexString() })
+      .toArray();
+    expect(entries).toMatchObject([{ actor_type: 'super_admin', meta: { reason: 'removed_from_masjid' } }]);
+    expect(await raw('admin_users').findOne({ _id: editor.adminId })).toMatchObject({
+      display_name: 'Test Admin',
+      phone_enc: PHONE,
+      removed_at: expect.any(Date) as Date,
+      deletion_requested_at: expect.any(Date) as Date,
+    });
+  });
+
+  it('who did not ask keeps the passkey, but cannot ask any more: there is no task behind it', async () => {
+    const masjidId = await masjid();
+    const editor = await admin(masjidId, 'editor');
+    await remove(masjidId, editor.adminId);
+    const back = await logIn(editor);
+    if (!back) throw new Error('the passkey was refused');
+    expect(await code(ask(back))).toBe('INVALID_TRANSITION');
+    expect(await code(cancelAccountDeletion(h(), back.me))).toBe('INVALID_TRANSITION');
+    expect(await readOwnAccount(h(), back.me)).toMatchObject({
+      masjids: [],
+      deletionRequestedAt: undefined,
+      removedAt: expect.any(Date) as Date,
+    });
+    expect(await audited(editor.adminId, 'admin.deletion_request')).toBe(0);
+    expect((await listDeletionRequests(h(), boss())).some((r) => r.adminId.equals(editor.adminId))).toBe(false);
+  });
+
+  it('a finished request cannot be taken back, also with a login that came later', async () => {
+    const masjidId = await masjid();
+    const editor = await admin(masjidId, 'editor');
+    await ask(editor);
+    await remove(masjidId, editor.adminId);
+    // A login the removal did not end (a record from before that rule).
+    await raw('webauthn_credentials').updateMany({ admin_id: editor.adminId }, { $unset: { revoked_at: '' } });
+    const back = await logIn(editor);
+    if (!back) throw new Error('the passkey was refused');
+    const before = await readOwnAccount(h(), back.me);
+    expect(before).toMatchObject({
+      deletionRequestedAt: expect.any(Date) as Date,
+      removedAt: expect.any(Date) as Date,
+    });
+    expect(await code(cancelAccountDeletion(h(), back.me))).toBe('INVALID_TRANSITION');
+    expect(await code(ask(back))).toBe('INVALID_TRANSITION');
+    expect((await readOwnAccount(h(), back.me)).deletionRequestedAt).toEqual(before.deletionRequestedAt);
+    expect(await audited(editor.adminId, 'admin.deletion_cancel')).toBe(0);
+    expect((await listDeletionRequests(h(), boss())).find((r) => r.adminId.equals(editor.adminId))?.removedAt).toEqual(
+      before.removedAt,
+    );
+  });
+
+  it('taking back and removing at the same moment: either the account stays asked for, or the request is gone first', async () => {
+    for (let round = 0; round < 5; round++) {
+      const masjidId = await masjid();
+      const editor = await admin(masjidId, 'editor');
+      await ask(editor);
+      const [cancelled] = await Promise.all([
+        code(cancelAccountDeletion(h(), editor.me)),
+        remove(masjidId, editor.adminId),
+      ]);
+      const doc = await raw('admin_users').findOne({ _id: editor.adminId });
+      expect(doc).toHaveProperty('removed_at');
+      expect('deletion_requested_at' in (doc ?? {}), `round ${String(round)}: ${cancelled}`).toBe(cancelled !== 'ok');
+    }
   });
 });
 

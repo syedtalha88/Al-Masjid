@@ -335,6 +335,22 @@ export async function endSessionsAndLinks(
 }
 
 /**
+ * Revokes every passkey of the admin (the caller audits it).
+ *
+ * @returns how many were revoked.
+ */
+export async function revokeAllPasskeys(ctx: TxContext, adminId: UUID, now: Date): Promise<number> {
+  const { modifiedCount } = await ctx.db
+    .collection<{ admin_id: UUID; revoked_at?: Date }>('webauthn_credentials')
+    .updateMany(
+      { admin_id: adminId, revoked_at: { $exists: false } },
+      { $set: { revoked_at: now } },
+      { session: ctx.session },
+    );
+  return modifiedCount;
+}
+
+/**
  * {@link endSessionsAndLinks} plus every passkey: nobody can log in to this account until a new link is made.
  *
  * @returns how many passkeys and sessions were revoked (the caller audits them).
@@ -343,12 +359,6 @@ export async function endAllAccess(
   ctx: TxContext,
   input: EndInput & { readonly reason: EndReason; readonly sessionReason?: EndReason },
 ): Promise<{ readonly passkeys: number; readonly sessions: number }> {
-  const { modifiedCount: passkeys } = await ctx.db
-    .collection<{ admin_id: UUID; revoked_at?: Date }>('webauthn_credentials')
-    .updateMany(
-      { admin_id: input.adminId, revoked_at: { $exists: false } },
-      { $set: { revoked_at: input.now } },
-      { session: ctx.session },
-    );
+  const passkeys = await revokeAllPasskeys(ctx, input.adminId, input.now);
   return { passkeys, sessions: await endSessionsAndLinks(ctx, input) };
 }

@@ -50,6 +50,8 @@ export interface OwnAccount {
   /** Every accepted version of the undertaking, newest first. */
   readonly undertakings: readonly { readonly version: string; readonly acceptedAt: Date }[];
   readonly deletionRequestedAt: Date | undefined;
+  /** Taken out of their last masjid: the record is anonymized a year after this (02 §6), with or without a request. */
+  readonly removedAt: Date | undefined;
 }
 
 /**
@@ -73,6 +75,7 @@ export async function readOwnAccount(handle: DbHandle, scope: Scope): Promise<Ow
         undertaking_history: 1,
         created_at: 1,
         last_login_at: 1,
+        removed_at: 1,
         deletion_requested_at: 1,
       },
     },
@@ -103,6 +106,7 @@ export async function readOwnAccount(handle: DbHandle, scope: Scope): Promise<Ow
       .map((entry) => ({ version: entry.version, acceptedAt: entry.accepted_at }))
       .sort((a, b) => b.acceptedAt.getTime() - a.acceptedAt.getTime()),
     deletionRequestedAt: admin.deletion_requested_at,
+    removedAt: admin.removed_at,
   };
 }
 
@@ -112,7 +116,8 @@ export async function readOwnAccount(handle: DbHandle, scope: Scope): Promise<Ow
  * again keeps the first date. Audited `admin.deletion_request`.
  *
  * @returns when it was asked for, and whether this call was the first one.
- * @throws StateError FORBIDDEN (not a masjid admin, or no longer active), STEP_UP_REQUIRED.
+ * @throws StateError FORBIDDEN (not a masjid admin, or no longer active), INVALID_TRANSITION (already removed from their last
+ *   masjid: there is no task left, the record goes by itself), STEP_UP_REQUIRED.
  */
 export async function requestAccountDeletion(
   handle: DbHandle,
@@ -126,17 +131,16 @@ export async function requestAccountDeletion(
     const now = input.now ?? new Date();
     const admin = await holdAdmin(ctx, adminId, now);
     if (admin?.role !== 'masjid_admin' || admin.status !== 'active') throw new StateError('FORBIDDEN');
-    await requireSteppedUpSession(ctx, adminId, input.sessionId, now);
+    // Held above, so a removal at the same moment runs before or after this, never beside it.
     const users = ctx.db.collection<AccountDoc>('admin_users');
-    const { modifiedCount } = await users.updateOne(
-      { _id: adminId, deletion_requested_at: { $exists: false } },
-      { $set: { deletion_requested_at: now } },
-      session,
+    const current = await users.findOne(
+      { _id: adminId },
+      { ...session, projection: { deletion_requested_at: 1, removed_at: 1 } },
     );
-    if (modifiedCount === 0) {
-      const earlier = await users.findOne({ _id: adminId }, { ...session, projection: { deletion_requested_at: 1 } });
-      return { requestedAt: earlier?.deletion_requested_at ?? now, first: false };
-    }
+    if (current?.removed_at) throw new StateError('INVALID_TRANSITION');
+    await requireSteppedUpSession(ctx, adminId, input.sessionId, now);
+    if (current?.deletion_requested_at) return { requestedAt: current.deletion_requested_at, first: false };
+    await users.updateOne({ _id: adminId }, { $set: { deletion_requested_at: now } }, session);
     await writeAudit(ctx, {
       action: 'admin.deletion_request',
       targetType: 'admin',
@@ -152,7 +156,8 @@ export async function requestAccountDeletion(
  * `admin.deletion_cancel`.
  *
  * @returns whether there was a request.
- * @throws StateError FORBIDDEN (not a masjid admin scope).
+ * @throws StateError FORBIDDEN (not a masjid admin scope), INVALID_TRANSITION (the removal is done: it can't be undone here, and
+ *   saying "your account stays" would be wrong).
  */
 export async function cancelAccountDeletion(
   handle: DbHandle,
@@ -162,13 +167,23 @@ export async function cancelAccountDeletion(
   if (scope.kind !== 'admin') throw new StateError('FORBIDDEN');
   const { adminId } = scope;
   return withTransaction(handle, scope, async (ctx) => {
-    const { modifiedCount } = await ctx.db
-      .collection<AccountDoc>('admin_users')
-      .updateOne(
-        { _id: adminId, role: 'masjid_admin', status: 'active', deletion_requested_at: { $exists: true } },
-        { $unset: { deletion_requested_at: '' }, $set: { updated_at: input.now ?? new Date() } },
-        { session: ctx.session },
-      );
+    const users = ctx.db.collection<AccountDoc>('admin_users');
+    const removed = await users.countDocuments(
+      { _id: adminId, removed_at: { $exists: true } },
+      { session: ctx.session, limit: 1 },
+    );
+    if (removed > 0) throw new StateError('INVALID_TRANSITION');
+    const { modifiedCount } = await users.updateOne(
+      {
+        _id: adminId,
+        role: 'masjid_admin',
+        status: 'active',
+        removed_at: { $exists: false },
+        deletion_requested_at: { $exists: true },
+      },
+      { $unset: { deletion_requested_at: '' }, $set: { updated_at: input.now ?? new Date() } },
+      { session: ctx.session },
+    );
     if (modifiedCount === 0) return false;
     await writeAudit(ctx, {
       action: 'admin.deletion_cancel',

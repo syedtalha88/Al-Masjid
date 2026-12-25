@@ -244,6 +244,7 @@
     "confirmYes": "Send request",
     "sent": "Your request was sent",
     "waiting": "You asked for this on {date}. The Masjid Connect team will look at it. Until then everything works as before.",
+    "removed": "You were removed from your last masjid on {date}. Your account details are deleted by themselves later. Some records stay for some time.",
     "keep": "Keep my account",
     "kept": "Your request was taken back. Your account stays."
   },

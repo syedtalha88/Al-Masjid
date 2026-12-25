@@ -478,6 +478,10 @@
           "deletionRequestedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "removedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "required": [
@@ -11209,7 +11213,7 @@
     },
     "/api/admin/auth/my-data": {
       "get": {
-        "summary": "What is stored about the signed-in admin: profile (own phone and address in clear), masjids, sessions, passkeys, accepted undertakings and an open deletion request",
+        "summary": "What is stored about the signed-in admin: profile (own phone and address in clear), masjids, sessions, passkeys, accepted undertakings, an open deletion request and the removal from the last masjid",
         "tags": [
           "auth"
         ],
@@ -11229,7 +11233,7 @@
     },
     "/api/admin/auth/deletion-request": {
       "post": {
-        "summary": "Ask for the deletion of your own account (step-up; masjid admins only): a task for the Super Admin, nothing is deleted or logged out; asking again keeps the first date",
+        "summary": "Ask for the deletion of your own account (step-up; masjid admins only): a task for the Super Admin, nothing is deleted or logged out; asking again keeps the first date; 409 once removed from the last masjid",
         "tags": [
           "auth"
         ],
@@ -11247,7 +11251,7 @@
         }
       },
       "delete": {
-        "summary": "Take your own deletion request back and keep the account (204 also when there is none)",
+        "summary": "Take your own deletion request back and keep the account (204 also when there is none; 409 once removed from the last masjid)",
         "tags": [
           "auth"
         ],

@@ -36,7 +36,7 @@ export function adminAccountRoutes(deps: AccountDeletionDeps): RouteDefinition[]
       method: 'get',
       path: '/auth/my-data',
       summary:
-        'What is stored about the signed-in admin: profile (own phone and address in clear), masjids, sessions, passkeys, accepted undertakings and an open deletion request',
+        'What is stored about the signed-in admin: profile (own phone and address in clear), masjids, sessions, passkeys, accepted undertakings, an open deletion request and the removal from the last masjid',
       tags: ['auth'],
       auth: 'session',
       responses: { 200: myDataSchema },
@@ -75,6 +75,7 @@ export function adminAccountRoutes(deps: AccountDeletionDeps): RouteDefinition[]
             acceptedAt: u.acceptedAt.toISOString(),
           })),
           ...(account.deletionRequestedAt ? { deletionRequestedAt: account.deletionRequestedAt.toISOString() } : {}),
+          ...(account.removedAt ? { removedAt: account.removedAt.toISOString() } : {}),
         });
       },
     }),
@@ -82,7 +83,7 @@ export function adminAccountRoutes(deps: AccountDeletionDeps): RouteDefinition[]
       method: 'post',
       path: '/auth/deletion-request',
       summary:
-        'Ask for the deletion of your own account (step-up; masjid admins only): a task for the Super Admin, nothing is deleted or logged out; asking again keeps the first date',
+        'Ask for the deletion of your own account (step-up; masjid admins only): a task for the Super Admin, nothing is deleted or logged out; asking again keeps the first date; 409 once removed from the last masjid',
       tags: ['auth'],
       auth: 'session_step_up',
       // Writes no content: somebody who does not accept the undertaking may still ask to leave.
@@ -110,7 +111,8 @@ export function adminAccountRoutes(deps: AccountDeletionDeps): RouteDefinition[]
     defineRoute({
       method: 'delete',
       path: '/auth/deletion-request',
-      summary: 'Take your own deletion request back and keep the account (204 also when there is none)',
+      summary:
+        'Take your own deletion request back and keep the account (204 also when there is none; 409 once removed from the last masjid)',
       tags: ['auth'],
       auth: 'session',
       undertaking: 'exempt',
