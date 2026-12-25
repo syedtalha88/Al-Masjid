@@ -7,7 +7,7 @@
 ## 1. Data minimization (DPDP)
 - Musallis: device record only (02 §2). No name/phone/email/location/IP stored in app collections. **Build-time test** enumerates all fields of the `devices`, `device_follows`, `ameens`, `reports` Zod schemas **and** the live validators, and fails if a new field is added without updating an allow-list reviewed in DECISIONS.
 - Location for Qibla/prayer: computed on device; never sent. Lint/test asserts no API contract has lat/lng fields from the device.
-- Admins: display name, optional phone (encrypted), ui locale, passkey public keys, session metadata (browser+OS summary only).
+- Admins: display name, optional phone (encrypted), optional sign-in e-mail (encrypted, plus a keyed hash), ui locale, passkey public keys, session metadata (browser+OS summary only).
 - Grievances: contact optional, encrypted.
 - Dua requests: name optional, private by default (third-party health/death information). UI hint about family consent.
 - **Needy people** (Phase 5, DECISIONS #104): personal data of third parties who are often vulnerable. Shown publicly: first name or initials, category, short reason, UPI ID + payee name, amounts — nothing else. Phone and private notes encrypted (AES-256-GCM, field key), admin-only, decrypt audited. The admin must tick that **the person (or, for minors/orphans, a guardian) agreed** to be listed with these details; the tick is stored. Deleted 90 days after fulfilled/closed (§6). A person can ask the masjid or the Grievance Officer to be removed at once.

@@ -196,6 +196,6 @@ Keep a simple **compliance register** (a spreadsheet): date, what happened, what
 | Who | Stored on our server | Not stored |
 |---|---|---|
 | Musalli (public user) | Random device ID, hashed device secret, language, brother/sister choice, followed masjids + mute flags, push notification token (if enabled), "Ameen" taps (per item), reports they file (no identity), privacy version accepted, dates created/last seen | Name, phone, email, location, IP address (except in server access logs kept 180 days), contacts, photos |
-| Masjid admin | Display name, optional phone (encrypted), language, masjids & role, passkey public keys (not fingerprints/biometrics — those never leave the phone), login sessions (browser + OS only), undertaking acceptance, everything they publish, audit log of their actions | Passwords (none exist), biometrics |
+| Masjid admin | Display name, optional phone (encrypted), optional sign-in e-mail (encrypted, plus a keyed hash), language, masjids & role, passkey public keys (not fingerprints/biometrics — those never leave the phone), login sessions (browser + OS only), undertaking acceptance, everything they publish, audit log of their actions | Passwords (none exist), biometrics |
 | Grievance sender | Category, description, optional contact (encrypted) | Anything else |
 | Masjid | Name, address, coordinates, photos, timings, UPI ID + payee name, content | — |
