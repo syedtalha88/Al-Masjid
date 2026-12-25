@@ -87,6 +87,8 @@ const adminUsers = documentSchema({
   undertaking_history: f.array(f.object({ version: f.string(20), accepted_at: f.instant() }), { max: 50 }),
   last_login_at: opt(f.instant()),
   removed_at: opt(f.instant()),
+  // The admin asked for the deletion of their account (05 §4, DECISIONS #249): a task for the Super Admin.
+  deletion_requested_at: opt(f.instant()),
   ...timestamps,
 });
 
@@ -199,6 +201,12 @@ export const MASJID_COLLECTIONS: readonly CollectionSpec[] = [
         key: { email_hash: 1 },
         unique: true,
         partialFilterExpression: { email_hash: { $exists: true } },
+      },
+      // The Super Admin's list of deletion requests, oldest first (DECISIONS #249).
+      {
+        name: 'deletion_requested',
+        key: { deletion_requested_at: 1 },
+        partialFilterExpression: { deletion_requested_at: { $exists: true } },
       },
     ],
   },

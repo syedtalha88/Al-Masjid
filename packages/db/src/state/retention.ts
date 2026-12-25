@@ -317,7 +317,13 @@ export async function runRetention(
         {
           $set: { display_name: REMOVED_ADMIN_NAME, status: 'disabled', undertaking_history: [], updated_at: now },
           // The sign-in e-mail too: kept, it would block the address for good and outlive 02 §6 (review D7 M4).
-          $unset: { phone_enc: '', email_enc: '', email_hash: '', email_verified_at: '' },
+          $unset: {
+            phone_enc: '',
+            email_enc: '',
+            email_hash: '',
+            email_verified_at: '',
+            deletion_requested_at: '', // done: it leaves the Super Admin's list (DECISIONS #249)
+          },
         },
         session,
       );

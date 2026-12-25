@@ -89,10 +89,12 @@ export { type AdminRuqyahEntryRow, getPublicRuqyah, listRuqyahForAdmin, type Ruq
 export {
   type AdminOfMasjid,
   type AuditRow,
+  type DeletionRequest,
   getDashboard,
   getMasjidDetail,
   getSettings,
   listAudit,
+  listDeletionRequests,
   listMasjids,
   listPilotMasjidIds,
   listSuperAdmins,

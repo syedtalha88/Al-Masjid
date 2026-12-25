@@ -225,6 +225,7 @@ describe('retention (T8.7)', () => {
           email_enc: 'v1:k1:AAAAAAAAAAAAAAAA:BBBBBBBBBBBBBBBBBBBBBBBB',
           email_hash: new Binary(Buffer.alloc(32, 7)),
           email_verified_at: NOW,
+          deletion_requested_at: ago(RETENTION.removedAdminMs), // they had asked for it (DECISIONS #249)
         },
       },
     );
@@ -327,7 +328,8 @@ describe('retention (T8.7)', () => {
     expect(anonymized).toMatchObject({ display_name: REMOVED_ADMIN_NAME, status: 'disabled' });
     expect(anonymized?.['phone_enc']).toBeUndefined();
     // …and the sign-in e-mail: the address is free again and not kept (review D7 M4).
-    for (const field of ['email_enc', 'email_hash', 'email_verified_at']) expect(anonymized).not.toHaveProperty(field);
+    for (const field of ['email_enc', 'email_hash', 'email_verified_at', 'deletion_requested_at'])
+      expect(anonymized).not.toHaveProperty(field);
     expect(await raw('webauthn_credentials').countDocuments({ admin_id: removedAdmin })).toBe(0);
     expect((await raw('admin_users').findOne({ _id: recentlyRemoved }))?.['display_name']).toBe('Test Admin Two');
     expect(await raw('webauthn_credentials').countDocuments({ admin_id: recentlyRemoved })).toBe(1);

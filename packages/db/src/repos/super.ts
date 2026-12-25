@@ -8,6 +8,7 @@ import { StateError } from '../effects.ts';
 import { ACTOR_TYPE } from '../schema/enums.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
+import { isOnlyOwner } from '../state/admins.ts';
 
 /**
  * The validator admits only ACTOR_TYPE. A stored value outside it (an enum changed without migrating old rows) is drift:
@@ -243,6 +244,65 @@ export async function listSuperAdmins(handle: DbHandle, scope: Scope): Promise<S
   }));
 }
 
+export interface DeletionRequest {
+  readonly adminId: UUID;
+  readonly displayName: string;
+  readonly requestedAt: Date;
+  /** Taken out of their last masjid: nothing left to do, the record is anonymized a year after this (02 §6). */
+  readonly removedAt: Date | undefined;
+  readonly masjids: readonly {
+    readonly id: UUID;
+    readonly name: string;
+    readonly role: 'owner' | 'editor';
+    /** The ownership must be handed over first: the removal answers LAST_OWNER until then. */
+    readonly onlyOwner: boolean;
+  }[];
+}
+
+/** Most deletion requests the Super Admin's list returns (the oldest first). */
+const MAX_DELETION_REQUESTS = 200;
+
+/**
+ * The admins who asked for the deletion of their account (05 §4, DECISIONS #249), oldest request first: those still on a masjid
+ * (a task), and those already removed whose record waits to be anonymized. Never the phone or address.
+ *
+ * @throws StateError FORBIDDEN (not super).
+ */
+export async function listDeletionRequests(handle: DbHandle, scope: Scope): Promise<DeletionRequest[]> {
+  requireSuperScope(scope);
+  const db = await handle.db();
+  const ctx = { scope, db };
+  const docs = await scoped(ctx, 'admin_users').find(
+    { deletion_requested_at: { $exists: true } },
+    { sort: { deletion_requested_at: 1 }, limit: MAX_DELETION_REQUESTS },
+  );
+  return Promise.all(
+    docs.map(async (doc) => {
+      const adminId = doc['_id'] as UUID; // validator-enforced types, here and below
+      const memberships = await scoped(ctx, 'masjid_admins').find({ admin_id: adminId });
+      const masjids = await Promise.all(
+        memberships.map(async (membership) => {
+          const masjidId = membership['masjid_id'] as UUID;
+          const masjid = await scoped(ctx, 'masjids').findOne({ _id: masjidId });
+          return {
+            id: masjidId,
+            name: String(masjid?.['name']),
+            role: membership['role'] as 'owner' | 'editor',
+            onlyOwner: await isOnlyOwner(db, { masjidId, adminId }),
+          };
+        }),
+      );
+      return {
+        adminId,
+        displayName: String(doc['display_name']),
+        requestedAt: doc['deletion_requested_at'] as Date,
+        removedAt: doc['removed_at'] instanceof Date ? doc['removed_at'] : undefined,
+        masjids,
+      };
+    }),
+  );
+}
+
 export interface AuditRow {
   readonly id: string;
   readonly at: Date;
@@ -342,7 +402,14 @@ export async function getDashboard(
   passkeyAlerts: number;
   activeCampaigns: number;
   /** What waits for the Super Admin (demo plan D4, DECISIONS #198): counts only. */
-  attention: { payments: number; reports: number; grievances: number; libraryDrafts: number; registrations: number };
+  attention: {
+    payments: number;
+    reports: number;
+    grievances: number;
+    libraryDrafts: number;
+    registrations: number;
+    deletionRequests: number;
+  };
   /** The newest audit entries (action, time, masjid) — the full log is C11. */
   recentAudit: readonly { action: string; at: Date; masjidId?: UUID }[];
 }> {
@@ -375,13 +442,18 @@ export async function getDashboard(
     masjid_visible: true,
     ...ofMasjids,
   });
-  const [payments, reports, grievances, libraryDrafts, registrations] = await Promise.all([
+  const [payments, reports, grievances, libraryDrafts, registrations, deletionRequests] = await Promise.all([
     scoped({ scope, db }, 'payment_profiles').count({ status: 'pending' }),
     scoped({ scope, db }, 'reports').count({ status: 'open' }),
     scoped({ scope, db }, 'grievances').count({ status: { $in: ['open', 'acknowledged'] } }),
     scoped({ scope, db }, 'content_library').count({ status: 'draft' }),
     // Self-registration requests waiting for a decision (DECISIONS #201).
     scoped({ scope, db }, 'masjid_registrations').count({ status: 'open' }),
+    // Admins who asked for the deletion of their account and are still on a masjid (DECISIONS #249).
+    scoped({ scope, db }, 'admin_users').count({
+      deletion_requested_at: { $exists: true },
+      removed_at: { $exists: false },
+    }),
   ]);
   const audit = await scoped({ scope, db }, 'audit_log').find(ofMasjids, { sort: { at: -1 }, limit: RECENT_AUDIT });
   const recentAudit = audit.flatMap((doc) => {
@@ -397,7 +469,7 @@ export async function getDashboard(
     counts: { pending: pending ?? 0, active: active ?? 0, suspended: suspended ?? 0, deleted: deleted ?? 0 },
     passkeyAlerts,
     activeCampaigns,
-    attention: { payments, reports, grievances, libraryDrafts, registrations },
+    attention: { payments, reports, grievances, libraryDrafts, registrations, deletionRequests },
     recentAudit,
   };
 }

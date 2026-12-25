@@ -823,7 +823,12 @@ function requireSignedIn(scope: Scope): UUID {
  *
  * @throws StateError STEP_UP_REQUIRED (no such session, ended, someone else's, or no fresh step-up on it).
  */
-async function requireSteppedUpSession(ctx: TxContext, adminId: UUID, sessionId: UUID, now: Date): Promise<SessionDoc> {
+export async function requireSteppedUpSession(
+  ctx: TxContext,
+  adminId: UUID,
+  sessionId: UUID,
+  now: Date,
+): Promise<SessionDoc> {
   const found = await ctx.db.collection<SessionDoc>('admin_sessions').findOne(
     {
       _id: sessionId,

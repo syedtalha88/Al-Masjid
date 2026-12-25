@@ -108,6 +108,9 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   // A Super Admin locked another one out for good (F81, DECISIONS #232).
   'admin.lock': ['role'],
   'admin.phone_view': [],
+  // 05 §4 (DECISIONS #249): an admin asked for the deletion of their own account, or took that back.
+  'admin.deletion_request': [],
+  'admin.deletion_cancel': [],
   // Masjid self-registration (DECISIONS #199 D5e / #201): the ids are the request's; never name, phone or address.
   'registration.phone_view': [],
   // Staging demo only (DECISIONS #203): imported library entries switched on before the scholar's review (O63).

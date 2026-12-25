@@ -110,4 +110,6 @@ export const SCHEMA_AREAS: Readonly<
   },
   // DECISIONS #233, note of the review U1: a person's earlier switched-off UPI IDs (`upi_refused`), which stay off.
   '0036_upi_refused': { collections: ['beneficiaries'] },
+  // F84 (DECISIONS #249): an admin asked for the deletion of their account.
+  '0037_admin_deletion_request': { collections: ['admin_users'] },
 };

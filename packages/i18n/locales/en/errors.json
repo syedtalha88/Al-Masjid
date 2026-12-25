@@ -24,6 +24,7 @@
   "ADMIN_LIMIT_REACHED": "This masjid already has the most admins allowed.",
   "ALREADY_MEMBER": "This person is already an admin of this masjid.",
   "NOT_MEMBER": "This person is not an admin of this masjid.",
+  "LAST_OWNER": "This person is the only owner of this masjid. First add another owner and wait until they have logged in.",
   "INVALID_TRANSITION": "This change isn’t possible right now.",
   "ACTIVATION_REQUIREMENTS": "This masjid needs an active admin who has accepted the undertaking before it can go live.",
   "UNDERTAKING_REQUIRED": "Please read and accept the admin undertaking first.",

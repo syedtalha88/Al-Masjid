@@ -317,6 +317,8 @@ export const AUDIT_ACTION_NAMES = [
   'adhkar.update',
   'admin.add_to_masjid',
   'admin.create',
+  'admin.deletion_cancel',
+  'admin.deletion_request',
   'admin.invite',
   'admin.lock',
   'admin.phone_view',

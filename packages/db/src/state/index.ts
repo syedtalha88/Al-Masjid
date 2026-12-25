@@ -1,5 +1,6 @@
 // `@mc/db/state` — the only way to perform sensitive changes (02 §3); each runs in one transaction with its audit entry.
 export type { AccessEnded, OnAccessEnded } from './access.ts';
+export { cancelAccountDeletion, type OwnAccount, readOwnAccount, requestAccountDeletion } from './account-deletion.ts';
 export { type AdhkarInput, setAdhkar } from './adhkar.ts';
 export {
   type AdminPushSubscription,

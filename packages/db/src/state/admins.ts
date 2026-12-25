@@ -3,7 +3,7 @@
 // purpose) and invite consumption (single use, uniform failure — 04 R3).
 import { randomBytes } from 'node:crypto';
 
-import { Binary, type UUID } from 'mongodb';
+import { Binary, type ClientSession, type Db, type UUID } from 'mongodb';
 
 import { type DbHandle, withTransaction } from '../client.ts';
 import { StateError, writeAudit } from '../effects.ts';
@@ -110,8 +110,12 @@ export async function addAdminToMasjid(
       );
       // Back on a masjid: no longer "removed" (02 §6 — the one-year anonymization clock stops).
       await ctx.db
-        .collection<{ _id: UUID; removed_at?: Date }>('admin_users')
-        .updateOne({ _id: input.adminId, removed_at: { $exists: true } }, { $unset: { removed_at: '' } }, session);
+        .collection<{ _id: UUID; removed_at?: Date; deletion_requested_at?: Date }>('admin_users')
+        .updateOne(
+          { _id: input.adminId, removed_at: { $exists: true } },
+          { $unset: { removed_at: '', deletion_requested_at: '' } },
+          session,
+        );
       await writeAudit(ctx, {
         action: 'admin.add_to_masjid',
         masjidId: input.masjidId,
@@ -129,12 +133,41 @@ export async function addAdminToMasjid(
 }
 
 /**
+ * Whether the masjid would be left without an owner if this admin went: no other owner whose account is in use (an invited one
+ * who never logged in does not count). Always `false` for an editor and for a deleted masjid.
+ */
+export async function isOnlyOwner(
+  db: Db,
+  input: { readonly masjidId: UUID; readonly adminId: UUID },
+  session?: ClientSession,
+): Promise<boolean> {
+  const options = session ? { session } : {};
+  const owners = await db
+    .collection<{ masjid_id: UUID; admin_id: UUID; role: string }>('masjid_admins')
+    .find({ masjid_id: input.masjidId, role: 'owner' }, options)
+    .toArray();
+  if (!owners.some((owner) => owner.admin_id.equals(input.adminId))) return false;
+  const others = owners.map((owner) => owner.admin_id).filter((id) => !id.equals(input.adminId));
+  const inUse = await db
+    .collection<{ _id: UUID; status: string }>('admin_users')
+    .countDocuments({ _id: { $in: others }, status: 'active' }, { ...options, limit: 1 });
+  if (inUse > 0) return false;
+  const masjid = await db
+    .collection<{ _id: UUID; deleted_at?: Date }>('masjids')
+    .countDocuments({ _id: input.masjidId, deleted_at: { $exists: false } }, { ...options, limit: 1 });
+  return masjid > 0;
+}
+
+/**
  * Removes an admin from a masjid (Super Admin, ★ step-up): deletes the membership, decrements `admin_count` and closes
  * the admin's open UPI change request for that masjid (DECISIONS #161). From their last masjid they are out altogether:
  * sessions, alert phones and open login links end too (DECISIONS #232). Their passkeys stay, without any rights, so that
  * adding them back needs no new link; e-mail and Google logins already refuse a removed admin.
  *
- * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, NOT_MEMBER.
+ * An admin who asked for the deletion of their account is not taken out of a masjid that would then have no owner: the
+ * ownership is handed over first (05 §4, DECISIONS #249). Shutting somebody out at once is `revokeAdminPasskeys`.
+ *
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, NOT_MEMBER, LAST_OWNER.
  */
 export async function removeAdminFromMasjid(
   handle: DbHandle,
@@ -156,6 +189,11 @@ export async function removeAdminFromMasjid(
     const target = { targetType: 'admin', targetId: input.adminId.toHexString(), ...requestId };
     // Two removals at once: the second one counts after the first, so the last masjid is never missed.
     await holdAdmin(ctx, input.adminId, now);
+    // Two owners taken out at once can't both pass: each removal writes the masjid below, so one runs again after the other.
+    const asked = await ctx.db
+      .collection<{ _id: UUID; deletion_requested_at?: Date }>('admin_users')
+      .countDocuments({ _id: input.adminId, deletion_requested_at: { $exists: true } }, { ...session, limit: 1 });
+    if (asked > 0 && (await isOnlyOwner(ctx.db, input, ctx.session))) throw new StateError('LAST_OWNER');
     const removed = await ctx.db
       .collection<{ masjid_id: UUID; admin_id: UUID }>('masjid_admins')
       .deleteOne({ masjid_id: input.masjidId, admin_id: input.adminId }, session);

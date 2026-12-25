@@ -4803,3 +4803,21 @@ Both run on one server, strictly separated, but somebody who breaks out of a sta
   A masjid's payee name stored earlier with such a mark counts as unchanged when the same name is sent again; its link is built from the cleaned name in any case.
 - **Times the app writes itself (F111).** A date with a time (event, janaza, legal orders, "Updated" on Stats) puts the time into `ltrIsolate`, like the times in templates (F58).
 - *Rejected:* `content_locale`, the language stored with a post. It is the language of the admin's app unless the admin changes it, for videos they can't choose it, so an Urdu text may be stored as English. *Rejected:* `unicode-bidi: plaintext` (09 §5 before), which goes by the first letter too.
+
+### #249 — An admin asks for the deletion of their account: a task for the Super Admin, nothing goes at once — ACCEPTED as built (Claude Code, 25 Dec 2026, F84); OPEN: how long the name and number stay afterwards (owner + lawyer, O111)
+- **What 05 §4 promises:** a "My data" screen and "Request account deletion", which makes a task for the Super Admin; the masjid's ownership is handed over first. No more than that is built.
+- **My data** shows an admin only their own record: name, phone, e-mail, language, masjids with role, live logins, passkeys, accepted undertakings. Phone and address are decrypted for that person alone; no id is taken from the request.
+  It says in one line that a record of actions is kept as well; that log itself is not shown (the grievance form is the way to ask for it).
+- **The request** is a date on the admin's own record (`deletion_requested_at`, migration 0037). No new collection, so the database roles stay as they are. It needs the passkey (or the e-mail code) again, like removing a login. It deletes nothing and logs nobody out. The admin can take it back until it is done.
+  Co-admins don't see it. The Super Admins get an alert, at most one a day per person, without a name in it.
+- **The task** (Super Admin → Deletion requests) is worked off with what was there: ★ "Remove from masjid". Its last use logs the person out, ends alert phones and login links and closes their open UPI change (#161, #232), and the one-year clock of 02 §6 starts. The entry then stays under "Done" until the record is anonymized.
+- **The only owner of a masjid** can't be removed while their request is open (409 `LAST_OWNER`) until another owner has logged in. A deleted masjid needs no owner. In an emergency ★ "Remove all logins" still works at once, and an admin **without** a request can be removed as before.
+  An editor can't be made an owner in the app yet: the new owner gets a new account ("Add admin", role Owner).
+- **A Super Admin** can't ask here (403): their account is the operator's own matter (lock, bootstrap #232). They do see "My data".
+- **What stays:** the audit entries (2 years, they hold an id and no name), the masjid's posts, removed posts (180 days). There is no "legal hold" in the app: before the Super Admin removes somebody who is part of an open legal order or complaint, they ask the lawyer (runbook DATA_DELETION).
+- **Limit:** while the undertaking waits to be accepted, the app shows only that screen, so "My data" can't be opened there. The API allows both without it; such a person can write to the grievance officer.
+- **OPEN: when do name, phone and e-mail go for somebody who asked?**
+  - **A (as built, recommended until the lawyer has answered):** one year after the removal from the last masjid, as for every removed admin.
+  - **B:** 180 days after the removal for those who asked. A small change (one more rule in the retention job).
+  - **C:** at once with the removal.
+  - *Why not simply C:* DPDP Rules 2025, rule 8(3) (from May 2027) asks for one year of retention for certain purposes, and commentators disagree how far it reaches; the IT Rules 2021 are said to ask for 180 days for registration data after an account ends (not checked at the source). So this is a question for the lawyer, and the app promises no date to the admin: it says that the team will get in touch.

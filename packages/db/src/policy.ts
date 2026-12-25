@@ -304,7 +304,8 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
       // Sign-in e-mail (DECISIONS #199): only the auth state functions read it, never a co-admin.
       find: {
         filter: selfAndCoAdmins,
-        hidden: ['phone_enc', 'email_enc', 'email_hash', 'user_handle', 'undertaking_history'],
+        // Nor whether a co-admin asked for the deletion of their account (DECISIONS #249).
+        hidden: ['phone_enc', 'email_enc', 'email_hash', 'user_handle', 'undertaking_history', 'deletion_requested_at'],
       },
       update: { filter: selfAdmin('_id'), writable: ['display_name', 'ui_locale'] },
     },
