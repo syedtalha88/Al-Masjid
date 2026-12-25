@@ -11,6 +11,7 @@ import { StateError } from '../src/effects.ts';
 import { runMigrations } from '../src/migrate/index.ts';
 import { PolicyDeniedError } from '../src/policy.ts';
 import { getDashboard, getMasjidDetail, listDeletionRequests } from '../src/repos/index.ts';
+import { MAX_DELETION_REQUESTS } from '../src/repos/super.ts';
 import { adminScope, deviceScope, publicScope, superScope, systemScope } from '../src/scope.ts';
 import { scoped } from '../src/scoped.ts';
 import {
@@ -269,6 +270,38 @@ describe('the Super Admin’s side', () => {
     expect((await getDashboard(h(), boss())).attention.deletionRequests).toBe(1);
     for (const scope of [owner.me, publicScope(), systemScope()])
       expect(await code(listDeletionRequests(h(), scope))).toBe('FORBIDDEN');
+  });
+
+  it('finished requests never hide an open one: open first, then the last removed, each with its own limit', async () => {
+    await raw('admin_users').updateMany({}, { $unset: { deletion_requested_at: '' } });
+    const { open, done } = MAX_DELETION_REQUESTS;
+    const day = (n: number) => new Date(Date.UTC(2026, 0, 1) + n * 24 * 60 * 60_000);
+    // More finished ones than both limits together, all asked before the open ones.
+    await raw('admin_users').insertMany(
+      Array.from({ length: open + done + 1 }, (_, n) => ({
+        _id: newId(),
+        display_name: `Test Done ${String(n)}`,
+        role: 'masjid_admin',
+        status: 'active',
+        ui_locale: 'en',
+        user_handle: new Binary(randomBytes(32)),
+        undertaking_history: [],
+        created_at: day(0),
+        updated_at: day(0),
+        deletion_requested_at: day(0),
+        removed_at: day(n),
+      })),
+    );
+    const masjidId = await masjid();
+    const [first, second] = [await admin(masjidId, 'editor'), await admin(masjidId, 'editor')];
+    await ask(first);
+    await ask(second);
+    const list = await listDeletionRequests(h(), boss());
+    expect(list).toHaveLength(2 + done);
+    expect(list.slice(0, 2).map((r) => r.adminId)).toEqual([first.adminId, second.adminId]);
+    expect(list[2]?.displayName).toBe(`Test Done ${String(open + done)}`);
+    expect(list.slice(2).every((r) => r.removedAt !== undefined)).toBe(true);
+    await raw('admin_users').deleteMany({ display_name: /^Test Done / });
   });
 
   it('the only owner stays until another owner is in use; without a request nothing changes', async () => {

@@ -133,7 +133,7 @@ export function superDeletionRoutes(deps: Pick<AccountDeletionDeps, 'db'>): Rout
       method: 'get',
       path: '/deletion-requests',
       summary:
-        'Admins who asked for the deletion of their account, oldest first: their masjids and where they are the only owner; `removedAt` = already taken out of every masjid',
+        'Admins who asked for the deletion of their account: open requests first, oldest first (at most 200), with their masjids and where they are the only owner; then the last 50 done, `removedAt` = taken out of every masjid',
       tags: ['super'],
       auth: 'super',
       responses: { 200: superDeletionRequestsSchema },

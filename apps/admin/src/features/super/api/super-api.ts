@@ -150,7 +150,7 @@ export const superApi = {
   lockSuperAdmin: (adminId: string) =>
     call(`${SUPER_API}/super-admins/${id(adminId)}/lock`, noContentSchema, { method: 'POST' }),
   // Masjid self-registration queue (DECISIONS #199 D5e, DECISIONS #201).
-  /** C2c (F84, DECISIONS #249): masjid admins who asked for the deletion of their account, oldest first. */
+  /** C2c (F84, DECISIONS #249): masjid admins who asked for the deletion of their account, open requests first. */
   deletionRequests: (signal?: AbortSignal) =>
     call(`${SUPER_API}/deletion-requests`, superDeletionRequestsSchema, signal ? { signal } : {}),
   registrations: (status: (typeof REGISTRATION_STATUSES)[number], signal?: AbortSignal) =>

@@ -263,12 +263,13 @@ export interface DeletionRequest {
   }[];
 }
 
-/** Most deletion requests the Super Admin's list returns (the oldest first). */
-const MAX_DELETION_REQUESTS = 200;
+/** Most deletion requests the Super Admin's list returns: open ones, and finished ones, which stay for a year. */
+export const MAX_DELETION_REQUESTS = { open: 200, done: 50 } as const;
 
 /**
- * The admins who asked for the deletion of their account (05 §4, DECISIONS #249), oldest request first: those still on a masjid
- * (a task), and those already removed whose record waits to be anonymized. Never the phone or address.
+ * The admins who asked for the deletion of their account (05 §4, DECISIONS #249): first those still on a masjid (a task), oldest
+ * request first; then those already removed whose record waits to be anonymized, last removed first. Each part has its own limit
+ * ({@link MAX_DELETION_REQUESTS}), so finished requests never hide an open one. Never the phone or address.
  *
  * @throws StateError FORBIDDEN (not super).
  */
@@ -276,12 +277,18 @@ export async function listDeletionRequests(handle: DbHandle, scope: Scope): Prom
   requireSuperScope(scope);
   const db = await handle.db();
   const ctx = { scope, db };
-  const docs = await scoped(ctx, 'admin_users').find(
-    { deletion_requested_at: { $exists: true } },
-    { sort: { deletion_requested_at: 1 }, limit: MAX_DELETION_REQUESTS },
-  );
+  const [open, done] = await Promise.all([
+    scoped(ctx, 'admin_users').find(
+      { deletion_requested_at: { $exists: true }, removed_at: { $exists: false } },
+      { sort: { deletion_requested_at: 1 }, limit: MAX_DELETION_REQUESTS.open },
+    ),
+    scoped(ctx, 'admin_users').find(
+      { deletion_requested_at: { $exists: true }, removed_at: { $exists: true } },
+      { sort: { removed_at: -1 }, limit: MAX_DELETION_REQUESTS.done },
+    ),
+  ]);
   return Promise.all(
-    docs.map(async (doc) => {
+    [...open, ...done].map(async (doc) => {
       const adminId = doc['_id'] as UUID; // validator-enforced types, here and below
       const memberships = await scoped(ctx, 'masjid_admins').find({ admin_id: adminId });
       const masjids = await Promise.all(

@@ -197,7 +197,7 @@ export const superAdminAccountsSchema = z
   })
   .meta({ id: 'SuperAdminAccounts' });
 export type SuperAdminAccounts = z.infer<typeof superAdminAccountsSchema>;
-/** `GET /deletion-requests` (05 §4, F84): admins who asked for the deletion of their account, oldest request first. */
+/** `GET /deletion-requests` (05 §4, F84): admins who asked for the deletion of their account: open ones first, oldest first; then the done ones. */
 export const superDeletionRequestsSchema = z
   .object({
     requests: z.array(
