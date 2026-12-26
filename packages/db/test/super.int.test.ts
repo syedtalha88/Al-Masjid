@@ -444,6 +444,45 @@ describe('the support number is ★ (everybody reads it on Login)', () => {
   });
 });
 
+describe('the grievance officer and the legal versions are ★ (everybody is sent to them or asked to accept them)', () => {
+  const NOW = new Date('2026-12-26T06:00:00Z');
+  const changes = [
+    [
+      'grievance_officer',
+      {
+        grievanceOfficer: {
+          name: 'Test Officer',
+          email: 'officer@example.invalid',
+          address: 'Test Address',
+          city: 'Test City',
+        },
+      },
+    ],
+    ['undertaking_version', { undertakingVersion: 'test-2' }],
+    ['privacy_version', { privacyVersion: 'test-2' }],
+    ['terms_version', { termsVersion: 'test-2' }],
+  ] as const;
+
+  it.each(changes)(
+    '%s: refused without a fresh step-up and nothing is written; taken with one',
+    async (field, change) => {
+      const before = await getSettings(h(), fresh());
+      const patch = { ...change, defaultPushQuota: 3 };
+      for (const at of [undefined, new Date(NOW.getTime() - 301_000), new Date(NOW.getTime() + 1_000)]) {
+        expect(await code(updateSettings(h(), superScope(SUPER_ID, at), { patch, now: NOW }))).toBe('STEP_UP_REQUIRED');
+      }
+      expect(await getSettings(h(), fresh())).toEqual(before);
+      try {
+        const scope = superScope(SUPER_ID, new Date(NOW.getTime() - 299_000));
+        expect(await updateSettings(h(), scope, { patch: change, now: NOW })).toEqual([field]);
+        expect((await getSettings(h(), fresh()))[field]).toEqual(Object.values(change)[0]);
+      } finally {
+        await raw('app_settings').updateOne({ _id: 'global' as never }, { $set: { [field]: before[field] } });
+      }
+    },
+  );
+});
+
 describe('read repositories', () => {
   it('listMasjids: search (literal, case-insensitive), status filter, stable cursor pages', async () => {
     const ids = [];

@@ -193,6 +193,47 @@ describe('support number (F78) — everybody reads it on Login', () => {
   });
 });
 
+describe('grievance officer and legal versions — everybody is sent to them or asked to accept them', () => {
+  it.each(['grievanceOfficer', 'undertakingVersion', 'privacyVersion', 'termsVersion'] as const)(
+    '★ %s: refused without a fresh step-up and nothing is written; taken with one',
+    async (key) => {
+      const before = await settings();
+      const officer = {
+        name: 'Test Officer',
+        email: 'officer@example.com',
+        address: 'Test Address',
+        city: 'Test City',
+      };
+      const change = { [key]: key === 'grievanceOfficer' ? officer : 'test-2' };
+      await stepUp(false);
+      const refused = await asSuper('patch', '/settings').send({ ...change, defaultPushQuota: 3 });
+      expect(refused.status).toBe(403);
+      expect(refused.body).toMatchObject({ code: 'STEP_UP_REQUIRED' });
+      expect(await settings()).toEqual(before);
+
+      await stepUp(true);
+      try {
+        expect((await asSuper('patch', '/settings').send(change)).status).toBe(200);
+        expect(await settings()).toEqual({ ...before, ...change });
+      } finally {
+        await db()
+          .collection<{ _id: string }>('app_settings')
+          .updateOne(
+            { _id: 'global' },
+            {
+              $set: {
+                grievance_officer: before.grievanceOfficer,
+                undertaking_version: before.undertakingVersion,
+                privacy_version: before.privacyVersion,
+                terms_version: before.termsVersion,
+              },
+            },
+          );
+      }
+    },
+  );
+});
+
 describe('maintenance banner (T8.9) — both apps', () => {
   it('★: putting it up without a fresh step-up is refused (route and data layer); nothing is written', async () => {
     await stepUp(false);

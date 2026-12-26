@@ -1144,7 +1144,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
       method: 'patch',
       path: '/settings',
       summary:
-        'Edit global settings (C10) — putting up a banner or setting supportWhatsapp is ★ (fresh step-up); removing is not',
+        'Edit global settings (C10) — putting up a banner, setting supportWhatsapp, the grievance officer and the legal versions are ★ (fresh step-up); removing a banner or the number is not',
       tags: ['super'],
       auth: 'super',
       rateLimit: writes,

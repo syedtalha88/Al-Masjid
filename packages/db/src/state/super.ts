@@ -391,22 +391,36 @@ export interface SettingsPatch {
 const bannerDoc = (b: BannerPatch) => ({ en: b.en, hi: b.hi, ur: b.ur, te: b.te });
 
 /**
- * Whether a settings patch is ★: it puts up a banner (every musalli or admin sees it) or sets the support number (Login
- * sends whoever is locked out to it, DECISIONS #257). Taking either away is not ★.
+ * Whether a settings patch is ★ (DECISIONS #257): it puts up a banner (every musalli or admin sees it), sets the support
+ * number (Login sends whoever is locked out to it), names another grievance officer (complaints and legal notices go
+ * there), or puts another version of a legal text in force (everybody is asked to accept it again). Taking a banner or
+ * the number away is not ★.
  */
 export function settingsNeedStepUp(patch: {
   readonly supportWhatsapp?: string | null | undefined;
+  readonly grievanceOfficer?: SettingsPatch['grievanceOfficer'] | undefined;
+  readonly undertakingVersion?: string | undefined;
+  readonly privacyVersion?: string | undefined;
+  readonly termsVersion?: string | undefined;
   readonly maintenanceBanner?: BannerPatch | null | undefined;
   readonly incidentBanner?: BannerPatch | null | undefined;
 }): boolean {
-  return Boolean(patch.maintenanceBanner) || Boolean(patch.incidentBanner) || typeof patch.supportWhatsapp === 'string';
+  return (
+    Boolean(patch.maintenanceBanner) ||
+    Boolean(patch.incidentBanner) ||
+    typeof patch.supportWhatsapp === 'string' ||
+    patch.grievanceOfficer !== undefined ||
+    patch.undertakingVersion !== undefined ||
+    patch.privacyVersion !== undefined ||
+    patch.termsVersion !== undefined
+  );
 }
 
 /**
  * Updates global settings (Super Admin) through the policy gateway (writable allow-list). Banners (T8.9) are set
  * whole (all four languages) or taken down with `null`; `/config` shows them within its 60-second cache. A banner may not
- * carry a payment address (04 R1, #160). Putting one up, or setting the support number, needs a step-up within the last
- * 5 minutes (DECISIONS #180 M5, #257).
+ * carry a payment address (04 R1, #160). Putting one up, the support number, the grievance officer and the legal versions
+ * need a step-up within the last 5 minutes (`settingsNeedStepUp`; DECISIONS #180 M5, #257).
  *
  * @returns the database field names that changed.
  * @throws StateError FORBIDDEN, STEP_UP_REQUIRED (`settingsNeedStepUp`), PAYMENT_DETAILS_IN_TEXT,

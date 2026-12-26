@@ -4931,6 +4931,7 @@ The number in Super Admin → Settings was saved but shown nowhere; 07 B1 wants 
 - **Country code:** Settings accepted "9876543210", and wa.me needs the country code. The form adds +91 to an Indian mobile number and the API accepts only E.164 for a new value. A number saved before is read in the same way; one that fits nothing is left out.
 - **The guide (B20)** shows it as a link and prints it. The printed page shows the number of the day it was printed.
 - **A new number is ★ (security review, 26 Dec):** Login sends people to it who are locked out and would do what "the team" says, so a stolen Super Admin session must not be able to point them to a stranger. The route and `updateSettings` both ask for a step-up of the last 5 minutes (`settingsNeedStepUp`, the same check as for banners). Removing the number needs none: it harms nobody and must be quick.
+- **The grievance officer and the three legal versions are ★ too (next review, 26 Dec):** complaints and legal notices go to the officer's address, and a new version makes every musalli or admin accept a text again. The same check, for every change of the four; they can't be removed. The other two settings, the Hijri offset and the push quota, stay plain.
 - **"+98765 43210" is refused (same review):** the 91 was forgotten, and wa.me would open a number of another country. The cost: a foreign number with ten digits in all that starts with 6 to 9 (Singapore, for example) can't be the support number. Only this field uses the check, and the number is an Indian one.
 - *Rejected:* also on the "link is no longer valid" page. 07 doesn't ask for it, and that page already names the team; easy to add later.
 
@@ -4943,7 +4944,7 @@ T9.5 asks for a "read-only banner" in the admin app during an Atlas outage. The 
 - **It goes by itself:** then everything that failed to load is asked again. A 401 isn't, because that would take Login away from somebody who types there (#236).
 - **Loaded only when needed:** its code comes with the first failed request, from the static files, which don't need the database.
 - **Tried for real (26 Dec, local stack):** MongoDB's container stopped: notice after 5 to 8 seconds, on an open screen and on a fresh start; Login still opened (1.5 s). Container started again: gone about 32 seconds after that, the fresh start opened Home, the typed text was there and could be saved.
-- **Known limit:** somebody who reads on a screen that asks nothing learns it with the next request. The musalli app is unchanged: it goes on with its saved data.
+- **Known limit:** somebody who reads on a screen that asks nothing learns it with the next request. A request that fails within 10 seconds of a `/health` check that failed itself starts no second check: the notice then waits for the next failed request. The musalli app is unchanged: it goes on with its saved data.
 
 ### #259 — First load of the admin app: 205 kB — ACCEPTED (Claude Code, 26 Dec 2026)
 CI was red on 8d4df78f: 206.15 kB (gzip) of 204.

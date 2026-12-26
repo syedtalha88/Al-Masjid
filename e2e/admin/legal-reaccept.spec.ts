@@ -41,6 +41,7 @@ test.describe('legal re-acceptance (T8.6)', () => {
       undertakingVersion: string;
     };
     const setVersions = async (body: Record<string, string>) => {
+      await stepUp(page); // another version in force is ★
       const response = await page.request.patch(`${ADMIN_URL}/api/super/settings`, { headers: CSRF, data: body });
       expect(response.status(), await response.text()).toBe(200);
     };
