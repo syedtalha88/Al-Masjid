@@ -4671,14 +4671,13 @@ A trial bundle of the staging site builds too, and the `keytool` and `jarsigner`
 
 ### #238 — Package name of the Android app — ACCEPTED: `com.almasjids.app` (owner, 25 Dec 2026, O98: the recommended one)
 
-The package name is the app's permanent id on Google Play. After the first upload it can never be changed. The code carries a provisional value (`packageIdConfirmed: false`), and no file for Google Play can be built with it.
+The package name is the app's permanent id on Google Play. After the first upload it can never be changed. Until the owner had decided, the code carried a provisional value and refused to build a file for Google Play.
 
 - **A (recommended): `com.almasjids.app`.** The owner's own domain backwards, as is usual. It contains neither "Masjid Connect" (a working name) nor a person's name, so it stays right after a change of name.
 - **B: `com.almasjids.masjidconnect`.** Says more, but is wrong for ever if the name changes.
 - **C: the owner's own wish**, small letters, digits and dots only.
 
-**Left to do:** set `packageIdConfirmed` in `packages/shared/src/android.ts` to `true` and drop the word "provisional" there (the name itself is already right, also in `android/twa-manifest.json`), run `pnpm android:project` (it writes the Android project from that file), and take the
-step out of `owner/GOOGLE_PLAY.md`. Until then no file for Google Play can be built.
+**Done 26 Dec 2026:** `packageIdConfirmed: true` in `packages/shared/src/android.ts`; a unit test holds the name. Signing and uploading wait for the owner (O97, O99 to O101).
 
 ### #239 — After a break-in no phone keeps the stranger's answers or files; one admin never sees another's screens — ACCEPTED (Claude Code, 24 Dec 2026, security review of round D)
 

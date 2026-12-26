@@ -52,6 +52,10 @@ describe('assetLinks', () => {
 });
 
 describe('ANDROID_APP', () => {
+  it('has the package name the owner decided, for ever (DECISIONS #238)', () => {
+    expect(ANDROID_APP).toMatchObject({ packageId: 'com.almasjids.app', packageIdConfirmed: true });
+  });
+
   it('is valid', () => {
     expect(() => {
       assertAndroidApp(ANDROID_APP);

@@ -27,8 +27,8 @@ if (kind !== 'apk' && kind !== 'bundle') {
 }
 if (kind === 'bundle' && !ANDROID_APP.packageIdConfirmed) {
   process.stderr.write(
-    `android: the package name "${ANDROID_APP.packageId}" is provisional and can never be changed after the first upload. ` +
-      'The owner confirms it first (DECISIONS #238, O98), then set packageIdConfirmed in packages/shared/src/android.ts.\n',
+    `android: packageIdConfirmed is false for "${ANDROID_APP.packageId}" (packages/shared/src/android.ts). ` +
+      'The name can never be changed after the first upload: only the owner decides it (DECISIONS #238).\n',
   );
   process.exit(1);
 }

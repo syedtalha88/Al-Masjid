@@ -26,9 +26,9 @@ export interface AndroidApp {
 }
 
 export const ANDROID_APP: AndroidApp = {
-  // PROVISIONAL (DECISIONS #238, open; owner task O98): the owner decides before the first upload.
+  // Decided by the owner (DECISIONS #238). Never change it: Google Play would treat it as another app.
   packageId: 'com.almasjids.app',
-  packageIdConfirmed: false,
+  packageIdConfirmed: true,
   fingerprints: [],
   versionCode: 1,
   versionName: '1.0.0',
