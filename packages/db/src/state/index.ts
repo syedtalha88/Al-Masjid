@@ -309,7 +309,7 @@ export {
   setAdminReadOnly,
   setMasjidPilot,
   setPushPaused,
-  setsBanner,
+  settingsNeedStepUp,
   type SettingsPatch,
   updateMasjid,
   updateSettings,

@@ -171,6 +171,28 @@ describe('admin read-only mode ★ (T8.9)', () => {
   });
 });
 
+describe('support number (F78) — everybody reads it on Login', () => {
+  it('★: a new number without a fresh step-up is refused and nothing is written; removing it needs none', async () => {
+    const before = await settings();
+    const patch = { supportWhatsapp: '+919876500001', defaultPushQuota: before.defaultPushQuota + 1 };
+    await stepUp(false);
+    const refused = await asSuper('patch', '/settings').send(patch);
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({ code: 'STEP_UP_REQUIRED' });
+    expect(await settings()).toEqual(before);
+
+    await stepUp(true);
+    const { supportWhatsapp } = patch;
+    expect((await asSuper('patch', '/settings').send({ supportWhatsapp })).status).toBe(200);
+    expect((await settings()).supportWhatsapp).toBe(supportWhatsapp);
+
+    await stepUp(false);
+    expect((await asSuper('patch', '/settings').send({ supportWhatsapp: null })).status).toBe(200);
+    await stepUp(true);
+    expect((await settings()).supportWhatsapp).toBeUndefined();
+  });
+});
+
 describe('maintenance banner (T8.9) — both apps', () => {
   it('★: putting it up without a fresh step-up is refused (route and data layer); nothing is written', async () => {
     await stepUp(false);

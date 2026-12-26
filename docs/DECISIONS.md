@@ -4930,6 +4930,8 @@ The number in Super Admin → Settings was saved but shown nowhere; 07 B1 wants 
 - **A link that can only be a chat:** `https://wa.me/<digits>`, built from a number that passed the E.164 check, in a new window with `noopener noreferrer`. Nothing else that might be stored becomes a link.
 - **Country code:** Settings accepted "9876543210", and wa.me needs the country code. The form adds +91 to an Indian mobile number and the API accepts only E.164 for a new value. A number saved before is read in the same way; one that fits nothing is left out.
 - **The guide (B20)** shows it as a link and prints it. The printed page shows the number of the day it was printed.
+- **A new number is ★ (security review, 26 Dec):** Login sends people to it who are locked out and would do what "the team" says, so a stolen Super Admin session must not be able to point them to a stranger. The route and `updateSettings` both ask for a step-up of the last 5 minutes (`settingsNeedStepUp`, the same check as for banners). Removing the number needs none: it harms nobody and must be quick.
+- **"+98765 43210" is refused (same review):** the 91 was forgotten, and wa.me would open a number of another country. The cost: a foreign number with ten digits in all that starts with 6 to 9 (Singapore, for example) can't be the support number. Only this field uses the check, and the number is an Indian one.
 - *Rejected:* also on the "link is no longer valid" page. 07 doesn't ask for it, and that page already names the team; easy to add later.
 
 ### #258 — While the database is down, a notice covers the admin app (F88) — ACCEPTED (Claude Code, 26 Dec 2026)

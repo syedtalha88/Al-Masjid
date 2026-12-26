@@ -420,6 +420,30 @@ describe('undertaking and settings', () => {
   });
 });
 
+describe('the support number is ★ (everybody reads it on Login)', () => {
+  const NOW = new Date('2026-12-26T06:00:00Z');
+  const notFresh = [
+    ['none', undefined],
+    ['one from 5 minutes and a second ago', new Date(NOW.getTime() - 301_000)],
+    ['one from the future', new Date(NOW.getTime() + 1_000)],
+  ] as const;
+
+  it.each(notFresh)('refuses a new number with this step-up: %s; nothing is written', async (_name, at) => {
+    const before = await getSettings(h(), fresh());
+    const patch = { supportWhatsapp: '+919876500001', defaultPushQuota: 3 };
+    expect(await code(updateSettings(h(), superScope(SUPER_ID, at), { patch, now: NOW }))).toBe('STEP_UP_REQUIRED');
+    expect(await getSettings(h(), fresh())).toEqual(before);
+  });
+
+  it('takes it with a fresh one; removing it needs none', async () => {
+    const scope = superScope(SUPER_ID, new Date(NOW.getTime() - 299_000));
+    await updateSettings(h(), scope, { patch: { supportWhatsapp: '+919876500001' }, now: NOW });
+    expect(await getSettings(h(), fresh())).toMatchObject({ support_whatsapp: '+919876500001' });
+    await updateSettings(h(), superScope(SUPER_ID), { patch: { supportWhatsapp: null }, now: NOW });
+    expect(await getSettings(h(), fresh())).not.toHaveProperty('support_whatsapp');
+  });
+});
+
 describe('read repositories', () => {
   it('listMasjids: search (literal, case-insensitive), status filter, stable cursor pages', async () => {
     const ids = [];

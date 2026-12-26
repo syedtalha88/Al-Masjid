@@ -42,6 +42,17 @@ describe('toE164', () => {
   });
 });
 
+describe('toE164 and a forgotten 91', () => {
+  it('refuses "+" and an Indian mobile number without the 91: it would be a number of another country', () => {
+    for (const value of ['+9876543210', '+98765 43210', '+98765-43210', '+6000000000'])
+      expect(toE164(value)).toBeNull();
+  });
+
+  it('takes other numbers of ten digits, and other lengths', () => {
+    for (const value of ['+1234567890', '+5999999999', '+987654321', '+98765432101']) expect(toE164(value)).toBe(value);
+  });
+});
+
 describe('whatsappChatUrl', () => {
   it('drops the + and URL-encodes the greeting (any script)', () => {
     expect(whatsappChatUrl('+910000000001')).toBe('https://wa.me/910000000001');

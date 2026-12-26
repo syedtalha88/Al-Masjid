@@ -19,8 +19,8 @@ import {
 const LOCALES: readonly Locale[] = ['en', 'hi', 'ur', 'te'];
 const NATIVE: Readonly<Record<Locale, string>> = { en: 'English', hi: 'हिन्दी', ur: 'اردو', te: 'తెలుగు' };
 
-/** Types into the field and saves; the step-up asks at the first time only. */
-async function saveNumber(page: Page, typed: string): Promise<void> {
+/** Types into the field and saves. A new number is ★: the first time the step-up asks; removing one needs none. */
+async function saveNumber(page: Page, typed: string, asks: boolean): Promise<void> {
   await page.goto(`${ADMIN_URL}/super/settings`);
   await page.getByRole('textbox', { name: label('en', 'super', 'settings.whatsapp') }).fill(typed);
   const answer = page.waitForResponse(
@@ -28,10 +28,13 @@ async function saveNumber(page: Page, typed: string): Promise<void> {
       response.url().endsWith('/api/super/settings') && response.request().method() === 'PATCH' && response.ok(),
   );
   await page.getByRole('button', { name: label('en', 'super', 'settings.save') }).click();
-  const confirm = page
-    .getByRole('dialog', { name: label('en', 'super', 'stepUp.title') })
-    .getByRole('button', { name: label('en', 'super', 'stepUp.confirm') });
-  await Promise.race([answer, confirm.click().then(() => answer)]);
+  if (asks) {
+    await page
+      .getByRole('dialog', { name: label('en', 'super', 'stepUp.title') })
+      .getByRole('button', { name: label('en', 'super', 'stepUp.confirm') })
+      .click();
+  }
+  await answer;
 }
 
 test.describe('the support number (F78)', () => {
@@ -53,13 +56,17 @@ test.describe('the support number (F78)', () => {
 
     const settings = label('en', 'super', 'settings.whatsappInvalid');
     await page.goto(`${ADMIN_URL}/super/settings`);
-    await page.getByRole('textbox', { name: label('en', 'super', 'settings.whatsapp') }).fill('12345678');
-    await expect(page.getByText(settings)).toBeVisible();
-    await expect(page.getByRole('button', { name: label('en', 'super', 'settings.save') })).toBeDisabled();
+    for (const wrong of ['12345678', '+98765 00001']) {
+      await page.getByRole('textbox', { name: label('en', 'super', 'settings.whatsapp') }).fill(wrong);
+      await expect(page.getByText(settings)).toBeVisible();
+      await expect(page.getByRole('button', { name: label('en', 'super', 'settings.save') })).toBeDisabled();
+      await page.getByRole('textbox', { name: label('en', 'super', 'settings.whatsapp') }).fill('');
+      await expect(page.getByText(settings)).toBeHidden();
+    }
 
     const visitor = await browser.newContext({ ...devices['Pixel 7'], ignoreHTTPSErrors: true });
     try {
-      await saveNumber(page, '98765 00001'); // as people type it
+      await saveNumber(page, '98765 00001', true); // as people type it
       const phone = await visitor.newPage();
       const link = phone.getByRole('link', { name: '+91 98765 00001' });
       // The server keeps its last answer for 10 seconds.
@@ -108,7 +115,7 @@ test.describe('the support number (F78)', () => {
       }
       await page.emulateMedia({ media: 'screen' });
 
-      await saveNumber(page, '');
+      await saveNumber(page, '', false);
       await expect(async () => {
         await phone.goto(ADMIN_URL);
         await expect(phone.getByText(label('ur', 'admin', 'login.trouble'))).toBeVisible();

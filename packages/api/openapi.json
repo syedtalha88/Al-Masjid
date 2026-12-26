@@ -18305,7 +18305,7 @@
         }
       },
       "patch": {
-        "summary": "Edit global settings (C10) — putting up a banner is ★ (fresh step-up); taking one down is not",
+        "summary": "Edit global settings (C10) — putting up a banner or setting supportWhatsapp is ★ (fresh step-up); removing is not",
         "tags": [
           "super"
         ],

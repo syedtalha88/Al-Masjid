@@ -50,7 +50,7 @@ import {
   setMasjidPhotoBySuper,
   setMasjidPilot,
   setPushPaused,
-  setsBanner,
+  settingsNeedStepUp,
   SLA_WINDOW_MS,
   STEP_UP_WINDOW_MS,
   updateLegalOrder,
@@ -1143,7 +1143,8 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
     defineRoute({
       method: 'patch',
       path: '/settings',
-      summary: 'Edit global settings (C10) — putting up a banner is ★ (fresh step-up); taking one down is not',
+      summary:
+        'Edit global settings (C10) — putting up a banner or setting supportWhatsapp is ★ (fresh step-up); removing is not',
       tags: ['super'],
       auth: 'super',
       rateLimit: writes,
@@ -1155,7 +1156,9 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
         // ★ at the route too (04 §5, #180 M5); updateSettings checks it again.
         const stepUpAt = auth.session.stepUpAt?.getTime();
         const age = stepUpAt === undefined ? Number.NaN : clock.now().getTime() - stepUpAt;
-        if (setsBanner(body) && !(age >= 0 && age <= STEP_UP_WINDOW_MS)) throw new ApiProblem(403, 'STEP_UP_REQUIRED');
+        if (settingsNeedStepUp(body) && !(age >= 0 && age <= STEP_UP_WINDOW_MS)) {
+          throw new ApiProblem(403, 'STEP_UP_REQUIRED');
+        }
         const changed = await updateSettings(db, auth.scope, {
           patch: defined(body),
           now: clock.now(),

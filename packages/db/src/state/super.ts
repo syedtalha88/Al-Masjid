@@ -390,21 +390,26 @@ export interface SettingsPatch {
 
 const bannerDoc = (b: BannerPatch) => ({ en: b.en, hi: b.hi, ur: b.ur, te: b.te });
 
-/** Whether a settings patch puts up a banner (★ — every musalli or admin sees it; taking one down is not ★). */
-export function setsBanner(patch: {
+/**
+ * Whether a settings patch is ★: it puts up a banner (every musalli or admin sees it) or sets the support number (Login
+ * sends whoever is locked out to it, DECISIONS #257). Taking either away is not ★.
+ */
+export function settingsNeedStepUp(patch: {
+  readonly supportWhatsapp?: string | null | undefined;
   readonly maintenanceBanner?: BannerPatch | null | undefined;
   readonly incidentBanner?: BannerPatch | null | undefined;
 }): boolean {
-  return Boolean(patch.maintenanceBanner) || Boolean(patch.incidentBanner);
+  return Boolean(patch.maintenanceBanner) || Boolean(patch.incidentBanner) || typeof patch.supportWhatsapp === 'string';
 }
 
 /**
  * Updates global settings (Super Admin) through the policy gateway (writable allow-list). Banners (T8.9) are set
- * whole (all four languages) or taken down with `null`; `/config` shows them within its 60-second cache. Putting up a
- * banner needs a step-up within the last 5 minutes and may not carry a payment address (04 R1, #160, #180 M5).
+ * whole (all four languages) or taken down with `null`; `/config` shows them within its 60-second cache. A banner may not
+ * carry a payment address (04 R1, #160). Putting one up, or setting the support number, needs a step-up within the last
+ * 5 minutes (DECISIONS #180 M5, #257).
  *
  * @returns the database field names that changed.
- * @throws StateError FORBIDDEN, STEP_UP_REQUIRED (a banner without a fresh step-up), PAYMENT_DETAILS_IN_TEXT,
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED (`settingsNeedStepUp`), PAYMENT_DETAILS_IN_TEXT,
  *   NOTHING_TO_UPDATE.
  */
 export async function updateSettings(
@@ -413,7 +418,7 @@ export async function updateSettings(
   input: { patch: SettingsPatch; requestId?: string; now?: Date },
 ): Promise<readonly string[]> {
   const p = input.patch;
-  const actor = requireSuper(scope, { stepUp: setsBanner(p), now: input.now ?? new Date() });
+  const actor = requireSuper(scope, { stepUp: settingsNeedStepUp(p), now: input.now ?? new Date() });
   for (const banner of [p.maintenanceBanner, p.incidentBanner]) {
     if (banner) refusePaymentDetails(banner.en, banner.hi, banner.ur, banner.te);
   }
