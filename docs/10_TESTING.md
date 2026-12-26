@@ -79,7 +79,7 @@ Seed masjids use obviously fake names ("Test Masjid Alpha", "Test Masjid Beta"),
 8. Dua request → musalli Ameen (count increments once); the push is in Hindi and never carries the private name.
 9. Campaign → UPI deep link has correct params; QR sheet shows payee name; VPA change request → super approve → hold → activation (clock-advanced) → followers' bundle updated.
 10. Bayan from a YouTube link (mock oEmbed) → published with copied thumbnail → sisters-only hidden for brothers; no request to YouTube before Play is tapped.
-11. Report → moderation remove → item gone for musalli within one version poll.
+11. Report → moderation remove → item gone for musalli within one version poll; a notification of the post that is still in the tray opens "no longer available" (project `push`).
 12. Clear all data → device deleted server-side.
 
 ## 7. CI pipeline (GitHub Actions `ci.yml`)

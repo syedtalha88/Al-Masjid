@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { type DbHandle, publicScope } from '@mc/db';
 import { runMigrations } from '@mc/db/migrate';
 import { MIGRATIONS } from '@mc/db/migrations';
-import { registerCredential } from '@mc/db/state';
+import { registerCredential, UNDERTAKING_REMINDER_MS } from '@mc/db/state';
 import { createTestDatabase, processUserHandle, type TestDatabase } from '@mc/db/testing';
 import { ManualClock } from '@mc/shared/clock';
 import {
@@ -934,5 +934,73 @@ describe('voice notes on notices (T3.13 part 2)', () => {
       status: 400,
       code: 'VOICE_INVALID',
     });
+  });
+});
+
+describe('the undertaking a year later (05 §2, F107)', () => {
+  it('no write until it is accepted again; reads go on; both acceptances stay on record', async () => {
+    const start = clock.now();
+    const me = async () =>
+      (await request(app()).get('/api/admin/auth/me').set('Cookie', adminCookie)).body as {
+        undertakingRequired: boolean;
+        undertakingVersion: string;
+      };
+    const publish = () =>
+      request(app())
+        .post(`/api/admin/masjids/${own}/items/announcement`)
+        .set(CSRF)
+        .set('Cookie', adminCookie)
+        .send({
+          content: { kind: 'text', title: 'Test yearly notice', body: 'Test notice body', locale: 'en' },
+          category: 'general',
+          isImportant: false,
+          notify: false,
+        });
+    const tokenHash = hashToken(adminCookie.split('=')[1] ?? '', pepper);
+    const sessions = test?.db.collection('admin_sessions');
+    /** The clock at `at`, with a session as after a new login: none lives for a year. */
+    const goTo = async (at: Date) => {
+      clock.set(at);
+      const later = new Date(at.getTime() + 24 * 60 * 60 * 1000);
+      await sessions?.updateOne(
+        { token_hash: tokenHash },
+        { $set: { last_seen_at: at, idle_expires_at: later, absolute_expires_at: later } },
+      );
+    };
+    const accepted = await test?.db
+      .collection<{ undertaking_accepted_at: Date }>('admin_users')
+      .findOne({ undertaking_accepted_at: { $exists: true } });
+    if (!accepted) throw new Error('nobody accepted the undertaking');
+    const yearLater = accepted.undertaking_accepted_at.getTime() + UNDERTAKING_REMINDER_MS;
+    try {
+      await goTo(new Date(yearLater - 60_000));
+      expect(await me()).toMatchObject({ undertakingRequired: false });
+
+      await goTo(new Date(yearLater));
+      const { undertakingRequired, undertakingVersion } = await me();
+      expect(undertakingRequired).toBe(true);
+      const refused = await publish();
+      expect(refused.status).toBe(403);
+      expect(refused.body).toMatchObject({ code: 'UNDERTAKING_REQUIRED' });
+      expect((await get(`/${own}/stats`)).status).toBe(200);
+
+      const again = await request(app())
+        .post('/api/admin/auth/undertaking')
+        .set(CSRF)
+        .set('Cookie', adminCookie)
+        .send({ version: undertakingVersion });
+      expect(again.status).toBe(204);
+      expect(await me()).toMatchObject({ undertakingRequired: false });
+      expect((await publish()).status).toBe(201);
+      const admin = await test?.db
+        .collection<{ undertaking_history: { version: string; accepted_at: Date }[] }>('admin_users')
+        .findOne({ _id: accepted._id });
+      expect(admin?.undertaking_history.map((entry) => entry.accepted_at.getTime())).toEqual([
+        accepted.undertaking_accepted_at.getTime(),
+        yearLater,
+      ]);
+    } finally {
+      await goTo(start);
+    }
   });
 });

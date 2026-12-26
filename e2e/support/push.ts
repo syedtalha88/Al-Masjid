@@ -184,3 +184,45 @@ export async function shownNotifications(page: Page): Promise<ShownNotification[
     }));
   });
 }
+
+/**
+ * Taps the notification `tag` in the tray: the service worker's own `notificationclick` code runs with the real
+ * notification (its data comes from the push) and tells the open app where to go. A headless browser has no tray to
+ * click, and an event made by a script may neither extend the worker's life nor bring a window to the front, so those two
+ * calls are stood in for; everything else is the app's. Needs an open window of the app.
+ */
+export async function tapNotification(page: Page, tag: string): Promise<void> {
+  const worker = page
+    .context()
+    .serviceWorkers()
+    .find((entry) => new URL(entry.url()).origin === new URL(APP_URL).origin);
+  if (!worker) throw new Error('tapNotification: no service worker of the musalli app');
+  await worker.evaluate(async (wanted) => {
+    // The worker's globals, as much of them as used here (this file is typed for pages).
+    const scope = globalThis as unknown as {
+      registration: ServiceWorkerRegistration;
+      WindowClient: { prototype: { focus: () => Promise<unknown> } };
+      NotificationEvent: new (type: string, init: { notification: Notification }) => Event;
+      dispatchEvent(event: Event): boolean;
+    };
+    const [notification] = await scope.registration.getNotifications({ tag: wanted });
+    if (!notification) throw new Error(`no notification ${wanted}`);
+    const event = new scope.NotificationEvent('notificationclick', { notification });
+    let done: Promise<unknown> | undefined;
+    Object.defineProperty(event, 'waitUntil', {
+      value: (work: Promise<unknown>) => {
+        done = work;
+      },
+    });
+    const { prototype } = scope.WindowClient;
+    const focus = Object.getOwnPropertyDescriptor(prototype, 'focus');
+    prototype.focus = () => Promise.resolve();
+    try {
+      scope.dispatchEvent(event);
+      if (!done) throw new Error('the worker did not handle the tap');
+      await done;
+    } finally {
+      if (focus) Object.defineProperty(prototype, 'focus', focus);
+    }
+  }, tag);
+}

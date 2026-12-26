@@ -12,6 +12,7 @@ import {
   shownNotifications,
   stubPushManager,
   subscribeDevice,
+  tapNotification,
 } from '../support/push.ts';
 import {
   CSRF,
@@ -29,7 +30,8 @@ import {
 // subscription — a headless browser cannot subscribe); a Hindi brother's phone subscribes through the API. The admin
 // publishes a notifying notice → one notification job for everyone, 2 targeted, sent per language; the runtime-test
 // worker captures each push (nothing leaves the machine); the sister's payload, delivered to her service worker through
-// CDP, shows a Telugu notification that opens the notice. Then the ★ kill switch: a notice published while paused waits,
+// CDP, shows a Telugu notification that opens the notice. Journey 11 (F107): the Super Admin removes a post whose
+// notification is still in her tray; a tap on it says that the post is gone. Then the ★ kill switch: a notice published while paused waits,
 // and goes out after Resume. Also: the soft-ask and Settings → Notifications in every language (axe + screenshots).
 // Needs the runtime-test stack (E2E_TEST_HOOKS=1). Fake texts only.
 
@@ -172,7 +174,7 @@ test.describe('push end to end (T4.9)', () => {
       });
       expect(notice.status()).toBe(201);
       const published = (await notice.json()) as {
-        item: { publicId: string };
+        item: { id: string; publicId: string };
         notification: { queued: boolean; targeted: number } | null;
       };
       expect(published.notification).toMatchObject({ queued: true, targeted: 2 });
@@ -221,6 +223,31 @@ test.describe('push end to end (T4.9)', () => {
       const more = [1, 2, 3, 4].map((n) => `testPush000${String(n)}`);
       await deliverPush(musalli, ...more.map((tag) => JSON.stringify({ ...sisterPayload, tag, u: `/items/${tag}` })));
       expect((await shownNotifications(musalli)).map((entry) => entry.tag).sort()).toEqual([publicId, ...more].sort());
+
+      // Journey 11 through the notification itself (F107). A tap opens the post while it is there …
+      const home = async () => {
+        await musalli.goto(APP_URL);
+        await expect(musalli.getByRole('navigation')).toBeVisible();
+      };
+      await home();
+      await tapNotification(musalli, publicId);
+      await expect(musalli).toHaveURL(new RegExp(`/items/${publicId}$`, 'u'));
+      await expect(screen(musalli).getByText('Test push body')).toBeVisible();
+      // … and after the Super Admin has removed it, one that is still in the tray opens the app and says it is gone:
+      // the text of the post is nowhere any more.
+      await home();
+      await deliverPush(musalli, toSister?.payload ?? '');
+      await stepUp(page);
+      const removed = await page.request.post(`${ADMIN_URL}/api/super/items/${published.item.id}/remove`, {
+        headers: CSRF,
+        data: { category: 'misleading' },
+      });
+      expect(removed.status()).toBe(200);
+      await tapNotification(musalli, publicId);
+      await expect(musalli).toHaveURL(new RegExp(`/items/${publicId}$`, 'u'));
+      await expect(screen(musalli).getByText(label('te', 'content', 'gone'))).toBeVisible({ timeout: 90_000 });
+      await expect(screen(musalli)).not.toContainText('Test push body');
+      expect((await shownNotifications(musalli)).map((entry) => entry.tag)).not.toContain(publicId);
 
       // ★ Kill switch (T4.7): paused, a notifying notice publishes but its notification waits.
       await page.goto(`${ADMIN_URL}/super/settings`);
