@@ -4,18 +4,20 @@
 import type { SuperAdminRow } from '@mc/shared/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StepUpCancelled } from '../../auth/components/StepUpProvider.tsx';
 import { superApi } from '../api/super-api.ts';
 import { AdminRoleField } from '../components/AdminRoleField.tsx';
 
 const show = vi.hoisted(() => vi.fn());
+/** The step-up: every save must go through it. */
+const run = vi.hoisted(() => vi.fn<(call: () => Promise<unknown>) => Promise<unknown>>());
 vi.mock('../api/super-api.ts', () => ({ superApi: { changeRole: vi.fn() } }));
 vi.mock('../../auth/hooks/use-session.ts', () => ({ useErrorText: () => () => 'msg:error' }));
 vi.mock('../../auth/components/StepUpProvider.tsx', () => ({
   StepUpCancelled: class extends Error {},
-  useStepUp: () => (call: () => Promise<unknown>) => call(),
+  useStepUp: () => run,
 }));
 vi.mock('@mc/i18n/react', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@mc/ui/components', async () => ({
@@ -70,6 +72,10 @@ const choose = (role: SuperAdminRow['role']) => {
 };
 const save = () => screen.queryByRole('button', { name: 'admin.saveRole' });
 
+beforeEach(() => {
+  run.mockImplementation((call) => call());
+});
+
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
@@ -90,6 +96,7 @@ describe('AdminRoleField', () => {
     await waitFor(() => {
       expect(onSaved).toHaveBeenCalledOnce();
     });
+    expect(run).toHaveBeenCalledOnce();
     expect(superApi.changeRole).toHaveBeenCalledWith('a1', 'm1', 'owner');
     expect(show).toHaveBeenCalledWith({ message: 'admin.roleChanged', tone: 'success' });
   });
@@ -107,17 +114,18 @@ describe('AdminRoleField', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('a closed step-up is no error', async () => {
-    vi.mocked(superApi.changeRole).mockRejectedValue(new StepUpCancelled());
+  it('a closed step-up is no error, and nothing is sent', async () => {
+    run.mockRejectedValue(new StepUpCancelled());
     open('editor');
     choose('owner');
     fireEvent.click(save() ?? document.body);
     await waitFor(() => {
-      expect(superApi.changeRole).toHaveBeenCalledOnce();
+      expect(run).toHaveBeenCalledOnce();
     });
     await waitFor(() => {
       expect(save()?.hasAttribute('disabled')).toBe(false);
     });
+    expect(superApi.changeRole).not.toHaveBeenCalled();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(onRefused).not.toHaveBeenCalled();
   });
