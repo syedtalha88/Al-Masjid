@@ -6,6 +6,7 @@ import { NetworkError, ProblemError } from '@mc/shared/http';
 import { hashKey, type QueryClient, useQuery } from '@tanstack/react-query';
 import { createContext, use } from 'react';
 
+import { OUTAGE_KEY } from '../../outage/server-failed.ts';
 import { authApi } from '../api/auth-api.ts';
 import { METHODS_KEY } from './use-auth-methods.ts';
 
@@ -52,7 +53,8 @@ export function useMe() {
 
 /** Drops everything that was loaded for the signed-in admin, except who that is ({@link ME_KEY}). */
 function forgetScreens(client: QueryClient): void {
-  const keep = [ME_KEY, METHODS_KEY].map((key) => hashKey(key)); // the sign-in ways are the server's, not the admin's
+  // The sign-in ways and the outage are the server's, not the admin's.
+  const keep = [ME_KEY, METHODS_KEY, OUTAGE_KEY].map((key) => hashKey(key));
   client.removeQueries({ predicate: (query) => !keep.includes(query.queryHash) });
 }
 

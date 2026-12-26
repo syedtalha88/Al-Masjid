@@ -1,18 +1,7 @@
+import { healthSchema, type HealthState } from '@mc/shared/contracts/health';
 import { z } from 'zod';
 
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
-
-const DependencyState = z.enum(['ok', 'down', 'unchecked']);
-
-export const HealthResponse = z
-  .object({
-    ok: z.boolean(),
-    service: z.enum(['api-public', 'api-admin']),
-    version: z.string(),
-    db: DependencyState,
-    redis: DependencyState,
-  })
-  .meta({ id: 'HealthResponse' });
 
 /** Dependency checks for `/health`: each resolves `true` when reachable. Must not throw (a throw counts as down). */
 export interface HealthProbes {
@@ -23,7 +12,7 @@ export interface HealthProbes {
 /** A probe slower than this counts as down — the healthcheck itself allows 3 s (apps/server healthcheck.ts). */
 export const PROBE_TIMEOUT_MS = 2_000;
 
-async function probe(check: (() => Promise<boolean>) | undefined): Promise<z.infer<typeof DependencyState>> {
+async function probe(check: (() => Promise<boolean>) | undefined): Promise<HealthState> {
   if (!check) return 'unchecked';
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<false>((resolve) => {
@@ -54,7 +43,7 @@ export function healthRoute(
     summary: 'Liveness, dependency pings and build version',
     tags: ['system'],
     auth: 'none',
-    responses: { 200: HealthResponse, 503: HealthResponse },
+    responses: { 200: healthSchema, 503: healthSchema },
     handler: async ({ reply }) => {
       const [db, redis] = await Promise.all([probe(probes.db), probe(probes.redis)]);
       const ok = db !== 'down' && redis !== 'down';

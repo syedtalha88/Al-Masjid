@@ -8,6 +8,7 @@ import { useState } from 'react';
 
 import { SessionGate } from '../features/auth/components/SessionGate.tsx';
 import { handleSessionError } from '../features/auth/hooks/use-session.ts';
+import { Outage } from './Outage.tsx';
 import { RoutePending } from './RoutePending.tsx';
 import { createAppRouter } from './router.tsx';
 import { WhatsNew } from './WhatsNew.tsx';
@@ -53,6 +54,7 @@ export function AppProviders() {
               <RouterProvider router={router} />
               <WhatsNew />
             </SessionGate>
+            <Outage />
             <AppSurfaces />
           </ToastProvider>
         </QueryClientProvider>

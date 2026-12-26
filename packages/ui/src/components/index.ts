@@ -2,6 +2,7 @@
 export { AmeenButton, type AmeenButtonProps } from './AmeenButton.tsx';
 export { ArabicText, type ArabicTextProps } from './ArabicText.tsx';
 export { CountBadge, type CountBadgeProps, Tag, type TagProps, VerifiedBadge } from './Badges.tsx';
+export { BlockingNotice, type BlockingNoticeProps } from './BlockingNotice.tsx';
 export {
   Button,
   type ButtonProps,

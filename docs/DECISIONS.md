@@ -4931,3 +4931,13 @@ The number in Super Admin → Settings was saved but shown nowhere; 07 B1 wants 
 - **Country code:** Settings accepted "9876543210", and wa.me needs the country code. The form adds +91 to an Indian mobile number and the API accepts only E.164 for a new value. A number saved before is read in the same way; one that fits nothing is left out.
 - **The guide (B20)** shows it as a link and prints it. The printed page shows the number of the day it was printed.
 - *Rejected:* also on the "link is no longer valid" page. 07 doesn't ask for it, and that page already names the team; easy to add later.
+
+### #258 — While the database is down, a notice covers the admin app (F88) — ACCEPTED (Claude Code, 26 Dec 2026)
+T9.5 asks for a "read-only banner" in the admin app during an Atlas outage. The banners and switches we have are stored in that database, so the text is part of the app, in four languages.
+- **A notice over the screen instead of a banner:** without the database api-admin can't even tell who is asking, so nothing can be read or saved. A banner would leave some forty save buttons that all fail. The notice has no button and can't be closed (a modal dialog, also over an open sheet); the screen behind it keeps everything that was typed, and gets the focus back. It covers Login too.
+- **When:** only if a request failed on the server's side (5xx, or no answer in 15 s) **and** `/health` says `db: down`. A refusal, read-only mode, a phone without network, or another fault in the server doesn't show it.
+- **No hammering:** while all is well nobody asks `/health`. After a failure it is asked at most every 10 seconds per open app; while the notice shows, every 30 seconds and only with the app in front.
+- **It goes by itself:** then everything that failed to load is asked again. A 401 isn't, because that would take Login away from somebody who types there (#236).
+- **Loaded only when needed:** its code comes with the first failed request, from the static files, which don't need the database.
+- **Tried for real (26 Dec, local stack):** MongoDB's container stopped: notice after 5 to 8 seconds, on an open screen and on a fresh start; Login still opened (1.5 s). Container started again: gone about 32 seconds after that, the fresh start opened Home, the typed text was there and could be saved.
+- **Known limit:** somebody who reads on a screen that asks nothing learns it with the next request. The musalli app is unchanged: it goes on with its saved data.

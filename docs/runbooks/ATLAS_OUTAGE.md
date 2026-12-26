@@ -7,8 +7,8 @@
 - A health page shows `"db":"down"`. The uptime monitor says "down".
 - Nobody can log in or publish.
 
-**What people see:** the musalli app shows its saved timings and posts, but nothing new. The admin app shows errors. There is **no automatic message** to the admins, and you
-**can't switch on a banner or a pause**, because these are stored in the same database (follow-up F88).
+**What people see:** the musalli app shows its saved timings and posts, but nothing new. Admins who open or use the admin app see
+"The app can't save right now" over the screen, in their language. It comes and goes by itself. You **can't switch on a banner or a pause**, because these are stored in the same database.
 
 ## First 10 minutes (phone)
 
@@ -26,7 +26,7 @@
 
 5. The free cluster has 512 MB. If it is full, tell Claude Code. For the live app, make the cluster bigger in Atlas (costs money).
 6. Somebody changed the database passwords? → [KEY_ROTATION.md, database](KEY_ROTATION.md#database-passwords-atlas).
-7. Longer than an hour: tell the masjid admins by phone or message, because the banner doesn't work now.
+7. Longer than an hour: tell the masjid admins by phone or message when it will work again. The app only tells them that it doesn't.
 8. Don't start an update now. It would fail and try again by itself.
 
 **When Atlas is back,** you have nothing to do. Waiting notifications go out within some minutes. If `"db"` stays `down` for 10 minutes after Atlas is green, restart:

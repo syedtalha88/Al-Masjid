@@ -332,6 +332,11 @@ Success: check animation + "Published. 1,240 people will be notified." + buttons
 - Only for a masjid admin, at the end: "Ask to delete my account" → question (the team looks at it; an owner needs a successor first; some records stay) → step-up → the section says since when the request waits, with "Keep my account".
   Nobody is logged out and nothing is deleted by the request. After the removal from the last masjid the section only says since when, without a button.
 
+## B22. "The app can't save right now" (F88, DECISIONS #258)
+- Over every screen, also Login and an open sheet, while the server says that its database is down: icon, title, "Something is wrong on our side, not on your phone. Keep this page open: what you typed is still here." and
+  "This message goes away by itself as soon as everything works again." No button and no way to close it, because nothing behind it would work. The screen behind keeps its state.
+- It comes only after a request failed **and** `/health` reports the database down; it goes within 30 seconds after the database is back, and what failed to load is loaded again.
+
 ---
 
 # Part C — Super Admin (`apps/admin` routes under `/super`, desktop-friendly responsive layout with sidebar ≥ 1024px, same design tokens, standard type scale)

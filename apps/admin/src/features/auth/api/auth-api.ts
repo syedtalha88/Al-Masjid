@@ -35,6 +35,8 @@ import {
 import type { PushSubscriptionInput } from '@mc/shared/contracts/push';
 import { type HttpMethod, ProblemError, requestJson, type RequestJsonOptions } from '@mc/shared/http';
 
+import { noteFailure } from '../../outage/server-failed.ts';
+
 export const ADMIN_API = '/api/admin';
 
 const noContent = noContentSchema;
@@ -73,7 +75,7 @@ async function me(signal?: AbortSignal): Promise<AdminMe> {
 }
 
 /** One api-admin request (exported for the Super Admin client, which uses `/api/super`). */
-export function call<T>(
+export async function call<T>(
   path: string,
   schema: RequestJsonOptions<T>['schema'],
   options: {
@@ -86,7 +88,7 @@ export function call<T>(
   } = {},
 ): Promise<T> {
   const method = options.method ?? 'GET';
-  return requestJson(path, {
+  const answer = requestJson(path, {
     schema,
     method,
     ...(options.body === undefined ? {} : { body: options.body }),
@@ -94,6 +96,12 @@ export function call<T>(
     ...(options.signal ? { signal: options.signal } : {}),
     headers: { ...options.headers, ...(method === 'GET' ? {} : { 'X-MC-CSRF': '1' }) },
   });
+  try {
+    return await answer;
+  } catch (error) {
+    noteFailure(error); // the database may be down (F88)
+    throw error;
+  }
 }
 
 /** Query key of the signed-in admin's ways in (`GET /auth/sign-in-methods`). */

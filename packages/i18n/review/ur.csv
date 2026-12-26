@@ -1006,6 +1006,9 @@ admin,qr.shareText,Follow {name} on {app}. Masjid code: {code},{app} پر {name}
 admin,qr.copy,Copy link,لنک کاپی کریں,no
 admin,qr.copied,Link copied,لنک کاپی ہو گیا,no
 admin,qr.save,Save picture,تصویر محفوظ کریں,no
+admin,outage.title,The app can’t save right now,ابھی کچھ محفوظ نہیں ہو سکتا,no
+admin,outage.body,"Something is wrong on our side, not on your phone. Keep this page open: what you typed is still here.",مسئلہ ہماری طرف ہے، آپ کے فون میں نہیں۔ یہ صفحہ کھلا رکھیں: آپ نے جو لکھا ہے، وہ یہیں ہے۔,no
+admin,outage.wait,This message goes away by itself as soon as everything works again.,سب ٹھیک ہوتے ہی یہ پیغام خود ہٹ جائے گا۔,no
 common,appError.title,Something went wrong,کچھ غلط ہو گیا,no
 common,appError.body,"Please try again. If it keeps happening, check your internet connection.",براہِ کرم دوبارہ کوشش کریں۔ اگر بار بار ہو تو اپنا انٹرنیٹ کنکشن چیک کریں۔,no
 common,appError.retry,Try again,دوبارہ کوشش کریں,no

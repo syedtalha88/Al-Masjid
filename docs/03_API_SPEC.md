@@ -70,7 +70,7 @@ Non-API routes on the app origin: `/m/:code` (SPA route — landing/follow), `/p
 
 ## 4. Admin API — `admin.<domain>/api/admin` (process: `api-admin`, DB user `mc_admin`)
 
-`GET /health` → `{ok, db, redis, version}` (no-store; container healthcheck + uptime monitor; no auth, reveals nothing else).
+`GET /health` → `{ok, db, redis, version}` (no-store; container healthcheck + uptime monitor; no auth, reveals nothing else). The admin app asks it only after a request failed with 5xx or a timeout, at most every 10 s, and while `db` is `down` every 30 s (F88, #258).
 
 `GET /health/jobs` → `{ok}` (no-store; no auth): 200 while the background jobs run, 503 when the worker is down, a scheduled job is late, a queue piles up, or that cannot be read. The weekly `counters-reconcile` does not count here (it only reads; its alerts stay). For the uptime monitor; the reasons are only in the logs and `check.sh` (DECISIONS #229).
 

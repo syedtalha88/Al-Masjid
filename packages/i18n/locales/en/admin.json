@@ -1171,5 +1171,10 @@
     "copy": "Copy link",
     "copied": "Link copied",
     "save": "Save picture"
+  },
+  "outage": {
+    "title": "The app can’t save right now",
+    "body": "Something is wrong on our side, not on your phone. Keep this page open: what you typed is still here.",
+    "wait": "This message goes away by itself as soon as everything works again."
   }
 }
