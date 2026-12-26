@@ -38,9 +38,12 @@ describe('the address', () => {
       expect(withMasjid('/payment', bad)).toBe('/payment');
     expect(readMasjidLink(`https://admin.test/payment?a=1&masjid=${A}#x`)).toEqual({
       masjidId: A,
-      rest: '/payment?a=1#x',
+      rest: 'https://admin.test/payment?a=1#x',
     });
-    expect(readMasjidLink('https://admin.test/payment?masjid=x')).toEqual({ masjidId: null, rest: '/payment' });
+    expect(readMasjidLink('https://admin.test/payment?masjid=x')).toEqual({
+      masjidId: null,
+      rest: 'https://admin.test/payment',
+    });
     expect(readMasjidLink('https://admin.test/payment')).toEqual({ masjidId: null, rest: null });
   });
 });
@@ -53,6 +56,13 @@ describe('opening the app from an alert', () => {
     expect(selected()).toBe(A);
     expect(selected()).toBe(A); // the next screen
     expect(window.localStorage.getItem(CHOICE)).toBe(A);
+  });
+
+  it('a path that looks like another site stays on this one, and the app starts', () => {
+    window.history.replaceState(null, '', `${window.location.origin}//evil.example/x?masjid=${A}`);
+    expect(keepLinkedMasjid).not.toThrow();
+    expect(window.location.href).toBe(`${window.location.origin}//evil.example/x`);
+    expect(takeLinkedMasjid()).toBe(A);
   });
 
   it('is used once: a masjid chosen afterwards stays', () => {

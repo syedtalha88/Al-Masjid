@@ -13,13 +13,14 @@ export function withMasjid(path: string, masjidId: unknown): string {
 /**
  * Reads the masjid out of an address.
  *
- * @returns `masjidId`: `null` when there is none or it is no id; `rest`: path, query and hash without it, or `null` when
- *   the address had no such part.
+ * @returns `masjidId`: `null` when there is none or it is no id; `rest`: the whole address without it, or `null` when the
+ *   address had no such part. Whole, not from the path on: `//name/x` alone would be read as another site, which
+ *   `replaceState` refuses.
  */
 export function readMasjidLink(address: string): { readonly masjidId: string | null; readonly rest: string | null } {
   const url = new URL(address);
   if (!url.searchParams.has(PARAM)) return { masjidId: null, rest: null };
   const id = uuidText.safeParse(url.searchParams.get(PARAM));
   url.searchParams.delete(PARAM);
-  return { masjidId: id.success ? id.data : null, rest: `${url.pathname}${url.search}${url.hash}` };
+  return { masjidId: id.success ? id.data : null, rest: url.href };
 }
