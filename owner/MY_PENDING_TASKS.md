@@ -66,6 +66,7 @@
 | O83 | **Server scripts update: ✅ done 25 Dec 2026** (120 PASS, 0 FAIL). **Left, can be done now:** on the server `sudo /usr/local/lib/masjid-connect/deploy.sh staging --check-schema`, and send the last lines | 2 min |
 | O74 | **Quick look on staging after the deploy (about 10 min, on your phone):** ① a masjid photo and a notice photo look sharp in the musalli app; ② a voice note plays: record a short one in the admin app first (this was O71); ③ Super Admin → Add masjid → paste a `maps.app.goo.gl` link → the location is read; ④ open a notification → the unread number goes down; ⑤ admin → Hadith/Ayah → **Only a voice note** → publish without a title; ⑥ the library is small now (40 ayat, 50 hadith — your 20 Dec request): search "2:255", "surah 112", a word in Urdu. Nothing to set up: migration 0032 and the search-text refresh run by themselves, with no new Atlas role. | 10 min |
 | O73 | **Decide the adhkar source** (DECISIONS #215): get written permission for *Hisn al-Muslim* from binwahaf.com, IslamHouse / Rowwad, or the hisnmuslim.com operator (recommended); **or** send a scholar-checked adhkar spreadsheet; **or** tell Claude Code to move the paragraph-long "adhkar" into hadith for now (the Adhkar screen would then be empty). Claude Code may not write adhkar itself. | your call |
+| O114 | **Server scripts update for F102 + F87** ([step by step](#o114--step-by-step-server-scripts-update-about-10-min)): the live app's emergency commands no longer depend on what staging has, and old versions no longer fill the disk. Staging also updates without it, so there is no hurry; it must be done **before the public launch** | 10 min |
 
 ### ★ 1 — Left over from the demo, on staging
 
@@ -74,7 +75,7 @@
 | O72 | **Clear the red banner before the demo**: Super Admin → Settings → **Incident banner** — it says "Assalamualaikum" in all 4 languages and shows as a red warning on every musalli Home. Empty all 4 fields → Save. (Only for outages.) | 1 min |
 | O33 | **Not done yet (staging still shows "NOT SET", checked 19 Dec 15:40)** — **Grievance Officer details**: name, email and address in Super Admin → Settings (the app hides the contact link while the "NOT SET" placeholders are there) | 5 min |
 | O45 | **Open the admin app once on each phone that should get alerts.** This links the phone to the new alert setup (F65) | 1 min |
-| O113 | **Help number for the masjid admins** (after the next staging update): Super Admin → Settings → "Support WhatsApp number" → Save; the app may ask for your screen lock. It then shows on the login screen and in the quick-start guide (DECISIONS #257). **Everybody who opens the login page can read it**, so take a number for this purpose, not a private one. If a number is already saved there, check that you want it to be public. For the live app: the same later | 2 min |
+| O113 | **Help number for the masjid admins** (after the next staging update): Super Admin → Settings → "Support WhatsApp number" → Save; the app may ask for your screen lock. It then shows on the login screen and in the quick-start guide (DECISIONS #257). **Everybody who opens the login page can read it**, so take a number for this purpose, not a private one. If a number is already saved there, check that you want it to be public, and look once on staging whether it shows on the login screen (a number without a correct country code is only left out there: then type it again). For the live app: the same later | 2 min |
 
 **Done 19 Dec 2026:** ✅ O70 (strict transformations ON — ad-hoc sizes 401, named sizes 200, checked 20:50) · ✅ O62 · O61 · O48 Part 2 (SMTP + Google in api-admin.env, Cloudflare purge in worker.env; login shows e-mail + "Continue with Google") · ✅ O68 (Atlas roles from `27ed54f`, #208; `--verify-roles` all PASS on the new build) · ✅ O69 (`provision.sh host 7d10851`, #209 — `web` joins `egress`; all 6 photo sizes 200 through media-staging) · ✅ Cloudinary: new worker key; both keys given upload (create) rights; the demo masjid with its photo exists · ✅ O30 (starter notice templates added, translations reviewed, activated — Claude Code checks the 4 languages incl. "No water supply" in the D9 dry run) · ✅ O25 (Cloudinary `g0ytozsb`: the 7 named transformations, all allowed for strict; strict transformations ON; `media-staging` DNS proxied, same IP as `app-staging` — Claude Code saw the same Cloudflare addresses. **Still to tell Claude Code: the Cloudinary data region** (for O55). After the deploy Claude Code checks the 6 photo variants of the demo masjid through `media-staging` and that an ad-hoc transformation is refused) · ✅ O66 (#204 accepted: option A, staging runs the demo profile) · ✅ O60 (Atlas roles from `cb5c11d`, health db + redis ok, `o60-temp` deleted; the old staging
 build's `--verify-roles` listed only the expected *extra* privileges — `masjid_registrations` and `payment_live` for
@@ -171,6 +172,48 @@ client `admin-staging`), O48 (purge-only token on almasjids.com + zone id).
 | O35 | Hadith/Ayah topic chips: show the tags as written, or translate them (F51) — optional |
 | O7 | Design notes (minor improvements) — optional |
 | O16 | Low-end phone measured check — optional (you said it looks good, 27 Oct 2026) |
+
+## O114 — step by step (server scripts update, about 10 min)
+
+One step for the whole server. It is for staging now; the live app doesn't exist yet and **needs nothing extra later**: it waits for the launch. The commit is on GitHub after Claude Code's next push; before that, `curl` says 404. The two values:
+
+- **commit:** `580a111380863eb05ce212173e75b79b0491c450`
+- **fingerprint** of `provision.sh`: `12179a761575d3fe11e939fa47eb7e802feb51ea5152dd976021b01fa86de031`
+
+1. Through the WireGuard tunnel, on the server:
+
+   ```bash
+   cd /tmp
+   curl -fsSLO https://raw.githubusercontent.com/syedtalha88/Al-Masjid/580a111380863eb05ce212173e75b79b0491c450/infra/vps/provision.sh
+   sha256sum provision.sh        # must print exactly the fingerprint; if not: stop and tell Claude Code
+   sudo bash provision.sh host 580a111380863eb05ce212173e75b79b0491c450
+   ```
+
+   ✅ The last lines begin with `Installed /usr/local/lib/masjid-connect at 580a1113…`. "a deploy is still running": wait 5 minutes, then the last command again. Was it cut off? Also the last command again.
+2. Look:
+
+   ```bash
+   sudo /usr/local/lib/masjid-connect/check.sh | grep -E "^(FAIL|WARN|==)|compose files"
+   ```
+
+   ✅ `PASS  staging: compose files for --restart and --rollback installed` and `0 FAIL`. Two WARN are expected, as before (user-namespace; the live app is not deployed yet).
+3. Try it once (staging stays reachable):
+
+   ```bash
+   sudo /usr/local/lib/masjid-connect/deploy.sh staging --restart
+   ```
+
+   ✅ The last line ends with `deployed` and the version's code.
+4. After the **next** staging update (Claude Code tells you):
+
+   ```bash
+   sudo journalctl -u mc-deploy@staging -n 60 --no-pager | grep -E "deployed|image"
+   df -h /
+   ```
+
+   ✅ `removed … image(s) of old releases`. The first time it can be many, and it may need two updates.
+
+Send Claude Code the lines of steps 2 and 4. There are no secrets in them.
 
 ## O83 — step by step (server scripts update for T9.5, about 10 min)
 

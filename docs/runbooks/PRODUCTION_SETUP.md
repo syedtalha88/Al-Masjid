@@ -174,8 +174,7 @@ The settings of the whole domain are already right, because staging uses them ([
    ./check.sh | grep -E '^(FAIL|WARN|==)'  # ✅ 0 FAIL
    ```
 
-"needs the host layer from its own commit": run the command it prints, then again. **From now on this holds for every update of the server scripts:** they serve both environments, so release the same version to production soon
-after staging got it. Until then a restart or rollback of production refuses and names the command to run ([F102](../PROGRESS.md)).
+"needs the host layer from its own commit": run the command it prints, then again. An update of the server scripts for staging doesn't block production: each release finds its own files (O114, DECISIONS #260; [DEPLOY.md](DEPLOY.md#2-production)).
 
 ## Part 7 — your account and the content 👤
 
