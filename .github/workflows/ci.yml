@@ -117,8 +117,10 @@ jobs:
             echo "::error::not executable in git (git update-index --chmod=+x): $not_exec"
             exit 1
           fi
-      - name: VPS deploy — verification, rolling, rollback, replay, policy, lock tests (DECISIONS #55, #59)
+      - name: VPS deploy — verification, rolling, rollback, replay, policy, lock, old images (DECISIONS #55, #59, #260)
         run: docker run --rm -v "$PWD/infra/vps:/vps:ro" "$UBUNTU_IMAGE" bash /vps/test/deploy-verify.test.sh
+      - name: VPS server files — two environments on one server, move from the old layout, cut-off runs (DECISIONS #260)
+        run: docker run --rm -v "$PWD/infra:/infra:ro" "$UBUNTU_IMAGE" bash /infra/vps/test/provision-host.test.sh
       - name: VPS check.sh — origin certificate files parse, match, not expiring, 640 root:1000 (PROGRESS F34)
         run: docker run --rm -v "$PWD/infra/vps:/vps:ro" "$UBUNTU_IMAGE" bash /vps/test/check-certs.test.sh
       - name: log-archive.sh — one-offs skipped, host journal archived, retention always runs (security review 22 Oct)

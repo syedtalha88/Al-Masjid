@@ -232,7 +232,8 @@ Schedulers use explicit time zone `Asia/Kolkata`. Each processor has a timeout, 
 ### 5.9 VPS layout & deployment (DECISIONS #21)
 - Compose project per environment; networks: `edge` (caddy ↔ apis) and `internal` (apis/worker ↔ redis). Redis is on `internal` only, no published port. Only Caddy publishes 80/443.
 - Containers: non-root user, `read_only: true` + tmpfs `/tmp`, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, CPU/memory limits, healthchecks (`/api/v1/health`, `/api/admin/health`, worker heartbeat key in Redis), `restart: unless-stopped`.
-- Rolling deploy: pull new digests → run `migrate` one-off container (only on deploys with new migrations; manual approval in prod) → restart replicas one at a time waiting for healthy → smoke test → done. Rollback = previous digest (kept in `deploy/releases.log`).
+- Rolling deploy: pull new digests → run `migrate` one-off container (only on deploys with new migrations; manual approval in prod) → restart replicas one at a time waiting for healthy → smoke test → done. Rollback = previous digest (kept in `/var/lib/masjid-connect/<env>/releases.log`). After a good deploy the images of releases older than the last five are removed (DECISIONS #260).
+- Host layer (`/usr/local/lib/masjid-connect`, root-owned, only from a reviewed commit by `provision.sh host`): the scripts are shared by staging and production; of compose file + `redis.conf` every version stays in its own folder, and each release runs with the one its signed manifest names (DECISIONS #61, #260).
 - Secrets: per-process env files on the VPS (`/etc/masjid-connect/<env>/<process>.env`, mode 600, root-owned), never in the repo or images; injected via `env_file`.
 
 ## 6. Environments

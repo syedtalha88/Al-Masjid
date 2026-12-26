@@ -8,7 +8,9 @@
 #   provision.sh host <sha>                                          (re)install host scripts, edge router config and
 #                                                                    systemd units from the reviewed commit <sha> into
 #                                                                    /usr/local/lib/masjid-connect (root-owned; never
-#                                                                    run from a release checkout — review S-H1)
+#                                                                    run from a release checkout — review S-H1).
+#                                                                    Older than the installed scripts: only its compose
+#                                                                    file + redis.conf are added (DECISIONS #260)
 #   provision.sh wireguard                                           WireGuard server on wg0 (10.66.0.1/24, UDP 51820)
 #   provision.sh wg-peer <name> <public-key> <10.66.0.N>             add a device (keys are generated on the device)
 #   provision.sh lockdown                                            close public SSH — refuses unless THIS session
@@ -17,6 +19,7 @@
 set -euo pipefail
 
 REPO_URL=https://github.com/syedtalha88/Al-Masjid.git
+LOCK=/run/lock/masjid-connect-deploy.lock # deploy.sh holds it while it works
 LIB=/usr/local/lib/masjid-connect   # host scripts + edge config, changed only by `provision.sh host <sha>`
 ETC=/etc/masjid-connect
 WG_NET=10.66.0
@@ -136,23 +139,72 @@ EOF
   host "$ref"
 }
 
+# Adds one version of compose file + redis.conf to the host layer, in a folder named after their hashes (DECISIONS #260),
+# and sets COMPOSE_KEY to that name. Versions already there stay as they are: containers mount redis.conf from them. Can be
+# repeated: it completes a half-written folder and puts back a file that was changed.
+add_compose() { # <folder with the two files>
+  local dir file
+  COMPOSE_KEY=$(sha256sum <"$1/docker-compose.vps.yml" | cut -c1-16)-$(sha256sum <"$1/redis.conf" | cut -c1-16)
+  dir=$LIB/compose/$COMPOSE_KEY
+  install -d -m 755 -o root -g root "$dir"
+  for file in docker-compose.vps.yml redis.conf; do
+    if ! cmp -s "$1/$file" "$dir/$file"; then
+      install -m 644 "$1/$file" "$dir/.$file.new"
+      mv -f "$dir/.$file.new" "$dir/$file"
+    fi
+    chown root:root "$dir/$file"
+    chmod 644 "$dir/$file"
+  done
+}
+
 # Installs the host-level pieces from one reviewed commit: the scripts that run as root on the host, the edge router's
-# config and the systemd units. Release checkouts never provide any of these (review S-H1).
+# config and the systemd units. Release checkouts never provide any of these (review S-H1). Staging and production share
+# the scripts; of compose file + redis.conf every version stays, and deploy.sh takes the one a release was built for.
 host() {
-  local ref=${1:-} src
+  local ref=${1:-} src installed older=0 deploy
   [[ "$ref" =~ ^[0-9a-f]{40}$ ]] || die "usage: provision.sh host <full commit SHA reviewed with the owner>"
   say "host scripts from $ref"
   src=$(mktemp -d)
   git clone --quiet --no-checkout "$REPO_URL" "$src"
   git -C "$src" checkout --quiet --detach "$ref"
+  # For a release older than the scripts here (production behind staging): the newer scripts stay, for both environments.
+  installed=$(cat "$LIB/VERSION" 2>/dev/null || true)
+  if [[ "$installed" =~ ^[0-9a-f]{40}$ ]] && [ "$installed" != "$ref" ] &&
+    git -C "$src" merge-base --is-ancestor "$ref" "$installed" 2>/dev/null; then
+    older=1 deploy=$LIB/deploy.sh
+  else
+    deploy=$src/infra/vps/deploy.sh
+  fi
+  if ! grep -q '^select_host_layer()' "$deploy"; then
+    rm -rf "$src"
+    die "the deploy.sh that would work with this is from before DECISIONS #260 and doesn't know the folders. Nothing was changed; use provision.sh from commit $ref itself"
+  fi
+
+  # Not in the middle of a deploy. The order matters: compose files first, scripts after them, VERSION last. Wherever a run
+  # is cut off, the deploy.sh on the disk finds its files, and the same command again completes it.
+  mkdir -p "$(dirname "$LOCK")"
+  exec 9>"$LOCK"
+  flock -w 900 9 || die "a deploy is still running — nothing was changed; try again in some minutes"
   install -d -m 755 "$LIB" "$LIB/edge" "$LIB/compose" "$LIB/mongo"
+  # Before #260 there was one shared pair in compose/ itself. The running releases were built for it: kept as a version of
+  # its own. The two files stay too: running containers mount redis.conf from there until their next deploy.
+  if [ -f "$LIB/compose/docker-compose.vps.yml" ] && [ -f "$LIB/compose/redis.conf" ]; then add_compose "$LIB/compose"; fi
+  add_compose "$src/infra/compose"
+  if [ "$older" -eq 1 ]; then
+    exec 9>&-
+    rm -rf "$src"
+    echo "Added the compose file of $ref. The scripts stay at the newer $installed."
+    return 0
+  fi
+  printf '%s\n' "$COMPOSE_KEY" >"$LIB/compose/.latest.new"
+  chmod 644 "$LIB/compose/.latest.new"
+  mv -f "$LIB/compose/.latest.new" "$LIB/compose/latest" # for releases that name no version (before 16 Oct 2026)
   install -m 755 "$src"/infra/vps/{provision,deploy,cloudflare-ips,log-archive,log-search,watch,check,make-env,atlas-users}.sh "$LIB/"
   install -m 644 "$src"/infra/mongo/atlas-roles.json "$LIB/mongo/" # 02 §4.3 roles for atlas-users.sh (PHASE_01 T1.1)
   install -m 644 "$src"/infra/edge/haproxy.cfg "$src"/infra/compose/docker-compose.edge.yml "$LIB/edge/"
-  # Each environment's compose file + redis.conf: part of the reviewed host layer, never taken from a release (#61).
-  install -m 644 "$src"/infra/compose/docker-compose.vps.yml "$src"/infra/compose/redis.conf "$LIB/compose/"
   install -m 644 "$src"/infra/vps/systemd/*.service "$src"/infra/vps/systemd/*.timer /etc/systemd/system/
   printf '%s\n' "$ref" >"$LIB/VERSION"
+  exec 9>&-
   rm -rf "$src"
   if [ -d /srv/masjid-connect ]; then # per-environment release checkouts (#59) are no longer used (#61)
     rm -rf /srv/masjid-connect

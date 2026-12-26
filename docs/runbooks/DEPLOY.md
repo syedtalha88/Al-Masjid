@@ -40,8 +40,9 @@ push to main ──► CI (5 checks) ──► all green? ──► "Release to 
 Your approval in step 3 covers the database changes of that version too: the server runs them by itself just before the new version starts.
 The very first time: [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md).
 
-⚠ **Server scripts are shared by staging and production.** After `provision.sh host <commit>` for a new staging version, production keeps running, but its `--restart`, `--rollback`, `--verify-roles` and `--check-schema`
-refuse until production has a version with the same server files. So release that version to production soon afterwards. In a hurry? Run the `provision.sh host …` command that the error prints; then staging waits instead (PROGRESS F102).
+**Staging and production share the server scripts, but not the compose file:** the server keeps every version of it, and each release finds its own (DECISIONS #260, on the server since O114). An update for staging therefore never blocks production's
+`--restart`, `--rollback`, `--verify-roles` or `--check-schema`. Does one of them still say "needs the host layer from its own commit"? Run the `provision.sh host <commit>` command it prints ([how](#5-maintenance)), then the same command again. For an older
+commit it only adds the missing file and says `The scripts stay at the newer …`; the other environment notices nothing.
 
 ### What is running, and why did a deploy fail?
 
@@ -55,6 +56,9 @@ sudo /usr/local/lib/masjid-connect/check.sh | grep -E "^(FAIL|WARN|==)"   # hard
 A failing deploy keeps the old containers running and retries every minute. The journal shows the failing
 container's last log lines (F33). To pause the retries while you look: `sudo systemctl stop mc-deploy@staging.timer`
 (and `start` it again afterwards).
+
+**Old versions are removed by themselves:** after every good deploy the images of all but the last five releases of that environment go. The journal says `removed 2 image(s) of old releases`. `WARNING: old images not cleaned up` is harmless: the new version runs, and the
+next deploy tries again. Do you see it several times in a row? Tell Claude Code, because the disk fills up slowly ([DISK_FULL.md](DISK_FULL.md)).
 
 ## 3. Rollback
 
@@ -121,7 +125,7 @@ commit — a staging release always follows a green CI run on `main`).
 
 | When | What |
 |---|---|
-| New host scripts / router config / systemd units (a commit Claude Code tells you about) | `curl -fsSLO …/<sha>/infra/vps/provision.sh` + sha256 check, then `sudo bash provision.sh host <sha>` — the host layer never updates itself from a release (DECISIONS #59) |
+| New host scripts / router config / systemd units (a commit Claude Code tells you about) | `curl -fsSLO …/<sha>/infra/vps/provision.sh` + sha256 check, then `sudo bash provision.sh host <sha>` — the host layer never updates itself from a release (DECISIONS #59). One command for the whole server, staging and production. It may be repeated; was it cut off, run it again. It waits while a deploy runs |
 | Cloudflare e-mails "Authenticated Origin Pulls certificate expires" (30 and 14 days before; the client certificate is valid 2 years from 14 Oct 2026) | As root in `/etc/masjid-connect/aop/`: create a new key + CSR and sign it with `ca.key` exactly as in DECISIONS #57 / `infra/cloudflare/README.md` §2, upload it in **SSL/TLS → Origin Server → Authenticated Origin Pulls → Zone-level**, delete the new `leaf.key` from the server. The server side (our CA) does not change. **After a break-in this is not enough**, because `ca.key` was on the server: [KEY_ROTATION.md, certificates after a break-in](KEY_ROTATION.md#certificates-after-a-break-in) |
 | Origin CA certificate (valid until Oct 2041) | Create a new one in **SSL/TLS → Origin Server**, replace `certs/origin.pem` + `origin-key.pem` (root:1000, 640) — **including the `-----BEGIN …-----` and `-----END …-----` lines** (on 16 Oct 2026 they were missing and Caddy refused to start). Run `check.sh` (it now checks that both files parse and match), then `deploy.sh <env> --restart`. After a break-in also **revoke** the old one: [KEY_ROTATION.md](KEY_ROTATION.md#certificates-after-a-break-in) |
 | Production goes live (Phase 9) | [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md), step by step |

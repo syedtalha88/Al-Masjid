@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Tests infra/vps/deploy.sh (DECISIONS #55, #56, #59, #61) without a server or Docker daemon: a throwaway signing key,
 # manifests served by a local HTTP server; release verification via `--check-only`, then the deploy / rolling restart /
-# rollback / replay / compose-policy / lock flow with git and docker replaced by stubs that record their calls.
+# rollback / replay / compose-policy / lock flow and the clean-up of old images (PROGRESS F87), with git and docker replaced
+# by stubs that record their calls. provision-host.test.sh covers the server files of two environments (DECISIONS #260).
 # Run (from the repo root):
 #   docker run --rm -v "$PWD/infra/vps:/vps:ro" ubuntu:24.04 bash /vps/test/deploy-verify.test.sh
 # shellcheck disable=SC2016,SC2034 # check() conditions are single-quoted and eval'd after each run (they read got, old_api)
@@ -103,6 +104,13 @@ case "$args" in
     jq --arg s "${SERVER_IMAGE:-}" --arg w "${WEB_IMAGE:-}" \
       '.services |= map_values(if .image == "@SERVER@" then .image = $s elif .image == "@WEB@" then .image = $w else . end)' \
       "$STUB_COMPOSE_JSON" ;;
+  " image ls "*) [ -z "${STUB_FAIL_LS:-}" ] || exit 1; cat "$STUB_IMAGES" 2>/dev/null ;;
+  " image rm "*) # like Docker: never one that a container uses
+    if [ "${STUB_FAIL_RM:-}" = all ] || grep -qxF -- "$3" "$STUB_USED" 2>/dev/null; then exit 1; fi
+    grep -vxF -- "$3" "$STUB_IMAGES" >"$STUB_IMAGES.t"; mv "$STUB_IMAGES.t" "$STUB_IMAGES" ;;
+  *" pull --quiet "*) [ -z "${STUB_IMAGES:-}" ] || printf '%s\n' "$SERVER_IMAGE" "$WEB_IMAGE" >>"$STUB_IMAGES" ;;
+  " ps -aq "*) [ ! -s "${STUB_USED:-/nonexistent}" ] || echo some-id ;;
+  *" inspect -f {{.Config.Image}} "*) cat "$STUB_USED" ;;
   *" ps -q "*)
     for svc in "$@"; do if [ -f "$STUB_STATE/$svc" ]; then cat "$STUB_STATE/$svc"; fi; done ;;
   *" up "*" --scale "*)
@@ -325,6 +333,76 @@ touch "$prod/migrate.env"
 : >"$STUB_CALLS"; run_production; got=$?
 check "first production release: migrated, then every container with the high CPU weight" \
   '[ "$got" -eq 0 ] && grep -q "run --rm --no-deps migrate" "$STUB_CALLS" && grep -q " up " "$STUB_CALLS" && ! grep " up " "$STUB_CALLS" | grep -vq "SHARES=4096 "'
+
+# Old images (PROGRESS F87): removed after a good deploy, only this environment's own, never one that is still needed.
+export STUB_IMAGES=$root/images STUB_USED=$root/used
+: >"$STUB_IMAGES"; : >"$STUB_USED"
+mkdir -p "$root/envs/staging" "$root/envs/production/releases"
+state=$root/envs/staging
+img() { echo "ghcr.io/syedtalha88/al-masjid-$1@$(digest "$2")"; }        # <server|web> <n>
+has() { grep -qxF "$(img "$1" "$2")" "$STUB_IMAGES"; }                   # still on the disk
+images_of() { has server "$1" && has web "$1"; }
+publish_own() { # <n> — a release with images of its own
+  local d
+  d=$(case_dir "own-$1")
+  manifest "$d" staging "$(img server "$1")" "$(img web "$1")" "$(rel "$1")" "$(printf '2026-11-01T00:%02d:00.000Z' $(($1 - 100)))"
+  sign "$d" "$root/key"
+}
+# What must never go: other programs' images, ours that this environment never pulled, and what production needs.
+foreign="docker.io/library/redis@$(digest 77)"
+printf '%s\n' "$foreign" "$(img server 999)" >>"$STUB_IMAGES"
+for n in 101 102 103 104 105; do publish_own "$n"; run "own-$n"; done
+check "five releases: nothing is old enough to go" '[ "$(running)" = "$(rel 105)" ] && images_of 101 && ! grep -q "removed" "$root/out"'
+publish_own 106; : >"$STUB_CALLS"; run own-106; got=$?
+check "the sixth release: the images of the first one go, the last five stay" \
+  '[ "$got" -eq 0 ] && ! has server 101 && ! has web 101 && images_of 102 && images_of 106 && grep -q "removed 2 image(s)" "$root/out"'
+check "other images stay: Redis, and ours that this environment never pulled" 'grep -qxF "$foreign" "$STUB_IMAGES" && has server 999'
+check "one by one and by digest: no force, no prune, no volumes" '! grep -qE "prune|volume|image rm .*(-f|--force)" "$STUB_CALLS"'
+
+# Production took over the server image of release 102 and rolled back to it from 103, whose image is newest there.
+printf '2026-11-02T00:00:00Z %s x\n' "$(rel 102)" "$(rel 103)" >"$root/envs/production/releases.log"
+for n in 102 103; do jq -n --arg s "$(img server "$n")" --arg w "$(img web "5$n")" '{images: {server: $s, web: $w}}' >"$root/envs/production/releases/$(rel "$n").deployed.json"; done
+printf '%s\n' "$(img web 5102)" "$(img web 5103)" >>"$STUB_IMAGES"
+publish_own 107; run own-107; got=$?
+check "an image production still needs stays, also when staging is done with it; staging's own web image goes" \
+  '[ "$got" -eq 0 ] && has server 102 && ! has web 102 && has web 5102 && has web 5103'
+img server 103 >"$STUB_USED"; rm "$root/envs/production/releases.log"
+publish_own 108; : >"$STUB_CALLS"; run own-108; got=$?
+check "an image that any container uses is not even tried; the rest goes" \
+  '[ "$got" -eq 0 ] && has server 103 && ! has web 103 && ! has server 102 && ! grep -q "image rm $(img server 103)" "$STUB_CALLS"'
+: >"$STUB_USED"
+
+# A rollback after the clean-up, then the next release: what it needs is there.
+: >"$STUB_CALLS"; run own-108 --rollback; got=$?
+check "rollback after a clean-up: its images are still on the server, and it removes none" \
+  '[ "$got" -eq 0 ] && [ "$(running)" = "$(rel 107)" ] && images_of 107 && ! grep -q "image rm" "$STUB_CALLS"'
+run own-108 --restart; got=$?
+check "restart removes nothing" '[ "$got" -eq 0 ] && images_of 108 && ! grep -q "image rm" "$STUB_CALLS"'
+
+# A release that never became healthy is in no list, but its images are on the disk.
+publish_own 109; STUB_UNHEALTHY=web run own-109; got=$?
+check "a failed deploy removes nothing" '[ "$got" -eq 1 ] && images_of 109 && images_of 107 && ! grep -q "removed" "$root/out"'
+publish_own 110; run own-110; got=$?
+check "the next good one also removes the images of the failed release" \
+  '[ "$got" -eq 0 ] && [ "$(running)" = "$(rel 110)" ] && ! has server 109 && ! has web 109 && images_of 107 && images_of 108'
+
+# A clean-up that fails never makes a good deploy fail.
+publish_own 111; STUB_FAIL_RM=all run own-111; got=$?
+check "Docker refuses to remove: the deploy stays good, with a warning" \
+  '[ "$got" -eq 0 ] && [ "$(running)" = "$(rel 111)" ] && grep -q "old images not cleaned up" "$root/out"'
+publish_own 112; STUB_FAIL_LS=1 run own-112; got=$?
+check "Docker gives no list: the deploy stays good, nothing is removed" \
+  '[ "$got" -eq 0 ] && [ "$(running)" = "$(rel 112)" ] && has server 105 && grep -q "old images not cleaned up" "$root/out"'
+printf '2026-11-02T00:00:00Z %s x\n' "$(rel 102)" >"$root/envs/production/releases.log"
+echo 'not json' >"$root/envs/production/releases/$(rel 102).deployed.json"
+publish_own 113; : >"$STUB_CALLS"; run own-113; got=$?
+check "production's record can't be read: nothing is removed, the deploy stays good" \
+  '[ "$got" -eq 0 ] && [ "$(running)" = "$(rel 113)" ] && ! grep -q "image rm" "$STUB_CALLS" && grep -q "old images not cleaned up" "$root/out"'
+rm "$root/envs/production/releases.log"
+publish_own 114; run own-114; got=$?
+check "the next deploy catches up with everything that was left" \
+  '[ "$got" -eq 0 ] && ! has server 105 && ! has server 108 && images_of 110 && images_of 114 && grep -qE "removed [0-9]+ image" "$root/out"'
+state=$kept_state; unset STUB_IMAGES STUB_USED
 
 # --bootstrap-super-admin (PHASE_01 T1.9, DECISIONS #70 A): one-off api-admin container, arguments passed unchanged.
 : >"$STUB_CALLS"; run rel-11 --bootstrap-super-admin --name 'Test Owner; rm -rf /' --locale ur; got=$?

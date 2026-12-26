@@ -358,6 +358,30 @@ if [ -d "$HOST_LAYER" ]; then
   else
     bad "host layer VERSION records the reviewed commit"
   fi
+  # --restart and --rollback need the compose file + redis.conf the release was built for (deploy.sh, DECISIONS #260).
+  compose_installed() { # <manifest> — also true for a manifest that names none (before 16 Oct 2026)
+    local compose redis dir
+    compose=$(jq -r '.hostLayer.compose // empty' "$1") && redis=$(jq -r '.hostLayer.redis // empty' "$1") || return 1
+    [ -n "$compose" ] && [ -n "$redis" ] || return 0
+    for dir in "$HOST_LAYER/compose/${compose:0:16}-${redis:0:16}" "$HOST_LAYER/compose"; do
+      if [ "$(sha256sum <"$dir/docker-compose.vps.yml" | cut -d' ' -f1)" = "$compose" ] &&
+        [ "$(sha256sum <"$dir/redis.conf" | cut -d' ' -f1)" = "$redis" ]; then return 0; fi
+    done
+    return 1
+  }
+  for env in staging production; do
+    releases=$STATE_ROOT/$env/releases.log
+    [ -s "$releases" ] || continue
+    current=$(tail -n 1 "$releases" | awk '{print $2}')
+    previous=$(awk '{print $2}' "$releases" | grep -vxF -f <(cat "$STATE_ROOT/$env/rolled-back" 2>/dev/null; echo "$current") | tail -n 1)
+    if ! compose_installed "$STATE_ROOT/$env/releases/$current.json" 2>/dev/null; then
+      bad "$env: compose file of the running release installed (--restart refuses; run: provision.sh host $current)"
+    elif [ -n "$previous" ] && ! compose_installed "$STATE_ROOT/$env/releases/$previous.json" 2>/dev/null; then
+      note "$env: --rollback refuses, the compose file of the release before is not installed (run: provision.sh host $previous)"
+    else
+      ok "$env: compose files for --restart and --rollback installed"
+    fi
+  done
 else
   bad "host layer installed ($HOST_LAYER)"
 fi

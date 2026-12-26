@@ -21,8 +21,10 @@
 # Installed as a root-owned copy in /usr/local/lib/masjid-connect by `provision.sh host <sha>` — it never runs from a
 # release checkout (review S-H1). The compose file and redis.conf are part of that reviewed host layer too (DECISIONS
 # #61, review H1 of 16 Oct 2026): a release supplies only signed image digests, never configuration that root Docker
-# runs. Its manifest names the host-layer files it was built for; a mismatch stops the deploy with the
-# `provision.sh host <sha>` to run. The hardening policy below still checks the rendered compose file.
+# runs. Its manifest names the host-layer files it was built for, and the server keeps every version of them that was
+# installed (DECISIONS #260): staging and production, or a rollback, each find their own. If they are not there, the deploy
+# stops with the `provision.sh host <sha>` to run. The hardening policy below still checks the rendered compose file.
+# After a good deploy the images of old releases go (clean_images, PROGRESS F87).
 # A staging manifest without a web image (staging build variables not set yet) keeps the running web image.
 # Verification, deploy, rolling restart and rollback logic are tested with stubbed git/docker
 # (infra/vps/test/deploy-verify.test.sh, CI); docker itself runs first on the server.
@@ -43,12 +45,12 @@ main() {
   CONFIG_DIR=${MC_CONFIG_DIR:-/etc/masjid-connect/$ENVIRONMENT}   # allowed_signers, env files, certs (root)
   STATE_DIR=${MC_STATE_DIR:-/var/lib/masjid-connect/$ENVIRONMENT} # releases/, releases.log, rolled-back (root)
   LIB_DIR=${MC_LIB_DIR:-/usr/local/lib/masjid-connect}            # host layer: scripts, compose file, redis.conf
-  COMPOSE_DIR=$LIB_DIR/compose
+  COMPOSE_ROOT=$LIB_DIR/compose # one folder per version of compose file + redis.conf; select_host_layer sets COMPOSE_DIR
   LOCK_FILE=${MC_LOCK_FILE:-/run/lock/masjid-connect-deploy.lock}
-  COMPOSE_FILE=$COMPOSE_DIR/docker-compose.vps.yml
   NAMESPACE=masjid-connect-release
   SIGNER=masjid-connect-$ENVIRONMENT
   REGISTRY_RE='^ghcr\.io/syedtalha88/al-masjid-(server|web)@sha256:[0-9a-f]{64}$'
+  KEEP_RELEASES=5 # the images of this many releases stay on the server, per environment
 
   # One deploy at a time on this host: both environments, the timer and manual rollbacks (review S-H1).
   mkdir -p "$(dirname "$LOCK_FILE")"
@@ -65,9 +67,7 @@ main() {
     [ -n "$current" ] || die "nothing deployed yet"
     # Remember every release we leave: the timer must not redeploy it, and the next rollback goes further back.
     printf '%s\n' "$current" >>"$STATE_DIR/rolled-back"
-    # The newest deployed release we have not rolled back from.
-    previous=$({ awk '{print $2}' "$STATE_DIR/releases.log" 2>/dev/null || true; } |
-      { grep -vxF -f "$STATE_DIR/rolled-back" || true; } | tail -n 1)
+    previous=$(rollback_target "$STATE_DIR")
     [ -n "$previous" ] || die "no previous release to roll back to"
     cp "$STATE_DIR/releases/$previous.json" "$work/manifest.json"
     cp "$STATE_DIR/releases/$previous.json.sig" "$work/manifest.json.sig"
@@ -124,7 +124,7 @@ main() {
     [ -n "$web_image" ] || die "manifest has no web image and none is running yet (staging build variables — DEPLOY.md)"
   fi
 
-  host_layer_matches "$work/manifest.json" ||
+  select_host_layer "$work/manifest.json" ||
     die "release $release needs the host layer from its own commit — run: sudo bash provision.sh host $release"
   # The one-off modes deploy nothing; they log their own line below (F36).
   case "$MODE" in --verify-roles | --check-schema | --bootstrap-super-admin) ;; *) log "deploying $release" ;; esac
@@ -164,6 +164,7 @@ main() {
       die "bootstrap-super-admin did not create a Super Admin (see the message above)"
     exit 0
   fi
+  note_pulled "$server_image" "$web_image" || log "WARNING: cannot write $STATE_DIR/pulled-images"
   compose pull --quiet
   # Migrations first (PHASE_01 T1.2): a failure stops here, before any container changes. Production releases are
   # approved by the owner in GitHub (deploy-prod) before their manifest exists, which covers their migrations.
@@ -197,6 +198,10 @@ main() {
   printf '%s %s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$release" "$(sha256sum "$work/manifest.json" | cut -d' ' -f1)" >>"$STATE_DIR/releases.log"
   if [ "$MODE" = deploy ]; then rm -f "$STATE_DIR/rolled-back"; fi
   log "deployed $release"
+  # In a subshell: whatever goes wrong there, the deploy above stays a good one.
+  if [ "$MODE" = deploy ]; then
+    (clean_images) || log "WARNING: old images not cleaned up (the deploy itself is fine; tried again after the next one)"
+  fi
 }
 
 # ISO-8601 `created` → epoch seconds (fractions dropped).
@@ -205,6 +210,12 @@ EPOCH='.created | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601'
 log() { printf '%s deploy[%s] %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$ENVIRONMENT" "$*"; }
 die() { log "ERROR: $*"; exit 1; }
 current_release() { tail -n 1 "$STATE_DIR/releases.log" 2>/dev/null | awk '{print $2}'; }
+# The newest deployed release of a state folder that neither runs now nor was rolled back from (empty: none).
+rollback_target() { # <state dir>
+  { awk '{print $2}' "$1/releases.log" 2>/dev/null || true; } |
+    { grep -vxF -f <(cat "$1/rolled-back" 2>/dev/null; tail -n 1 "$1/releases.log" 2>/dev/null | awk '{print $2}') || true; } |
+    tail -n 1
+}
 compose() { docker compose -p "mc-$ENVIRONMENT" -f "$COMPOSE_FILE" "$@"; }
 
 # The environment's published manifest and its signature → $work; verified afterwards, like every other.
@@ -295,19 +306,77 @@ rolling() { # <service> <replicas>
   fi
 }
 
-# The manifest's hostLayer hashes (written by CI from the release commit) must match the installed compose file and
-# redis.conf, so images never run with configuration from another commit. Manifests from before 16 Oct 2026 have
-# no hashes: allowed with a warning (rollback to them stays possible).
-host_layer_matches() {
-  local want_compose want_redis
+# Finds the compose file and redis.conf this release was built for and sets COMPOSE_DIR + COMPOSE_FILE; fails if they are
+# not installed. The manifest's hostLayer hashes (written by CI from the release commit) must match, so images never run
+# with configuration from another commit. `provision.sh host` puts each version into compose/<16 of one hash>-<16 of the
+# other>/ and keeps the older ones (DECISIONS #260). Second place: compose/ itself, the only one before #260.
+# Manifests from before 16 Oct 2026 have no hashes: the version installed last, with a warning.
+select_host_layer() { # <manifest>
+  local want_compose want_redis latest dir
   want_compose=$(jq -r '.hostLayer.compose // empty' "$1")
   want_redis=$(jq -r '.hostLayer.redis // empty' "$1")
   if [ -z "$want_compose" ] || [ -z "$want_redis" ]; then
-    log "WARNING: manifest names no host layer (older release) — using the installed compose file"
+    log "WARNING: manifest names no host layer (older release) — using the compose file installed last"
+    latest=$(cat "$COMPOSE_ROOT/latest" 2>/dev/null || true)
+    if [[ "$latest" =~ ^[0-9a-f]{16}-[0-9a-f]{16}$ ]]; then dir=$COMPOSE_ROOT/$latest; else dir=$COMPOSE_ROOT; fi
+    [ -f "$dir/docker-compose.vps.yml" ] && [ -f "$dir/redis.conf" ] || return 1
+    COMPOSE_DIR=$dir COMPOSE_FILE=$dir/docker-compose.vps.yml
     return 0
   fi
-  [ "$(sha256sum <"$COMPOSE_FILE" | cut -d' ' -f1)" = "$want_compose" ] &&
-    [ "$(sha256sum <"$COMPOSE_DIR/redis.conf" | cut -d' ' -f1)" = "$want_redis" ]
+  [[ "$want_compose" =~ ^[0-9a-f]{64}$ && "$want_redis" =~ ^[0-9a-f]{64}$ ]] || return 1 # they become a path
+  for dir in "$COMPOSE_ROOT/${want_compose:0:16}-${want_redis:0:16}" "$COMPOSE_ROOT"; do
+    [ -f "$dir/docker-compose.vps.yml" ] && [ -f "$dir/redis.conf" ] || continue
+    [ "$(sha256sum <"$dir/docker-compose.vps.yml" | cut -d' ' -f1)" = "$want_compose" ] || continue
+    [ "$(sha256sum <"$dir/redis.conf" | cut -d' ' -f1)" = "$want_redis" ] || continue
+    COMPOSE_DIR=$dir COMPOSE_FILE=$dir/docker-compose.vps.yml
+    return 0
+  done
+  return 1
+}
+
+# Remembers what this environment pulls: a release that never became healthy is in no release list, but its images are on
+# the disk, and clean_images must know whose they are.
+note_pulled() { # <image>...
+  local image
+  for image in "$@"; do
+    grep -qxF -- "$image" "$STATE_DIR/pulled-images" 2>/dev/null || printf '%s\n' "$image" >>"$STATE_DIR/pulled-images" || return 1
+  done
+}
+
+# The images one environment may still need: those of its last KEEP_RELEASES releases and of the one a rollback takes.
+# Fails if a release's record can't be read: then nothing is removed.
+needed_images() { # <state dir>
+  local release
+  [ -s "$1/releases.log" ] || return 0
+  for release in $(tac "$1/releases.log" | awk -v keep="$KEEP_RELEASES" '!seen[$2]++ && ++n <= keep { print $2 }') \
+    $(rollback_target "$1"); do
+    jq -re '.images[]' "$1/releases/$release.deployed.json" || return 1
+  done
+}
+
+# Removes the images of this environment's old releases (PROGRESS F87). Only images this environment pulled itself, by
+# digest and one by one; never one that a container uses (also a stopped one) or that either environment still needs —
+# production runs the very server image that staging ran. No force and no prune: Docker refuses what is in use as well.
+clean_images() {
+  local other mine needed present ids='' used='' ref removed=0 failed=0 deadline=$((SECONDS + 180))
+  case "$ENVIRONMENT" in production) other=staging ;; *) other=production ;; esac
+  needed=$(needed_images "$STATE_DIR" && needed_images "$(dirname "$STATE_DIR")/$other") || return 1
+  mine=$(jq -r '.images[]' "$STATE_DIR"/releases/*.deployed.json && cat "$STATE_DIR/pulled-images") || return 1
+  mine=$(grep -E "$REGISTRY_RE" <<<"$mine" | sort -u) || return 1
+  present=$(docker image ls --digests --no-trunc --format '{{.Repository}}@{{.Digest}}') || return 1
+  ids=$(docker ps -aq --no-trunc) || return 1
+  if [ -n "$ids" ]; then
+    # shellcheck disable=SC2086 # one id per word
+    used=$(docker inspect -f '{{.Config.Image}}' $ids) || return 1
+  fi
+  while read -r ref; do
+    [ -n "$ref" ] || continue
+    if grep -qxF -- "$ref" <<<"$needed"$'\n'"$used"; then continue; fi
+    if [ "$SECONDS" -ge "$deadline" ]; then log "old images: enough for now, the rest after the next deploy"; break; fi
+    if timeout 60 docker image rm "$ref" >/dev/null 2>&1; then removed=$((removed + 1)); else failed=$((failed + 1)); fi
+  done < <(grep -xF -f <(printf '%s\n' "$mine") <<<"$present" | sort -u)
+  if [ "$removed" -gt 0 ]; then log "removed $removed image(s) of old releases"; fi
+  [ "$failed" -eq 0 ] || { log "$failed old image(s) could not be removed"; return 1; }
 }
 
 # Hardening policy (review S-H1, H1): defence in depth on the rendered compose file, although it now comes only from the

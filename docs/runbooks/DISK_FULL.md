@@ -31,7 +31,7 @@ And never type `docker system prune` or `docker volume prune`.
 
 ## Steps
 
-3. **Old app versions** (the most likely reason: every update leaves its old version on the disk, follow-up F87):
+3. **Old app versions.** Since O114 every update removes them itself and keeps the last five. Before O114, or when the journal says `old images not cleaned up`, they are the most likely reason. By hand:
 
    ```bash
    sudo docker image prune -a --filter "until=240h"
