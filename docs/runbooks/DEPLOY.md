@@ -126,11 +126,31 @@ commit — a staging release always follows a green CI run on `main`).
 | When | What |
 |---|---|
 | New host scripts / router config / systemd units (a commit Claude Code tells you about) | `curl -fsSLO …/<sha>/infra/vps/provision.sh` + sha256 check, then `sudo bash provision.sh host <sha>` — the host layer never updates itself from a release (DECISIONS #59). One command for the whole server, staging and production. It may be repeated; was it cut off, run it again. It waits while a deploy runs |
+| A server script is faulty after such an update | **Not** `host <older sha>`: for an older commit it adds only its compose file and leaves the scripts as they are. Claude Code makes a new commit that takes the change back (`git revert`), then `sudo bash provision.sh host <that new sha>` as in the row above |
+| A compose file version has a security flaw ("withdraw it") | The server keeps every version, so it must be removed by hand; until then a rollback could use it again. Steps: [below](#withdraw-a-compose-file-version) |
 | Cloudflare e-mails "Authenticated Origin Pulls certificate expires" (30 and 14 days before; the client certificate is valid 2 years from 14 Oct 2026) | As root in `/etc/masjid-connect/aop/`: create a new key + CSR and sign it with `ca.key` exactly as in DECISIONS #57 / `infra/cloudflare/README.md` §2, upload it in **SSL/TLS → Origin Server → Authenticated Origin Pulls → Zone-level**, delete the new `leaf.key` from the server. The server side (our CA) does not change. **After a break-in this is not enough**, because `ca.key` was on the server: [KEY_ROTATION.md, certificates after a break-in](KEY_ROTATION.md#certificates-after-a-break-in) |
 | Origin CA certificate (valid until Oct 2041) | Create a new one in **SSL/TLS → Origin Server**, replace `certs/origin.pem` + `origin-key.pem` (root:1000, 640) — **including the `-----BEGIN …-----` and `-----END …-----` lines** (on 16 Oct 2026 they were missing and Caddy refused to start). Run `check.sh` (it now checks that both files parse and match), then `deploy.sh <env> --restart`. After a break-in also **revoke** the old one: [KEY_ROTATION.md](KEY_ROTATION.md#certificates-after-a-break-in) |
 | Production goes live (Phase 9) | [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md), step by step |
 | Is the database still built as it should be? After repairs in Atlas, after a restore, or when in doubt | `sudo /usr/local/lib/masjid-connect/deploy.sh <env> --check-schema`. It only reads. Good: `the database matches release …`. `differs`: change nothing, call Claude Code |
 | Is the app all right, seen from outside? After every production release | On the PC: `pnpm smoke:production --app … --admin … --media … --release <commit>` ([how](PRODUCTION_SETUP.md#part-8--is-it-really-good--30-min)). It only reads |
+
+### Withdraw a compose file version
+
+Only when Claude Code says that a version is unsafe; it gives you the folder's name, `<hash>-<hash>`.
+
+1. Bring staging **and** production to a release with a newer version (deploy as usual).
+2. Does any container still use the old one? This must print nothing:
+   ```
+   sudo docker ps -aq | xargs -r sudo docker inspect --format '{{.Name}} {{index .Config.Labels "com.docker.compose.project.config_files"}} {{range .Mounts}}{{.Source}} {{end}}' | grep '<hash>-<hash>'
+   ```
+3. Delete the folder: `sudo rm -r /usr/local/lib/masjid-connect/compose/<hash>-<hash>`
+4. On servers from before O114 the same version may also lie directly in `compose/`, and `deploy.sh` accepts it there too. Compare:
+   `sudo sha256sum /usr/local/lib/masjid-connect/compose/docker-compose.vps.yml /usr/local/lib/masjid-connect/compose/redis.conf`.
+   Do the two results begin with the two halves of the folder's name? Then first make sure that step 2 also prints nothing for
+   `grep -E 'compose/(docker-compose.vps.yml|redis.conf)'`, and delete these two files as well. Otherwise the next `provision.sh host` would make the folder again.
+5. `sudo /usr/local/lib/masjid-connect/check.sh` → 0 FAIL. A warning that a rollback would be refused is right now: that is the purpose.
+
+Never run `provision.sh host` with a commit of that version again: it would bring the folder back.
 
 ## 6. If something goes wrong
 
