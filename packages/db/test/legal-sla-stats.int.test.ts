@@ -44,7 +44,7 @@ import {
   updateLegalOrder,
   writeStatsSnapshot,
 } from '../src/state/index.ts';
-import { linkRemovalToLegalOrder } from '../src/state/legal-orders.ts'; // used inside removeItem's transaction
+import { LEGAL_ORDERS_MAX, linkRemovalToLegalOrder } from '../src/state/legal-orders.ts'; // used inside removeItem's transaction
 import { createTestDatabase, processUserHandle, type TestDatabase } from '../src/testing/index.ts';
 import { idText, newId } from '../src/values.ts';
 
@@ -353,6 +353,28 @@ describe('legal orders', () => {
     expect(row).toMatchObject({ status: 'received', hasDocument: false, targetType: 'other' });
     expect(row?.actionLog.map((entry) => entry.note)).toEqual(['Order recorded']);
     expect(JSON.stringify(rows)).not.toContain('document_key');
+  });
+
+  it('an order whose clock runs stays in the register although more newer ones are done than one answer holds', async () => {
+    const running = await order(new Date(NOW.getTime() - 9 * HOUR));
+    const orders = t().db.collection<{ _id: UUID } & Record<string, unknown>>('legal_orders');
+    const template = await orders.findOne({ _id: running.id });
+    if (!template) throw new Error('no order');
+    const mark = newId();
+    await orders.insertMany(
+      Array.from({ length: LEGAL_ORDERS_MAX }, () => ({
+        ...template,
+        _id: newId(),
+        status: 'closed',
+        received_at: NOW,
+        mark,
+      })),
+      { bypassDocumentValidation: true },
+    );
+    const rows = await listLegalOrders(as('mc_admin'), plain());
+    await orders.deleteMany({ mark });
+    expect(rows.filter((row) => row.id === idText(running.id))).toHaveLength(1);
+    expect(rows.at(-1)?.status).toBe('closed');
   });
 
   it('update: the status flow, action taken and notes are logged; closed is final', async () => {

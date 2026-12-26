@@ -846,7 +846,8 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
     defineRoute({
       method: 'get',
       path: '/reports',
-      summary: 'The moderation queue: reports grouped by post / masjid, urgent first, then by SLA due time',
+      summary:
+        'The moderation queue: reports grouped by post / masjid; open: urgent first, then by SLA due time; closed: newest first',
       tags: ['super', 'moderation'],
       auth: 'super',
       request: { query: z.object({ status: z.enum(REPORT_STATUS_VALUES).default('open') }) },

@@ -49,6 +49,12 @@ const DUE: Readonly<Record<string, readonly [collection: string, document: Recor
   legalOrders: ['legal_orders', { status: 'closed', updated_at: LONG_AGO }],
 };
 
+/** Documents two steps would count: the first deletes them, so the second finds nothing left. */
+const OVERLAPS: readonly (readonly [collection: string, document: Record<string, unknown>])[] = [
+  ['devices', { last_seen_at: LONG_AGO, push_status: 'dead', push_updated_at: LONG_AGO }],
+  ['audit_log', { at: LONG_AGO, actor_type: 'device', action: 'device.follow' }],
+];
+
 let test: TestDatabase | undefined;
 let asSystem: Awaited<ReturnType<typeof processUserHandle>> | undefined;
 const t = () => {
@@ -90,7 +96,7 @@ beforeAll(async () => {
     campaign: { status: 'completed' },
     updated_at: LONG_AGO,
   });
-  for (const [name, document] of Object.values(DUE)) await insert(name, document);
+  for (const [name, document] of [...Object.values(DUE), ...OVERLAPS]) await insert(name, document);
   // The documents hold only what retention looks at. Three steps change theirs instead of deleting it, and an incomplete
   // document may not be changed while the validators run.
   for (const name of ['reports', 'devices', 'admin_users'])

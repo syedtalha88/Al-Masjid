@@ -29,7 +29,7 @@ import { useErrorText } from '../features/auth/hooks/use-session.ts';
 import { superApi } from '../features/super/api/super-api.ts';
 import { LegalOrderQueueCard } from '../features/super/components/LegalOrderQueueCard.tsx';
 import { SuperFrame } from '../features/super/components/SuperFrame.tsx';
-import { openQueue } from '../features/super/lib/open-queue.ts';
+import { openQueue, type OpenQueueEntry } from '../features/super/lib/open-queue.ts';
 import { restoreNeedsLegalWarning } from '../features/super/lib/restore.ts';
 
 export const Route = createFileRoute('/super/reports')({
@@ -92,8 +92,13 @@ function ReportsScreen() {
     enabled: open,
   });
   const error = list.error ?? (open ? orders.error : null);
-  const queue =
-    list.data && (!open || orders.data) ? openQueue(list.data.targets, open ? (orders.data?.orders ?? []) : []) : null;
+  const queue: OpenQueueEntry[] | null = !list.data
+    ? null
+    : !open
+      ? list.data.targets.map((target) => ({ kind: 'report', target })) // the server's order: closed last comes first
+      : orders.data
+        ? openQueue(list.data.targets, orders.data.orders)
+        : null;
   return (
     <SuperFrame title={t('reports.title')} section="reports">
       <SegmentedControl

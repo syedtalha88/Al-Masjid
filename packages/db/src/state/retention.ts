@@ -213,11 +213,16 @@ export async function runRetention(
     if (ids.length < size) break;
   }
 
-  // Dead push subscriptions after 30 days: the address goes, the device stays.
+  // Dead push subscriptions after 30 days: the address goes, the device stays. A device that a real run has deleted by
+  // now is not counted a second time in the dry run.
   counts['deadPush'] = await sweepUpdate(
     db,
     'devices',
-    { push_status: 'dead', push_updated_at: { $lt: before(now, RETENTION.deadPushMs) } },
+    {
+      push_status: 'dead',
+      push_updated_at: { $lt: before(now, RETENTION.deadPushMs) },
+      ...(options.dryRun ? { last_seen_at: { $not: inactive.last_seen_at } } : {}),
+    },
     { $unset: { push_endpoint: '', push_p256dh: '', push_auth: '' }, $set: { push_status: 'none' } },
     options,
   );
@@ -278,7 +283,8 @@ export async function runRetention(
   );
 
   // Audit log 2 years (the run's own summary entry is written by the job after this).
-  counts['audit'] = await sweep(db, 'audit_log', { at: { $lt: before(now, RETENTION.auditMs) } }, options);
+  const auditDue = { $lt: before(now, RETENTION.auditMs) };
+  counts['audit'] = await sweep(db, 'audit_log', { at: auditDue }, options);
 
   // Notification jobs and push quota counters 90 days.
   counts['notificationJobs'] = await sweep(
@@ -365,7 +371,13 @@ export async function runRetention(
 
   // Audit entries that name a device (follows, audited before security review M2): removed at once — a device's id must
   // not outlive "Clear all data". Devices no longer write the audit log, so after the first run this finds nothing.
-  counts['deviceAudit'] = await sweep(db, 'audit_log', { actor_type: 'device' }, options);
+  // Those past the two years went with `audit` above; the dry run leaves them out here.
+  counts['deviceAudit'] = await sweep(
+    db,
+    'audit_log',
+    { actor_type: 'device', ...(options.dryRun ? { at: { $not: auditDue } } : {}) },
+    options,
+  );
 
   // Stats snapshots 2 years; Ilm contacts deleted 30 days ago (Ruqyah entries go through listExpiredRuqyahAudio).
   counts['stats'] = await sweep(

@@ -84,6 +84,39 @@ const reportOn = async (publicId: string) => {
   });
 };
 
+const rawReports = () => t().db.collection<{ _id: UUID } & Record<string, unknown>>('reports');
+/** Reports about a masjid each, marked so the test can take them away again; times in hours from `NOW`. */
+const plantReports = (
+  mark: UUID,
+  rows: readonly {
+    readonly urgent: boolean;
+    readonly due: number;
+    readonly target?: UUID;
+    readonly status?: 'actioned' | 'dismissed';
+    readonly closed?: number;
+  }[],
+) => {
+  const at = (hours: number) => new Date(NOW.getTime() + hours * 3_600_000);
+  return rawReports().insertMany(
+    rows.map(({ urgent, due, target = newId(), status = 'open', closed }) => ({
+      _id: newId(),
+      target_type: 'masjid',
+      target_id: target,
+      masjid_id: ALPHA,
+      reason: urgent ? 'private_info' : 'other',
+      urgent,
+      status,
+      sla_due_at: at(due),
+      created_at: NOW,
+      ...(closed === undefined ? {} : { closed_at: at(closed) }),
+      mark,
+    })),
+    { bypassDocumentValidation: true },
+  );
+};
+const queueOf = (status: 'open' | 'actioned' | 'dismissed') =>
+  listModerationQueue(as('mc_admin'), superScope(SUPER), { status, now: NOW, windowMs: 90 * 24 * 3_600_000 });
+
 beforeAll(async () => {
   test = await createTestDatabase('moderation-state');
   await runMigrations(t().db, MIGRATIONS);
@@ -226,33 +259,45 @@ describe('removeItem / restoreItem / dismissReport', () => {
   });
 
   it('the queue: an urgent report is found although more older reports wait than one answer holds (F106)', async () => {
-    const reports = t().db.collection<{ _id: UUID } & Record<string, unknown>>('reports');
-    const flood = newId();
-    const report = (urgent: boolean, dueInHours: number, target: UUID) => ({
-      _id: newId(),
-      target_type: 'masjid',
-      target_id: target,
-      masjid_id: ALPHA,
-      reason: urgent ? 'private_info' : 'other',
-      urgent,
-      status: 'open',
-      sla_due_at: new Date(NOW.getTime() + dueInHours * 3_600_000),
-      created_at: NOW,
-      mark: flood,
-    });
+    const mark = newId();
     const target = newId();
-    await reports.insertMany(
-      [...Array.from({ length: QUEUE_REPORTS_MAX }, () => report(false, -1, newId())), report(true, 2, target)],
-      { bypassDocumentValidation: true },
-    );
-    const queue = await listModerationQueue(as('mc_admin'), superScope(SUPER), {
-      status: 'open',
-      now: NOW,
-      windowMs: 90 * 24 * 3_600_000,
-    });
-    await reports.deleteMany({ mark: flood });
+    await plantReports(mark, [
+      ...Array.from({ length: QUEUE_REPORTS_MAX }, () => ({ urgent: false, due: -1 })),
+      { urgent: true, due: 2, target },
+    ]);
+    const queue = await queueOf('open');
+    await rawReports().deleteMany({ mark });
     expect(queue[0]).toMatchObject({ urgent: true, targetId: String(target) });
   });
+
+  it('the queue: overdue ordinary reports are found although a flood of urgent ones waits (#180 M3)', async () => {
+    const mark = newId();
+    const overdue = newId();
+    await plantReports(mark, [
+      ...Array.from({ length: QUEUE_REPORTS_MAX }, () => ({ urgent: true, due: 2 })),
+      { urgent: false, due: -1, target: overdue },
+    ]);
+    const queue = await queueOf('open');
+    await rawReports().deleteMany({ mark });
+    expect(queue[0]?.urgent).toBe(true);
+    expect(queue.map((entry) => entry.targetId)).toContain(String(overdue));
+  });
+
+  it.each(['actioned', 'dismissed'] as const)(
+    'the queue: "%s" starts with what was closed last, also past the limit, whatever its deadline was',
+    async (status) => {
+      const mark = newId();
+      const [fresh, before] = [newId(), newId()];
+      await plantReports(mark, [
+        ...Array.from({ length: QUEUE_REPORTS_MAX }, () => ({ urgent: true, due: 1, status, closed: -48 })),
+        { urgent: false, due: 30, status, closed: 9, target: before },
+        { urgent: false, due: 40, status, closed: 10, target: fresh },
+      ]);
+      const queue = await queueOf(status);
+      await rawReports().deleteMany({ mark });
+      expect(queue.slice(0, 2).map((entry) => entry.targetId)).toEqual([String(fresh), String(before)]);
+    },
+  );
 
   it('F73: the direction follows the post — not published: only files no published post also uses are restricted; published: all of them (M1)', async () => {
     const key = `m/${String(ALPHA)}/${String(newId())}`;

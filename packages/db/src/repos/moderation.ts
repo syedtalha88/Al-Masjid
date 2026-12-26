@@ -1,5 +1,5 @@
 // The Super Admin's moderation queue (07 C5, 03 §5 `GET /reports`, PHASE_08 T8.2): reports grouped by what they are
-// about — a post or a masjid — urgent first, then by the earliest SLA due time; each post in the shape musallis see
+// about — a post or a masjid — the open ones urgent first, then by the earliest SLA due time; each post in the shape musallis see
 // (`itemOf`, whatever its status now), who posted it, and the masjid's removals in the last 90 days (05 §3 repeat
 // violations). Read as the Super Admin through the policy layer.
 import { type Document, UUID } from 'mongodb';
@@ -12,7 +12,10 @@ import { idText } from '../values.ts';
 import { itemOf, libraryIdOf, libraryOf, type PublicItem, type PublicLibraryEntry } from './public.ts';
 import { idOf, iso, text, uuidOf } from './read.ts';
 
-/** At most this many reports are grouped into one queue answer (the queue is worked from the top). */
+/**
+ * At most this many reports are read for one queue answer (the queue is worked from the top); of the open ones this
+ * many urgent and this many others.
+ */
 export const QUEUE_REPORTS_MAX = 500;
 
 export type ReportStatusValue = 'open' | 'actioned' | 'dismissed';
@@ -42,10 +45,12 @@ export interface QueueTarget {
 }
 
 /**
- * The queue for one report status.
+ * The queue for one report status. Open: urgent reports and the others are read apart, each with its own limit, so
+ * that a flood of one kind never hides the other (as `listSlaTimers`, DECISIONS #180 M3). Actioned and dismissed: what
+ * was closed last comes first, so a fresh removal is always there to be restored.
  *
  * @param input.now - "now" for the 90-day repeat-violation window.
- * @returns targets, urgent first, then by the earliest due time.
+ * @returns targets: open ones urgent first, then by the earliest due time; closed ones newest first.
  * @throws StateError FORBIDDEN unless the Super Admin.
  */
 export async function listModerationQueue(
@@ -56,11 +61,13 @@ export async function listModerationQueue(
   if (scope.kind !== 'super') throw new StateError('FORBIDDEN');
   const db = await handle.db();
   const ctx = { scope, db };
-  const reports = await scoped(ctx, 'reports').find(
-    { status: input.status },
-    // Urgent first here too, not only in the answer: many old reports may not push an urgent one over the limit (F106).
-    { sort: { urgent: -1, sla_due_at: 1, _id: 1 }, limit: QUEUE_REPORTS_MAX },
-  );
+  const open = input.status === 'open';
+  const read = (filter: Document, sort: Document) =>
+    scoped(ctx, 'reports').find({ status: input.status, ...filter }, { sort, limit: QUEUE_REPORTS_MAX });
+  const byDue = { sla_due_at: 1, _id: 1 };
+  const reports = open
+    ? [...(await read({ urgent: true }, byDue)), ...(await read({ urgent: false }, byDue))]
+    : await read({}, { closed_at: -1, _id: 1 });
   if (reports.length === 0) return [];
 
   const groups = new Map<string, Document[]>();
@@ -116,6 +123,7 @@ export async function listModerationQueue(
         : {}),
     };
   });
+  if (!open) return targets; // in the order they were read: the newest closed report of each target
   return targets.sort((a, b) => (a.urgent === b.urgent ? a.dueAt.localeCompare(b.dueAt) : a.urgent ? -1 : 1));
 }
 

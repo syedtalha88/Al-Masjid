@@ -12,6 +12,7 @@ import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText, isId, newId, parseId } from '../values.ts';
 import { requireSuper } from './guards.ts';
+import { SLA_LEGAL_TIMERS_MAX } from './sla.ts';
 
 export type LegalOrderStatus = 'received' | 'actioned' | 'contested' | 'closed';
 /** What an order names: one of our posts (`items`), a masjid (`masjids`), or something outside the app (`other`). */
@@ -144,20 +145,27 @@ export interface LegalOrderRow {
   readonly createdAt: string;
 }
 
+/** At most this many orders whose clock no longer runs are in one answer, the newest ones. */
+export const LEGAL_ORDERS_MAX = 500;
+
 const iso = (value: unknown): string => (value instanceof Date ? value.toISOString() : '');
 
 /**
  * The register (C7): open orders first by due time, then closed ones, newest first. Never the document's storage key.
+ * Orders whose clock runs (`received`) are read apart, so that {@link LEGAL_ORDERS_MAX} newer ones never hide one.
  *
  * @throws StateError FORBIDDEN unless the Super Admin.
  */
 export async function listLegalOrders(handle: DbHandle, scope: Scope): Promise<LegalOrderRow[]> {
   requireSuper(scope);
-  const docs = await scoped({ scope, db: await handle.db() }, 'legal_orders').find(
-    {},
-    { sort: { received_at: -1 }, limit: 500 },
+  const orders = scoped({ scope, db: await handle.db() }, 'legal_orders');
+  const running = await orders.find({ status: 'received' }, { sort: { due_at: 1 }, limit: SLA_LEGAL_TIMERS_MAX });
+  const others = await orders.find(
+    // One that was acted on between the two reads is in the first already.
+    { status: { $ne: 'received' }, _id: { $nin: running.map((doc) => doc['_id'] as unknown) } },
+    { sort: { received_at: -1 }, limit: LEGAL_ORDERS_MAX },
   );
-  const rows = docs.flatMap((doc): LegalOrderRow[] => {
+  const rows = [...running, ...others].flatMap((doc): LegalOrderRow[] => {
     const id: unknown = doc['_id'];
     if (!isId(id)) return [];
     const log: unknown = doc['action_log'];
