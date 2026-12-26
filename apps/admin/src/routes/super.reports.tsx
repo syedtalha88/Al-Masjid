@@ -27,7 +27,9 @@ import { useState } from 'react';
 import { StepUpCancelled, useStepUp } from '../features/auth/components/StepUpProvider.tsx';
 import { useErrorText } from '../features/auth/hooks/use-session.ts';
 import { superApi } from '../features/super/api/super-api.ts';
+import { LegalOrderQueueCard } from '../features/super/components/LegalOrderQueueCard.tsx';
 import { SuperFrame } from '../features/super/components/SuperFrame.tsx';
+import { openQueue } from '../features/super/lib/open-queue.ts';
 import { restoreNeedsLegalWarning } from '../features/super/lib/restore.ts';
 
 export const Route = createFileRoute('/super/reports')({
@@ -36,6 +38,7 @@ export const Route = createFileRoute('/super/reports')({
 
 type Status = (typeof REPORT_STATUS_VALUES)[number];
 const KEY = ['super', 'reports'] as const;
+const LEGAL_KEY = ['super', 'legal-orders'] as const;
 /** Under this much time left, the due pill turns amber (05 §3 timers). */
 const SOON_MS = 6 * 60 * 60 * 1000;
 
@@ -69,8 +72,9 @@ const isStatus = (value: string): value is keyof typeof STATUS_KEY => value in S
 const isCategory = (value: string): value is ModerationCategory => value in CATEGORY_KEY;
 
 /**
- * C5 Moderation (07 C5, 05 §3, PHASE_08 T8.2): reports grouped by the post or masjid they are about, urgent first, then
- * by the earliest due time, each with its countdown; the post exactly as musallis see it; the masjid and its removals in
+ * C5 Moderation (07 C5, 05 §3, PHASE_08 T8.2): reports grouped by the post or masjid they are about. "Open" is one queue
+ * (F106, DECISIONS #261): legal orders whose clock runs and urgent reports on top, then the rest, always the earliest
+ * due time first, each with its countdown; the post exactly as musallis see it; the masjid and its removals in
  * 90 days. ★ Remove (category the masjid sees + private note: "Hidden for everyone now; preserved privately for 180
  * days"), ★ Restore, Dismiss a report; Suspend masjid / Revoke admin are on the masjid's page ("Open masjid").
  */
@@ -79,7 +83,17 @@ function ReportsScreen() {
   const { t: tc } = useTranslation();
   const errorText = useErrorText();
   const [status, setStatus] = useState<Status>('open');
+  const open = status === 'open';
   const list = useQuery({ queryKey: [...KEY, status], queryFn: ({ signal }) => superApi.reports(status, signal) });
+  // The queue waits for both and fails with either: without the orders it would look as if no legal deadline ran.
+  const orders = useQuery({
+    queryKey: LEGAL_KEY,
+    queryFn: ({ signal }) => superApi.legalOrders(signal),
+    enabled: open,
+  });
+  const error = list.error ?? (open ? orders.error : null);
+  const queue =
+    list.data && (!open || orders.data) ? openQueue(list.data.targets, open ? (orders.data?.orders ?? []) : []) : null;
   return (
     <SuperFrame title={t('reports.title')} section="reports">
       <SegmentedControl
@@ -93,24 +107,25 @@ function ReportsScreen() {
           { id: 'dismissed', label: t('reports.filter.dismissed') },
         ]}
       />
-      {list.isError ? (
+      {error ? (
         <EmptyState
           className="mt-8"
-          title={errorText(list.error)}
+          title={errorText(error)}
           action={
             <Button
               size="lg"
               onPress={() => {
                 void list.refetch();
+                if (open) void orders.refetch();
               }}
             >
               {tc('appError.retry')}
             </Button>
           }
         />
-      ) : !list.data ? (
+      ) : !queue ? (
         <SkeletonText lines={8} />
-      ) : list.data.targets.length === 0 ? (
+      ) : queue.length === 0 ? (
         <EmptyState
           className="mt-8"
           illustration={<CheckCircleIcon size={48} />}
@@ -119,11 +134,17 @@ function ReportsScreen() {
         />
       ) : (
         <ul className="flex flex-col gap-4" data-report-queue={status}>
-          {list.data.targets.map((target) => (
-            <li key={`${target.targetType}-${target.targetId}`}>
-              <TargetCard target={target} open={status === 'open'} />
-            </li>
-          ))}
+          {queue.map((entry) =>
+            entry.kind === 'legal' ? (
+              <li key={`legal-${entry.order.id}`}>
+                <LegalOrderQueueCard order={entry.order} now={new Date()} />
+              </li>
+            ) : (
+              <li key={`${entry.target.targetType}-${entry.target.targetId}`}>
+                <TargetCard target={entry.target} open={open} />
+              </li>
+            ),
+          )}
         </ul>
       )}
     </SuperFrame>
@@ -148,7 +169,7 @@ function TargetCard({ target, open }: { readonly target: QueueTargetView; readon
   const [purgeLost, setPurgeLost] = useState(false);
   // T8.5: a removal for a legal order names the order (open ones only) — logged on it, which stops its clock.
   const orders = useQuery({
-    queryKey: ['super', 'legal-orders'],
+    queryKey: LEGAL_KEY,
     queryFn: ({ signal }) => superApi.legalOrders(signal),
     enabled: removing && category === 'legal_order',
   });
@@ -166,7 +187,10 @@ function TargetCard({ target, open }: { readonly target: QueueTargetView; readon
   const due = new Date(target.dueAt);
   const left = due.getTime() - now.getTime();
   const dueTone: Tone = left < 0 ? 'danger' : left < SOON_MS ? 'sun' : 'info';
-  const refresh = () => queryClient.invalidateQueries({ queryKey: KEY });
+  const refresh = async () => {
+    await queryClient.invalidateQueries({ queryKey: KEY });
+    await queryClient.invalidateQueries({ queryKey: LEGAL_KEY }); // a removal for an order stops that order's clock
+  };
   const onError = (error: unknown) => {
     if (!(error instanceof StepUpCancelled)) toast.show({ message: errorText(error), tone: 'error' });
   };

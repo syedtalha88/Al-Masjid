@@ -13,7 +13,7 @@ import { MIGRATIONS } from '../migrations/index.ts';
 import type { DbHandle } from '../src/client.ts';
 import { StateError } from '../src/effects.ts';
 import { runMigrations } from '../src/migrate/index.ts';
-import { getPublicItem, listModerationQueue } from '../src/repos/index.ts';
+import { getPublicItem, listModerationQueue, QUEUE_REPORTS_MAX } from '../src/repos/index.ts';
 import { adminScope, deviceScope, publicScope, superScope, systemScope } from '../src/scope.ts';
 import { scoped } from '../src/scoped.ts';
 import { buildDevSeed, seedId, seedPublicId, writeDevSeed } from '../src/seed/index.ts';
@@ -223,6 +223,35 @@ describe('removeItem / restoreItem / dismissReport', () => {
     expect(await code(listModerationQueue(as('mc_admin'), admin(), { status: 'open', now: NOW, windowMs: 1 }))).toBe(
       'FORBIDDEN',
     );
+  });
+
+  it('the queue: an urgent report is found although more older reports wait than one answer holds (F106)', async () => {
+    const reports = t().db.collection<{ _id: UUID } & Record<string, unknown>>('reports');
+    const flood = newId();
+    const report = (urgent: boolean, dueInHours: number, target: UUID) => ({
+      _id: newId(),
+      target_type: 'masjid',
+      target_id: target,
+      masjid_id: ALPHA,
+      reason: urgent ? 'private_info' : 'other',
+      urgent,
+      status: 'open',
+      sla_due_at: new Date(NOW.getTime() + dueInHours * 3_600_000),
+      created_at: NOW,
+      mark: flood,
+    });
+    const target = newId();
+    await reports.insertMany(
+      [...Array.from({ length: QUEUE_REPORTS_MAX }, () => report(false, -1, newId())), report(true, 2, target)],
+      { bypassDocumentValidation: true },
+    );
+    const queue = await listModerationQueue(as('mc_admin'), superScope(SUPER), {
+      status: 'open',
+      now: NOW,
+      windowMs: 90 * 24 * 3_600_000,
+    });
+    await reports.deleteMany({ mark: flood });
+    expect(queue[0]).toMatchObject({ urgent: true, targetId: String(target) });
   });
 
   it('F73: the direction follows the post — not published: only files no published post also uses are restricted; published: all of them (M1)', async () => {

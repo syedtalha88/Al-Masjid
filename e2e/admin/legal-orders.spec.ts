@@ -70,6 +70,16 @@ test.describe('legal orders (T8.5)', () => {
     await page.goto(`${ADMIN_URL}/super`);
     await expect(page.locator('[data-sla-card]')).toContainText('Legal order — act');
 
+    // C5: with its deadline on top of the open queue, above reports that are not urgent; the button leads to C7 (F106).
+    await page.goto(`${ADMIN_URL}/super/reports`);
+    const queued = page.locator(`[data-queue-legal="${REF}"]`);
+    await expect(queued.locator('[data-due]')).toContainText('Act');
+    await expect(page.locator('[data-report-queue="open"] > li').first().locator('[data-queue-legal]')).toBeVisible();
+    await expectAxeClean();
+    await capture('c5-legal-order');
+    await queued.getByRole('button', { name: 'Legal orders' }).click();
+    await expect(page).toHaveURL(/\/super\/legal-orders$/u);
+
     // ★ Attach the document, then ★ download it: the same bytes come back.
     await page.goto(`${ADMIN_URL}/super/legal-orders`);
     const chooser = page.waitForEvent('filechooser');
@@ -99,5 +109,9 @@ test.describe('legal orders (T8.5)', () => {
     await expect(card.locator('[data-legal-log]')).toContainText('Document uploaded');
     await expect(card.locator('[data-legal-log]')).toContainText('Status: received → actioned');
     await expect(card.locator('[data-legal-log]')).toContainText('Placeholder note');
+    // No deadline runs any more: the order has left the queue of C5.
+    await page.goto(`${ADMIN_URL}/super/reports`);
+    await expect(page.locator('[data-report-queue="open"]').or(page.getByText('Nothing here.')).first()).toBeVisible();
+    await expect(queued).toHaveCount(0);
   });
 });

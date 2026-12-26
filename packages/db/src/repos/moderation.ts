@@ -58,7 +58,8 @@ export async function listModerationQueue(
   const ctx = { scope, db };
   const reports = await scoped(ctx, 'reports').find(
     { status: input.status },
-    { sort: { sla_due_at: 1, _id: 1 }, limit: QUEUE_REPORTS_MAX },
+    // Urgent first here too, not only in the answer: many old reports may not push an urgent one over the limit (F106).
+    { sort: { urgent: -1, sla_due_at: 1, _id: 1 }, limit: QUEUE_REPORTS_MAX },
   );
   if (reports.length === 0) return [];
 

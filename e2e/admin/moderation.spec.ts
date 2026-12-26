@@ -127,10 +127,21 @@ test.describe('journey 11 — report → remove (T8.2)', () => {
       const card = page.locator('[data-report-target]').filter({ hasText: masjidName });
       await expect(card).toBeVisible();
       await expect(card.locator('[data-report-preview]')).toContainText('Test reported notice');
-      // A template notice shows its template's text (07 C5 "identical to musalli rendering"). The language switch on
-      // a report card is checked in Phase 9 (DECISIONS #182: the Urdu check failed in CI).
-      const templated = page.locator('[data-report-target]').filter({ hasText: 'No water supply' });
-      await expect(templated.locator('[data-report-preview]')).toContainText('Water will not be available from');
+      // A template notice shows its template's text, in each language (07 C5 "identical to musalli rendering"). The card
+      // is found by its post's id, never by its title: the title changes with the language, and a card looked up by the
+      // English one is gone after the switch (F106: that was the failure in CI, not the app).
+      const templatedId = await page
+        .locator('[data-report-target]')
+        .filter({ hasText: 'No water supply' })
+        .getAttribute('data-report-target');
+      const preview = page.locator(`[data-report-target="${templatedId ?? ''}"] [data-report-preview]`);
+      await expect(preview).toContainText('Water will not be available from');
+      await preview.getByRole('radio', { name: 'اردو' }).click();
+      await expect(preview).toContainText('پانی دستیاب نہیں');
+      await expect(preview.locator('[data-preview-locale]')).toHaveAttribute('dir', 'rtl');
+      await expect(preview).not.toContainText('Water will not be available from');
+      await preview.getByRole('radio', { name: 'English' }).click();
+      await expect(preview).toContainText('Water will not be available from');
       await expect(card).toContainText('Misleading or false');
       await expectAxeClean();
       await capture('c5-reports');

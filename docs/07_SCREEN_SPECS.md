@@ -361,7 +361,7 @@ Print-ready HTML page (A4 and A5 toggles) rendered by the browser (complex scrip
 Queue → detail: masjid, requester, old vs new side-by-side (VPA, payee name), requester note, history; checklist (verified with committee by phone, payee name matches masjid/committee account); ★ Approve (shows "Will go live at <time>") / Reject with reason.
 
 ## C5. Moderation
-Queue with countdown pills; filters (urgent / reports / legal); item preview exactly as musallis see it (with all languages for templates); reports list; masjid context; actions ★ Remove (reason category + note; link legal order/report) / Restore / Dismiss / Suspend masjid / Revoke admin. Removal confirmation states "Hidden for everyone now; preserved privately for 180 days."
+Queue with countdown pills. Tabs: Open / Removed / Dismissed. No filters for urgent or legal: "Open" starts with them (DECISIONS #261) — legal orders whose 3-hour clock runs (number, authority, deadline, button to C7) and urgent reports, earliest deadline first, then the other reports. Item preview exactly as musallis see it (with all languages for templates); reports list; masjid context; actions ★ Remove (reason category + note; link legal order/report) / Restore / Dismiss / Suspend masjid / Revoke admin. Removal confirmation states "Hidden for everyone now; preserved privately for 180 days."
 
 ## C6. Grievances · C7. Legal Orders
 Tables with timers; detail with timeline (received → acknowledged → resolved); ★ reveal contact; resolution note; legal order document upload; audit trail.
