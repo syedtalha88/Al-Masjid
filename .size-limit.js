@@ -42,9 +42,10 @@ const APP_INITIAL_JS = '190 kB';
  * +0.3 kB from Pressable moving to its own preloaded chunk; the sheet is lazy — DECISIONS #218). 234 kB since T9.4 — focus management, also on the login
  * screens, and the toast inside open sheets (233.13 kB, +1.8 kB — DECISIONS #227). 204 kB since T9.3, inside the 220 kB of 01 §9
  * again: contracts the start does not use left out, invite / registration / undertaking / e-mail login lazy, three files instead
- * of 23 (201.4 kB — DECISIONS #236).
+ * of 23 (201.4 kB — DECISIONS #236). 205 kB since F78 and F88 — the support number on Login, and noticing that the server failed
+ * (204.5 kB — DECISIONS #259).
  */
-const ADMIN_INITIAL_JS = '204 kB';
+const ADMIN_INITIAL_JS = '205 kB';
 const INITIAL_CSS = '25 kB';
 const LAZY_CHUNK = '60 kB';
 

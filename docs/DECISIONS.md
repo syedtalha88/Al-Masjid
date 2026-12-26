@@ -4941,3 +4941,9 @@ T9.5 asks for a "read-only banner" in the admin app during an Atlas outage. The 
 - **Loaded only when needed:** its code comes with the first failed request, from the static files, which don't need the database.
 - **Tried for real (26 Dec, local stack):** MongoDB's container stopped: notice after 5 to 8 seconds, on an open screen and on a fresh start; Login still opened (1.5 s). Container started again: gone about 32 seconds after that, the fresh start opened Home, the typed text was there and could be saved.
 - **Known limit:** somebody who reads on a screen that asks nothing learns it with the next request. The musalli app is unchanged: it goes on with its saved data.
+
+### #259 — First load of the admin app: 205 kB — ACCEPTED (Claude Code, 26 Dec 2026)
+CI was red on 8d4df78f: 206.15 kB (gzip) of 204.
+- **The cause was one import, and it is gone** (c5322ebf): since F123 the app checks an id at its start and took the check from `contracts/public.ts`, with all contracts of the musalli app behind it. The id formats have their own file now: f4fd4e83 203.5 kB → 8d4df78f 206.1 kB → 203.8 kB.
+- **What came on top, 0.7 kB:** the support number on Login (its link, the number's format, one icon) and the two small parts of F88 that notice a failed request. Login is the first screen and nothing on it may arrive late, so they belong there. The notice itself loads later.
+- **`ADMIN_INITIAL_JS` 204 → 205 kB**, measured 204.5 kB, inside the 220 kB of 01 §9 (owner's rule: quality over a few kB).
