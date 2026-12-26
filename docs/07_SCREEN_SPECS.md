@@ -59,7 +59,7 @@ Device registration failure → retry banner; onboarding continues offline and r
 - Detect → haptic + brackets snap green → masjid preview sheet (photo, name, area, Verified, follower count hidden) → "Follow masjid" primary / "Cancel". Already following → "You already follow this masjid" + "Open".
 - Invalid QR → shake + "This is not a Masjid Connect QR code".
 - **Enter code** sheet: 8-char input as two groups of 4 boxes (`ABCD-EFGH`), auto-uppercase, paste support, auto-submit when complete.
-- After follow → success check → navigate to Masjid Detail; if notifications are not yet enabled (and, on iOS, the app is installed) → soft-ask sheet (from Phase 4).
+- After follow → success check → navigate to Masjid Detail; if notifications are not yet enabled (and, on iOS, the app is installed) → soft-ask sheet (from Phase 4), never over the scanner or the compass.
 
 ## A5. Masjid Detail — [ref-1/3]
 - Full-bleed hero photo (16:10, thumbhash placeholder) with top scrim; overlay: back chevron (white) top-start; "…" in white circle top-end → menu sheet: Share, Mute/Unmute notifications, Report masjid, Unfollow.
@@ -87,7 +87,7 @@ Device registration failure → retry banner; onboarding continues offline and r
 - Detail screen: icon + title, masjid row, full body, image (tap → full-screen pinch-zoom viewer), event date/time with "Add to calendar" (downloads .ics), Share, "…" → Report. "edited" label if edited.
 
 ## A8. Hadith & Quran — [ref-2/2, ref-3/2]
-- Inline NavBar + masjid subtitle. `SegmentedControl`: Hadith | Quran.
+- Inline NavBar + masjid subtitle. `SegmentedControl`: Hadith | Quran | Dua (#254); opens on the first one that has something.
 - First (today's) item: `HadithCard hero` — photo header (bundled tasteful image: lantern/book; no people), date pill top-start, bookmark top-end, "Today's Hadith"/"Today's Ayah" mint pill, Arabic `arabicHero`, transliteration, translation (quotes, italic for Latin scripts only), reference, admin note (if any, in a small mint quote box "Note from masjid"), actions: Share (outline) · Read Full (secondary).
 - Older items: regular `HadithCard` (ref-3) with date at bottom-end.
 - Read Full: full-screen reader — larger Arabic (adjustable size A−/A+ remembered locally), transliteration toggle, translation, reference, source name & license line, copy text button, Share (image card generation is **out of scope v1** → share link).

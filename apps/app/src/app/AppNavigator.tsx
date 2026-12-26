@@ -11,7 +11,7 @@ import {
   tanstackAdapter,
   UpdatesIcon,
 } from '@mc/ui/navigation';
-import { useRouter } from '@tanstack/react-router';
+import { useRouter, useRouterState } from '@tanstack/react-router';
 import { useEffect, useMemo } from 'react';
 
 import { useLaunchLinks } from '../lib/launch.ts';
@@ -77,13 +77,14 @@ export function AppNavigator() {
 function MusalliTabBar({ api }: { readonly api: NavigatorApi }) {
   const { t } = useTranslation();
   const unseen = useUnseenCount();
+  const modalOpen = useRouterState({ select: (state) => NAV_CONFIG.modalPaths.includes(state.location.pathname) });
   // The tab bar lives as long as the navigator and holds its api: links that launch the open app land here (T2.13),
   // and so do tapped notifications (T4.3).
   useLaunchLinks(api, NAV_CONFIG);
   usePushBridge(api, unseen);
   return (
     <>
-      <PushAsk />
+      <PushAsk hold={modalOpen} />
       <PrivacyRecheck />
       <WhatsNew />
       <TabBar

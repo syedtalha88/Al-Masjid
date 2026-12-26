@@ -53,7 +53,8 @@ export function largeTitleCollapse(
 
 /**
  * Navigation bar (06 §6, 08 §4). `inline`: back chevron + centered `headline` title (+ caption subtitle) — the
- * screen's `<h1>`. `large`: the large title (the `<h1>`) lives at the top of the scrolling content and this
+ * screen's `<h1>`; an action that needs more than its half of the rest moves the title aside instead of breaking its
+ * label. `large`: the large title (the `<h1>`) lives at the top of the scrolling content and this
  * bar shows a centered inline copy only once it scrolls away (see {@link largeTitleCollapse}).
  */
 export function NavBar({ title, titleId, subtitle, variant, leading, actions, barRef, inlineTitleRef }: NavBarProps) {
@@ -61,7 +62,7 @@ export function NavBar({ title, titleId, subtitle, variant, leading, actions, ba
   return (
     <header
       ref={barRef}
-      className={`relative z-10 grid min-h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 large:flex large:flex-wrap large:py-2 pt-safe px-screen ${
+      className={`relative z-10 grid min-h-14 shrink-0 grid-cols-[minmax(min-content,1fr)_auto_minmax(min-content,1fr)] items-center gap-2 large:flex large:flex-wrap large:py-2 pt-safe px-screen ${
         large ? 'nav-bar-collapsing' : 'bg-bg'
       }`}
     >

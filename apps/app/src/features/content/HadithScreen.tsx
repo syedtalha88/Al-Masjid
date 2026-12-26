@@ -1,4 +1,5 @@
-// A8 Hadith & Quran (07 A8, ref-2/2 + ref-3/2): segmented Hadith | Quran | Dua (DECISIONS #254); the newest item is the hero card (picture,
+// A8 Hadith & Quran (07 A8, ref-2/2 + ref-3/2): segmented Hadith | Quran | Dua (DECISIONS #254), open on the
+// first one that has something; the newest item is the hero card (picture,
 // date pill, bookmark, "Today's Hadith" when it is today's), older ones regular cards. Text only from the verified
 // Content Library (CLAUDE.md §2.3). Share → the post link; Read Full → the reader; the bookmark saves on this phone.
 import { calendarDateInZone } from '@mc/domain/time';
@@ -18,8 +19,7 @@ import { SectionFrame } from './components/SectionFrame.tsx';
 import { useSaved } from './hooks/useSaved.ts';
 import { useSection } from './hooks/useSection.ts';
 import { useShareItem } from './hooks/useShareItem.ts';
-
-type Kind = 'hadith' | 'ayah' | 'dua';
+import { type DailyKind, dailyOfKind, firstDailyKind } from './lib/daily-kinds.ts';
 
 export function HadithScreen() {
   const { params } = useScreen();
@@ -33,12 +33,11 @@ export function HadithScreen() {
 function HadithSection({ masjidId }: { readonly masjidId: string }) {
   const { t } = useTranslation('content');
   const section = useSection(masjidId, 'daily_content');
-  const [kind, setKind] = useState<Kind>('hadith');
-  const items = useMemo(
-    // A library entry, or the masjid's voice note alone (DECISIONS #213).
-    () => section.timeline.items.filter((item) => (item.daily?.library ?? item.voice) && item.daily?.kind === kind),
-    [section.timeline.items, kind],
-  );
+  const [chosen, setKind] = useState<DailyKind | null>(null);
+  const kind = chosen ?? firstDailyKind(section.timeline.items);
+  // Settled with the first posts: one that arrives later must not change the tab under the person's eyes.
+  if (chosen === null && section.timeline.items.length > 0) setKind(kind);
+  const items = useMemo(() => dailyOfKind(section.timeline.items, kind), [section.timeline.items, kind]);
   const now = useNow();
   const share = useShareItem();
   const saved = useSaved({ saved: t('savedToast'), removed: t('removedToast') });

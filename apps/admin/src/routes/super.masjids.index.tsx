@@ -57,6 +57,7 @@ function Masjids() {
       actions={
         <Button
           size="md"
+          className="whitespace-nowrap"
           leadingIcon={<PlusIcon />}
           onPress={() => {
             navigator.push('/super/masjids/new');

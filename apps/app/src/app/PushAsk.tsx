@@ -1,6 +1,7 @@
 // When to show the notifications soft-ask (00 §4.4, PHASE_04 T4.2): once, a moment after the first masjid is followed,
 // when onboarding is done, the person was never asked, the browser has not been answered yet, and push can be offered
-// here (Android in any mode, iPhone only installed). The sheet itself is a lazy chunk.
+// here (Android in any mode, iPhone only installed). Never over the scanner or the Qibla compass: it waits until they are
+// closed (F122). The sheet itself is a lazy chunk.
 import { lazy, Suspense, useEffect, useState } from 'react';
 
 import { useDeviceSelector } from '../lib/data.tsx';
@@ -19,8 +20,9 @@ export const pushAskDue = (state: DeviceState): boolean =>
   state.push?.wanted !== true &&
   visibleFollows(state.follows).length > 0;
 
-export function PushAsk() {
-  const due = useDeviceSelector(pushAskDue);
+/** @param props.hold - a full-screen modal is open: ask a moment after it has closed. */
+export function PushAsk({ hold }: { readonly hold: boolean }) {
+  const due = useDeviceSelector(pushAskDue) && !hold;
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!due || !pushPromptPossible()) return;

@@ -111,6 +111,17 @@ for (const locale of LOCALES) {
       ] as const) {
         await settled(page, path);
         await shot(name);
+        if (name !== 'c2-masjids') continue;
+        // F122: the button in the header keeps its label on one line.
+        const lines = await page
+          .locator('section[data-screen]:not([inert]) header')
+          .getByText(label(locale, 'super', 'masjids.new'), { exact: true })
+          .evaluate((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+          });
+        expect(lines).toBe(1);
       }
 
       // --- C8 Content Library (T3.4): list → import (dry-run report, ★ import) → review → verify sheet ---
