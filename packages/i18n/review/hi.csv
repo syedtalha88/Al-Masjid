@@ -1008,6 +1008,7 @@ admin,qr.copied,Link copied,लिंक कॉपी हो गया,no
 admin,qr.save,Save picture,तस्वीर सेव करें,no
 admin,outage.title,The app can’t save right now,अभी कुछ सेव नहीं हो सकता,no
 admin,outage.body,"Something is wrong on our side, not on your phone. Keep this page open: what you typed is still here.","दिक्कत हमारी तरफ़ है, आपके फ़ोन में नहीं। यह पेज खुला रखें: आपने जो लिखा है, वह यहीं है।",no
+admin,outage.check,"If you were saving just now, check whether it was saved before you save again.","अगर आप अभी कुछ सेव कर रहे थे, तो दोबारा सेव करने से पहले देख लें कि वह सेव हुआ या नहीं।",no
 admin,outage.wait,This message goes away by itself as soon as everything works again.,सब ठीक होते ही यह संदेश अपने आप हट जाएगा।,no
 common,appError.title,Something went wrong,कुछ गड़बड़ हो गई,no
 common,appError.body,"Please try again. If it keeps happening, check your internet connection.","कृपया फिर से कोशिश करें। अगर बार-बार हो, तो अपना इंटरनेट कनेक्शन जाँचें।",no

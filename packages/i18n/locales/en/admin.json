@@ -1175,6 +1175,7 @@
   "outage": {
     "title": "The app can’t save right now",
     "body": "Something is wrong on our side, not on your phone. Keep this page open: what you typed is still here.",
+    "check": "If you were saving just now, check whether it was saved before you save again.",
     "wait": "This message goes away by itself as soon as everything works again."
   }
 }

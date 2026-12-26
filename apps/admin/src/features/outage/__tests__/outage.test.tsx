@@ -80,7 +80,7 @@ describe('the outage notice', () => {
   it('comes with the first failed request and goes when the database is back; the page then loads', async () => {
     open();
     await wait(1_000);
-    expect(notice()?.textContent).toBe('outage.bodyoutage.wait');
+    expect(notice()?.textContent).toBe('outage.bodyoutage.checkoutage.wait');
     expect(asked.health).toBe(1);
     await wait(LOOK_AGAIN_EVERY_MS);
     expect(notice()).not.toBeNull();
@@ -153,6 +153,42 @@ describe('the outage notice', () => {
     expect(notice()).not.toBeNull();
     answers.health = () => Promise.reject(new TypeError('failed'));
     await wait(LOOK_AGAIN_EVERY_MS);
+    expect(notice()).not.toBeNull();
+  });
+
+  it.each([
+    ['fails at once', () => Promise.reject(new TypeError('failed'))],
+    ['answers something else', json(502, 'Bad gateway', 'text/html')],
+  ])('asks as rarely when the health address %s', async (_name, answer) => {
+    answers.health = answer;
+    open();
+    await wait(1_000);
+    expect(asked.health).toBe(1);
+    for (let i = 0; i < 20; i += 1) await act(request);
+    await wait(ASK_AT_MOST_EVERY_MS - 2_000);
+    await act(request);
+    await wait(100);
+    expect(asked.health).toBe(1);
+    await wait(2_000);
+    for (let i = 0; i < 20; i += 1) await act(request);
+    await wait(100);
+    expect(asked.health).toBe(2);
+  });
+
+  it('asks as rarely when the app comes to the front again and again while the notice shows', async () => {
+    open();
+    await wait(1_000);
+    expect(notice()).not.toBeNull();
+    answers.health = () => Promise.reject(new TypeError('failed'));
+    await wait(ASK_AT_MOST_EVERY_MS);
+    const before = asked.health;
+    for (let i = 0; i < 5; i += 1) {
+      act(() => {
+        window.dispatchEvent(new Event('visibilitychange'));
+      });
+      await wait(500);
+    }
+    expect(asked.health).toBe(before + 1);
     expect(notice()).not.toBeNull();
   });
 

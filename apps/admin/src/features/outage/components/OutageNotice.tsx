@@ -13,6 +13,7 @@ export function OutageNotice() {
   return (
     <BlockingNotice open={down} title={t('outage.title')}>
       <p>{t('outage.body')}</p>
+      <p>{t('outage.check')}</p>
       <p>{t('outage.wait')}</p>
     </BlockingNotice>
   );

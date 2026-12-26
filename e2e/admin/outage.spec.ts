@@ -59,6 +59,7 @@ test.describe('the database is down (F88)', () => {
     await expect(notice.or(confirm)).toBeVisible();
     if (await confirm.isVisible()) await confirm.click();
     await expect(notice).toBeVisible();
+    await expect(notice).toContainText(label('en', 'admin', 'outage.check'));
     await expect(notice).toContainText(label('en', 'admin', 'outage.wait'));
     // A trial click checks everything a click needs: the notice is in the way.
     const save = page.getByRole('button', { name: label('en', 'super', 'settings.save') });

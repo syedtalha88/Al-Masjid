@@ -1008,6 +1008,7 @@ admin,qr.copied,Link copied,లింక్ కాపీ అయింది,no
 admin,qr.save,Save picture,చిత్రాన్ని సేవ్ చేయండి,no
 admin,outage.title,The app can’t save right now,ఇప్పుడు ఏదీ సేవ్ చేయలేము,no
 admin,outage.body,"Something is wrong on our side, not on your phone. Keep this page open: what you typed is still here.","సమస్య మా వైపు ఉంది, మీ ఫోన్‌లో కాదు. ఈ పేజీని తెరిచే ఉంచండి: మీరు రాసినది ఇక్కడే ఉంది.",no
+admin,outage.check,"If you were saving just now, check whether it was saved before you save again.","మీరు ఇప్పుడే ఏదైనా సేవ్ చేస్తుంటే, మళ్లీ సేవ్ చేసే ముందు అది సేవ్ అయిందో లేదో చూడండి.",no
 admin,outage.wait,This message goes away by itself as soon as everything works again.,అన్నీ మళ్లీ పనిచేయగానే ఈ సందేశం దానంతట అదే పోతుంది.,no
 common,appError.title,Something went wrong,ఏదో పొరపాటు జరిగింది,no
 common,appError.body,"Please try again. If it keeps happening, check your internet connection.","దయచేసి మళ్లీ ప్రయత్నించండి. మళ్లీ మళ్లీ జరిగితే, మీ ఇంటర్నెట్ కనెక్షన్ చూడండి.",no

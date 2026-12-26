@@ -1,4 +1,4 @@
-import { type QueryClient, queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type QueryClient, queryOptions, type QueryState, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
 import { METHODS_KEY } from '../../auth/hooks/use-auth-methods.ts';
@@ -11,6 +11,10 @@ export const ASK_AT_MOST_EVERY_MS = 10_000;
 /** While the notice shows and the app is in front. */
 export const LOOK_AGAIN_EVERY_MS = 30_000;
 
+/** Asked in the last 10 seconds, whatever came of it. `staleTime` alone counts only the answers. */
+const askedLately = (state: Pick<QueryState, 'dataUpdatedAt' | 'errorUpdatedAt'> | undefined): boolean =>
+  state !== undefined && Date.now() - Math.max(state.dataUpdatedAt, state.errorUpdatedAt) < ASK_AT_MOST_EVERY_MS;
+
 const outage = queryOptions({
   queryKey: OUTAGE_KEY,
   queryFn: databaseDown,
@@ -18,8 +22,8 @@ const outage = queryOptions({
   staleTime: ASK_AT_MOST_EVERY_MS,
   // Without data nothing is asked by itself: only a failed request asks.
   refetchInterval: (query) => (query.state.data === true ? LOOK_AGAIN_EVERY_MS : false),
-  refetchOnWindowFocus: (query) => query.state.data === true,
-  refetchOnReconnect: (query) => query.state.data === true,
+  refetchOnWindowFocus: ({ state }) => state.data === true && !askedLately(state),
+  refetchOnReconnect: ({ state }) => state.data === true && !askedLately(state),
 });
 
 /**
@@ -43,6 +47,7 @@ export function useDatabaseDown(): boolean {
   useEffect(
     () =>
       onServerFailure(() => {
+        if (askedLately(client.getQueryState(OUTAGE_KEY))) return;
         client.query(outage).catch(() => undefined); // no answer: nothing is known
       }),
     [client],
