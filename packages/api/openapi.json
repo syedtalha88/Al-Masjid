@@ -17096,7 +17096,7 @@
     },
     "/api/super/reports": {
       "get": {
-        "summary": "The moderation queue: reports grouped by post / masjid, urgent first, then by SLA due time",
+        "summary": "The moderation queue: reports grouped by post / masjid; open: urgent first, then by SLA due time; closed: newest first",
         "tags": [
           "super",
           "moderation"
