@@ -116,6 +116,28 @@ describe('SessionGate', () => {
     expect(screen.getByText('msg:login.withGoogle')).toBeTruthy();
   });
 
+  it('shows the team’s number as a WhatsApp link, and only the sentence while there is none (F78)', async () => {
+    vi.mocked(authApi.me).mockRejectedValue(signedOut());
+    vi.mocked(authApi.methods).mockResolvedValue({ ...BOTH, supportWhatsapp: '+919876500001' });
+    open();
+    const link = await screen.findByRole('link', { name: /msg:login\.trouble.*\+91 98765 00001/u });
+    expect(link.getAttribute('href')).toBe('https://wa.me/919876500001');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    cleanup();
+    vi.mocked(authApi.methods).mockResolvedValue(BOTH);
+    open();
+    expect(await screen.findByText('msg:login.trouble')).toBeTruthy();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('makes no link of something that is no number', async () => {
+    vi.mocked(authApi.me).mockRejectedValue(signedOut());
+    vi.mocked(authApi.methods).mockResolvedValue({ ...BOTH, supportWhatsapp: 'javascript:alert(1)' });
+    open();
+    await screen.findByText('msg:login.button');
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
   it('offers the screen lock alone when the question about the other ways fails', async () => {
     vi.mocked(authApi.me).mockRejectedValue(signedOut());
     vi.mocked(authApi.methods).mockRejectedValue(new Error('no answer'));

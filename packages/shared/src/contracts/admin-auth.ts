@@ -259,8 +259,14 @@ export const emailAddressSchema = z
 /** A 6-digit code from the e-mail. */
 export const emailCodeSchema = z.string().regex(/^\d{6}$/);
 
-/** `GET /auth/methods` — which sign-in ways this server offers (buttons hide while one is not configured). */
-export const authMethodsSchema = z.object({ email: z.boolean(), google: z.boolean() }).meta({ id: 'AuthMethods' });
+/**
+ * `GET /auth/methods` — what the login screen needs before anybody is logged in: which sign-in ways this server offers
+ * (buttons hide while one is not configured), and the team's WhatsApp number (E.164) for those who can't log in (F78).
+ * The Super Admin enters it to be shown here; absent while there is none, or while the database gives no answer.
+ */
+export const authMethodsSchema = z
+  .object({ email: z.boolean(), google: z.boolean(), supportWhatsapp: z.string().optional() })
+  .meta({ id: 'AuthMethods' });
 export type AuthMethods = z.infer<typeof authMethodsSchema>;
 
 export const emailStartRequestSchema = z.strictObject({ email: emailAddressSchema });

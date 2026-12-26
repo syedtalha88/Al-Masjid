@@ -1,3 +1,4 @@
+import { toE164 } from '@mc/domain/phone';
 import { useLocale, useTranslation } from '@mc/i18n/react';
 import type { SuperSettings, SuperSettingsPatch } from '@mc/shared/contracts';
 import {
@@ -79,16 +80,17 @@ function SettingsForm({ initial }: { readonly initial: SuperSettings }) {
     privacyVersion: initial.privacyVersion,
     termsVersion: initial.termsVersion,
   });
-  const whatsappInvalid = whatsapp.trim() !== '' && !/^\+?[0-9]{8,15}$/.test(whatsapp.replace(/[\s-]/g, ''));
+  // What is stored may be from before the country code was needed: it is only judged once it is changed.
+  const whatsappChanged = whatsapp.trim() !== (initial.supportWhatsapp ?? '');
+  const whatsappInvalid = whatsappChanged && whatsapp.trim() !== '' && toE164(whatsapp) === null;
 
   const patch = (): SuperSettingsPatch => {
-    const number = whatsapp.replace(/[\s-]/g, '');
     return {
       ...(Number(offset) === initial.globalHijriOffset
         ? {}
         : { globalHijriOffset: Number(offset) as -2 | -1 | 0 | 1 | 2 }), // one of the five options
       ...(quota === null || Number(quota) === initial.defaultPushQuota ? {} : { defaultPushQuota: Number(quota) }),
-      ...(number === (initial.supportWhatsapp ?? '') ? {} : { supportWhatsapp: number === '' ? null : number }),
+      ...(whatsappChanged ? { supportWhatsapp: toE164(whatsapp) } : {}), // empty: removed
       ...(JSON.stringify(officer) === JSON.stringify(initial.grievanceOfficer) ? {} : { grievanceOfficer: officer }),
       ...(versions.undertakingVersion === initial.undertakingVersion
         ? {}
@@ -156,7 +158,7 @@ function SettingsForm({ initial }: { readonly initial: SuperSettings }) {
         dir="ltr"
         optional
         hint={t('settings.whatsappHint')}
-        error={whatsappInvalid ? t('form.required') : undefined}
+        error={whatsappInvalid ? t('settings.whatsappInvalid') : undefined}
         value={whatsapp}
         onChange={(e) => {
           setWhatsapp(e.target.value);

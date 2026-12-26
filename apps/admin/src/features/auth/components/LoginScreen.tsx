@@ -11,6 +11,7 @@ import { ME_KEY, takeSessionEnded, useErrorText } from '../hooks/use-session.ts'
 import { signIn } from '../lib/flows.ts';
 import { hasScreenLockPasskey, PasskeyError } from '../lib/passkey.ts';
 import { FlowLayout } from './FlowLayout.tsx';
+import { SupportLink } from './SupportLink.tsx';
 
 /** The e-mail steps load when they are asked for (T9.3, DECISIONS #206). */
 const EmailLoginForm = lazy(() =>
@@ -18,7 +19,7 @@ const EmailLoginForm = lazy(() =>
 );
 
 export interface LoginScreenProps {
-  /** The other sign-in ways this server offers; `undefined` when it gave no answer. */
+  /** The other sign-in ways this server offers, and the team's number; `undefined` when it gave no answer. */
   readonly methods: AuthMethods | undefined;
 }
 
@@ -151,11 +152,15 @@ export function LoginScreen({ methods }: LoginScreenProps) {
           </div>
         )}
       </div>
-      {/* Room for two lines here and in the hint above: with the phone's own letters, until ours have loaded, a text can
-          need one line more or less, and everything above it would move (DECISIONS #239). */}
-      <p className="flex min-h-[2lh] items-end justify-center text-center type-footnote text-text-tertiary">
-        {t('login.trouble')}
-      </p>
+      {methods?.supportWhatsapp ? (
+        <SupportLink number={methods.supportWhatsapp} label={t('login.trouble')} twoLines />
+      ) : (
+        // Room for two lines here and in the hint above: with the phone's own letters, until ours have loaded, a text can
+        // need one line more or less, and everything above it would move (DECISIONS #239).
+        <p className="flex min-h-[2lh] items-end justify-center text-center type-footnote text-text-tertiary">
+          {t('login.trouble')}
+        </p>
+      )}
       {mode === 'passkey' ? (
         <Button
           variant="ghost"

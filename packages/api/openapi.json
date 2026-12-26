@@ -709,6 +709,9 @@
           },
           "google": {
             "type": "boolean"
+          },
+          "supportWhatsapp": {
+            "type": "string"
           }
         },
         "required": [
@@ -11642,7 +11645,7 @@
     },
     "/api/admin/auth/methods": {
       "get": {
-        "summary": "Which sign-in ways this server offers (e-mail, Google)",
+        "summary": "Which sign-in ways this server offers (e-mail, Google), and the team’s WhatsApp number",
         "tags": [
           "auth"
         ],
@@ -18357,7 +18360,7 @@
                       "string",
                       "null"
                     ],
-                    "pattern": "^\\+?[0-9]{8,15}$"
+                    "pattern": "^\\+[1-9][0-9]{6,14}$"
                   },
                   "grievanceOfficer": {
                     "type": "object",

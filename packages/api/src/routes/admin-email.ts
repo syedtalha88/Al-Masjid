@@ -11,11 +11,13 @@ import {
   emailStepUpTarget,
   findEmailSignIn,
   readInvite,
+  readSupportNumber,
   removeSignInEmail,
   SESSION_LIFETIMES,
   setSignInEmail,
   signInMethods,
 } from '@mc/db/state';
+import { toE164 } from '@mc/domain/phone';
 import type { Locale } from '@mc/i18n/locales';
 import { type MailKind, mailText } from '@mc/i18n/mail-text';
 import { BRAND } from '@mc/shared/brand';
@@ -38,6 +40,7 @@ import { decryptField, encryptField, type FieldKeyRing, hashToken, newToken } fr
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
 import { type BucketName, consumeInHandler, requestIpKey } from '../http/rate-limit.ts';
+import { sharedAnswers } from '../http/shared-answers.ts';
 import type { createLogger } from '../logger.ts';
 import type { AccessEndedNotice } from '../mail/access-ended.ts';
 import type { Mailer } from '../mail/mailer.ts';
@@ -60,6 +63,37 @@ export interface AdminEmailDeps {
   readonly google?: unknown;
   /** Tells the person whose login or phones a request ends (#232 AM2). */
   readonly accessEnded?: AccessEndedNotice | undefined;
+}
+
+/** How long the support number is kept before the database is asked again: anybody may open the login screen. */
+const SUPPORT_HOLD_MS = 10_000;
+/** The login screen waits for this answer: while the database hangs, it comes without the number. */
+const SUPPORT_WAIT_MS = 1_000;
+
+/**
+ * The team's WhatsApp number for the login screen (F78), in E.164 whichever way it was entered.
+ *
+ * @returns `undefined` when there is none, when no chat can be opened with it, or when the database fails or is slow —
+ *   the sign-in ways must be told all the same.
+ */
+function supportNumberReader(db: DbHandle): () => Promise<string | undefined> {
+  const shared = sharedAnswers<string | null>({ holdMs: SUPPORT_HOLD_MS, max: 1 });
+  return async () => {
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        resolve(null);
+      }, SUPPORT_WAIT_MS);
+    });
+    try {
+      const stored = await Promise.race([shared('number', () => readSupportNumber(db, publicScope())), late]);
+      return (stored === null ? null : toE164(stored)) ?? undefined;
+    } catch {
+      return undefined;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
 }
 
 /** AES-GCM associated data of `admin_users.email_enc`. */
@@ -128,16 +162,24 @@ export function adminEmailRoutes(deps: AdminEmailDeps): RouteDefinition[] {
     setCookie(res, SESSION_COOKIE, token, SESSION_LIFETIMES[role].absoluteMs / 1000);
   };
 
+  const supportNumber = supportNumberReader(db);
+
   return [
     defineRoute({
       method: 'get',
       path: '/auth/methods',
-      summary: 'Which sign-in ways this server offers (e-mail, Google)',
+      summary: 'Which sign-in ways this server offers (e-mail, Google), and the team’s WhatsApp number',
       tags: ['auth'],
       auth: 'none',
       responses: { 200: authMethodsSchema },
-      handler: ({ reply }) =>
-        reply(200, { email: Boolean(deps.mailer && deps.emailCodes), google: deps.google !== undefined }),
+      handler: async ({ reply }) => {
+        const supportWhatsapp = await supportNumber();
+        return reply(200, {
+          email: Boolean(deps.mailer && deps.emailCodes),
+          google: deps.google !== undefined,
+          ...(supportWhatsapp === undefined ? {} : { supportWhatsapp }),
+        });
+      },
     }),
     defineRoute({
       method: 'post',

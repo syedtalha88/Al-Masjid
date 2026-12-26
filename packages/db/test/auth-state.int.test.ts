@@ -31,6 +31,7 @@ import {
   listSessions,
   type NewCredential,
   readInvite,
+  readSupportNumber,
   recordLoginFailure,
   registerCredential,
   renamePasskey,
@@ -609,6 +610,16 @@ describe('the whole flow as mc_admin (the api-admin database user, 02 §4.3)', (
   afterAll(async () => {
     await asAdmin?.close();
     await dropLocalRoles(t().client, t().name, [login]);
+  });
+
+  it('the login screen gets the support number and nothing else (F78)', async () => {
+    if (!asAdmin) throw new Error('no mc_admin handle');
+    const settings = t().db.collection<{ _id: string }>('app_settings');
+    expect(await readSupportNumber(asAdmin, publicScope())).toBeNull();
+    await settings.updateOne({ _id: 'global' }, { $set: { support_whatsapp: '+919876500001' } });
+    expect(await readSupportNumber(asAdmin, publicScope())).toBe('+919876500001');
+    await settings.updateOne({ _id: 'global' }, { $unset: { support_whatsapp: '' } });
+    expect(await code(readSupportNumber(asAdmin, adminScope({ adminId: newId(), masjids: [] })))).toBe('FORBIDDEN');
   });
 
   it('invite → register → login → step-up → resolve → logout succeeds with only mc_admin privileges', async () => {

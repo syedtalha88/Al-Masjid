@@ -218,7 +218,7 @@ Design principles: **icons first, words second, numbers by tapping, never a blan
   link, your name, your role as four big cards, mobile number, note) → "Send request" → "Request sent — we will check and
   write to …". The proved address is kept for 30 minutes; after that the app asks to confirm it again and keeps the
   typed form. An address that already logs in gets "already registered — log in instead".
-- Login: app logo, big primary "Login" (passkey) + small "Having trouble? Contact the Masjid Connect team" (shows owner's WhatsApp number from settings).
+- Login: app logo, big primary "Login" (passkey) + small "Having trouble? Contact the Masjid Connect team" (shows owner's WhatsApp number from settings: number and sentence are one link that opens the chat; without a number only the sentence — F78, DECISIONS #257).
 - Errors in plain language: "Your phone needs a screen lock to log in", "This invite link was already used — ask the Masjid Connect team for a new one".
 
 ## B2. Undertaking
@@ -324,7 +324,7 @@ Success: check animation + "Published. 1,240 people will be notified." + buttons
 - Language switch (4 native names; starts in the app's language, changes only the guide) → "Print or save as PDF" →
   six steps, each with a drawing of the app's screen and the button to tap ringed: Log in · Set the prayer times ·
   Publish a notice · Correct a mistake · Put up the QR poster · Get help. Button names come from the app's own strings.
-- Paper: one A4 page, 2 × 3 cells, Urdu mirrored, the admin address in the footer and an empty "Help number" line.
+- Paper: one A4 page, 2 × 3 cells, Urdu mirrored, the admin address in the footer and the help number of B1; without one an empty line to write it on (F78). On the screen the number is a link to the chat.
 
 ## B21. My data (05 §4, F84, DECISIONS #249)
 - My account → row "My data" → `/account/data`, for masjid admins and the Super Admin. One lead line (the record of actions is kept as well), then lists with an icon, the value large and what it is below: about you (name, phone, e-mail,
@@ -367,4 +367,4 @@ Import (JSON upload → schema validation → dry-run report: counts, errors per
 List + editor: key, category, icon, important default, params schema builder, text per locale with live ICU preview using sample params, "translation reviewed" checkbox (required before activation).
 
 ## C10. Settings · C11. Audit log · C12. Stats
-Settings: "Super Admins" row → sheet (F81, #232): oneself first, status, last login, "Lock out" ★ for each other one, with a red confirm dialog that says there is no undo; global Hijri offset, default quotas, maintenance banner (4 languages), legal versions, grievance officer details, support WhatsApp number, kill switches (pause all push, admin read-only mode) ★ — pausing asks for confirmation, then the step-up; while paused a banner shows on the C1 dashboard and notifications wait (they go out by themselves after Resume; PHASE_04 T4.7). Audit: filterable, expandable meta, CSV export ★. Stats: charts (simple bars/lines, custom SVG).
+Settings: "Super Admins" row → sheet (F81, #232): oneself first, status, last login, "Lock out" ★ for each other one, with a red confirm dialog that says there is no undo; global Hijri offset, default quotas, maintenance banner (4 languages), legal versions, grievance officer details, support WhatsApp number (with country code; a 10-digit Indian number gets +91; anybody can see it on Login, B1), kill switches (pause all push, admin read-only mode) ★ — pausing asks for confirmation, then the step-up; while paused a banner shows on the C1 dashboard and notifications wait (they go out by themselves after Resume; PHASE_04 T4.7). Audit: filterable, expandable meta, CSV export ★. Stats: charts (simple bars/lines, custom SVG).

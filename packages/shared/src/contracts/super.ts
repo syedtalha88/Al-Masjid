@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { MODERATION_CATEGORIES, MODERATION_NOTE_MAX } from '../compliance.ts';
-import { livePaymentSchema, paymentRequestRowSchema } from './admin.ts';
+import { E164, livePaymentSchema, paymentRequestRowSchema } from './admin.ts';
 import { inviteLinkSchema } from './admin-auth.ts';
 import { safeText } from './text.ts';
 
@@ -279,11 +279,8 @@ export const readOnlyResponseSchema = z.object({ readOnly: z.boolean(), changed:
 export const superSettingsPatchSchema = z.object({
   globalHijriOffset: hijriOffsetSchema.optional(),
   defaultPushQuota: z.int().min(0).max(50).optional(),
-  supportWhatsapp: z
-    .string()
-    .regex(/^\+?[0-9]{8,15}$/)
-    .nullable()
-    .optional(),
+  /** E.164: Login makes a WhatsApp link of it (F78). `null` removes it. */
+  supportWhatsapp: z.string().regex(E164).nullable().optional(),
   grievanceOfficer: z
     .strictObject({ name: text(120, 1), email: z.email().max(200), address: text(300, 1), city: text(80, 1) })
     .optional(),

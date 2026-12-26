@@ -2247,7 +2247,8 @@ super,stepUp.failed,Couldn’t confirm. Please try again.,पुष्टि न
 super,settings.hijri,Hijri date adjustment for all masjids (days),सभी मस्जिदों के लिए हिजरी तारीख़ में बदलाव (दिन),no
 super,settings.quota,Default notifications per day,रोज़ाना सूचनाओं की सामान्य सीमा,no
 super,settings.whatsapp,Support WhatsApp number,मदद के लिए व्हाट्सऐप नंबर,no
-super,settings.whatsappHint,"Shown to admins who need help. With country code, e.g. +91…","मदद चाहने वाले एडमिन को दिखता है। देश कोड के साथ, जैसे +91…",no
+super,settings.whatsappHint,"Shown on the login screen and in the guide, for admins who need help. Anyone who opens the login screen can see it. With country code, e.g. +91…","मदद चाहने वाले एडमिन के लिए लॉग इन स्क्रीन पर और गाइड में दिखता है। लॉग इन स्क्रीन खोलने वाला हर कोई इसे देख सकता है। देश कोड के साथ, जैसे +91…",no
+super,settings.whatsappInvalid,"Enter a WhatsApp number with its country code, e.g. +91 and 10 digits.","देश कोड के साथ व्हाट्सऐप नंबर लिखें, जैसे +91 और 10 अंक।",no
 super,settings.officer,Grievance officer,शिकायत अधिकारी,no
 super,settings.officerName,Name,नाम,no
 super,settings.officerEmail,Email,ईमेल,no

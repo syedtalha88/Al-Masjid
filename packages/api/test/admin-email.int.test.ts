@@ -12,7 +12,7 @@ import { createAdmin, createInvite, revokeAdminSessions } from '@mc/db/state';
 import { createTestDatabase, processUserHandle, type TestDatabase } from '@mc/db/testing';
 import { ManualClock } from '@mc/shared/clock';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createAdminApp } from '../src/app.ts';
 import { SESSION_COOKIE } from '../src/auth/cookies.ts';
@@ -51,7 +51,7 @@ const t = () => {
 type Id = ReturnType<typeof newId>;
 const raw = (name: string) => t().db.collection<{ _id: Id } & Record<string, unknown>>(name);
 
-const build = (withMail: boolean, limits: Parameters<typeof memoryRateLimiter>[0] = {}) =>
+const build = (withMail: boolean, limits: Parameters<typeof memoryRateLimiter>[0] = {}, db: DbHandle = h()) =>
   createAdminApp({
     logger: log.logger,
     release: 't',
@@ -67,7 +67,7 @@ const build = (withMail: boolean, limits: Parameters<typeof memoryRateLimiter>[0
     routes: [
       ...adminSessionRoutes({ db: h(), pepper, adminOrigin: ORIGIN }),
       ...adminEmailRoutes({
-        db: h(),
+        db,
         pepper,
         keyRing,
         logger: log.logger,
@@ -150,6 +150,50 @@ describe('GET /auth/methods', () => {
     expect((await request(off).get('/api/admin/auth/methods')).body).toEqual({ email: false, google: false });
     const res = await request(off).post('/api/admin/auth/email/start').set(CSRF).send({ email: 'a@example.com' });
     expect(res.status).toBe(503);
+  });
+});
+
+describe('GET /auth/methods: the team’s WhatsApp number (F78)', () => {
+  const settings = () => t().db.collection<{ _id: string }>('app_settings');
+  const methods = (server: ReturnType<typeof build>) => request(server).get('/api/admin/auth/methods');
+  const store = (number: string) => settings().updateOne({ _id: 'global' }, { $set: { support_whatsapp: number } });
+
+  afterEach(async () => {
+    await settings().updateOne({ _id: 'global' }, { $unset: { support_whatsapp: '' } });
+  });
+
+  it('is told without a login, and nothing else of the settings', async () => {
+    await store('+919876500001');
+    const res = await methods(build(false));
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ email: false, google: false, supportWhatsapp: '+919876500001' });
+    expect(res.headers['cache-control']).toBe('no-store');
+  });
+
+  it('gets its country code when an older entry has none; one that opens no chat is left out', async () => {
+    await store('9876500001');
+    expect((await methods(build(false))).body).toMatchObject({ supportWhatsapp: '+919876500001' });
+    await store('12345678');
+    expect((await methods(build(false))).body).toEqual({ email: false, google: false });
+  });
+
+  it('asks the database once for many visitors', async () => {
+    await store('+919876500001');
+    const db = vi.fn(() => h().db());
+    const server = build(false, {}, { ...h(), db });
+    await Promise.all(Array.from({ length: 20 }, () => methods(server)));
+    expect((await methods(server)).body).toMatchObject({ supportWhatsapp: '+919876500001' });
+    expect(db).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['fails', () => Promise.reject(new Error('no server'))],
+    ['never answers', () => new Promise<never>(() => undefined)],
+  ])('the sign-in ways come all the same when the database %s', async (_name, db) => {
+    const started = performance.now();
+    const res = await methods(build(true, {}, { ...h(), db }));
+    expect(res.body).toEqual({ email: true, google: false });
+    expect(performance.now() - started).toBeLessThan(3_000);
   });
 });
 

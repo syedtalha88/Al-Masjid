@@ -2247,7 +2247,8 @@ super,stepUp.failed,Couldn’t confirm. Please try again.,నిర్ధార�
 super,settings.hijri,Hijri date adjustment for all masjids (days),అన్ని మస్జిద్‌లకు హిజ్రీ తేదీ సర్దుబాటు (రోజులు),no
 super,settings.quota,Default notifications per day,డిఫాల్ట్ రోజువారీ నోటిఫికేషన్‌లు,no
 super,settings.whatsapp,Support WhatsApp number,సహాయ వాట్సాప్ నంబర్,no
-super,settings.whatsappHint,"Shown to admins who need help. With country code, e.g. +91…","సహాయం కావాల్సిన అడ్మిన్‌లకు చూపబడుతుంది. దేశ కోడ్‌తో, ఉదా. +91…",no
+super,settings.whatsappHint,"Shown on the login screen and in the guide, for admins who need help. Anyone who opens the login screen can see it. With country code, e.g. +91…","సహాయం కావాల్సిన అడ్మిన్‌ల కోసం లాగిన్ స్క్రీన్‌పై, గైడ్‌లో చూపబడుతుంది. లాగిన్ స్క్రీన్ తెరిచిన ఎవరైనా దీన్ని చూడగలరు. దేశ కోడ్‌తో, ఉదా. +91…",no
+super,settings.whatsappInvalid,"Enter a WhatsApp number with its country code, e.g. +91 and 10 digits.","దేశ కోడ్‌తో WhatsApp నంబర్ ఇవ్వండి, ఉదా. +91 మరియు 10 అంకెలు.",no
 super,settings.officer,Grievance officer,ఫిర్యాదుల అధికారి,no
 super,settings.officerName,Name,పేరు,no
 super,settings.officerEmail,Email,ఈమెయిల్,no

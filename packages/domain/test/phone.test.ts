@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatPhone, isE164, whatsappChatUrl } from '../src/phone.ts';
+import { formatPhone, isE164, toE164, whatsappChatUrl } from '../src/phone.ts';
 
 describe('isE164', () => {
   it('accepts + and 7–15 digits without a leading zero', () => {
@@ -24,6 +24,21 @@ describe('isE164', () => {
       undefined,
     ])
       expect(isE164(value)).toBe(false);
+  });
+});
+
+describe('toE164', () => {
+  it('reads a number as people type it', () => {
+    for (const value of ['+919876500001', '98765 00001', '98765-00001', '09876500001', '919876500001']) {
+      expect(toE164(value)).toBe('+919876500001');
+    }
+    expect(toE164('+1 234 5678')).toBe('+12345678');
+  });
+
+  it('refuses what could be a number of any country, or none', () => {
+    for (const value of ['1234567890', '447911123456', '+91', 'https://example.com', '९८७६५००००१', '']) {
+      expect(toE164(value)).toBeNull();
+    }
   });
 });
 

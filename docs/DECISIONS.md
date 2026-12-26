@@ -4097,7 +4097,8 @@ steps; printing swaps in one A4 sheet with the same words (the QR poster's print
 - **A sixth step**, "Correct a mistake" (My Posts → Edit within 24 hours, Delete any time), joins the five planned ones:
   it is the first question after publishing, and it fills the 2 × 3 page.
 - **Help number is a blank line** to fill in by hand: the support WhatsApp number in Super Admin settings is saved but no
-  admin screen or endpoint shows it yet (F78).
+  admin screen or endpoint shows it yet (F78). **Since 26 Dec 2026 the guide shows and prints the number (#257)**; the line is
+  there only while none is saved.
 - **Pictures** are drawings built from the design system's icons and tokens; the clock times are examples and the QR is
   an icon that does not scan.
 - **Budget:** `ADMIN_INITIAL_JS` 230 → **231 kB** (measured 230.37 kB; the guide is lazy, but the glyphs it shares with
@@ -4919,3 +4920,14 @@ Somebody with two masjids tapped an alert about one of them while the other was 
 - **Logged out:** the id waits in the tab's session storage until somebody is logged in, also when Google sign-in leaves the page, and is used once. After Google the app opens on Home, with that masjid.
 - **`m` is a field of its own**, not part of the path `u`: a service worker from before this version refuses a path with a query and would show only "Masjid update". It ignores an unknown field. In the job the id is in `params`, which the worker of the version before accepts too.
 - Super Admin alerts and those about the person's own account carry no masjid.
+
+### #257 — The support number is shown on Login and in the guide (F78) — ACCEPTED (Claude Code, 26 Dec 2026)
+The number in Super Admin → Settings was saved but shown nowhere; 07 B1 wants it on Login, before anybody is logged in. So it needs an answer without a login.
+- **What becomes public:** this one number, which the Super Admin enters for exactly this. Whoever opens the login page can read it, and robots can too. The hint at the field says so now; before, it said only "Shown to admins who need help". It should be a number for this purpose, not a private one.
+- **Where:** a field of `GET /auth/methods`, not a route of its own. Login waits for that answer before its first paint, so the number is there at once and nothing moves. `readSupportNumber` reads the one field, nothing else of the settings. It is not in `v_pub_settings`: the musalli app doesn't need it. No migration, no new Atlas role.
+- **Load:** the default limit per IP (03 §2), and the server keeps the number for 10 seconds, so many visitors cost one read. A change shows after at most 10 seconds.
+- **The sign-in ways don't depend on it:** when the database fails or needs more than a second, the answer comes without the number.
+- **A link that can only be a chat:** `https://wa.me/<digits>`, built from a number that passed the E.164 check, in a new window with `noopener noreferrer`. Nothing else that might be stored becomes a link.
+- **Country code:** Settings accepted "9876543210", and wa.me needs the country code. The form adds +91 to an Indian mobile number and the API accepts only E.164 for a new value. A number saved before is read in the same way; one that fits nothing is left out.
+- **The guide (B20)** shows it as a link and prints it. The printed page shows the number of the day it was printed.
+- *Rejected:* also on the "link is no longer valid" page. 07 doesn't ask for it, and that page already names the team; easy to add later.

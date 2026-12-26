@@ -194,6 +194,9 @@ describe('Super Admin contracts (03 §5)', () => {
 
   it('settings: WhatsApp number can be cleared, grievance e-mail must be valid', () => {
     expect(superSettingsPatchSchema.safeParse({ supportWhatsapp: null }).success).toBe(true);
+    expect(superSettingsPatchSchema.safeParse({ supportWhatsapp: '+919876500001' }).success).toBe(true);
+    // Without the country code nobody could open a chat with it (F78).
+    expect(superSettingsPatchSchema.safeParse({ supportWhatsapp: '9876500001' }).success).toBe(false);
     // Banners (T8.9): all four languages or `null` (take it down); never three, never empty, at most 300 characters.
     const banner = { en: 'Test EN', hi: 'Test HI', ur: 'Test UR', te: 'Test TE' };
     expect(superSettingsPatchSchema.safeParse({ maintenanceBanner: banner, incidentBanner: null }).success).toBe(true);

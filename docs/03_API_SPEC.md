@@ -83,7 +83,7 @@ Non-API routes on the app origin: `/m/:code` (SPA route — landing/follow), `/p
 | `POST /auth/login/options` | → options with empty `allowCredentials` (discoverable), `userVerification: required`; challenge id in short-lived `__Host-mc_chal` cookie |
 | `POST /auth/login/verify` | Verify assertion, update sign count (reject if non-zero counter goes backwards → lock credential + audit), create session (rotate), set cookie |
 | `POST /auth/step-up/options` / `verify` | Same as login but bound to current session → sets `step_up_at` |
-| `GET /auth/methods` | `{email, google}` — which sign-in ways are configured (DECISIONS #199); the login screen hides the others |
+| `GET /auth/methods` | `{email, google, supportWhatsapp?}` — which sign-in ways are configured (DECISIONS #199); the login screen hides the others. `supportWhatsapp`: the team's number (E.164) from Super Admin → Settings, for people who can't log in (F78, #257); absent while there is none, and while the database fails or needs more than 1 s. No login, `no-store`, the default limit per IP; the server reads the number at most every 10 s |
 | `POST /auth/email/start` | `{email}` → 204 for **every** address (no enumeration); after the response, a 6-digit code (10 min, 5 tries, Redis `chal:email:`) is mailed only to an active **masjid admin** with that proved address. Limits: `adminLoginIp` + per address 5 / h and 10 / day (over the limit: 204, no mail). 503 while mail is not configured |
 | `POST /auth/email/verify` | `{email, code}` → new session + cookie; wrong / expired / used / exhausted → one 400 `CODE_INVALID`; ≤ 20 checks per address a day (429). Audit `auth.login` `{method: 'email'}` |
 | `GET /auth/sign-in-methods` | Own `{email (decrypted, to self only) \| null, passkeys}` |

@@ -9,6 +9,18 @@ export function isE164(value: unknown): value is string {
 }
 
 /**
+ * A number as somebody typed or stored it, in E.164: spaces and dashes go, an Indian mobile number may come without the
+ * "+" or the country code ("98765 43210", "09876543210", "919876543210").
+ *
+ * @returns `null` when it is neither E.164 nor an Indian mobile number.
+ */
+export function toE164(value: string): string | null {
+  const number = value.replace(/[\s-]/g, '');
+  if (/^(91|0)?[6-9][0-9]{9}$/.test(number)) return `+91${number.slice(-10)}`;
+  return isE164(number) ? number : null;
+}
+
+/**
  * A number as people read it: an Indian mobile "+919876543210" → "+91 98765 43210"; any other E.164 number as stored.
  * Shown wrapped by the caller in an LTR isolate where the text around it may be RTL.
  */

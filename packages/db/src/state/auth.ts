@@ -168,6 +168,24 @@ export async function readInvite(
   });
 }
 
+// --- the login screen ----------------------------------------------------------------------------------------------------
+
+/**
+ * The team's WhatsApp number for the login screen (F78), as the Super Admin entered it. Nobody is logged in there, so this
+ * reads that one field and nothing else of the settings.
+ *
+ * @returns `null` while none is entered.
+ * @throws StateError FORBIDDEN (not a public or system scope).
+ */
+export async function readSupportNumber(handle: DbHandle, scope: Scope): Promise<string | null> {
+  requirePublicOrSystem(scope);
+  const db = await handle.db();
+  const settings = await db
+    .collection<{ _id: string; support_whatsapp?: string }>('app_settings')
+    .findOne({ _id: 'global' }, { projection: { _id: 0, support_whatsapp: 1 } });
+  return settings?.support_whatsapp ?? null;
+}
+
 // --- sessions --------------------------------------------------------------------------------------------------------
 
 /**

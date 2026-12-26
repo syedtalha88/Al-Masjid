@@ -1,3 +1,4 @@
+import { formatPhone } from '@mc/domain/phone';
 import type { Locale } from '@mc/i18n/locales';
 import { directionOf } from '@mc/i18n/locales';
 import { useLocale, useTranslation } from '@mc/i18n/react';
@@ -6,6 +7,8 @@ import { MosqueIcon } from '@mc/ui/icons';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
+import { SupportLink } from '../../auth/components/SupportLink.tsx';
+import { useAuthMethods } from '../../auth/hooks/use-auth-methods.ts';
 import { type GuideStep, useGuideSteps } from '../hooks/use-guide-steps.ts';
 import { GuidePicture } from './GuidePictures.tsx';
 
@@ -27,15 +30,16 @@ const LEADING: Readonly<Record<Locale, string>> = {
 export function GuideSheets({ onShown }: { readonly onShown: (locale: Locale) => void }) {
   const { locale } = useLocale();
   const steps = useGuideSteps(window.location.host);
+  const help = useAuthMethods().data?.supportWhatsapp;
   useEffect(() => {
     onShown(locale);
   }, [locale, onShown]);
   return (
     <>
-      <ScreenGuide locale={locale} steps={steps} />
+      <ScreenGuide locale={locale} steps={steps} help={help} />
       {createPortal(
         <div data-guide-print>
-          <PaperGuide locale={locale} steps={steps} />
+          <PaperGuide locale={locale} steps={steps} help={help} />
         </div>,
         document.body,
       )}
@@ -46,9 +50,12 @@ export function GuideSheets({ onShown }: { readonly onShown: (locale: Locale) =>
 interface GuideProps {
   readonly locale: Locale;
   readonly steps: readonly GuideStep[];
+  /** The team's WhatsApp number (F78); without one the paper has a line to write it on. */
+  readonly help: string | undefined;
 }
 
-function ScreenGuide({ locale, steps }: GuideProps) {
+function ScreenGuide({ locale, steps, help }: GuideProps) {
+  const { t } = useTranslation('guide');
   return (
     <ol
       lang={locale}
@@ -70,6 +77,7 @@ function ScreenGuide({ locale, steps }: GuideProps) {
               {step.title}
             </h2>
             <Lines lines={step.lines} className="gap-2 type-body" />
+            {step.key === 'help' && help ? <SupportLink number={help} label={t('help.number')} /> : null}
           </div>
         </li>
       ))}
@@ -77,7 +85,7 @@ function ScreenGuide({ locale, steps }: GuideProps) {
   );
 }
 
-function PaperGuide({ locale, steps }: GuideProps) {
+function PaperGuide({ locale, steps, help }: GuideProps) {
   const { t } = useTranslation('guide');
   const { t: ta } = useTranslation('admin');
   return (
@@ -111,9 +119,15 @@ function PaperGuide({ locale, steps }: GuideProps) {
               </h2>
               <Lines lines={step.lines} className={`gap-[1.2mm] text-[10pt] ${LEADING[locale]}`} />
               {step.key === 'help' ? (
-                <p className="flex flex-col gap-[7mm] text-[10pt] font-semibold">
+                <p className={`flex flex-col text-[10pt] font-semibold ${help ? '' : 'gap-[7mm]'}`}>
                   {t('help.number')}
-                  <span className="border-b-[0.3mm] border-text" />
+                  {help ? (
+                    <bdi dir="ltr" data-help-number className="self-start text-[13pt]">
+                      {formatPhone(help)}
+                    </bdi>
+                  ) : (
+                    <span className="border-b-[0.3mm] border-text" />
+                  )}
                 </p>
               ) : null}
             </div>

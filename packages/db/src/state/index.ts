@@ -42,6 +42,7 @@ export {
   type NewCredential,
   type PasskeyView,
   readInvite,
+  readSupportNumber,
   recordLoginFailure,
   registerCredential,
   removePasskey,
