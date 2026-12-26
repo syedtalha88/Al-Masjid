@@ -249,10 +249,16 @@ export async function recordAlertDelivery(
  * — revoked, expired, deleted, of an admin who is not active any more, or saved before sessions were linked (F65).
  * `getAlertTargets` already skips them; this removes the stored endpoint and keys (data minimisation, 05 §1).
  *
- * @returns how many subscriptions were deleted.
+ * @param options.dryRun - only count them, change nothing (F108).
+ * @returns how many subscriptions were deleted (in a dry run: would be).
  * @throws StateError FORBIDDEN (not the system scope).
  */
-export async function pruneAdminPushSubscriptions(handle: DbHandle, scope: Scope, now: Date): Promise<number> {
+export async function pruneAdminPushSubscriptions(
+  handle: DbHandle,
+  scope: Scope,
+  now: Date,
+  options: { readonly dryRun?: boolean | undefined } = {},
+): Promise<number> {
   if (scope.kind !== 'system') throw new StateError('FORBIDDEN');
   const db = await handle.db();
   const subscriptions = scoped({ scope, db }, 'admin_push_subscriptions');
@@ -263,11 +269,7 @@ export async function pruneAdminPushSubscriptions(handle: DbHandle, scope: Scope
     status: 'active',
   });
   const live = await liveSessionIds(db, rows, rolesOf(admins), now);
-  let deleted = 0;
-  for (const row of rows) {
-    if (row['session_id'] && live.has(hex(row['session_id']))) continue;
-    await subscriptions.deleteOne({ _id: row['_id'] as UUID });
-    deleted += 1;
-  }
-  return deleted;
+  const gone = rows.filter((row) => !row['session_id'] || !live.has(hex(row['session_id'])));
+  if (!options.dryRun) for (const row of gone) await subscriptions.deleteOne({ _id: row['_id'] as UUID });
+  return gone.length;
 }

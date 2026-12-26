@@ -559,6 +559,10 @@ describe('admin push subscriptions (mc_admin) and alert targets (mc_system)', ()
     // Two hours on, the masjid admin's session has run out; the Super Admin's phones still hear alerts.
     expect((await endpoints(new Date(NOW.getTime() + 2 * HOUR))).sort()).toEqual([superPhone, superOld].sort());
 
+    // A dry run counts them and leaves everything (F108).
+    const stored = await raw('admin_push_subscriptions').countDocuments();
+    expect(await pruneAdminPushSubscriptions(sys(), SYSTEM, NOW, { dryRun: true })).toBe(4);
+    expect(await raw('admin_push_subscriptions').countDocuments()).toBe(stored);
     expect(await pruneAdminPushSubscriptions(sys(), SYSTEM, NOW)).toBe(4);
     const left = await raw('admin_push_subscriptions')
       .find({ admin_id: { $in: [masjidAdmin, superAdmin] } })

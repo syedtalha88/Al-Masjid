@@ -266,6 +266,7 @@ describe('retention (T8.7)', () => {
     const counts = await run(true);
     expect(counts).toMatchObject({
       devices: 1,
+      reportDevices: 1, // its device goes in the same run
       deadPush: 1,
       adminSessions: 2,
       revokedPasskeys: 1,
@@ -285,6 +286,7 @@ describe('retention (T8.7)', () => {
     expect(await raw('admin_sessions').countDocuments()).toBe(before);
     expect(await raw('devices').countDocuments({ _id: oldDevice })).toBe(1);
     expect((await raw('admin_users').findOne({ _id: removedAdmin }))?.['display_name']).toBe('Test Admin One');
+    expect((await raw('reports').findOne({ _id: reportId }))?.['device_id']).toEqual(oldDevice);
   });
 
   it('a run deletes exactly what is due (small batches loop), and a second run finds nothing', async () => {

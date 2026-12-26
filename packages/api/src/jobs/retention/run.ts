@@ -6,7 +6,8 @@
 // Ruqyah entries with their recordings, and closed legal orders with their encrypted documents. Files go first, the
 // documents after; anything whose file could not be deleted waits for the next attempt (the job then fails: BullMQ
 // retries and Sentry hears, and the Super Admin gets a `retention_failed` alert). A time budget keeps a run inside the
-// job timeout; the next run carries on. `dryRun` (Super Admin, ★) counts and changes nothing. Every run writes an
+// job timeout; the next run carries on. `dryRun` (Super Admin, ★) counts every step and changes nothing: a new step needs
+// its preview, `retention-preview.int.test.ts` compares the two (F108). Every run writes an
 // audited summary (counts only). Logs counts only, never who or which file.
 import { type DbHandle, systemScope } from '@mc/db';
 import {
@@ -79,11 +80,11 @@ export async function processRetention(
   let files = 0;
   let failed = 0;
   try {
+    counts['beneficiaries'] = await purgeBeneficiaries(deps.db, scope, { now, dryRun });
+    counts['alertSubscriptions'] = await pruneAdminPushSubscriptions(deps.db, scope, now, { dryRun });
     if (dryRun) {
       counts['items'] = (await listExpiredItems(deps.db, scope, { now })).length;
     } else {
-      counts['beneficiaries'] = await purgeBeneficiaries(deps.db, scope, { now });
-      counts['alertSubscriptions'] = await pruneAdminPushSubscriptions(deps.db, scope, now);
       const items = await purgeItems(deps, now);
       counts['items'] = items.purged;
       files += items.mediaFiles;

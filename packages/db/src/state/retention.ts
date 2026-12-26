@@ -132,6 +132,23 @@ async function deleteDeviceDocs(
 }
 
 /**
+ * How many reports a run takes the device id from, for the dry run (F108): the device is gone already, or goes in the
+ * same run because it was not seen since `inactive` — a real run deletes the devices first.
+ */
+async function dueReportDevices(db: Db, inactive: { readonly $lt: Date }): Promise<number> {
+  const [found] = await db
+    .collection('reports')
+    .aggregate<{ due: number }>([
+      { $match: { device_id: { $exists: true } } },
+      { $lookup: { from: 'devices', localField: 'device_id', foreignField: '_id', as: 'device' } },
+      { $match: { $or: [{ device: { $size: 0 } }, { 'device.last_seen_at': inactive }] } },
+      { $count: 'due' },
+    ])
+    .toArray();
+  return found?.due ?? 0;
+}
+
+/**
  * Every database-only rule of 02 §6 not handled elsewhere. Runs each rule in turn; a rule that hits the deadline stops
  * and the rest still get their (short) turn — they are cheap — so no rule starves.
  *
@@ -186,14 +203,10 @@ export async function runRetention(
         ])
         .toArray()
     ).map((doc) => doc._id);
-  counts['reportDevices'] = 0;
-  while (Date.now() < options.deadline.getTime()) {
+  counts['reportDevices'] = options.dryRun ? await dueReportDevices(db, inactive.last_seen_at) : 0;
+  while (!options.dryRun && Date.now() < options.deadline.getTime()) {
     const ids = await orphanReports();
     if (ids.length === 0) break;
-    if (options.dryRun) {
-      counts['reportDevices'] = ids.length;
-      break;
-    }
     counts['reportDevices'] += (
       await db.collection<{ _id: UUID }>('reports').updateMany({ _id: { $in: ids } }, { $unset: { device_id: '' } })
     ).modifiedCount;

@@ -588,6 +588,9 @@ describe('retention (02 §6)', () => {
     expect(await raw('beneficiaries').countDocuments({ _id: idOf(id) })).toBe(1);
     // Everything that fulfilled / ended at NOW in this file is due now; active people stay.
     const due = await raw('beneficiaries').countDocuments({ purge_after: { $lte: dueAt } });
+    // A dry run counts them and leaves everything (F108).
+    expect(await purgeBeneficiaries(as('system'), systemScope(), { now: dueAt, dryRun: true })).toBe(due);
+    expect(await history()).toBe(3);
     expect(await purgeBeneficiaries(as('system'), systemScope(), { now: dueAt })).toBe(due);
     expect(await raw('beneficiaries').countDocuments({ _id: idOf(id) })).toBe(0);
     expect(await history()).toBe(0);

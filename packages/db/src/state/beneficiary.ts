@@ -700,13 +700,14 @@ export async function readBeneficiaryPrivate(
  * The `retention` job's part for needy people (02 §6, `mc_system`): people whose `purge_after` has passed are deleted
  * for good, with their amount history. Idempotent; no version bump (they left the public list 90 days earlier).
  *
- * @returns how many people were purged.
+ * @param input.dryRun - only count who is due, change nothing (F108).
+ * @returns how many people were purged (in a dry run: would be).
  * @throws StateError FORBIDDEN outside the system scope.
  */
 export async function purgeBeneficiaries(
   handle: DbHandle,
   scope: Scope,
-  input: { readonly now?: Date | undefined } = {},
+  input: { readonly now?: Date | undefined; readonly dryRun?: boolean | undefined } = {},
 ): Promise<number> {
   if (scope.kind !== 'system') throw new StateError('FORBIDDEN');
   const now = input.now ?? new Date();
@@ -715,6 +716,7 @@ export async function purgeBeneficiaries(
     .collection<Doc>('beneficiaries')
     .find({ purge_after: { $lte: now } }, { projection: { _id: 1 }, limit: 1000 })
     .toArray();
+  if (input.dryRun) return due.length;
   let purged = 0;
   for (const { _id } of due) {
     purged += await withTransaction(handle, scope, async (ctx) => {
