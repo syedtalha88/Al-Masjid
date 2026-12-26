@@ -4974,3 +4974,12 @@ Staging and production share one server. #61 installed one compose file and one 
 - **No kind hides another** (corrected after the next review, 26 Dec): one answer reads up to 500 urgent and up to 500 other open reports, each by deadline, so a flood of one kind never pushes out the other, as in #180 M3. "Removed" and "Dismissed" start with what was closed last, so a fresh removal is always there with its "Restore". The register of legal orders reads those whose clock runs apart from the rest.
 - **The language switch on a report card was never broken.** The failure of November was made again on 26 Dec with the same log: the test looked for the card by its English title, and after the switch to Urdu that title is not there any more. The picture of the failed run shows the Urdu text. The test now finds the card by the post's id and checks Urdu, its direction, and the way back to English.
 - *Rejected:* a fourth tab "Legal" (one more choice, and a deadline that is not seen on the first one); filters as chips above the queue.
+
+### #262 — A notification tapped while the app is still starting opens its post (F124) — ACCEPTED (Claude Code, 26 Dec 2026)
+The service worker finds the open window and sends it the address. The app listened only once the tab bar was on the screen, so an earlier message was lost and Home stayed.
+- **Listen in the first script, act when the navigator is there** (`apps/app/src/lib/push-inbox.ts`). A browser itself holds a worker's messages back until the document is parsed, and `main.tsx` runs before that; from then on the app keeps the last tap. It also outlasts the language choice and onboarding.
+- **The same check as before:** only the app's own item paths and Updates (`pushMessageOf`); anything else is dropped before it is kept.
+- **Once, and never after a reload:** it is kept in memory only and forgotten when it is handed over. A push that merely arrived never takes the place of a tap.
+- **Handed over just after the first draw,** not in it: the navigator follows the history only from its own effect on, and an address pushed before that would change the URL and leave Home on the screen.
+- **The admin app has no such gap:** a tapped alert loads it afresh at its address (#256), also while it is starting; now in the e2e too.
+- *Rejected:* letting the worker load the app afresh as in the admin app (a running app would lose what is on the screen); keeping the tap in session storage (a reload would open the post again).

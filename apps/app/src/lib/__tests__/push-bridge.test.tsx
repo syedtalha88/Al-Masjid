@@ -9,6 +9,7 @@ import { createApiClient } from '../api/client.ts';
 import { type AppData, AppDataContext } from '../data.tsx';
 import { createDeviceStore, memoryBackend } from '../device/store.ts';
 import { usePushBridge } from '../push-bridge.ts';
+import { listenForPushMessages, onPushMessage } from '../push-inbox.ts';
 import { createQueryClient } from '../query/persist.ts';
 import { PUSH_OPEN, PUSH_RECEIVED } from '../sw-protocol.ts';
 
@@ -24,13 +25,18 @@ const badge = { set: vi.fn((_count: number) => Promise.resolve()), clear: vi.fn(
 beforeEach(() => {
   worker = new EventTarget();
   Object.defineProperty(navigator, 'serviceWorker', { value: worker, configurable: true });
+  listenForPushMessages();
   Object.defineProperty(navigator, 'setAppBadge', { value: badge.set, configurable: true });
   Object.defineProperty(navigator, 'clearAppBadge', { value: badge.clear, configurable: true });
   badge.set.mockClear();
   badge.clear.mockClear();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  // The inbox lives as long as the page: empty it for the next test.
+  const stop = onPushMessage(() => undefined);
+  await Promise.resolve();
+  stop();
   Reflect.deleteProperty(navigator, 'serviceWorker');
   Reflect.deleteProperty(navigator, 'setAppBadge');
   Reflect.deleteProperty(navigator, 'clearAppBadge');
@@ -61,13 +67,14 @@ async function setup(unseen = 0) {
     },
     { wrapper, initialProps: { count: unseen } },
   );
-  const send = (data: unknown) => worker.dispatchEvent(new MessageEvent('message', { data }));
-  return { hook, nav, invalidate, send };
+  await Promise.resolve(); // what was kept is handed over right after the effects
+  return { hook, nav, invalidate };
 }
+const send = (data: unknown) => worker.dispatchEvent(new MessageEvent('message', { data }));
 
 describe('usePushBridge', () => {
   it('a tapped notification opens its item; one for Updates selects the tab; both refresh the versions', async () => {
-    const { nav, invalidate, send } = await setup();
+    const { nav, invalidate } = await setup();
     send({ type: PUSH_OPEN, url: '/items/seedA0000001', masjidId: MASJID });
     expect(nav.push).toHaveBeenCalledWith('/items/seedA0000001');
     send({ type: PUSH_OPEN, url: '/updates' });
@@ -77,7 +84,7 @@ describe('usePushBridge', () => {
   });
 
   it('a push that arrives only refreshes the versions; unchecked messages are ignored', async () => {
-    const { nav, invalidate, send } = await setup();
+    const { nav, invalidate } = await setup();
     send({ type: PUSH_RECEIVED, masjidId: MASJID });
     expect(invalidate).toHaveBeenCalledTimes(1);
     send({ type: PUSH_OPEN, url: 'https://evil.example/items/seedA0000001' });
@@ -89,8 +96,46 @@ describe('usePushBridge', () => {
     expect(nav.selectTab).not.toHaveBeenCalled();
   });
 
+  it('a notification tapped before the navigator is there opens its item once it is, and only once (F124)', async () => {
+    send({ type: PUSH_OPEN, url: '/updates' });
+    send({ type: PUSH_OPEN, url: '/items/seedA0000001', masjidId: MASJID }); // the last tap counts
+    send({ type: PUSH_RECEIVED, masjidId: MASJID }); // no tap: it doesn't take the place of one
+    send({ type: PUSH_OPEN, url: 'https://evil.example/items/seedA0000002' }); // refused as always
+    const { hook, nav, invalidate } = await setup();
+    expect(nav.push.mock.calls).toEqual([['/items/seedA0000001']]);
+    expect(nav.selectTab).not.toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    // The navigator comes again (its api changed, or another start of it): the tap is used up.
+    hook.unmount();
+    const again = await setup();
+    expect(again.nav.push).not.toHaveBeenCalled();
+    send({ type: PUSH_OPEN, url: '/items/seedA0000003' });
+    expect(again.nav.push.mock.calls).toEqual([['/items/seedA0000003']]);
+  });
+
+  it('a push that arrived before the navigator refreshes the versions once it is there', async () => {
+    send({ type: PUSH_RECEIVED, masjidId: MASJID });
+    const { nav, invalidate } = await setup();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+    expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it('hands a kept tap over only after the effects of the same render, when the navigator listens too', () => {
+    send({ type: PUSH_OPEN, url: '/items/seedA0000001' });
+    const got = vi.fn();
+    const stop = onPushMessage(got);
+    expect(got).not.toHaveBeenCalled();
+    stop(); // React's strict mode mounts twice: the first, already gone, must not use it up
+    const second = vi.fn();
+    onPushMessage(second);
+    return Promise.resolve().then(() => {
+      expect(got).not.toHaveBeenCalled();
+      expect(second).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('the app badge follows the unseen count and stops listening on unmount', async () => {
-    const { hook, nav, send } = await setup(3);
+    const { hook, nav } = await setup(3);
     expect(badge.set).toHaveBeenCalledWith(3);
     hook.rerender({ count: 0 });
     expect(badge.clear).toHaveBeenCalled();

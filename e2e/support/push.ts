@@ -125,16 +125,17 @@ export async function awaitNewestJob(
 }
 
 /**
- * Delivers each of `pushes` to the musalli app's service worker as a push message (CDP — Chromium only), the way a
+ * Delivers each of `pushes` to the service worker of the app that `page` shows as a push message (CDP — Chromium only), the way a
  * browser does: one after the other, each only when the event of the one before has ended. CDP itself knows no such
  * order: `deliverPushMessage` returns at once and several calls overlap, which no browser does (F109). The end of an event
  * is read from what DevTools shows under "Push messaging" (CDP `BackgroundService`). Fails when an event fails.
  */
 export async function deliverPush(page: Page, ...pushes: string[]): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
+  const { origin } = new URL(page.url());
   const registrationId = new Promise<string>((resolve) => {
     cdp.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
-      const own = registrations.find((entry) => entry.scopeURL === `${APP_URL}/` && !entry.isDeleted);
+      const own = registrations.find((entry) => entry.scopeURL === `${origin}/` && !entry.isDeleted);
       if (own) resolve(own.registrationId);
     });
   });
@@ -147,7 +148,7 @@ export async function deliverPush(page: Page, ...pushes: string[]): Promise<void
   await cdp.send('BackgroundService.clearEvents', { service: 'pushMessaging' }); // else the old ones come again
   await cdp.send('BackgroundService.startObserving', { service: 'pushMessaging' });
   await cdp.send('BackgroundService.setRecording', { service: 'pushMessaging', shouldRecord: true });
-  const target = { origin: new URL(APP_URL).origin, registrationId: await registrationId };
+  const target = { origin, registrationId: await registrationId };
   for (const [index, data] of pushes.entries()) {
     await cdp.send('ServiceWorker.deliverPushMessage', { ...target, data });
     await expect.poll(() => ended.length, { intervals: [20] }).toBe(index + 1);
@@ -189,14 +190,14 @@ export async function shownNotifications(page: Page): Promise<ShownNotification[
  * Taps the notification `tag` in the tray: the service worker's own `notificationclick` code runs with the real
  * notification (its data comes from the push) and tells the open app where to go. A headless browser has no tray to
  * click, and an event made by a script may neither extend the worker's life nor bring a window to the front, so those two
- * calls are stood in for; everything else is the app's. Needs an open window of the app.
+ * calls are stood in for; everything else is the app's. Needs an open window of the app, which may still be starting.
  */
 export async function tapNotification(page: Page, tag: string): Promise<void> {
   const worker = page
     .context()
     .serviceWorkers()
-    .find((entry) => new URL(entry.url()).origin === new URL(APP_URL).origin);
-  if (!worker) throw new Error('tapNotification: no service worker of the musalli app');
+    .find((entry) => new URL(entry.url()).origin === new URL(page.url()).origin);
+  if (!worker) throw new Error('tapNotification: no service worker of this app');
   await worker.evaluate(async (wanted) => {
     // The worker's globals, as much of them as used here (this file is typed for pages).
     const scope = globalThis as unknown as {

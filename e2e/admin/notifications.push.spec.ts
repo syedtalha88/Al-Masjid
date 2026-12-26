@@ -31,7 +31,8 @@ import {
 // publishes a notifying notice → one notification job for everyone, 2 targeted, sent per language; the runtime-test
 // worker captures each push (nothing leaves the machine); the sister's payload, delivered to her service worker through
 // CDP, shows a Telugu notification that opens the notice. Journey 11 (F107): the Super Admin removes a post whose
-// notification is still in her tray; a tap on it says that the post is gone. Then the ★ kill switch: a notice published while paused waits,
+// notification is still in her tray; a tap on it says that the post is gone. Both taps come while the app is starting (F124), and so does
+// one on an alert in the admin app. Then the ★ kill switch: a notice published while paused waits,
 // and goes out after Resume. Also: the soft-ask and Settings → Notifications in every language (axe + screenshots).
 // Needs the runtime-test stack (E2E_TEST_HOOKS=1). Fake texts only.
 
@@ -225,17 +226,14 @@ test.describe('push end to end (T4.9)', () => {
       expect((await shownNotifications(musalli)).map((entry) => entry.tag).sort()).toEqual([publicId, ...more].sort());
 
       // Journey 11 through the notification itself (F107). A tap opens the post while it is there …
-      const home = async () => {
-        await musalli.goto(APP_URL);
-        await expect(musalli.getByRole('navigation')).toBeVisible();
-      };
-      await home();
+      // The app is only just starting each time: the tap comes before there is a screen to take it (F124).
+      const start = () => musalli.goto(APP_URL, { waitUntil: 'commit' });
+      await start();
       await tapNotification(musalli, publicId);
       await expect(musalli).toHaveURL(new RegExp(`/items/${publicId}$`, 'u'));
       await expect(screen(musalli).getByText('Test push body')).toBeVisible();
       // … and after the Super Admin has removed it, one that is still in the tray opens the app and says it is gone:
       // the text of the post is nowhere any more.
-      await home();
       await deliverPush(musalli, toSister?.payload ?? '');
       await stepUp(page);
       const removed = await page.request.post(`${ADMIN_URL}/api/super/items/${published.item.id}/remove`, {
@@ -243,11 +241,25 @@ test.describe('push end to end (T4.9)', () => {
         data: { category: 'misleading' },
       });
       expect(removed.status()).toBe(200);
+      await start();
       await tapNotification(musalli, publicId);
       await expect(musalli).toHaveURL(new RegExp(`/items/${publicId}$`, 'u'));
       await expect(screen(musalli).getByText(label('te', 'content', 'gone'))).toBeVisible({ timeout: 90_000 });
       await expect(screen(musalli)).not.toContainText('Test push body');
       expect((await shownNotifications(musalli)).map((entry) => entry.tag)).not.toContain(publicId);
+
+      // The admin app has no such gap: a tapped alert loads it afresh at the alert's screen, also while it is starting.
+      await adminPhone.grantPermissions(['notifications'], { origin: ADMIN_URL });
+      await admin.goto(ADMIN_URL);
+      await admin.evaluate(async () => {
+        await navigator.serviceWorker.ready;
+      });
+      const alert = { v: 1, kind: 'alert', type: 'test', t: 'Test alert', b: 'Test alert body', u: '/posts', l: 'en' };
+      await deliverPush(admin, JSON.stringify({ ...alert, m: masjidId, tag: 'test-alert' }));
+      await admin.goto(ADMIN_URL, { waitUntil: 'commit' });
+      await tapNotification(admin, 'test-alert');
+      await expect(admin).toHaveURL(`${ADMIN_URL}/posts`);
+      await expect(screen(admin).getByRole('heading', { name: label('en', 'admin', 'posts.title') })).toBeVisible();
 
       // ★ Kill switch (T4.7): paused, a notifying notice publishes but its notification waits.
       await page.goto(`${ADMIN_URL}/super/settings`);
@@ -325,8 +337,15 @@ for (const locale of APP_LOCALES) {
       await registerDevice(page, { locale });
       await followByCode(page, APP_URL, ['TESTA001']);
 
-      // The soft-ask: once, a moment after the first follow, while the browser has not been asked.
+      // The soft-ask: once, a moment after the first follow, while the browser has not been asked. Not over the scanner:
+      // it comes when that is closed (F122).
       const ask = page.getByRole('dialog', { name: t('push.askTitle') });
+      await page.goto(`${APP_URL}/scan`);
+      await expect(page.getByRole('heading', { name: label(locale, 'follow', 'scan.title') })).toBeVisible();
+      await page.waitForTimeout(4_000); // longer than the moment it waits, and loading its code
+      await expect(ask).toHaveCount(0);
+      await capture('scan-without-push-ask');
+      await page.getByRole('button', { name: label(locale, 'common', 'nav.close') }).click();
       await expect(ask).toBeVisible();
       await page.waitForTimeout(600); // the sheet's spring settles before the shot
       await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ur' ? 'rtl' : 'ltr');
@@ -403,9 +422,54 @@ for (const locale of APP_LOCALES) {
   });
 }
 
+const NATIVE = { en: 'English', hi: 'हिन्दी', ur: 'اردو', te: 'తెలుగు' } as const;
+
+// F124: a notification is tapped while onboarding is still in front (the app's data was cleared, the notification stayed).
+// The post opens when onboarding is over, once: a reload later starts where the person is.
+test.describe('a notification tapped during onboarding (F124)', () => {
+  test.skip(!HOOKS, 'needs the runtime-test stack: E2E_TEST_HOOKS=1 and `pnpm stack:up:test`');
+  test.use({ appDevice: 'fresh' });
+
+  test('opens its post after onboarding, and only once', async ({ page, context }) => {
+    await context.grantPermissions(['notifications'], { origin: APP_URL });
+    await page.goto(APP_URL);
+    await expect(page.getByRole('button', { name: 'Get started' })).toBeVisible();
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+    });
+    const tag = 'seedA0000003';
+    const m = '7f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b';
+    const payload = { v: 1, t: 'Test Masjid', b: 'Test push body', u: `/items/${tag}`, m, cv: 1, tag, l: 'en' };
+    await deliverPush(page, JSON.stringify(payload));
+    await tapNotification(page, tag);
+    const current = page.locator('[data-page][aria-hidden="false"]');
+    const primary = current.locator('section').getByRole('button').last();
+    await page.getByRole('button', { name: 'Get started' }).click();
+    await page.locator('label').filter({ hasText: NATIVE.en }).click();
+    await primary.click(); // → brother / sister
+    await current.locator('label').first().click();
+    const nav = page.getByRole('navigation');
+    const post = new RegExp(`/items/${tag}$`, 'u');
+    for (let step = 0; step < 7 && !(await nav.isVisible()); step += 1) {
+      expect(new URL(page.url()).pathname).toBe('/'); // nothing opens behind onboarding
+      await primary.click({ timeout: 3_000 }).catch(() => undefined); // the last page can go away under the click
+      await page.waitForTimeout(400); // the pager moves on
+    }
+    await expect(page).toHaveURL(post);
+    await expect(screen(page).locator('h1').first()).toBeVisible();
+
+    // Used up: back on Home, a reload stays there.
+    await page.goBack();
+    await expect(page).toHaveURL(`${APP_URL}/`);
+    await page.reload();
+    await expect(nav).toBeVisible();
+    await page.waitForTimeout(1_000);
+    await expect(page).toHaveURL(`${APP_URL}/`);
+  });
+});
+
 // Onboarding page 7 (07 A1 step 7, T4.2 — verifier gap, DECISIONS #143): shown after following through a link while the
 // browser has not been asked; "Not now" records the answer, so the soft-ask never appears again.
-const NATIVE = { en: 'English', hi: 'हिन्दी', ur: 'اردو', te: 'తెలుగు' } as const;
 for (const locale of APP_LOCALES) {
   test.describe(`onboarding page 7 (${locale})`, () => {
     test.skip(!HOOKS, 'needs the runtime-test stack: E2E_TEST_HOOKS=1 and `pnpm stack:up:test`');

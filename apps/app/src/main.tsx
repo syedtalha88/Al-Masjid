@@ -8,9 +8,12 @@ import { createRoot } from 'react-dom/client';
 
 import { AppProviders } from './app/providers.tsx';
 import { captureInstallPrompt } from './lib/install.ts';
+import { listenForPushMessages } from './lib/push-inbox.ts';
 
 // Android fires `beforeinstallprompt` once and early — keep it for onboarding's install page (07 A1).
 captureInstallPrompt();
+// A notification tapped while the app starts: the worker's message comes before there is a screen (F124).
+listenForPushMessages();
 
 const container = document.getElementById('root');
 if (!container) throw new Error('#root element missing from index.html');
