@@ -3,6 +3,10 @@
 // very same schemas (defineRoute accepts any Zod schema; OpenAPI gets them as JSON Schema).
 import * as z from 'zod/mini';
 
+import { publicIdText, uuidText } from './ids.ts';
+
+export { publicIdText, uuidText };
+
 // api-public contracts (03 §3, PHASE_02 T2.2) — the server validates its responses with these, the musalli PWA parses
 // them. Field names are camelCase; ids are canonical lower-case UUID text; instants are ISO 8601 (UTC); calendar dates
 // "YYYY-MM-DD" and wall-clock times "HH:mm" (CLAUDE.md §6 Time). Request objects are strict (unknown keys refused).
@@ -26,11 +30,6 @@ export const ITEM_TYPE_VALUES = [
 ] as const;
 export type ItemType = (typeof ITEM_TYPE_VALUES)[number];
 
-const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-/** A canonical lower-case UUID v4 (all ids the public API sends or accepts). */
-export const uuidText = z.string().check(z.regex(UUID_V4, { error: 'must be a lower-case UUID v4' }));
-/** `items.public_id` (12 URL-safe characters — used in URLs and push). */
-export const publicIdText = z.string().check(z.regex(/^[A-Za-z0-9_-]{12}$/, { error: 'must be an item public id' }));
 const calendarDate = z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/));
 const wallClock = z.string().check(z.regex(/^([01]\d|2[0-3]):[0-5]\d$/));
 const instant = z.iso.datetime();

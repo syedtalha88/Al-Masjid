@@ -1,6 +1,6 @@
 // An alert was tapped (F123): which masjid the app should open. The app keeps the id until somebody is logged in, because
 // only then it is known whether the masjid is theirs. Session storage, not memory: Google sign-in leaves the page.
-import { uuidText } from '@mc/shared/contracts/public';
+import { uuidText } from '@mc/shared/contracts/ids';
 
 import { readMasjidLink } from './masjid-link.ts';
 

@@ -1,6 +1,6 @@
 // The masjid an alert is about, in the address it opens (F123): `/payment?masjid=<id>`. Shared by the service worker, which
 // writes it, and the app, which reads it. No DOM here: the worker has none.
-import { uuidText } from '@mc/shared/contracts/public';
+import { uuidText } from '@mc/shared/contracts/ids';
 
 const PARAM = 'masjid';
 
