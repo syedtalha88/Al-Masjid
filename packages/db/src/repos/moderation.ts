@@ -13,10 +13,12 @@ import { itemOf, libraryIdOf, libraryOf, type PublicItem, type PublicLibraryEntr
 import { idOf, iso, text, uuidOf } from './read.ts';
 
 /**
- * At most this many reports are read for one queue answer (the queue is worked from the top); of the open ones this
- * many urgent and this many others.
+ * How many reports one read of the queue takes (the queue is worked from the top); of the open ones this many urgent and
+ * this many others. A post or masjid with more reports than that shows the first of them.
  */
 export const QUEUE_REPORTS_MAX = 500;
+/** At most this many reads for one half of the queue ({@link readTargets}). */
+const QUEUE_READS_MAX = 5;
 
 export type ReportStatusValue = 'open' | 'actioned' | 'dismissed';
 
@@ -47,7 +49,8 @@ export interface QueueTarget {
 /**
  * The queue for one report status. Open: urgent reports and the others are read apart, each with its own limit, so
  * that a flood of one kind never hides the other (as `listSlaTimers`, DECISIONS #180 M3). Actioned and dismissed: what
- * was closed last comes first, so a fresh removal is always there to be restored.
+ * was closed last comes first, so a fresh removal is there to be restored. One post with very many reports hides no
+ * other ({@link readTargets}).
  *
  * @param input.now - "now" for the 90-day repeat-violation window.
  * @returns targets: open ones urgent first, then by the earliest due time; closed ones newest first.
@@ -62,8 +65,7 @@ export async function listModerationQueue(
   const db = await handle.db();
   const ctx = { scope, db };
   const open = input.status === 'open';
-  const read = (filter: Document, sort: Document) =>
-    scoped(ctx, 'reports').find({ status: input.status, ...filter }, { sort, limit: QUEUE_REPORTS_MAX });
+  const read = (filter: Document, sort: Document) => readTargets(ctx, { status: input.status, ...filter }, sort);
   const byDue = { sla_due_at: 1, _id: 1 };
   const reports = open
     ? [...(await read({ urgent: true }, byDue)), ...(await read({ urgent: false }, byDue))]
@@ -125,6 +127,25 @@ export async function listModerationQueue(
   });
   if (!open) return targets; // in the order they were read: the newest closed report of each target
   return targets.sort((a, b) => (a.urgent === b.urgent ? a.dueAt.localeCompare(b.dueAt) : a.urgent ? -1 : 1));
+}
+
+/**
+ * Reports in the given order, limited so that no post or masjid takes the place of the others: when one read is full,
+ * the next one leaves out everything already found. Ends when a read is not full, when {@link QUEUE_REPORTS_MAX} posts
+ * and masjids are found, or after {@link QUEUE_READS_MAX} reads. Almost always a single read; each one sorts with a
+ * limit, so the database never holds more than one read in memory.
+ */
+async function readTargets(ctx: Parameters<typeof scoped>[0], filter: Document, sort: Document): Promise<Document[]> {
+  const reports: Document[] = [];
+  const found = new Map<string, UUID>();
+  for (let reads = 0; reads < QUEUE_READS_MAX && found.size < QUEUE_REPORTS_MAX; reads += 1) {
+    const rest = found.size > 0 ? { target_id: { $nin: [...found.values()] } } : {};
+    const batch = await scoped(ctx, 'reports').find({ ...filter, ...rest }, { sort, limit: QUEUE_REPORTS_MAX });
+    reports.push(...batch);
+    for (const report of batch) found.set(idOf(report, 'target_id'), uuidOf(report, 'target_id'));
+    if (batch.length < QUEUE_REPORTS_MAX) break;
+  }
+  return reports;
 }
 
 async function libraryFor(

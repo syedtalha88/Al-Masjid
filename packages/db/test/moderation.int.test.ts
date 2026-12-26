@@ -92,7 +92,7 @@ const plantReports = (
     readonly urgent: boolean;
     readonly due: number;
     readonly target?: UUID;
-    readonly status?: 'actioned' | 'dismissed';
+    readonly status?: 'open' | 'actioned' | 'dismissed';
     readonly closed?: number;
   }[],
 ) => {
@@ -282,6 +282,25 @@ describe('removeItem / restoreItem / dismissReport', () => {
     expect(queue[0]?.urgent).toBe(true);
     expect(queue.map((entry) => entry.targetId)).toContain(String(overdue));
   });
+
+  it.each(['open', 'actioned'] as const)(
+    'the queue: "%s": posts with more reports than one read holds never hide the others',
+    async (status) => {
+      const mark = newId();
+      const [flooded, alsoFlooded, quiet] = [newId(), newId(), newId()];
+      const flood = (target: UUID, due: number, closed: number) =>
+        Array.from({ length: QUEUE_REPORTS_MAX + 1 }, () => ({ urgent: true, due, status, target, closed }));
+      await plantReports(mark, [
+        ...flood(flooded, -3, 12),
+        ...flood(alsoFlooded, -2, 11),
+        { urgent: true, due: -1, status, target: quiet, closed: 10 },
+      ]);
+      const queue = await queueOf(status);
+      await rawReports().deleteMany({ mark });
+      expect(queue.slice(0, 3).map((entry) => entry.targetId)).toEqual([flooded, alsoFlooded, quiet].map(String));
+      expect(queue[2]?.reports).toHaveLength(1);
+    },
+  );
 
   it.each(['actioned', 'dismissed'] as const)(
     'the queue: "%s" starts with what was closed last, also past the limit, whatever its deadline was',
