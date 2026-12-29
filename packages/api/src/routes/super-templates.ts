@@ -3,7 +3,13 @@
 // arguments their params provide. Status rules live in the state functions.
 import type { DbHandle, Scope } from '@mc/db';
 import { getTemplateForSuper, listTemplatesForSuper } from '@mc/db/repos';
-import { addStarterTemplates, createTemplate, type TemplatePatch, updateTemplate } from '@mc/db/state';
+import {
+  addStarterTemplates,
+  createTemplate,
+  type TemplatePatch,
+  templatePatchNeedsStepUp,
+  updateTemplate,
+} from '@mc/db/state';
 import { LOCALES } from '@mc/i18n/locales';
 import { messageArguments } from '@mc/i18n/runtime-message';
 import { DROPPED_TEMPLATES, templateArgumentNames } from '@mc/i18n/template-args';
@@ -18,6 +24,7 @@ import {
 } from '@mc/shared/contracts';
 import { z } from 'zod';
 
+import { requireFreshStepUp } from '../auth/session.ts';
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem, type ProblemFieldError } from '../http/problem.ts';
 
@@ -119,7 +126,8 @@ export function superTemplateRoutes(deps: SuperTemplateRouteDeps): RouteDefiniti
     defineRoute({
       method: 'patch',
       path: '/templates/:key',
-      summary: 'Edit a template or move its status (activation needs reviewed translations)',
+      summary:
+        'Edit a template or move its status (activation needs reviewed translations) — activating one, and changing the title, body or status of one that is not a draft, are ★ (fresh step-up)',
       tags: ['super'],
       auth: 'super',
       rateLimit: writes,
@@ -127,13 +135,15 @@ export function superTemplateRoutes(deps: SuperTemplateRouteDeps): RouteDefiniti
       responses: { 200: superTemplateResponseSchema },
       handler: async ({ auth, params, body, clock, requestId, reply }) => {
         const current = await read(auth.scope, params.key);
+        const patch = patchOf(body);
+        if (templatePatchNeedsStepUp(current.status, patch)) requireFreshStepUp(auth.session, clock.now());
         // New texts against the params they will be used with; new params against the texts they will fill.
         const nextParams = body.params ?? current.params;
         assertTexts(
           body.params ? { title: body.title ?? current.title, body: body.body ?? current.body } : body,
           nextParams,
         );
-        await updateTemplate(db, auth.scope, { key: params.key, patch: patchOf(body), now: clock.now(), requestId });
+        await updateTemplate(db, auth.scope, { key: params.key, patch, now: clock.now(), requestId });
         return reply(200, { template: await read(auth.scope, params.key) });
       },
     }),

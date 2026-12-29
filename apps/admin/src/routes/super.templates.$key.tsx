@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { useState } from 'react';
 
+import { StepUpCancelled, useStepUp } from '../features/auth/components/StepUpProvider.tsx';
 import { useErrorText } from '../features/auth/hooks/use-session.ts';
 import { superApi } from '../features/super/api/super-api.ts';
 import { SuperFrame } from '../features/super/components/SuperFrame.tsx';
@@ -75,6 +76,7 @@ function Editor({ template }: { readonly template: SuperTemplate }) {
   const toast = useToast();
   const errorText = useErrorText();
   const queryClient = useQueryClient();
+  const run = useStepUp();
   const original = draftOf(template);
   const [draft, setDraft] = useState(original);
   const [retiring, setRetiring] = useState(false);
@@ -82,7 +84,8 @@ function Editor({ template }: { readonly template: SuperTemplate }) {
   const dirty = Object.keys(patch).length > 0;
 
   const save = useMutation({
-    mutationFn: (body: SuperTemplatePatch) => superApi.updateTemplate(template.key, body),
+    // ★ unless it only edits a draft (DECISIONS #266): the server says when it wants the step-up.
+    mutationFn: (body: SuperTemplatePatch) => run(() => superApi.updateTemplate(template.key, body)),
     onSuccess: async (_, body) => {
       toast.show({
         message:
@@ -97,7 +100,7 @@ function Editor({ template }: { readonly template: SuperTemplate }) {
       await queryClient.invalidateQueries({ queryKey: ['super', 'templates'] });
     },
     onError: (error) => {
-      toast.show({ message: errorText(error), tone: 'error' });
+      if (!(error instanceof StepUpCancelled)) toast.show({ message: errorText(error), tone: 'error' });
     },
   });
 

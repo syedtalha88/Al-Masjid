@@ -7,6 +7,7 @@ import { StateError, writeAudit } from '../effects.ts';
 import type { ANNOUNCEMENT_CATEGORY, TEMPLATE_PARAM_TYPE } from '../schema/enums.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
+import { refusePaymentDetails } from './free-text.ts';
 import { requireSuper } from './guards.ts';
 
 type Four = { readonly en: string; readonly hi: string; readonly ur: string; readonly te: string };
@@ -40,10 +41,15 @@ const docOf = (input: TemplateInput) => ({
   translation_reviewed: input.translationReviewed,
 });
 
+/** Refuses a template whose words name a payee: every follower reads them (04 R1, DECISIONS #160, #266). */
+function refusePayee(title: Four, body: Four): void {
+  for (const locale of ['en', 'hi', 'ur', 'te'] as const) refusePaymentDetails(title[locale], body[locale]);
+}
+
 /**
  * Creates a template as `draft` (never active on creation).
  *
- * @throws StateError FORBIDDEN, TEMPLATE_EXISTS.
+ * @throws StateError FORBIDDEN, PAYMENT_DETAILS_IN_TEXT, TEMPLATE_EXISTS.
  */
 export async function createTemplate(
   handle: DbHandle,
@@ -51,6 +57,7 @@ export async function createTemplate(
   input: { key: string; template: TemplateInput; requestId?: string; now?: Date },
 ): Promise<void> {
   requireSuper(scope);
+  refusePayee(input.template.title, input.template.body);
   const now = input.now ?? new Date();
   await withTransaction(handle, scope, async (ctx) => {
     try {
@@ -82,6 +89,17 @@ interface StoredTemplate {
   readonly status: 'draft' | 'active' | 'retired';
   readonly translation_reviewed: boolean;
   readonly system: boolean;
+  readonly title: Four;
+  readonly body: Four;
+}
+
+/**
+ * Whether an edit is ★ (DECISIONS #266): it activates a template, or changes the title, body or status of one that is
+ * not a draft. Followers read those words, also in notices published before. Editing a draft is not ★.
+ */
+export function templatePatchNeedsStepUp(current: StoredTemplate['status'], patch: TemplatePatch): boolean {
+  if (patch.status === 'active') return true;
+  return current !== 'draft' && (patch.title !== undefined || patch.body !== undefined || patch.status !== undefined);
 }
 
 /**
@@ -90,10 +108,12 @@ interface StoredTemplate {
  * Rules (DECISIONS #111): params change only while `draft` (published notices store values by param name); a title or
  * body change of an `active` template must re-confirm `translationReviewed: true`; `active` always means reviewed —
  * draft → active and retired → active need the translations reviewed; active → retired; never back to draft; system
- * templates cannot be retired (the app sends them).
+ * templates cannot be retired (the app sends them). What followers read changes only with a step-up within the last 5
+ * minutes ({@link templatePatchNeedsStepUp}), and never names a payee (checked again when a stored text is activated).
  *
  * @returns the changed database fields.
- * @throws StateError FORBIDDEN, TEMPLATE_NOT_FOUND, NOTHING_TO_UPDATE, INVALID_TRANSITION, TEMPLATE_REVIEW_REQUIRED.
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, TEMPLATE_NOT_FOUND, NOTHING_TO_UPDATE, INVALID_TRANSITION,
+ *   TEMPLATE_REVIEW_REQUIRED, PAYMENT_DETAILS_IN_TEXT.
  */
 export async function updateTemplate(
   handle: DbHandle,
@@ -120,6 +140,7 @@ export async function updateTemplate(
     const found = await templates.findOne({ _id: input.key });
     if (!found) throw new StateError('TEMPLATE_NOT_FOUND');
     const current = found as unknown as StoredTemplate; // validator-enforced document shape (02 notice_templates)
+    if (templatePatchNeedsStepUp(current.status, p)) requireSuper(scope, { stepUp: true, now });
     const status = p.status ?? current.status;
     const reviewed = p.translationReviewed ?? current.translation_reviewed;
     const textChanged = p.title !== undefined || p.body !== undefined;
@@ -131,6 +152,7 @@ export async function updateTemplate(
     if (current.status === 'active' && textChanged && p.translationReviewed !== true) {
       throw new StateError('TEMPLATE_REVIEW_REQUIRED');
     }
+    if (textChanged || p.status === 'active') refusePayee(p.title ?? current.title, p.body ?? current.body);
     await templates.updateOne({ _id: input.key }, { $set: { ...set, updated_at: now } });
     await writeAudit(ctx, {
       action: 'template.update',

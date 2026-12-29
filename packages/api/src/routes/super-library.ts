@@ -11,6 +11,7 @@ import {
   type LibraryEntryInput,
   libraryKey,
   type LibraryPatch,
+  libraryPatchNeedsStepUp,
   listLibraryBatches,
   retireLibraryEntry,
   updateLibraryEntry,
@@ -38,6 +39,7 @@ import {
 } from '@mc/shared/contracts';
 import { z } from 'zod';
 
+import { requireFreshStepUp } from '../auth/session.ts';
 import { csvCell } from '../http/csv.ts';
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
@@ -349,16 +351,19 @@ export function superLibraryRoutes(deps: SuperLibraryRouteDeps): RouteDefinition
     defineRoute({
       method: 'patch',
       path: '/library/:id',
-      summary: 'Edit an entry — changing its text sends a verified entry back to draft (DECISIONS #108)',
+      summary:
+        'Edit an entry — changing what it says is ★ (fresh step-up) and sends a verified entry back to draft; tags and dua category are not (DECISIONS #108, #266)',
       tags: ['super'],
       auth: 'super',
       rateLimit: writes,
       request: { params: Id, body: superLibraryPatchSchema },
       responses: { 200: superLibraryEntryResponseSchema },
       handler: async ({ auth, params, body, clock, requestId, reply }) => {
+        const patch = patchOf(body);
+        if (libraryPatchNeedsStepUp(patch)) requireFreshStepUp(auth.session, clock.now());
         await updateLibraryEntry(db, auth.scope, {
           id: entryIdOf(params.id),
-          patch: patchOf(body),
+          patch,
           now: clock.now(),
           requestId,
         });
@@ -368,9 +373,9 @@ export function superLibraryRoutes(deps: SuperLibraryRouteDeps): RouteDefinition
     defineRoute({
       method: 'post',
       path: '/library/:id/verify',
-      summary: 'Verify a draft entry (records who verified it); admins may pick it from now on',
+      summary: '★ Verify a draft entry (records who verified it); admins may pick it from now on',
       tags: ['super'],
-      auth: 'super',
+      auth: 'super_step_up',
       rateLimit: writes,
       request: { params: Id, body: libraryVerifySchema },
       responses: { 200: superLibraryEntryResponseSchema },

@@ -172,6 +172,7 @@ export {
   type LibraryKey,
   libraryKey,
   type LibraryPatch,
+  libraryPatchNeedsStepUp,
   listLibraryBatches,
   refreshLibrarySearchText,
   retireDemoLibraryExtras,
@@ -321,6 +322,7 @@ export {
   type TemplateInput,
   type TemplateParamInput,
   type TemplatePatch,
+  templatePatchNeedsStepUp,
   updateTemplate,
 } from './templates.ts';
 export {

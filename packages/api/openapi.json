@@ -19050,7 +19050,7 @@
         }
       },
       "patch": {
-        "summary": "Edit an entry — changing its text sends a verified entry back to draft (DECISIONS #108)",
+        "summary": "Edit an entry — changing what it says is ★ (fresh step-up) and sends a verified entry back to draft; tags and dua category are not (DECISIONS #108, #266)",
         "tags": [
           "super"
         ],
@@ -19291,7 +19291,7 @@
     },
     "/api/super/library/{id}/verify": {
       "post": {
-        "summary": "Verify a draft entry (records who verified it); admins may pick it from now on",
+        "summary": "★ Verify a draft entry (records who verified it); admins may pick it from now on",
         "tags": [
           "super"
         ],
@@ -19926,7 +19926,7 @@
         }
       },
       "patch": {
-        "summary": "Edit a template or move its status (activation needs reviewed translations)",
+        "summary": "Edit a template or move its status (activation needs reviewed translations) — activating one, and changing the title, body or status of one that is not a draft, are ★ (fresh step-up)",
         "tags": [
           "super"
         ],

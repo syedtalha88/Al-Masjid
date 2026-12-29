@@ -21,6 +21,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute } from '@tanstack/react-router';
 import { type ReactNode, useState } from 'react';
 
+import { StepUpCancelled, useStepUp } from '../features/auth/components/StepUpProvider.tsx';
 import { useErrorText } from '../features/auth/hooks/use-session.ts';
 import { superApi } from '../features/super/api/super-api.ts';
 import { LibraryDetailsSheet } from '../features/super/components/LibraryDetailsSheet.tsx';
@@ -104,6 +105,7 @@ function Body({ entry }: { readonly entry: SuperLibraryEntry }) {
   const toast = useToast();
   const errorText = useErrorText();
   const queryClient = useQueryClient();
+  const run = useStepUp();
   const [verifying, setVerifying] = useState(false);
   const [verifier, setVerifier] = useState('');
   const [retiring, setRetiring] = useState(false);
@@ -114,10 +116,10 @@ function Body({ entry }: { readonly entry: SuperLibraryEntry }) {
     await queryClient.invalidateQueries({ queryKey: ['super', 'library'] });
   };
   const fail = (error: unknown) => {
-    toast.show({ message: errorText(error), tone: 'error' });
+    if (!(error instanceof StepUpCancelled)) toast.show({ message: errorText(error), tone: 'error' });
   };
   const verify = useMutation({
-    mutationFn: () => superApi.verifyLibraryEntry(entry.id, verifier.trim()),
+    mutationFn: () => run(() => superApi.verifyLibraryEntry(entry.id, verifier.trim())), // ★ (DECISIONS #266)
     onSuccess: async () => {
       setVerifying(false);
       await changed(t('library.verified'));

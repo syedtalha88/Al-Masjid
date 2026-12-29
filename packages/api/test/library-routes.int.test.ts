@@ -155,6 +155,32 @@ describe('review: list, edit, verify, retire', () => {
   });
 });
 
+describe('★ one entry (DECISIONS #266)', () => {
+  it('verifying it and changing what it says need a fresh step-up; tags do not', async () => {
+    const entry = row();
+    await stepUp(true);
+    await upload('/library/import', file([entry]));
+    const list = await asSuper('get', `/library?q=${encodeURIComponent(entry.reference)}`);
+    const id = (list.body as { entries: { id: string }[] }).entries[0]?.id ?? '';
+    const verify = () => asSuper('post', `/library/${id}/verify`).send({ verifiedBy: 'Test Reviewer' });
+    const patch = (body: object) => asSuper('patch', `/library/${id}`).send(body);
+    const words = { translation: { en: 'Sample corrected translation text for development.' } };
+    const refused = { status: 403, code: 'STEP_UP_REQUIRED' };
+
+    await stepUp(false);
+    expect((await verify()).body).toMatchObject(refused);
+    expect((await patch(words)).body).toMatchObject(refused); // a draft too
+    expect((await patch({ tags: ['sabr'] })).body).toMatchObject({ entry: { status: 'draft', tags: ['sabr'] } });
+    await stepUp(true);
+    expect((await verify()).body).toMatchObject({ entry: { status: 'verified' } });
+    await stepUp(false);
+    expect((await patch(words)).body).toMatchObject(refused);
+    expect((await asSuper('get', `/library/${id}`)).body).toMatchObject({ entry: { status: 'verified' } });
+    await stepUp(true);
+    expect((await patch(words)).body).toMatchObject({ entry: { status: 'draft', ...words } });
+  });
+});
+
 describe('batches, review pack CSV, ★ verify batch (demo plan D2, DECISIONS #196)', () => {
   it('lists the batch, exports it as CSV (BOM, every language, formula cells neutralised), verifies it with step-up', async () => {
     await stepUp(true);

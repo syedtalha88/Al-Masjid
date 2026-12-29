@@ -12,7 +12,13 @@ import { runMigrations } from '../src/migrate/index.ts';
 import { listTemplates } from '../src/repos/index.ts';
 import { adminScope, superScope } from '../src/scope.ts';
 import { scoped } from '../src/scoped.ts';
-import { addStarterTemplates, createTemplate, type TemplateInput, updateTemplate } from '../src/state/index.ts';
+import {
+  addStarterTemplates,
+  createTemplate,
+  type TemplateInput,
+  type TemplatePatch,
+  updateTemplate,
+} from '../src/state/index.ts';
 import { createTestDatabase, type TestDatabase, testMongoUri } from '../src/testing/index.ts';
 import { newId } from '../src/values.ts';
 
@@ -28,7 +34,10 @@ const h = () => {
 };
 type Raw = { _id: UUID | string } & Record<string, unknown>;
 const raw = (name: string) => t().db.collection<Raw>(name);
-const SUPER = superScope(newId());
+const SUPER_ID = newId();
+/** Without a step-up: enough for drafts only (DECISIONS #266). */
+const SUPER = superScope(SUPER_ID);
+const stepped = () => superScope(SUPER_ID, new Date());
 const anAdmin = () => adminScope({ adminId: newId(), masjids: [{ id: newId(), role: 'owner' }] });
 const code = async (promise: Promise<unknown>) => {
   try {
@@ -81,11 +90,11 @@ describe('notice templates (DECISIONS #111)', () => {
 
   it('unreviewed templates cannot be activated (T3.5 acceptance); reviewed ones can, then admins may pick them', async () => {
     const key = await created();
-    expect(await code(updateTemplate(h(), SUPER, { key, patch: { status: 'active' } }))).toBe(
+    expect(await code(updateTemplate(h(), stepped(), { key, patch: { status: 'active' } }))).toBe(
       'TEMPLATE_REVIEW_REQUIRED',
     );
     expect(await stored(key)).toMatchObject({ status: 'draft' });
-    await updateTemplate(h(), SUPER, { key, patch: { translationReviewed: true, status: 'active' } });
+    await updateTemplate(h(), stepped(), { key, patch: { translationReviewed: true, status: 'active' } });
     expect(await stored(key)).toMatchObject({ status: 'active', translation_reviewed: true });
     expect((await listTemplates(h())).map((template) => template.key)).toContain(key);
     const picked = await scoped({ scope: anAdmin(), db: t().db }, 'notice_templates').findOne({ _id: key });
@@ -94,33 +103,38 @@ describe('notice templates (DECISIONS #111)', () => {
 
   it('active: params are fixed; a text change must re-confirm the review; reviewed cannot be withdrawn', async () => {
     const key = await created({ translationReviewed: true });
-    await updateTemplate(h(), SUPER, { key, patch: { status: 'active' } });
+    await updateTemplate(h(), stepped(), { key, patch: { status: 'active' } });
     expect(
       await code(
-        updateTemplate(h(), SUPER, { key, patch: { params: [{ name: 'day', type: 'date', required: true }] } }),
+        updateTemplate(h(), stepped(), { key, patch: { params: [{ name: 'day', type: 'date', required: true }] } }),
       ),
     ).toBe('INVALID_TRANSITION');
-    expect(await code(updateTemplate(h(), SUPER, { key, patch: { body: four('Changed on {date}.') } }))).toBe(
+    expect(await code(updateTemplate(h(), stepped(), { key, patch: { body: four('Changed on {date}.') } }))).toBe(
       'TEMPLATE_REVIEW_REQUIRED',
     );
-    expect(await code(updateTemplate(h(), SUPER, { key, patch: { translationReviewed: false } }))).toBe(
+    expect(await code(updateTemplate(h(), stepped(), { key, patch: { translationReviewed: false } }))).toBe(
       'TEMPLATE_REVIEW_REQUIRED',
     );
-    await updateTemplate(h(), SUPER, { key, patch: { body: four('Changed on {date}.'), translationReviewed: true } });
+    await updateTemplate(h(), stepped(), {
+      key,
+      patch: { body: four('Changed on {date}.'), translationReviewed: true },
+    });
     expect((await stored(key))?.['body']).toEqual(four('Changed on {date}.'));
     // Metadata edits need no re-review.
-    expect(await updateTemplate(h(), SUPER, { key, patch: { icon: 'calendar' } })).toEqual(['icon']);
+    expect(await updateTemplate(h(), stepped(), { key, patch: { icon: 'calendar' } })).toEqual(['icon']);
   });
 
   it('retire: active only, never a system template; a retired template still renders, and can come back', async () => {
     const key = await created({ translationReviewed: true });
-    expect(await code(updateTemplate(h(), SUPER, { key, patch: { status: 'retired' } }))).toBe('INVALID_TRANSITION');
-    await updateTemplate(h(), SUPER, { key, patch: { status: 'active' } });
-    await updateTemplate(h(), SUPER, { key, patch: { status: 'retired' } });
+    expect(await code(updateTemplate(h(), stepped(), { key, patch: { status: 'retired' } }))).toBe(
+      'INVALID_TRANSITION',
+    );
+    await updateTemplate(h(), stepped(), { key, patch: { status: 'active' } });
+    await updateTemplate(h(), stepped(), { key, patch: { status: 'retired' } });
     expect((await listTemplates(h())).map((template) => template.key)).toContain(key); // old notices still render
     const pickable = await scoped({ scope: anAdmin(), db: t().db }, 'notice_templates').findOne({ _id: key });
     expect(pickable).toBeNull(); // but admins cannot pick it
-    await updateTemplate(h(), SUPER, { key, patch: { status: 'active' } });
+    await updateTemplate(h(), stepped(), { key, patch: { status: 'active' } });
     expect(await stored(key)).toMatchObject({ status: 'active' });
     const audit = await raw('audit_log').findOne({
       action: 'template.update',
@@ -152,24 +166,66 @@ describe('notice templates (DECISIONS #111)', () => {
     expect(await stored(before.key)).toMatchObject({ status: 'active', title: four('Edited by the Super Admin') });
     expect(await stored('blood_donation_camp')).toMatchObject({ status: 'draft', translation_reviewed: false });
     expect(await addStarterTemplates(h(), SUPER, { starters: STARTER_TEMPLATES })).toBe(0);
-    await updateTemplate(h(), SUPER, {
+    await updateTemplate(h(), stepped(), {
       key: 'timings_updated',
       patch: { translationReviewed: true, status: 'active' },
     });
     expect(await stored('timings_updated')).toMatchObject({ system: true, status: 'active' });
-    expect(await code(updateTemplate(h(), SUPER, { key: 'timings_updated', patch: { status: 'retired' } }))).toBe(
+    expect(await code(updateTemplate(h(), stepped(), { key: 'timings_updated', patch: { status: 'retired' } }))).toBe(
       'INVALID_TRANSITION',
     );
+  });
+
+  it('★ (DECISIONS #266): activating, and changing the words or status of what followers read; a draft is free', async () => {
+    const key = await created({ translationReviewed: true });
+    const plain = (patch: TemplatePatch) => code(updateTemplate(h(), SUPER, { key, patch }));
+    const old = superScope(SUPER_ID, new Date(Date.now() - 6 * 60_000));
+    const words = { title: four('Test other'), body: four('Test other on {date}.'), translationReviewed: true };
+    expect(await plain(words)).toBe('ok');
+    expect(await plain({ status: 'active' })).toBe('STEP_UP_REQUIRED');
+    expect(await code(updateTemplate(h(), old, { key, patch: { status: 'active' } }))).toBe('STEP_UP_REQUIRED');
+    expect(await stored(key)).toMatchObject({ status: 'draft' });
+    await updateTemplate(h(), stepped(), { key, patch: { status: 'active' } });
+
+    const changed = four('Test changed');
+    for (const status of ['active', 'retired'] as const) {
+      expect(await plain({ title: changed, translationReviewed: true }), status).toBe('STEP_UP_REQUIRED');
+      expect(await plain({ body: changed, translationReviewed: true }), status).toBe('STEP_UP_REQUIRED');
+      expect(await plain({ status: status === 'active' ? 'retired' : 'active' }), status).toBe('STEP_UP_REQUIRED');
+      expect(await stored(key)).toMatchObject({ status, title: words.title, body: words.body });
+      expect(await plain({ icon: 'calendar' }), status).toBe('ok');
+      if (status === 'active') await updateTemplate(h(), stepped(), { key, patch: { status: 'retired' } });
+    }
+  });
+
+  it('a template never names a payee, in no language, and not across title and body (04 R1, DECISIONS #266)', async () => {
+    const REFUSED = 'PAYMENT_DETAILS_IN_TEXT';
+    const PAY = 'Test: pay other.person@okexample';
+    const create = (template: Partial<TemplateInput>) =>
+      code(createTemplate(h(), SUPER, { key: 'test_payee', template: { ...TEMPLATE, ...template } }));
+    expect(await create({ title: { ...four('Test'), ur: PAY } })).toBe(REFUSED);
+    expect(await create({ body: { ...four('Test'), te: PAY } })).toBe(REFUSED);
+    expect(await create({ title: four('Test other.person@'), body: four('ybl') })).toBe(REFUSED);
+    expect(await stored('test_payee')).toBeNull();
+
+    const key = await created({ title: four('Test other.person@'), translationReviewed: true });
+    const update = (patch: TemplatePatch) => code(updateTemplate(h(), stepped(), { key, patch }));
+    expect(await update({ body: { ...four('Test'), hi: PAY } })).toBe(REFUSED);
+    expect(await update({ body: four('ybl') })).toBe(REFUSED); // with the title that stays
+    // A text stored before the check: it can't be activated.
+    await raw('notice_templates').updateOne({ _id: key }, { $set: { body: four(PAY) } });
+    expect(await update({ status: 'active' })).toBe(REFUSED);
+    expect(await update({ status: 'active', body: four('Test on {date}.') })).toBe('ok');
   });
 
   it('Super Admin only; unknown keys and empty patches are refused', async () => {
     expect(await code(createTemplate(h(), anAdmin(), { key: 'test_admin_try', template: TEMPLATE }))).toBe('FORBIDDEN');
     expect(await code(updateTemplate(h(), anAdmin(), { key: 'x', patch: { icon: 'info' } }))).toBe('FORBIDDEN');
     expect(await code(addStarterTemplates(h(), anAdmin(), { starters: [] }))).toBe('FORBIDDEN');
-    expect(await code(updateTemplate(h(), SUPER, { key: 'missing_template', patch: { icon: 'info' } }))).toBe(
+    expect(await code(updateTemplate(h(), stepped(), { key: 'missing_template', patch: { icon: 'info' } }))).toBe(
       'TEMPLATE_NOT_FOUND',
     );
     const key = await created();
-    expect(await code(updateTemplate(h(), SUPER, { key, patch: {} }))).toBe('NOTHING_TO_UPDATE');
+    expect(await code(updateTemplate(h(), stepped(), { key, patch: {} }))).toBe('NOTHING_TO_UPDATE');
   });
 });

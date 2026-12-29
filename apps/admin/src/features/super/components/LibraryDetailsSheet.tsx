@@ -1,13 +1,15 @@
 // C8 "Edit details" (demo plan D2, DECISIONS #196): the metadata a reviewer adds to a sourced entry — tags, the dua
 // category a dua is suggested for, how many times a dhikr is said and when. The Arabic and the translations are never
 // edited here: the sources' terms allow republishing only without modification. These fields keep the entry's status
-// (DECISIONS #108), except `repeat` / `occasions`, which the data layer treats as content (back to draft).
+// (DECISIONS #108), except `repeat` / `occasions`, which the data layer treats as content: back to draft, and ★
+// (DECISIONS #266). They are sent only when they changed, so new tags alone need neither.
 import { useTranslation } from '@mc/i18n/react';
 import { libraryTagSchema, type SuperLibraryEntry, type SuperLibraryPatch } from '@mc/shared/contracts';
 import { Button, Checkbox, Select, Sheet, TextField, useToast } from '@mc/ui/components';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { StepUpCancelled, useStepUp } from '../../auth/components/StepUpProvider.tsx';
 import { useErrorText } from '../../auth/hooks/use-session.ts';
 import { superApi } from '../api/super-api.ts';
 
@@ -35,6 +37,7 @@ export function LibraryDetailsSheet({ entry, open, onClose }: LibraryDetailsShee
   const toast = useToast();
   const errorText = useErrorText();
   const queryClient = useQueryClient();
+  const run = useStepUp();
   const [tags, setTags] = useState(entry.tags.join(' '));
   const [category, setCategory] = useState<Category>(entry.duaCategory ?? 'none');
   const [repeat, setRepeat] = useState(entry.repeat === undefined ? '' : String(entry.repeat));
@@ -45,17 +48,20 @@ export function LibraryDetailsSheet({ entry, open, onClose }: LibraryDetailsShee
 
   const save = useMutation({
     mutationFn: () => {
+      const nextOccasions = OCCASIONS.filter((occasion) => occasions.includes(occasion));
+      const occasionsChanged =
+        nextOccasions.join() !== OCCASIONS.filter((occasion) => entry.occasions?.includes(occasion)).join();
       const patch: SuperLibraryPatch = {
         tags: tagsOf(tags),
         ...(entry.kind === 'dua' ? { dua_category: category === 'none' ? null : category } : {}),
         ...(entry.kind === 'dhikr'
           ? {
-              repeat: repeatNumber,
-              occasions: occasions.length > 0 ? OCCASIONS.filter((occasion) => occasions.includes(occasion)) : null,
+              ...(repeatNumber === (entry.repeat ?? null) ? {} : { repeat: repeatNumber }),
+              ...(occasionsChanged ? { occasions: nextOccasions.length > 0 ? nextOccasions : null } : {}),
             }
           : {}),
       };
-      return superApi.updateLibraryEntry(entry.id, patch);
+      return run(() => superApi.updateLibraryEntry(entry.id, patch));
     },
     onSuccess: async () => {
       onClose();
@@ -63,7 +69,7 @@ export function LibraryDetailsSheet({ entry, open, onClose }: LibraryDetailsShee
       await queryClient.invalidateQueries({ queryKey: ['super', 'library'] });
     },
     onError: (error) => {
-      toast.show({ message: errorText(error), tone: 'error' });
+      if (!(error instanceof StepUpCancelled)) toast.show({ message: errorText(error), tone: 'error' });
     },
   });
 

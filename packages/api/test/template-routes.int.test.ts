@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { superHarness } from './super-harness.ts';
 
-const { asSuper, db } = superHarness('template_routes');
+const { asSuper, db, stepUp } = superHarness('template_routes');
 
 const four = (text: string) => ({ en: text, hi: text, ur: text, te: text });
 const TEMPLATE = {
@@ -43,6 +43,7 @@ describe('/api/super/templates (C9)', () => {
     const created = await asSuper('post', '/templates').send({ ...TEMPLATE, key: 'test_gathering' });
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ template: { key: 'test_gathering', status: 'draft', system: false } });
+    await stepUp(true);
     const refused = await asSuper('patch', '/templates/test_gathering').send({ status: 'active' });
     expect(refused.status).toBe(409);
     expect(refused.body).toMatchObject({ code: 'TEMPLATE_REVIEW_REQUIRED' });
@@ -56,6 +57,33 @@ describe('/api/super/templates (C9)', () => {
       expect.objectContaining({ key: 'test_gathering', status: 'active' }),
     );
     expect((await asSuper('post', '/templates').send({ ...TEMPLATE, key: 'test_gathering' })).status).toBe(409);
+  });
+
+  it('★ (DECISIONS #266): activation and the words of an active template need a fresh step-up; a draft does not', async () => {
+    await stepUp(false);
+    await asSuper('post', '/templates').send({ ...TEMPLATE, key: 'test_step_up', translationReviewed: true });
+    const patch = (body: object) => asSuper('patch', '/templates/test_step_up').send(body);
+    expect((await patch({ title: four('Test other') })).status).toBe(200);
+    const refused = await patch({ status: 'active' });
+    expect(refused.status).toBe(403);
+    expect(refused.body).toMatchObject({ code: 'STEP_UP_REQUIRED' });
+    await stepUp(true);
+    expect((await patch({ status: 'active' })).status).toBe(200);
+    await stepUp(false);
+    for (const body of [
+      { title: four('Test changed'), translationReviewed: true },
+      { body: four('Test changed'), translationReviewed: true },
+      { status: 'retired' },
+    ])
+      expect((await patch(body)).body).toMatchObject({ status: 403, code: 'STEP_UP_REQUIRED' });
+    expect((await patch({ icon: 'calendar', isImportantDefault: true })).status).toBe(200);
+  });
+
+  it('a template that names a payee is refused (04 R1, DECISIONS #266)', async () => {
+    const body = { ...TEMPLATE.body, ur: 'Test: pay other.person@okexample' };
+    const refused = await asSuper('post', '/templates').send({ ...TEMPLATE, key: 'test_payee', body });
+    expect(refused.status).toBe(400);
+    expect(refused.body).toMatchObject({ code: 'PAYMENT_DETAILS_IN_TEXT' });
   });
 
   it('a params change is checked against the existing texts; unknown keys answer 404', async () => {

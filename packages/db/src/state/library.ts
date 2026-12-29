@@ -187,6 +187,17 @@ const CONTENT_FIELDS = new Set([
   'occasions',
 ]);
 
+/**
+ * Whether an edit is ★ (DECISIONS #266): it changes what the entry says. Followers read those words as coming from a
+ * source, so a stolen Super Admin session must not be able to change them. Only the tags and the dua category are not
+ * ★; a field added later is until it is listed here.
+ */
+export function libraryPatchNeedsStepUp(patch: LibraryPatch): boolean {
+  return Object.entries(patch).some(
+    ([field, value]) => value !== undefined && field !== 'tags' && field !== 'duaCategory',
+  );
+}
+
 /** A stored entry, as the edit needs it (validator-enforced shapes). */
 interface StoredEntry {
   readonly _id: UUID;
@@ -212,10 +223,11 @@ async function loadEntry(ctx: TxContext, id: UUID): Promise<StoredEntry> {
 
 /**
  * Edits a draft or verified entry. A change to what the entry says sends a verified entry back to `draft` (clearing
- * `verified_by` / `verified_at`); tags and the dua category keep the status. `search_text` is recomputed.
+ * `verified_by` / `verified_at`); tags and the dua category keep the status. `search_text` is recomputed. Changing what
+ * the entry says needs a step-up within the last 5 minutes, for a draft too ({@link libraryPatchNeedsStepUp}).
  *
  * @returns the changed database fields and whether the entry went back to draft.
- * @throws StateError FORBIDDEN, LIBRARY_ENTRY_NOT_FOUND, INVALID_TRANSITION (retired), NOTHING_TO_UPDATE,
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, LIBRARY_ENTRY_NOT_FOUND, INVALID_TRANSITION (retired), NOTHING_TO_UPDATE,
  *   LIBRARY_FIELD_NOT_FOR_KIND, LIBRARY_DUPLICATE (the new reference is taken).
  */
 export async function updateLibraryEntry(
@@ -223,8 +235,8 @@ export async function updateLibraryEntry(
   scope: Scope,
   input: { id: UUID; patch: LibraryPatch; requestId?: string; now?: Date },
 ): Promise<{ fields: readonly string[]; backToDraft: boolean }> {
-  requireSuper(scope);
   const p = input.patch;
+  requireSuper(scope, { stepUp: libraryPatchNeedsStepUp(p), ...(input.now ? { now: input.now } : {}) });
   const set: Record<string, unknown> = {
     ...(p.arabic === undefined ? {} : { arabic: p.arabic }),
     ...(p.transliteration === undefined ? {} : { transliteration: present(p.transliteration) }),
@@ -302,17 +314,17 @@ export async function updateLibraryEntry(
 }
 
 /**
- * Verifies a draft entry: from now on admins may pick it and musallis see it (`v_pub_library`).
+ * ★ Verifies a draft entry: from now on admins may pick it and musallis see it (`v_pub_library`).
  *
  * @param input.verifiedBy - the scholar or reviewer who checked it against its source (05 §9).
- * @throws StateError FORBIDDEN, LIBRARY_ENTRY_NOT_FOUND, INVALID_TRANSITION (not a draft).
+ * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, LIBRARY_ENTRY_NOT_FOUND, INVALID_TRANSITION (not a draft).
  */
 export async function verifyLibraryEntry(
   handle: DbHandle,
   scope: Scope,
   input: { id: UUID; verifiedBy: string; requestId?: string; now?: Date },
 ): Promise<void> {
-  requireSuper(scope);
+  requireSuper(scope, { stepUp: true, ...(input.now ? { now: input.now } : {}) });
   const now = input.now ?? new Date();
   await withTransaction(handle, scope, async (ctx) => {
     if ((await loadEntry(ctx, input.id)).status !== 'draft') throw new StateError('INVALID_TRANSITION');

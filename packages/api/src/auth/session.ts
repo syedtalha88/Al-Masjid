@@ -55,6 +55,18 @@ export function installAuthenticator(locals: Record<string, unknown>, authentica
 }
 
 /**
+ * ★ inside a handler, for a route where only some changes need the step-up (04 §5; DECISIONS #257, #266).
+ *
+ * @throws ApiProblem 403 `STEP_UP_REQUIRED` when the step-up is missing or older than 5 minutes. One from the future is
+ *   not fresh but wrong data — refused, as in the data layer's requireSuper (review L-11; both api-admin replicas run
+ *   on one host clock).
+ */
+export function requireFreshStepUp(session: Pick<ResolvedSession, 'stepUpAt'>, now: Date): void {
+  const age = session.stepUpAt ? now.getTime() - session.stepUpAt.getTime() : Number.NaN;
+  if (!(age >= 0 && age <= STEP_UP_WINDOW_MS)) throw new ApiProblem(403, 'STEP_UP_REQUIRED');
+}
+
+/**
  * Applies a route's auth requirement. A protected route on an app without an authenticator fails closed (500).
  *
  * @returns the session for protected routes, `undefined` for `none`.
@@ -72,11 +84,6 @@ export async function authenticateRequest(
   if (!authed) throw new ApiProblem(401, 'SESSION_REQUIRED');
   const anyRole = auth === 'session' || auth === 'session_step_up';
   if (!anyRole && authed.session.role !== 'super_admin') throw new ApiProblem(403, 'FORBIDDEN');
-  if (auth === 'super_step_up' || auth === 'session_step_up') {
-    // A step-up from the future is not fresh but wrong data — refused, as in the data layer's requireSuper (review
-    // L-11; both api-admin replicas run on one host clock).
-    const age = authed.session.stepUpAt ? now.getTime() - authed.session.stepUpAt.getTime() : Number.NaN;
-    if (!(age >= 0 && age <= STEP_UP_WINDOW_MS)) throw new ApiProblem(403, 'STEP_UP_REQUIRED');
-  }
+  if (auth === 'super_step_up' || auth === 'session_step_up') requireFreshStepUp(authed.session, now);
   return authed;
 }

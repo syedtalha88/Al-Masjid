@@ -24,6 +24,7 @@ import {
   importLibraryEntries,
   type LibraryEntryInput,
   libraryKey,
+  type LibraryPatch,
   listLibraryBatches,
   refreshLibrarySearchText,
   retireDemoLibraryExtras,
@@ -166,7 +167,7 @@ describe('verify, edit, retire (DECISIONS #108)', () => {
     const adminSees = async () => scoped({ scope: anAdmin(), db: t().db }, 'content_library').findOne({ _id: id });
     expect(await adminSees()).toBeNull();
     const at = new Date('2026-10-28T10:00:00Z');
-    await verifyLibraryEntry(h(), stale(), { id, verifiedBy: 'Test Reviewer', now: at });
+    await verifyLibraryEntry(h(), superScope(SUPER_ID, at), { id, verifiedBy: 'Test Reviewer', now: at });
     expect(await raw('content_library').findOne({ _id: id })).toMatchObject({
       status: 'verified',
       verified_by: 'Test Reviewer',
@@ -176,7 +177,7 @@ describe('verify, edit, retire (DECISIONS #108)', () => {
     const seen = await adminSees();
     expect(seen?.['status']).toBe('verified');
     expect(seen).not.toHaveProperty('search_text'); // hidden from admins
-    expect(await code(verifyLibraryEntry(h(), stale(), { id, verifiedBy: 'Test Reviewer' }))).toBe(
+    expect(await code(verifyLibraryEntry(h(), fresh(), { id, verifiedBy: 'Test Reviewer' }))).toBe(
       'INVALID_TRANSITION',
     );
     expect(await audits('library.verify')).toHaveLength(1);
@@ -184,14 +185,14 @@ describe('verify, edit, retire (DECISIONS #108)', () => {
 
   it('a content edit sends a verified entry back to draft; a tag edit keeps it verified; search_text follows', async () => {
     const id = await imported();
-    await verifyLibraryEntry(h(), stale(), { id, verifiedBy: 'Test Reviewer' });
+    await verifyLibraryEntry(h(), fresh(), { id, verifiedBy: 'Test Reviewer' });
     const tags = await updateLibraryEntry(h(), stale(), { id, patch: { tags: ['sabr', 'patience'] } });
     expect(tags).toEqual({ fields: ['tags'], backToDraft: false });
     const tagged = await raw('content_library').findOne({ _id: id });
     expect(tagged).toMatchObject({ status: 'verified', verified_by: 'Test Reviewer' });
     expect(String(tagged?.['search_text'])).toContain('sabr');
 
-    const text = await updateLibraryEntry(h(), stale(), {
+    const text = await updateLibraryEntry(h(), fresh(), {
       id,
       patch: { translation: { en: 'Sample corrected translation text for development.' } },
     });
@@ -206,17 +207,46 @@ describe('verify, edit, retire (DECISIONS #108)', () => {
     expect(audit).toBeDefined();
   });
 
+  it('★ (DECISIONS #266): verifying, and changing what an entry says, also of a draft; tags and category are free', async () => {
+    const id = await imported({ kind: 'dhikr', repeat: 3 });
+    const old = superScope(SUPER_ID, new Date(Date.now() - 6 * 60_000));
+    const before = await raw('content_library').findOne({ _id: id });
+    for (const scope of [stale(), old]) {
+      expect(await code(verifyLibraryEntry(h(), scope, { id, verifiedBy: 'Test Reviewer' }))).toBe('STEP_UP_REQUIRED');
+      const patches: LibraryPatch[] = [
+        { arabic: 'نَصٌّ تجريبي للعرض فقط' },
+        { transliteration: { en: 'Sample' } },
+        { translation: { en: 'Sample' } },
+        { reference: 'DEV-SAMPLE-STEP-UP' },
+        { sourceName: 'Sample' },
+        { sourceLicense: 'Sample' },
+        { repeat: null },
+        { occasions: ['morning'] },
+        { tags: ['sabr'], repeat: 33 },
+      ];
+      for (const patch of patches) {
+        expect(await code(updateLibraryEntry(h(), scope, { id, patch })), JSON.stringify(patch)).toBe(
+          'STEP_UP_REQUIRED',
+        );
+      }
+    }
+    expect(await raw('content_library').findOne({ _id: id })).toEqual(before);
+    expect(await code(updateLibraryEntry(h(), stale(), { id, patch: { tags: ['sabr'] } }))).toBe('ok');
+    const dua = await imported({ kind: 'dua' });
+    expect(await code(updateLibraryEntry(h(), stale(), { id: dua, patch: { duaCategory: 'other' } }))).toBe('ok');
+  });
+
   it('null clears an optional field; wrong-kind fields, empty patches and taken references are refused', async () => {
     const dua = await imported({ kind: 'dua', duaCategory: 'illness' });
     await updateLibraryEntry(h(), stale(), { id: dua, patch: { duaCategory: null } });
     expect(await raw('content_library').findOne({ _id: dua })).not.toHaveProperty('dua_category');
-    expect(await code(updateLibraryEntry(h(), stale(), { id: dua, patch: { repeat: 3 } }))).toBe(
+    expect(await code(updateLibraryEntry(h(), fresh(), { id: dua, patch: { repeat: 3 } }))).toBe(
       'LIBRARY_FIELD_NOT_FOR_KIND',
     );
     expect(await code(updateLibraryEntry(h(), stale(), { id: dua, patch: {} }))).toBe('NOTHING_TO_UPDATE');
     const other = entry({ kind: 'dua' });
     await importLibraryEntries(h(), fresh(), { entries: [other] });
-    expect(await code(updateLibraryEntry(h(), stale(), { id: dua, patch: { reference: other.reference } }))).toBe(
+    expect(await code(updateLibraryEntry(h(), fresh(), { id: dua, patch: { reference: other.reference } }))).toBe(
       'LIBRARY_DUPLICATE',
     );
     expect(await code(updateLibraryEntry(h(), stale(), { id: newId(), patch: { tags: [] } }))).toBe(
@@ -226,13 +256,13 @@ describe('verify, edit, retire (DECISIONS #108)', () => {
 
   it('retire: draft or verified → retired (final, read-only, not public)', async () => {
     const id = await imported();
-    await verifyLibraryEntry(h(), stale(), { id, verifiedBy: 'Test Reviewer' });
+    await verifyLibraryEntry(h(), fresh(), { id, verifiedBy: 'Test Reviewer' });
     await retireLibraryEntry(h(), stale(), { id });
     expect(await raw('content_library').findOne({ _id: id })).toMatchObject({ status: 'retired' });
     expect(await getLibraryEntry(h(), id)).toBeNull();
     expect(await code(retireLibraryEntry(h(), stale(), { id }))).toBe('INVALID_TRANSITION');
     expect(await code(updateLibraryEntry(h(), stale(), { id, patch: { tags: [] } }))).toBe('INVALID_TRANSITION');
-    expect(await code(verifyLibraryEntry(h(), stale(), { id, verifiedBy: 'Test Reviewer' }))).toBe(
+    expect(await code(verifyLibraryEntry(h(), fresh(), { id, verifiedBy: 'Test Reviewer' }))).toBe(
       'INVALID_TRANSITION',
     );
     const [audit] = (await audits('library.retire')).filter((row) => row['target_id'] === id.toHexString(true));
@@ -254,7 +284,7 @@ describe('import batches: list, review list per batch, ★ verify batch (demo pl
     const second = await importLibraryEntries(h(), fresh(), { entries: [entry(), entry(), entry()] });
     const one = await byReference(`DEV-SAMPLE-${String(counter).padStart(3, '0')}`);
     if (!one) throw new Error('not imported');
-    await verifyLibraryEntry(h(), stale(), { id: one._id, verifiedBy: 'Test Reviewer' });
+    await verifyLibraryEntry(h(), fresh(), { id: one._id, verifiedBy: 'Test Reviewer' });
     const batches = await listLibraryBatches(h(), stale());
     const mine = batches.filter((batch) => [first.batchId, second.batchId].some((id) => id.equals(batch.batchId)));
     expect(mine.map((batch) => batch.batchId.toHexString())).toEqual([
@@ -325,7 +355,7 @@ describe('library reads (C8 review list; admin browse, search and suggestion)', 
     }
     // All but the last hadith are verified.
     for (const id of [ids[0], ids[1], ids[3]])
-      if (id) await verifyLibraryEntry(h(), stale(), { id, verifiedBy: 'Test Reviewer' });
+      if (id) await verifyLibraryEntry(h(), fresh(), { id, verifiedBy: 'Test Reviewer' });
     return { rows, ids, tag };
   };
 
@@ -395,7 +425,7 @@ describe('library reads (C8 review list; admin browse, search and suggestion)', 
     await importLibraryEntries(h(), fresh(), { entries: ayat });
     for (const row of ayat) {
       const doc = await byReference(row.reference);
-      if (doc) await verifyLibraryEntry(h(), stale(), { id: doc._id, verifiedBy: 'Test Reviewer' });
+      if (doc) await verifyLibraryEntry(h(), fresh(), { id: doc._id, verifiedBy: 'Test Reviewer' });
     }
     expect(await search('surah 113')).toEqual(['Quran 113:1', 'Quran 113:2', 'Quran 113:10']);
     expect(await search('113', 'ayah')).toEqual(['Quran 113:1', 'Quran 113:2', 'Quran 113:10']);

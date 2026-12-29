@@ -93,13 +93,13 @@ describe('F55: library status changes bump the masjids that use the entry', () =
     if (!dhikr) throw new Error('the seed has no adhkar set');
     const users = await expectBumps(
       dhikr,
-      () => updateLibraryEntry(adm(), superAdmin(), { id: dhikr, patch: { reference: 'DEV-SAMPLE-EDITED' } }),
+      () => updateLibraryEntry(adm(), superAdmin(), { id: dhikr, patch: { reference: 'DEV-SAMPLE-EDITED' }, now: NOW }),
       true,
     );
     expect(users.size).toBeGreaterThan(0);
     await expectBumps(
       dhikr,
-      () => verifyLibraryEntry(adm(), superAdmin(), { id: dhikr, verifiedBy: 'Test Reviewer' }),
+      () => verifyLibraryEntry(adm(), superAdmin(), { id: dhikr, verifiedBy: 'Test Reviewer', now: NOW }),
       true,
     );
   });

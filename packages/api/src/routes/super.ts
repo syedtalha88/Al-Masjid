@@ -52,7 +52,6 @@ import {
   setPushPaused,
   settingsNeedStepUp,
   SLA_WINDOW_MS,
-  STEP_UP_WINDOW_MS,
   updateLegalOrder,
   updateMasjid,
   updateSettings,
@@ -124,6 +123,7 @@ import {
 } from '@mc/shared/contracts/legal-orders';
 import { z } from 'zod';
 
+import { requireFreshStepUp } from '../auth/session.ts';
 import { decryptField, encryptField, type FieldKeyRing, hashToken, newToken } from '../crypto/field.ts';
 import { decryptFile, encryptFile, PRIVATE_FILE_TYPES, sniffPrivateFile } from '../crypto/file.ts';
 import { openSealed, type SealKeys } from '../crypto/seal.ts';
@@ -1155,11 +1155,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
       responses: { 200: changedSchema },
       handler: async ({ auth, body, clock, requestId, reply }) => {
         // ★ at the route too (04 §5, #180 M5); updateSettings checks it again.
-        const stepUpAt = auth.session.stepUpAt?.getTime();
-        const age = stepUpAt === undefined ? Number.NaN : clock.now().getTime() - stepUpAt;
-        if (settingsNeedStepUp(body) && !(age >= 0 && age <= STEP_UP_WINDOW_MS)) {
-          throw new ApiProblem(403, 'STEP_UP_REQUIRED');
-        }
+        if (settingsNeedStepUp(body)) requireFreshStepUp(auth.session, clock.now());
         const changed = await updateSettings(db, auth.scope, {
           patch: defined(body),
           now: clock.now(),
