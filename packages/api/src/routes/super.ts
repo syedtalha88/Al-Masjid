@@ -457,7 +457,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
       upload: { maxBytes: IMAGE_MAX_BYTES },
       request: { params: z.object({ id: Id }), query: masjidPhotoQuerySchema },
       responses: { 204: Empty },
-      handler: async ({ auth, params, file, requestId, reply }) => {
+      handler: async ({ auth, params, file, clock, requestId, reply }) => {
         const masjidId = idOr404(params.id, 'MASJID_NOT_FOUND');
         if (!file || !deps.media) throw new ApiProblem(503, 'SERVICE_UNAVAILABLE');
         let image: Awaited<ReturnType<typeof sanitizeImage>>;
@@ -474,6 +474,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
         await setMasjidPhotoBySuper(db, auth.scope, {
           masjidId,
           photo: { key, thumbhash: image.thumbhash },
+          now: clock.now(),
           requestId,
         });
         return reply(204, {});

@@ -334,6 +334,7 @@ export {
   TIMINGS_UPDATED_TEMPLATE,
   type TimingsInput,
 } from './timings.ts';
+export { type DueMedia, forgetDueMedia, listDueMedia, UNUSED_MEDIA_MS } from './unused-media.ts';
 export { HIGHEST_RAISED_VERSION, raiseContentVersions, VERSION_JUMP, type VersionsRaised } from './versions.ts';
 export {
   editVideo,

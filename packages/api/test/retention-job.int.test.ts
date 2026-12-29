@@ -10,6 +10,7 @@ import { ManualClock } from '@mc/shared/clock';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { processRetention } from '../src/jobs/retention/run.ts';
+import type { CdnPurger } from '../src/media/cdn-purge.ts';
 import type { PrivateFileStore } from '../src/media/private-store.ts';
 import type { MediaStore } from '../src/media/store.ts';
 import type { AlertService } from '../src/queue/alerts.ts';
@@ -37,7 +38,16 @@ const media = {
     deleted.push(key);
     return Promise.resolve();
   },
-} as unknown as MediaStore; // only deleteAudio is used for Ruqyah recordings
+  deleteImage: (key: string) => media.deleteAudio(key),
+} as unknown as MediaStore; // retention uses only these two
+const purged: string[] = [];
+const purger: CdnPurger = {
+  purge: (urls) => {
+    purged.push(...urls);
+    return Promise.resolve();
+  },
+  purgeTags: () => Promise.resolve(),
+};
 const privateFiles: PrivateFileStore = {
   put: () => Promise.resolve(),
   get: () => Promise.resolve(Buffer.alloc(0)),
@@ -57,7 +67,16 @@ const alerts: AlertService = {
 const run = (dryRun: boolean) => {
   if (!asSystem) throw new Error('no mc_system handle');
   return processRetention(
-    { db: asSystem.handle, clock: new ManualClock(NOW), logger: silentLogger(), media, privateFiles, alerts },
+    {
+      db: asSystem.handle,
+      clock: new ManualClock(NOW),
+      logger: silentLogger(),
+      media,
+      privateFiles,
+      alerts,
+      purger,
+      mediaOrigin: 'https://media.example.test',
+    },
     { dryRun },
   );
 };
@@ -120,5 +139,42 @@ describe('retention job (T8.7)', () => {
       await raw('audit_log').countDocuments({ action: 'retention.run', 'meta.dry_run': false, 'meta.files': 2 }),
     ).toBe(1);
     expect((await run(false)).counts).toMatchObject({ ruqyah: 0, legalOrders: 0 });
+  });
+
+  it('replaced files (F52): an unused one is deleted and leaves the CDN, a used one only its note; a failed one waits', async () => {
+    const [unused, used, recent] = ['one', 'two', 'three'].map((name) => `m/${String(MASJID)}/${name}`);
+    const recording = `m/${String(MASJID)}/a/four`;
+    const week = new Date(NOW.getTime() - 7 * DAY);
+    const masjid = newId();
+    await raw('masjids').insertOne(
+      {
+        _id: masjid,
+        photo_key: used,
+        unused_media: [
+          { key: unused, at: week },
+          { key: recording, at: week },
+          { key: used, at: week },
+          { key: recent, at: new Date(week.getTime() + 1) },
+        ],
+      },
+      { bypassDocumentValidation: true },
+    );
+    await t().db.command({ collMod: 'masjids', validationLevel: 'off' }); // the document above is not a whole masjid
+    const left = async () =>
+      ((await raw('masjids').findOne({ photo_key: used }))?.['unused_media'] as { key: string }[]).map(
+        ({ key }) => key,
+      );
+    expect((await run(true)).counts['unusedMedia']).toBe(3);
+    failing = true;
+    await expect(run(false)).rejects.toThrow(/could not be deleted/u);
+    failing = false;
+    expect(await left()).toEqual([unused, recording, recent]);
+    deleted.length = 0;
+    purged.length = 0;
+    expect(await run(false)).toMatchObject({ files: 2, counts: { unusedMedia: 2 } });
+    expect(deleted).toEqual([unused, recording]);
+    expect(purged.some((url) => url.endsWith(String(unused)))).toBe(true);
+    expect(purged.some((url) => url.endsWith(recording))).toBe(true);
+    expect(await left()).toEqual([recent]);
   });
 });

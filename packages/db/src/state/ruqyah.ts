@@ -15,6 +15,8 @@ import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText, newId } from '../values.ts';
 import { refusePaymentDetails } from './free-text.ts';
+import { recordingOf } from './media-use.ts';
+import { noteUnusedMedia } from './unused-media.ts';
 
 type Locale = (typeof LOCALE)[number];
 
@@ -204,6 +206,7 @@ export async function updateRuqyahEntry(
   await withTransaction(handle, scope, async (ctx) => {
     await ownMasjidVisible(ctx, input.masjidId);
     await requireLibraryEntry(ctx, input.entry);
+    const before = await scoped(ctx, 'ruqyah_entries').findOne({ _id: input.id, masjid_id: input.masjidId });
     await contentWrite(ctx, input.masjidId, async (content) => {
       const matched = await scoped(content, 'ruqyah_entries').updateOne(
         { _id: input.id, masjid_id: input.masjidId, status: 'active' },
@@ -211,6 +214,8 @@ export async function updateRuqyahEntry(
       );
       if (matched !== 1) throw new StateError('RUQYAH_NOT_FOUND');
     });
+    const old = before ? recordingOf(before) : undefined;
+    if (old !== recordingOf(set)) await noteUnusedMedia(ctx, input.masjidId, [old], now);
     await writeAudit(ctx, {
       action: 'ruqyah.update',
       masjidId: input.masjidId,

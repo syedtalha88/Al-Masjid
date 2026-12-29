@@ -15,7 +15,9 @@ import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText, newId, toInt64 } from '../values.ts';
 import { refusePaymentDetails } from './free-text.ts';
+import { mediaOf } from './media-use.ts';
 import { enqueueNotification, insertPublishedItem } from './publish.ts';
+import { noteUnusedMedia, replacedMedia } from './unused-media.ts';
 
 /** 00 §4.3: at most 3 active campaigns per masjid. */
 export const CAMPAIGNS_ACTIVE_MAX = 3;
@@ -268,6 +270,10 @@ export async function updateCampaign(
       );
       if (matched !== 1) throw new StateError('CAMPAIGN_NOT_FOUND');
     });
+    if (patch.cover !== undefined) {
+      const cover = { images: patch.cover ? [patch.cover.key] : [], audio: [] };
+      await noteUnusedMedia(ctx, input.masjidId, replacedMedia(mediaOf(item), cover), now);
+    }
     await writeAudit(ctx, {
       action: 'campaign.update',
       masjidId: input.masjidId,

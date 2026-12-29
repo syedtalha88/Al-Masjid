@@ -423,12 +423,12 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       upload: { maxBytes: IMAGE_MAX_BYTES },
       request: { params: Params, query: imageUploadQuerySchema },
       responses: { 201: imageUploadedSchema },
-      handler: async ({ auth, params, query, file, requestId, reply }) => {
+      handler: async ({ auth, params, query, file, clock, requestId, reply }) => {
         const masjidId = masjidIdOf(params.masjidId);
         requireMasjidMember(auth.scope, masjidId);
         if (!file) throw new ApiProblem(503, 'SERVICE_UNAVAILABLE');
         const { key, image } = await storeImage(masjidId, file.bytes);
-        await recordImageUpload(db, auth.scope, { masjidId, key, purpose: query.purpose, requestId });
+        await recordImageUpload(db, auth.scope, { masjidId, key, purpose: query.purpose, now: clock.now(), requestId });
         const urls = urlsOf(key);
         if (!urls) throw new ApiProblem(503, 'SERVICE_UNAVAILABLE');
         return reply(201, {
@@ -656,7 +656,7 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       upload: { maxBytes: AUDIO_MAX_BYTES },
       request: { params: Params, query: audioUploadQuerySchema },
       responses: { 201: audioUploadedSchema },
-      handler: async ({ auth, params, query, file, requestId, reply }) => {
+      handler: async ({ auth, params, query, file, clock, requestId, reply }) => {
         const masjidId = masjidIdOf(params.masjidId);
         requireMasjidMember(auth.scope, masjidId);
         if (!media || !file) throw new ApiProblem(503, 'SERVICE_UNAVAILABLE');
@@ -672,7 +672,7 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
           await media.store.deleteAudio(key);
           throw new ApiProblem(422, 'AUDIO_TOO_LONG');
         }
-        await recordAudioUpload(db, auth.scope, { masjidId, key, durationS, requestId });
+        await recordAudioUpload(db, auth.scope, { masjidId, key, durationS, now: clock.now(), requestId });
         return reply(201, { audioKey: key, durationS, peaks: query.peaks });
       },
     }),
@@ -686,15 +686,16 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       upload: { maxBytes: IMAGE_MAX_BYTES },
       request: { params: Params, query: masjidPhotoQuerySchema },
       responses: { 200: adminMasjidProfileSchema },
-      handler: async ({ auth, params, file, requestId, reply }) => {
+      handler: async ({ auth, params, file, clock, requestId, reply }) => {
         const masjidId = masjidIdOf(params.masjidId);
         requireOwnMasjid(auth.scope, masjidId);
         if (!file) throw new ApiProblem(503, 'SERVICE_UNAVAILABLE');
         const { key, image } = await storeImage(masjidId, file.bytes);
-        await recordImageUpload(db, auth.scope, { masjidId, key, purpose: 'masjid', requestId });
+        await recordImageUpload(db, auth.scope, { masjidId, key, purpose: 'masjid', now: clock.now(), requestId });
         await updateMasjidProfile(db, auth.scope, {
           masjidId,
           patch: { photo: { key, thumbhash: image.thumbhash } },
+          now: clock.now(),
           requestId,
         });
         return reply(200, await profileOf(auth.scope, masjidId));

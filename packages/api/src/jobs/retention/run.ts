@@ -3,7 +3,8 @@
 // copies (T6.4); needy people (T5.8); admin alert subscriptions of ended sessions (F65); and the rest through
 // `runRetention` (devices, report device ids, dead push addresses, admin sessions / invites, reports, grievances,
 // audit log, notification jobs, push quota, campaign amount history, removed admins, stats, deleted contacts), deleted
-// Ruqyah entries with their recordings, and closed legal orders with their encrypted documents. Files go first, the
+// Ruqyah entries with their recordings, files that a change replaced or that were never saved (F52), and closed legal
+// orders with their encrypted documents. Files go first, the
 // documents after; anything whose file could not be deleted waits for the next attempt (the job then fails: BullMQ
 // retries and Sentry hears, and the Super Admin gets a `retention_failed` alert). A time budget keeps a run inside the
 // job timeout; the next run carries on. `dryRun` (Super Admin, ★) counts every step and changes nothing: a new step needs
@@ -14,6 +15,8 @@ import {
   deleteExpiredItem,
   deleteExpiredLegalOrder,
   deleteExpiredRuqyah,
+  forgetDueMedia,
+  listDueMedia,
   listExpiredItems,
   listExpiredLegalOrders,
   listExpiredRuqyah,
@@ -108,6 +111,15 @@ export async function processRetention(
         }
         if (await deleteExpiredRuqyah(deps.db, scope, entry.id)) counts['ruqyah'] += 1;
       }
+    }
+
+    // Files replaced or uploaded seven days ago (F52): deleted when nothing uses them; the note of a used one just ends.
+    if (dryRun) counts['unusedMedia'] = (await listDueMedia(deps.db, scope, { now })).length;
+    else {
+      const unused = await settleUnusedMedia(deps, now);
+      counts['unusedMedia'] = unused.settled;
+      files += unused.files;
+      failed += unused.failedFiles;
     }
 
     // Closed legal orders (3 years), encrypted document first.
@@ -209,6 +221,34 @@ async function purgeItems(
     );
   }
   return { purged, mediaFiles, failedFiles: store ? failedFiles : 0 };
+}
+
+/**
+ * Files nothing may need any more (F52, DECISIONS #270): each unused one is deleted, then their CDN copies in one go, and
+ * only then their notes are taken off the masjid's list. A failed one keeps its note for the next attempt.
+ */
+async function settleUnusedMedia(
+  deps: RetentionDeps,
+  now: Date,
+): Promise<{ settled: number; files: number; failedFiles: number }> {
+  const due = await listDueMedia(deps.db, systemScope(), { now });
+  const store = deps.media;
+  const deleted: (typeof due)[number][] = [];
+  let failedFiles = 0;
+  for (const file of due.filter((entry) => !entry.used)) {
+    const gone =
+      store !== undefined &&
+      (await attempt(() => (file.kind === 'audio' ? store.deleteAudio(file.key) : store.deleteImage(file.key))));
+    if (gone) deleted.push(file);
+    else failedFiles += 1;
+  }
+  if (deleted.length > 0 && deps.purger && deps.mediaOrigin) {
+    const keysOf = (kind: 'images' | 'audio') => deleted.filter((file) => file.kind === kind).map((file) => file.key);
+    await deps.purger.purge(mediaDeliveryUrls(deps.mediaOrigin, { images: keysOf('images'), audio: keysOf('audio') }));
+  }
+  const settled = [...deleted, ...due.filter((entry) => entry.used)];
+  for (const file of settled) await forgetDueMedia(deps.db, systemScope(), { ...file, now });
+  return { settled: settled.length, files: deleted.length, failedFiles: store ? failedFiles : 0 };
 }
 
 /** Runs one storage call; false when it failed (the caller keeps the record for the next attempt). */

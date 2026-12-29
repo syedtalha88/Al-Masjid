@@ -46,6 +46,8 @@ const DUE: Readonly<Record<string, readonly [collection: string, document: Recor
   stats: ['stats_snapshots', { created_at: LONG_AGO }],
   contacts: ['masjid_contacts', { masjid_id: MASJID, status: 'deleted', deleted_at: LONG_AGO }],
   ruqyah: ['ruqyah_entries', { masjid_id: MASJID, status: 'deleted', deleted_at: LONG_AGO }],
+  // Used as the photo, so that it is settled without a media store.
+  unusedMedia: ['masjids', { photo_key: 'm/x/y', unused_media: [{ key: 'm/x/y', at: LONG_AGO }] }],
   legalOrders: ['legal_orders', { status: 'closed', updated_at: LONG_AGO }],
 };
 
@@ -97,9 +99,9 @@ beforeAll(async () => {
     updated_at: LONG_AGO,
   });
   for (const [name, document] of [...Object.values(DUE), ...OVERLAPS]) await insert(name, document);
-  // The documents hold only what retention looks at. Three steps change theirs instead of deleting it, and an incomplete
+  // The documents hold only what retention looks at. Four steps change theirs instead of deleting it, and an incomplete
   // document may not be changed while the validators run.
-  for (const name of ['reports', 'devices', 'admin_users'])
+  for (const name of ['reports', 'devices', 'admin_users', 'masjids'])
     await t().db.command({ collMod: name, validationLevel: 'off' });
 });
 afterAll(async () => {

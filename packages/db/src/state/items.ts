@@ -15,8 +15,10 @@ import { idText } from '../values.ts';
 import { announcementContent, type AnnouncementInput } from './announcements.ts';
 import { dailyContent, type DailyContentInput } from './daily.ts';
 import { duaContent, type DuaRequestInput } from './duas.ts';
+import { mediaOf } from './media-use.ts';
 import { PAYMENT_NOTICE_TEMPLATE } from './payment.ts';
 import { contentDocument, type ItemContent, OPTIONAL_CONTENT_FIELDS } from './publish.ts';
+import { noteUnusedMedia, replacedMedia } from './unused-media.ts';
 
 /** 00 §4.3: a post can be edited for this long after it was first published. */
 export const EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -104,6 +106,7 @@ export async function editItem(
       );
       if (matched !== 1) throw new StateError('PRECONDITION_FAILED');
     });
+    await noteUnusedMedia(ctx, input.masjidId, replacedMedia(mediaOf(item), mediaOf(fields)), now);
     await writeAudit(ctx, {
       action: 'item.edit',
       masjidId: input.masjidId,

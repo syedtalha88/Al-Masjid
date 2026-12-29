@@ -5,18 +5,25 @@
 // entry; the photo and the offset are public fields, so the masjid's version is bumped.
 import type { UUID } from 'mongodb';
 
-import { type DbHandle, withTransaction } from '../client.ts';
+import { type DbHandle, type TxContext, withTransaction } from '../client.ts';
 import { contentWrite, StateError, writeAudit } from '../effects.ts';
 import { requireOwnMasjid } from '../repos/admin.ts';
 import type { Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
+import { noteUnusedMedia } from './unused-media.ts';
 
 /** A profile change: a new photo (from the image pipeline, the masjid's own key) and/or the Hijri offset (`null` = the
  * app's global setting). */
 export interface MasjidProfilePatch {
   readonly photo?: { readonly key: string; readonly thumbhash: string } | undefined;
   readonly hijriOffset?: number | null | undefined;
+}
+
+/** The photo that a new one replaces is deleted after a week (F52). */
+async function noteOldPhoto(ctx: TxContext, masjidId: UUID, newKey: string, now = new Date()): Promise<void> {
+  const old: unknown = (await scoped(ctx, 'masjids').findOne({ _id: masjidId }))?.['photo_key'];
+  if (typeof old === 'string' && old !== newKey) await noteUnusedMedia(ctx, masjidId, [old], now);
 }
 
 /**
@@ -32,6 +39,7 @@ export async function updateMasjidProfile(
   input: {
     readonly masjidId: UUID;
     readonly patch: MasjidProfilePatch;
+    readonly now?: Date | undefined;
     readonly requestId?: string | undefined;
   },
 ): Promise<readonly string[]> {
@@ -55,6 +63,7 @@ export async function updateMasjidProfile(
   if (fields.length === 0) throw new StateError('PROFILE_INVALID');
 
   return withTransaction(handle, scope, async (ctx) => {
+    if (photo) await noteOldPhoto(ctx, input.masjidId, photo.key, input.now);
     await contentWrite(ctx, input.masjidId, async (store) => {
       const matched = await scoped(store, 'masjids').updateOne(
         { _id: input.masjidId },
@@ -115,12 +124,14 @@ export async function setMasjidPhotoBySuper(
   input: {
     readonly masjidId: UUID;
     readonly photo: { readonly key: string; readonly thumbhash: string };
+    readonly now?: Date | undefined;
     readonly requestId?: string | undefined;
   },
 ): Promise<void> {
   if (scope.kind !== 'super') throw new StateError('FORBIDDEN');
   if (!input.photo.key.startsWith(`m/${idText(input.masjidId)}/`)) throw new StateError('PROFILE_INVALID');
   await withTransaction(handle, scope, async (ctx) => {
+    await noteOldPhoto(ctx, input.masjidId, input.photo.key, input.now);
     await contentWrite(ctx, input.masjidId, async (store) => {
       const matched = await scoped(store, 'masjids').updateOne(
         { _id: input.masjidId, status: { $ne: 'deleted' } },
