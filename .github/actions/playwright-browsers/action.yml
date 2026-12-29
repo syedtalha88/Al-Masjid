@@ -17,5 +17,10 @@ runs:
         for attempt in 1 2 3; do
           timeout 600 pnpm exec playwright install --with-deps "${names[@]}" && exit 0
           echo "::warning::playwright install attempt $attempt failed or hung; retrying"
+          # `timeout` stops pnpm, not the apt-get it started as root: that one kept the lock and both retries failed at
+          # once (29 Dec 2026). What it had already downloaded is kept.
+          sudo pkill -x apt-get || true
+          sleep 5
+          sudo dpkg --configure -a || true
         done
         exit 1
