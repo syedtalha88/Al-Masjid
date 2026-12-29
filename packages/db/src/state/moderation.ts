@@ -31,10 +31,14 @@ export interface RemovedItem {
   readonly reportsClosed: number;
 }
 
+/** Every field of {@link ItemDoc}: `created_by` is who is told besides the owners and editors (DECISIONS #253, #266). */
 const loadItem = async (db: Db, session: ClientSession, itemId: UUID) =>
   db
     .collection<ItemDoc>('items')
-    .findOne({ _id: itemId }, { session, projection: { masjid_id: 1, public_id: 1, type: 1, status: 1 } });
+    .findOne(
+      { _id: itemId },
+      { session, projection: { masjid_id: 1, public_id: 1, type: 1, status: 1, created_by: 1 } },
+    );
 
 /**
  * The public id and masjid of a post (C5 "Clear the cache again", security review M1): the route purges by these and

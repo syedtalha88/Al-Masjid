@@ -171,6 +171,33 @@ describe('removeItem / restoreItem / dismissReport', () => {
     );
   });
 
+  it('tells the owners, the editors and the community member who posted it, no other member (#253, #266)', async () => {
+    const id = await itemOf(seedPublicId('alpha', 2));
+    const [owner, editor, author, otherMember] = [newId(), newId(), newId(), newId()];
+    const links = t().db.collection<{ _id: UUID } & Record<string, unknown>>('masjid_admins');
+    const roles = [
+      [owner, 'owner'],
+      [editor, 'editor'],
+      [author, 'member'],
+      [otherMember, 'member'],
+    ] as const;
+    await links.insertMany(
+      roles.map(([adminId, role]) => ({ _id: newId(), masjid_id: ALPHA, admin_id: adminId, role, created_at: NOW })),
+      { bypassDocumentValidation: true },
+    );
+    const items = t().db.collection<{ _id: UUID; created_by?: UUID }>('items');
+    const before = await items.findOne({ _id: id }, { projection: { created_by: 1 } });
+    await items.updateOne({ _id: id }, { $set: { created_by: author } }, { bypassDocumentValidation: true });
+    const { adminIds } = await removeItem(as('mc_admin'), stepped(), { itemId: id, category: 'other', now: NOW });
+    const told = adminIds.map(String);
+    for (const adminId of [owner, editor, author]) expect(told).toContain(String(adminId));
+    expect(told).not.toContain(String(otherMember));
+
+    await restoreItem(as('mc_admin'), stepped(), { itemId: id, now: NOW });
+    await links.deleteMany({ admin_id: { $in: roles.map(([adminId]) => adminId) } });
+    if (before?.created_by) await items.updateOne({ _id: id }, { $set: { created_by: before.created_by } });
+  });
+
   it('no generic write can set the moderation status or fields', async () => {
     const id = await itemOf(seedPublicId('alpha', 2));
     const asAdmin = scoped({ scope: admin(), db: await as('mc_admin').db() }, 'items');
