@@ -5,7 +5,7 @@ import { mentionsPaymentAddress } from '@mc/domain/upi';
 import { StateError } from '../effects.ts';
 
 /**
- * Refuses text that names a UPI ID or a `upi:` link. Every field a masjid writes and followers can read goes through
+ * Refuses text that names a UPI ID, a `upi:` link, an IFSC code or a payment link (DECISIONS #266). Every field a masjid writes and followers can read goes through
  * this, in the function that publishing and editing share. The fields are checked together, one per line, because a push
  * shows the title right above the text: "name@" and "ybl" read as one UPI ID there.
  *

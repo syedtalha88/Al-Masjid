@@ -409,4 +409,64 @@ describe('mentionsPaymentAddress (DECISIONS #160)', () => {
     ])
       expect(mentionsPaymentAddress(text), text).toBe(false);
   });
+
+  // Made-up codes: no bank has the letters TEST or ABCD.
+  it('refuses an IFSC code, with which anybody can pay into a bank account (DECISIONS #266)', () => {
+    for (const text of [
+      'A/c 123456789, IFSC TEST0001234',
+      'IFSC:TEST0001234.',
+      'Test0001234', // a phone writes the first letter of a line large
+      'ifsc code test0abc123',
+      'TEST0ABCDEF',
+      'IFSC\u2009TEST0001234',
+      'TEST\u200B0001234',
+      '\uFF34\uFF25\uFF33\uFF34\uFF10\uFF10\uFF10\uFF11\uFF12\uFF13\uFF14', // full-width
+      'TEST\u0966\u0966\u0966\u0967\u0968\u0969\u096A', // the digits of Hindi, Telugu, Urdu and Arabic
+      'TEST\u0C66\u0C66\u0C66\u0C67\u0C68\u0C69\u0C6F',
+      'TEST\u06F0\u06F0\u06F0\u06F1\u06F2\u06F3\u06F9',
+      'TEST\u0660\u0660\u0660\u0661\u0662\u0663\u0669',
+    ])
+      expect(mentionsPaymentAddress(text), JSON.stringify(text)).toBe(true);
+  });
+
+  it('refuses a payment link (DECISIONS #266)', () => {
+    for (const text of [
+      'https://rzp.io/i/test',
+      'Give here: rzp.io/l/test',
+      'HTTPS://RAZORPAY.ME/@test',
+      'https://pages.razorpay.com/test',
+      'https://payments.cashfree.com/links/test',
+      'cf.pay/test',
+      'https://paytm.me/test',
+      'http://p-y.tm/test',
+      'https://m.paytm.me/test',
+      'phon.pe/test',
+      'https://imjo.in/test',
+      'https://pmny.in/PAYUMN/test',
+      'www.paypal.me/test',
+      'https://buy.stripe.com/test',
+      'https://donate.stripe.com/test',
+      'rzp\u200B.io/i/test',
+    ])
+      expect(mentionsPaymentAddress(text), JSON.stringify(text)).toBe(true);
+  });
+
+  it('no false alarm: words, numbers and other links stay allowed (DECISIONS #266)', () => {
+    for (const text of [
+      'Call the office: 9876543210, +91 98765 43210 or 040-23456789', // a phone number is allowed (#160)
+      'Call9876543210',
+      'Reg. no. TEST1234567, plot TEST0123, hall A0 and B0',
+      'Receipt TEST00012345 and ABTEST0001234', // longer than an IFSC code
+      'Vehicle TS09AB1234, GSTIN 36ABCDE0234F1Z5',
+      'Welc0meback', // small letters count only with a digit after the 0
+      'https://youtu.be/AbCd0fGhIj1', // a video id has 11 characters too
+      'https://www.youtube.com/watch?v=aBcD0123456',
+      'Congratulations to the volunteers, registration until 10:00',
+      'We accept Paytm, PhonePe, PayPal and Razorpay at the office',
+      'care@rzp.io/i, xrzp.io/i and rzp.io.',
+      'https://paytm.com/blog and https://example.org/rzp.io',
+      '\u0928\u092E\u0942\u0928\u093E 0001234',
+    ])
+      expect(mentionsPaymentAddress(text), JSON.stringify(text)).toBe(false);
+  });
 });

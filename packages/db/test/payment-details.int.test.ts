@@ -294,6 +294,19 @@ describe('no UPI ID in text that followers read (DECISIONS #160)', () => {
     expect(await raw('beneficiaries').findOne({ _id: idOf(id) })).toMatchObject({ payee_name: 'Test Payee' });
   });
 
+  it('an IFSC code and a payment link; a phone number is allowed (DECISIONS #266)', async () => {
+    const id = await publish(notice(NOTICE));
+    const ifMatch = await updatedAt(id);
+    const says = (body: string) =>
+      notice({ ...NOTICE, content: { kind: 'text', title: 'Test title', body, locale: 'en' } });
+    for (const body of ['Test: account 1234, IFSC TEST0001234', 'Test: https://rzp.io/i/test']) {
+      expect(await code(publish(says(body))), body).toBe(REFUSED);
+      const edit = editItem(adm(), own, { ...base, itemId: idOf(id), ifMatch, edit: says(body) });
+      expect(await code(edit), body).toBe(REFUSED);
+    }
+    expect(await code(publish(says('Test: call +91 00000 00009')))).toBe('ok');
+  });
+
   it('a UPI ID split over the title and the text, as a push shows them', async () => {
     const split = (title: string, body: string) =>
       notice({ ...NOTICE, content: { kind: 'text', title, body, locale: 'en' } });

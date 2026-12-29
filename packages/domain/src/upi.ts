@@ -163,14 +163,18 @@ const NARROW_SPACES = /[\u2005\u2006\u2008-\u200A\u202F\u205F]/g;
 /**
  * The text as a reader sees it, for {@link mentionsPaymentAddress} only (never stored or shown): compatibility forms
  * as the plain character (NFKD: full-width letters and "@"), without invisible characters, marks and spaces too narrow
- * to notice; every digit of any script is a "0", because only "a digit" matters to the check.
+ * to notice.
  */
 function asRead(text: string): string {
-  return text
-    .replace(NARROW_SPACES, '')
-    .normalize('NFKD')
-    .replace(UNSEEN, '')
-    .replace(/\p{Nd}/gu, '0');
+  return text.replace(NARROW_SPACES, '').normalize('NFKD').replace(UNSEEN, '');
+}
+
+/** The digits of Arabic, Urdu, Hindi and Telugu as 0 to 9: the "0" of an IFSC code has its place. */
+function withPlainDigits(text: string): string {
+  return text.replace(/[\u0660-\u0669\u06F0-\u06F9\u0966-\u096F\u0C66-\u0C6F]/g, (digit) => {
+    const code = digit.charCodeAt(0);
+    return String((code & 15) - (code < 0x0966 ? 0 : 6)); // the last two rows of digits start at …6
+  });
 }
 
 // The handles of the UPI apps: NPCI's list "UPI 3rd party apps" (npci.org.in/what-we-do/upi/3rd-party-apps, as archived
@@ -214,9 +218,26 @@ function namesPayee(text: string): boolean {
   return false;
 }
 
+// The IFSC code of a bank branch (RBI: four letters, a zero, six letters or digits): with it and an account number
+// anybody can pay in. In small letters, or with only the first one large as a phone writes it, a digit must follow the
+// zero ("welc0meback" is no code). Never in mixed letters, as in a video id, which has 11 characters too.
+const IFSC = /(?<![A-Za-z0-9])(?:[A-Z]{4}0[A-Z0-9]{6}|[A-Za-z][a-z]{3}0(?=[a-z]*\d)[a-z0-9]{6})(?![A-Za-z0-9])/;
+
+// The addresses payment services give to payment links, each checked on 29 Dec 2026 in the service's documentation or by
+// where the bare address leads: Razorpay, Cashfree, Paytm, PhonePe, Instamojo, PayU, PayPal, Stripe. Only with a path:
+// the bare address pays nobody. Not after "@" or a letter: that is an e-mail address or another site.
+const LINK_HOSTS = [
+  ...['rzp.io', 'razorpay.me', 'pages.razorpay.com', 'payments.cashfree.com', 'cf.pay', 'paytm.me', 'p-y.tm'],
+  ...['phon.pe', 'imjo.in', 'pmny.in', 'paypal.me', 'buy.stripe.com', 'donate.stripe.com'],
+];
+const PAYMENT_LINK = new RegExp(`(?<![a-z0-9@-])(?:${LINK_HOSTS.join('|').replaceAll('.', '\\.')})/`, 'i');
+
+const namesAccountOrLink = (text: string): boolean => IFSC.test(text) || PAYMENT_LINK.test(text);
+
 /**
- * Does free text name a payee — a `upi:` link or a UPI ID ("pay to someone@ybl")? Texts followers read must not:
- * followers pay only the masjid's change-locked UPI details (04 R1, DECISIONS #160 — security review M2). An email
+ * Does free text name a payee — a `upi:` link or a UPI ID ("pay to someone@ybl"), an IFSC code or a link of a payment
+ * service (DECISIONS #266)? Texts followers read must not: followers pay only the masjid's change-locked UPI details
+ * (04 R1, DECISIONS #160 — security review M2). A phone number alone is allowed (an accepted limit of #160). An email
  * address (`info@masjid.org`: its domain has a dot) is not a UPI ID; a sentence's full stop after a UPI ID does not hide
  * it, for the handles of known apps also without a space after it. With spaces or line breaks around the "@" only those
  * handles count. The text is checked as typed and as a reader sees it (without invisible characters).
@@ -224,5 +245,11 @@ function namesPayee(text: string): boolean {
  * @returns true when the text should be refused.
  */
 export function mentionsPaymentAddress(text: string): boolean {
-  return namesPayee(text) || namesPayee(asRead(text));
+  const read = asRead(text);
+  return (
+    namesPayee(text) ||
+    namesPayee(read.replace(/\p{Nd}/gu, '0')) || // here only "a digit" matters, in any script
+    namesAccountOrLink(text) ||
+    namesAccountOrLink(withPlainDigits(read))
+  );
 }

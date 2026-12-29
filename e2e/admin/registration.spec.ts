@@ -124,7 +124,7 @@ test.describe('Masjid self-registration (#199 D5e)', () => {
     await expect(page.getByLabel('Location')).toHaveValue('https://www.google.com/maps/@17.385,78.4867,17z');
     // Followers will read the address: a UPI ID in it is refused, with a sentence that says so (DECISIONS #160).
     await page.getByRole('button', { name: 'Approve and create the masjid' }).click();
-    await confirm(page.locator('form').getByText('Please remove the UPI ID or payment link from the text.'));
+    await confirm(page.locator('form').getByText('Please remove the UPI ID, IFSC code or payment link from the text.'));
     await page.getByLabel('Address').fill('Test address 1');
     await page.getByRole('button', { name: 'Approve and create the masjid' }).click();
     await confirm(page.getByText('Approved — the masjid was created as pending.').first());
