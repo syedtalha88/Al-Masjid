@@ -1,5 +1,14 @@
-/** The alerts the server's watch may raise (a subset of `ADMIN_ALERT_TYPES`: nothing else can be sent from the host). */
-export const SERVER_ALERT_TYPES = ['server_disk', 'server_memory', 'server_service'] as const;
+/**
+ * The alerts the server's watch may raise (a subset of `ADMIN_ALERT_TYPES`: nothing else can be sent from the host). Never
+ * rename one: the server's scripts and the app are updated apart from each other, in either order (DECISIONS #269).
+ */
+export const SERVER_ALERT_TYPES = [
+  'server_disk',
+  'server_memory',
+  'server_cpu',
+  'server_service',
+  'server_login',
+] as const;
 export type ServerAlertType = (typeof SERVER_ALERT_TYPES)[number];
 
 export type OpsCommand = { readonly kind: 'jobs' } | { readonly kind: 'alert'; readonly type: ServerAlertType };

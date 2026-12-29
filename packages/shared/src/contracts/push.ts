@@ -109,6 +109,9 @@ export const ADMIN_ALERT_TYPES = [
   'report_autohide',
   // Takedown (T8.2): the masjid's admins — fixed words; the category is in My Posts.
   'item_removed',
+  // Takedown of a Ruqyah entry or an Ilm contact (DECISIONS #270): the masjid's owners and editors.
+  'ruqyah_removed',
+  'contact_removed',
   // SLA timers (T8.3): 50 / 80 / 100 % of the time to handle a report (later: grievances, legal orders) — Super Admin.
   'sla_50',
   'sla_80',
@@ -118,12 +121,16 @@ export const ADMIN_ALERT_TYPES = [
   // Cloudinary usage (T8.10): the month's credits passed 70 % / 90 % — Super Admin, once a month each.
   'cloudinary_70',
   'cloudinary_90',
-  // Monitoring (PHASE_09 T9.5) — Super Admin: background jobs late or piling up; from the server's own watch (infra/vps/
-  // watch.sh): disk nearly full, memory nearly full, a container or a server task that keeps failing.
+  // Monitoring (PHASE_09 T9.5) — Super Admin: background jobs late or piling up, too many notifications not
+  // delivered; from the server's own watch (infra/vps/watch.sh): disk nearly full, memory nearly full, CPU too busy, a
+  // container or a server task that keeps failing, somebody logged in to the server.
   'jobs_late',
+  'push_failing',
   'server_disk',
   'server_memory',
+  'server_cpu',
   'server_service',
+  'server_login',
 ] as const;
 
 /**

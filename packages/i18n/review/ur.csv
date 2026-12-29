@@ -1895,12 +1895,18 @@ push,alert.cloudinary_90.title,Media storage 90% used,میڈیا اسٹوریج 
 push,alert.cloudinary_90.body,This month's Cloudinary credits are 90% used. Photos and voice notes may stop soon. Check Stats now.,اس مہینے کے Cloudinary کریڈٹ 90% استعمال ہو چکے ہیں۔ تصاویر اور وائس نوٹ جلد رک سکتے ہیں۔ ابھی اعداد و شمار دیکھیں۔,no
 push,alert.jobs_late.title,Background work is late,پس منظر کا کام دیر سے چل رہا ہے,no
 push,alert.jobs_late.body,"Notifications or scheduled work are running late. Open Stats; if it stays, see the runbook.",اطلاعات یا طے شدہ کام دیر سے چل رہے ہیں۔ اعداد و شمار کھولیں؛ ٹھیک نہ ہو تو رن بک دیکھیں۔,no
+push,alert.push_failing.title,Many notifications are not arriving,بہت سی اطلاعات نہیں پہنچ رہیں,no
+push,alert.push_failing.body,"In the last 24 hours, more than 1 in 10 notifications could not be delivered. Follow the runbook ""Notifications do not arrive"".",پچھلے 24 گھنٹوں میں 10 میں سے 1 سے زیادہ اطلاعات نہیں پہنچ سکیں۔ رن بک “Notifications do not arrive” کے مطابق کام کریں۔,no
 push,alert.server_disk.title,Server disk almost full,سرور کی ڈسک تقریباً بھر گئی,no
 push,alert.server_disk.body,"The server is running out of disk space. Follow the runbook ""Disk full"" today.",سرور میں جگہ ختم ہو رہی ہے۔ آج ہی رن بک “Disk full” کے مطابق کام کریں۔,no
 push,alert.server_memory.title,Server memory almost full,سرور کی میموری تقریباً بھر گئی,no
 push,alert.server_memory.body,The server is running out of memory. The app may become slow. Follow the runbook.,سرور کی میموری ختم ہو رہی ہے۔ ایپ سست ہو سکتی ہے۔ رن بک کے مطابق کام کریں۔,no
+push,alert.server_cpu.title,The server is very busy,سرور پر بہت کام ہے,no
+push,alert.server_cpu.body,The server has had too much to do for a while. The app may become slow. Follow the runbook.,سرور پر کچھ دیر سے بہت زیادہ کام ہے۔ ایپ سست ہو سکتی ہے۔ رن بک کے مطابق کام کریں۔,no
 push,alert.server_service.title,A server part keeps failing,سرور کا ایک حصہ بار بار رک رہا ہے,no
 push,alert.server_service.body,"A part of the server keeps stopping, or a server task failed. Follow the runbook.",سرور کا کوئی حصہ بار بار بند ہو رہا ہے یا سرور کا کوئی کام ناکام ہوا۔ رن بک کے مطابق کام کریں۔,no
+push,alert.server_login.title,Somebody logged in to the server,کسی نے سرور میں لاگ ان کیا,no
+push,alert.server_login.body,"Was it you? Then there is nothing to do. If not, follow the runbook ""The server is gone, or someone was inside it"" now.","کیا یہ آپ تھے؟ تو کچھ کرنے کی ضرورت نہیں۔ اگر نہیں، تو ابھی رن بک “The server is gone, or someone was inside it” کے مطابق کام کریں۔",no
 push,alert.super_passkey_removed.title,Passkey removed from a Super Admin account,سپر ایڈمن اکاؤنٹ سے پاس کی ہٹائی گئی,no
 push,alert.super_passkey_removed.body,"A passkey was just removed from a Super Admin account. If nobody you know did this, open Settings and check Super Admins now.",ابھی ایک سپر ایڈمن اکاؤنٹ سے پاس کی ہٹائی گئی۔ اگر یہ آپ کے کسی جاننے والے نے نہیں کیا تو ابھی سیٹنگز میں سپر ایڈمن دیکھیں۔,no
 push,alert.super_admin_locked.title,A Super Admin was locked out,ایک سپر ایڈمن کو بند کیا گیا,no

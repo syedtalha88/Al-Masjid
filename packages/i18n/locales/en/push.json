@@ -52,6 +52,14 @@
       "title": "A post was removed",
       "body": "A post from your masjid was removed by the app team. Open My Posts to see the reason."
     },
+    "ruqyah_removed": {
+      "title": "A Ruqyah entry was removed",
+      "body": "A Ruqyah entry of your masjid was removed by the app team. Open Ruqyah to see the reason."
+    },
+    "contact_removed": {
+      "title": "A contact was removed",
+      "body": "A contact of your masjid was removed by the app team. Open Masjid Profile to see the reason."
+    },
     "sla_50": {
       "title": "Half the time has passed",
       "body": "Something in Reports has used half of the time allowed to handle it. Open the dashboard."
@@ -80,6 +88,10 @@
       "title": "Background work is late",
       "body": "Notifications or scheduled work are running late. Open Stats; if it stays, see the runbook."
     },
+    "push_failing": {
+      "title": "Many notifications are not arriving",
+      "body": "In the last 24 hours, more than 1 in 10 notifications could not be delivered. Follow the runbook \"Notifications do not arrive\"."
+    },
     "server_disk": {
       "title": "Server disk almost full",
       "body": "The server is running out of disk space. Follow the runbook \"Disk full\" today."
@@ -88,9 +100,17 @@
       "title": "Server memory almost full",
       "body": "The server is running out of memory. The app may become slow. Follow the runbook."
     },
+    "server_cpu": {
+      "title": "The server is very busy",
+      "body": "The server has had too much to do for a while. The app may become slow. Follow the runbook."
+    },
     "server_service": {
       "title": "A server part keeps failing",
       "body": "A part of the server keeps stopping, or a server task failed. Follow the runbook."
+    },
+    "server_login": {
+      "title": "Somebody logged in to the server",
+      "body": "Was it you? Then there is nothing to do. If not, follow the runbook \"The server is gone, or someone was inside it\" now."
     },
     "super_passkey_removed": {
       "title": "Passkey removed from a Super Admin account",

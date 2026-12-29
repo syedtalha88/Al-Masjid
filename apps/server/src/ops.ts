@@ -2,20 +2,21 @@
 // container, so the host needs no credential:  docker exec <api-admin> /nodejs/bin/node dist/ops.mjs …
 //   jobs                 prints one code per problem with the background jobs, or `ok`; exit 0 / 1
 //   alert <server type>  the Super Admin's alert push (sent by the worker) and a Sentry report (e-mail); exit 0, or 75
-//                        when only Sentry could be told (Redis or the worker is away), or 1 when nobody could
+//                        when only Sentry could be told (Redis or the worker is away), or 1 when nobody could;
+//                        2 for a type this release does not know
 // Prints fixed codes only. An alert is a fixed type, never free text from the host.
 import { alertService, createJobQueues, createLogger, QUEUE_PREFIX, readJobProblems } from '@mc/api';
 import { loadServerEnv } from '@mc/shared/env';
 import { Redis } from 'ioredis';
 
 import { WORKER_HEARTBEAT_KEY } from './heartbeat.ts';
-import { ALERT_EXIT, handOverAlert, parseOpsCommand } from './ops-command.ts';
+import { ALERT_EXIT, handOverAlert, parseOpsCommand, SERVER_ALERT_TYPES } from './ops-command.ts';
 import { startServerSentry } from './sentry.ts';
 
 const command = parseOpsCommand(process.argv.slice(2));
 if (!command) {
-  process.stderr.write('usage: ops.mjs jobs | alert <server_disk|server_memory|server_service>\n');
-  process.exit(2);
+  process.stderr.write(`usage: ops.mjs jobs | alert <${SERVER_ALERT_TYPES.join('|')}>\n`);
+  process.exit(2); // watch.sh reads 2 as "this release does not know that alert yet"
 }
 
 const env = loadServerEnv('api-admin', process.env);

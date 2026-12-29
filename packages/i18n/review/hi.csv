@@ -1895,12 +1895,18 @@ push,alert.cloudinary_90.title,Media storage 90% used,मीडिया स्�
 push,alert.cloudinary_90.body,This month's Cloudinary credits are 90% used. Photos and voice notes may stop soon. Check Stats now.,इस महीने के Cloudinary क्रेडिट 90% इस्तेमाल हो चुके हैं। फ़ोटो और वॉइस नोट जल्द रुक सकते हैं। अभी आँकड़े देखें।,no
 push,alert.jobs_late.title,Background work is late,पीछे का काम देर से चल रहा है,no
 push,alert.jobs_late.body,"Notifications or scheduled work are running late. Open Stats; if it stays, see the runbook.",सूचनाएँ या तय समय के काम देर से चल रहे हैं। आँकड़े खोलें; ठीक न हो तो रनबुक देखें।,no
+push,alert.push_failing.title,Many notifications are not arriving,बहुत-सी सूचनाएँ नहीं पहुँच रही हैं,no
+push,alert.push_failing.body,"In the last 24 hours, more than 1 in 10 notifications could not be delivered. Follow the runbook ""Notifications do not arrive"".",पिछले 24 घंटों में 10 में से 1 से ज़्यादा सूचनाएँ नहीं पहुँच सकीं। रनबुक “Notifications do not arrive” के अनुसार काम करें।,no
 push,alert.server_disk.title,Server disk almost full,सर्वर की डिस्क लगभग भर गई,no
 push,alert.server_disk.body,"The server is running out of disk space. Follow the runbook ""Disk full"" today.",सर्वर में जगह ख़त्म हो रही है। आज ही रनबुक “Disk full” के अनुसार काम करें।,no
 push,alert.server_memory.title,Server memory almost full,सर्वर की मेमोरी लगभग भर गई,no
 push,alert.server_memory.body,The server is running out of memory. The app may become slow. Follow the runbook.,सर्वर की मेमोरी ख़त्म हो रही है। ऐप धीमा हो सकता है। रनबुक के अनुसार काम करें।,no
+push,alert.server_cpu.title,The server is very busy,सर्वर पर बहुत काम है,no
+push,alert.server_cpu.body,The server has had too much to do for a while. The app may become slow. Follow the runbook.,सर्वर पर कुछ समय से बहुत ज़्यादा काम है। ऐप धीमा हो सकता है। रनबुक के अनुसार काम करें।,no
 push,alert.server_service.title,A server part keeps failing,सर्वर का एक हिस्सा बार-बार रुक रहा है,no
 push,alert.server_service.body,"A part of the server keeps stopping, or a server task failed. Follow the runbook.",सर्वर का कोई हिस्सा बार-बार बंद हो रहा है या कोई सर्वर काम विफल हुआ। रनबुक के अनुसार काम करें।,no
+push,alert.server_login.title,Somebody logged in to the server,किसी ने सर्वर में लॉग इन किया,no
+push,alert.server_login.body,"Was it you? Then there is nothing to do. If not, follow the runbook ""The server is gone, or someone was inside it"" now.","क्या यह आप थे? तो कुछ करने की ज़रूरत नहीं। अगर नहीं, तो अभी रनबुक “The server is gone, or someone was inside it” के अनुसार काम करें।",no
 push,alert.super_passkey_removed.title,Passkey removed from a Super Admin account,सुपर एडमिन खाते से पासकी हटाई गई,no
 push,alert.super_passkey_removed.body,"A passkey was just removed from a Super Admin account. If nobody you know did this, open Settings and check Super Admins now.","अभी एक सुपर एडमिन खाते से पासकी हटाई गई। अगर यह आपके किसी जानने वाले ने नहीं किया, तो अभी सेटिंग्स में सुपर एडमिन देखें।",no
 push,alert.super_admin_locked.title,A Super Admin was locked out,एक सुपर एडमिन को बंद किया गया,no

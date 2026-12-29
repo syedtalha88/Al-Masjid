@@ -200,6 +200,33 @@ describe('stats-snapshot (T8.10)', () => {
     await q().queue('payment-activate').obliterate({ force: true });
   });
 
+  it('says when too many of the day’s notifications failed; expired subscriptions and older jobs do not count', async () => {
+    const job = (createdAt: Date, counts: { sent: number; failed: number; pruned: number }) => ({
+      _id: newId(),
+      item_id: newId(),
+      masjid_id: ALPHA,
+      audience: 'all',
+      audience_targets: ['brothers', 'sisters', 'unspecified'],
+      status: 'completed',
+      targeted: counts.sent + counts.failed + counts.pruned,
+      bypass_quota: false,
+      created_at: createdAt,
+      ...counts,
+    });
+    const jobs = t().db.collection<{ _id: unknown }>('notification_jobs');
+    const before = await jobs.find({}).toArray();
+    await jobs.deleteMany({});
+    await jobs.insertMany(
+      [job(ago(2 * DAY), { sent: 0, failed: 900, pruned: 0 }), job(ago(HOUR), { sent: 95, failed: 5, pruned: 400 })],
+      { bypassDocumentValidation: true },
+    );
+    expect((await run()).pushFailing).toBe(false);
+    await jobs.insertOne(job(ago(HOUR), { sent: 0, failed: 20, pruned: 0 }), { bypassDocumentValidation: true });
+    expect((await run()).pushFailing).toBe(true);
+    await jobs.deleteMany({});
+    if (before.length > 0) await jobs.insertMany(before);
+  });
+
   it('Cloudinary: 70 % and 90 % alert once each as usage crosses them, keyed by month', async () => {
     raised.length = 0;
     usage = () => Promise.resolve({ usedPercent: 75, credits: { usage: 18.75, limit: 25 }, plan: 'Plus' });

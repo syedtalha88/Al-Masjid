@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # The server's own watch (04 §12.2 "Monitoring", PHASE_09 T9.5) — every 5 minutes by mc-watch.timer, as root.
-# It looks at three things and changes none of them:
+# It looks at five things and changes none of them:
 #   disk     a file system holding the system, Docker or the log archive is 85 % full, or 95 % (space or inodes)
 #   memory   less than 10 % of the memory is available
+#   cpu      over the last 15 minutes, more than 1.5 tasks per CPU were running or waiting (load average)
 #   service  a container is missing, stopped, unhealthy or keeps restarting; Docker does not answer; a deploy or
 #            log-archive run failed; no log archive for 3 hours (CERT-In)
+#   login    somebody logged in over SSH. News, not a problem: told in the run that sees it, several logins as one. Who and
+#            from where stays in the journal; neither this output nor the alert says it
 # A problem seen in two runs in a row is alerted through the app's own routes: `ops.mjs alert` inside a running api-admin
 # container (Super Admin push + Sentry e-mail) — so this script needs no credential and no new service — and again every
 # 24 hours while it lasts. Each problem (a disk, one service of one environment, a server task) counts on its own, so a
@@ -22,19 +25,22 @@ WATCH=$STATE_ROOT/watch
 ARCHIVE=${MC_LOG_ARCHIVE:-/var/log/masjid-connect/archive}
 DEPLOY_LOCK=${MC_LOCK_FILE:-/run/lock/masjid-connect-deploy.lock}
 MEMINFO=${MC_MEMINFO:-/proc/meminfo}
+LOADAVG=${MC_LOADAVG:-/proc/loadavg}
 DISK_MAX=85           # percent used
 DISK_CRITICAL=95      # percent used: a problem of its own, next to the first one
 MEMORY_MIN=10         # percent available
+LOAD_MAX=150          # percent: load average over 15 minutes per CPU (100 = every CPU busy, nothing waits)
 RESTARTS_PER_HOUR=3   # of one container
 REALERT_S=86400
-QUIET_S=3600          # after a problem has gone, or when only Sentry could be told
+QUIET_S=3600          # after a problem has gone, or when the push could not go out
 SENTRY_ONLY=75        # exit code of `ops.mjs alert`: Redis or the worker is away (apps/server/src/ops-command.ts)
+UNKNOWN_TYPE=2        # … of a release from before this type of alert
 
 umask 077
 mkdir -p "$WATCH"
 now=$(date +%s)
-declare -A details=([disk]='' [memory]='' [service]='') # lines "<key> TAB <what>"
-found() { details[$1]+="$2"$'\t'"$3"$'\n'; } # <disk|memory|service> <key: which problem> <what>
+declare -A details=([disk]='' [memory]='' [cpu]='' [service]='') # lines "<key> TAB <what>"
+found() { details[$1]+="$2"$'\t'"$3"$'\n'; } # <disk|memory|cpu|service> <key: which problem> <what>
 
 # --- Disk ---------------------------------------------------------------------------------------------------------
 full() { # <percent> <key> <what> <what, when almost full>
@@ -51,6 +57,10 @@ done < <(df --output=pcent,ipcent,target / /var/lib/docker "$ARCHIVE" 2>/dev/nul
 # --- Memory -------------------------------------------------------------------------------------------------------
 available=$(awk '$1 == "MemTotal:" {t = $2} $1 == "MemAvailable:" {a = $2} END {if (t > 0) print int(a * 100 / t)}' "$MEMINFO")
 if [ -n "$available" ] && [ "$available" -lt "$MEMORY_MIN" ]; then found memory memory "only $available% of the memory is available"; fi
+
+# --- CPU ----------------------------------------------------------------------------------------------------------
+load=$(awk -v cpus="$(nproc)" 'cpus > 0 && $3 ~ /^[0-9.]+$/ {print int($3 * 100 / cpus)}' "$LOADAVG")
+if [ -n "$load" ] && [ "$load" -gt "$LOAD_MAX" ]; then found cpu cpu "the load of the last 15 minutes is $load% of what the CPUs can do"; fi
 
 # --- Containers (not while a deploy replaces them) ----------------------------------------------------------------
 deploying() { [ -e "$DEPLOY_LOCK" ] && ! flock -n "$DEPLOY_LOCK" true; }
@@ -130,17 +140,19 @@ fi
 
 # --- Alerts -------------------------------------------------------------------------------------------------------
 hand_over() { # <type> — production's api-admin first; the first push that goes out is enough
-  local env id sentry_only=0
+  local env id sentry_only=0 unknown_type=0
   for env in production staging; do
     for id in $(docker ps -q --filter "$(label "project=mc-$env")" --filter "$(label service=api-admin)" 2>/dev/null); do
       timeout 40 docker exec "$id" /nodejs/bin/node dist/ops.mjs alert "server_$1" >/dev/null 2>&1
       case $? in
         0) return 0 ;;
         "$SENTRY_ONLY") sentry_only=1 && break ;; # Redis or the worker of this environment is away: its other containers say the same
+        "$UNKNOWN_TYPE") unknown_type=1 && break ;;
       esac
     done
   done
   [ "$sentry_only" -eq 0 ] || return "$SENTRY_ONLY"
+  [ "$unknown_type" -eq 0 ] || return "$UNKNOWN_TYPE"
   return 1
 }
 
@@ -190,6 +202,10 @@ review() { # <type> — compares what is wrong now with the run before, alerts, 
         quiet=$QUIET_S
         echo "watch: $type: only Sentry could be told, tried again in an hour (${due[*]})"
         ;;
+      "$UNKNOWN_TYPE") # server scripts newer than the app: the other alerts must go on
+        quiet=$QUIET_S
+        echo "watch: $type: no alert, the app's release does not know this one yet, tried again in an hour (${due[*]})"
+        ;;
       *)
         echo "watch: $type: NO ALERT could be sent (no api-admin container took it)" >&2
         rc=1
@@ -207,6 +223,55 @@ review() { # <type> — compares what is wrong now with the run before, alerts, 
     rm -f "$seen" "$problem"
   fi
 }
-for type in disk memory service; do review "$type"; done
+
+logins() { # SSH logins since the last run
+  local since lines count until
+  local seen=$WATCH/login.since      # up to when the journal was read (epoch)
+  local pending=$WATCH/login.pending # there is something to tell, not before this time (epoch)
+
+  since=$(cat "$seen" 2>/dev/null)
+  if ! [[ "$since" =~ ^[0-9]+$ ]] || [ "$since" -gt "$now" ]; then
+    echo "$now" >"$seen" # the first run (or the clock was set back): what was before is not news
+  # By name and not by unit: a login's process moves from ssh.service to its session while it writes the line. sshd-session
+  # writes it from OpenSSH 9.8 on. Only root's own lines count, so no other user can fake one.
+  elif lines=$(journalctl --quiet --no-pager -o cat -t sshd -t sshd-session \
+    --since "$(date -u -d "@$since" '+%Y-%m-%d %H:%M:%S UTC')" \
+    --until "$(date -u -d "@$now" '+%Y-%m-%d %H:%M:%S UTC')" _UID=0); then
+    count=$(grep -cE '^Accepted [^ ]+ for ' <<<"$lines")
+    if [ "$count" -gt 0 ]; then
+      echo "watch: login: $count new SSH login(s)"
+      echo 0 >"$pending"
+    fi
+    echo "$now" >"$seen"
+  else
+    echo "watch: login: the journal could not be read, the next run reads the same time again" >&2
+    rc=1
+  fi
+
+  until=$(cat "$pending" 2>/dev/null)
+  if ! [[ "$until" =~ ^[0-9]+$ ]] || [ "$until" -gt "$now" ]; then return 0; fi
+  hand_over login
+  case $? in
+    0)
+      rm -f "$pending"
+      echo "watch: login: the Super Admin was alerted"
+      ;;
+    "$SENTRY_ONLY")
+      echo $((now + QUIET_S)) >"$pending"
+      echo "watch: login: only Sentry could be told, tried again in an hour"
+      ;;
+    "$UNKNOWN_TYPE")
+      rm -f "$pending"
+      echo "watch: login: no alert, the app's release does not know this one yet"
+      ;;
+    *)
+      echo "watch: login: NO ALERT could be sent (no api-admin container took it)" >&2
+      rc=1
+      ;;
+  esac
+}
+
+for type in disk memory cpu service; do review "$type"; done
+logins
 touch "$WATCH/last-run"
 exit "$rc"

@@ -16,6 +16,7 @@ import {
   JobMonitorError,
   type JobProblem,
   MONITOR_CACHE_MS,
+  PUSH_REALERT_AFTER_S,
   readJobProblems,
   recordJobRun,
   RECOVERED_AFTER_S,
@@ -103,6 +104,17 @@ describe('readJobProblems', () => {
     await old.remove();
     expect(await problems(NOW)).toEqual([]);
     await recent.remove();
+  });
+
+  it('too many failed notifications: as the last hourly snapshot said', async () => {
+    await beat();
+    await startJobRuns(r(), prefix, NOW);
+    await recordJobRun(r(), prefix, 'stats-snapshot', NOW, { hour: 'x', ameensChanged: 0, pushFailing: true });
+    expect(await problems(NOW)).toEqual(['push_failing']);
+    await recordJobRun(r(), prefix, 'outbox-sweeper', NOW, { outboxOverdue: false }); // another job says nothing about it
+    expect(await problems(NOW)).toEqual(['push_failing']);
+    await recordJobRun(r(), prefix, 'stats-snapshot', NOW, { hour: 'x', ameensChanged: 0 }); // a worker from before F89
+    expect(await problems(NOW)).toEqual([]);
   });
 
   it('a prioritized job (routine CDN purge) counts as waiting too, next to a recent takedown purge', async () => {
@@ -243,6 +255,23 @@ describe('jobMonitor', () => {
     expect(await monitor.ok()).toBe(true);
     set(at(11));
     expect(await monitor.ok()).toBe(false);
+  });
+
+  it('failed notifications: an alert of their own, once a day, and the public yes/no stays green', async () => {
+    await beat();
+    await startJobRuns(r(), prefix, NOW);
+    await recordJobRun(r(), prefix, 'stats-snapshot', NOW, { pushFailing: true });
+    const { raised, groups, make, set } = setup();
+    const monitor = make();
+    expect(await monitor.ok()).toBe(true);
+    await times(ALERT_AFTER_CHECKS + 1, () => monitor.watch());
+    expect(raised).toEqual(['push_failing:super']);
+    expect(groups).toEqual([['jobs', 'push_failing', '2026-12-23']]);
+    expect(await r().ttl(marker('push_failing'))).toBeGreaterThan(PUSH_REALERT_AFTER_S - 60);
+
+    set(at(11)); // jobs are late as well: that alert has its own words
+    await times(ALERT_AFTER_CHECKS, () => monitor.watch());
+    expect(raised).toEqual(['push_failing:super', 'jobs_late:super']);
   });
 
   it('a dead worker is reported to Sentry, but raises no push it could only send after its return', async () => {

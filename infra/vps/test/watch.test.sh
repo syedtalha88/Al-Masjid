@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # watch.sh — what it notices, when it alerts and what it leaves for check.sh (PHASE_09 T9.5). Throw-away container (CI):
 #   docker run --rm -v "$PWD/infra/vps:/vps:ro" ubuntu:24.04 bash /vps/test/watch.test.sh
-# docker and df are stubs that read files; the memory figures come from a file too.
+# docker, df, nproc and journalctl are stubs that read files; the memory and load figures come from files too.
 # shellcheck disable=SC2016,SC2034 # check() conditions are single-quoted and eval'd after each run (they read got)
 set -uo pipefail
 
@@ -12,7 +12,8 @@ mkdir -p "$stub" "$state/staging" "$root/archive/day" "$root/etc" "$root/c"
 export STUB_DIR="$root"
 
 # $STUB_DIR/c/<id>: "<project> <service> <status> <health> <restarts>"; $STUB_DIR/exec-fails: no container takes alerts
-# (its content is the exit code of `ops.mjs alert`, default 1).
+# (its content is the exit code of `ops.mjs alert`, default 1); $STUB_DIR/old/<id>: an app from before server_cpu and
+# server_login, which answers those with its usage and exit 2 (apps/server/src/ops.ts).
 cat >"$stub/docker" <<'EOF'
 #!/usr/bin/env bash
 case "$1" in
@@ -45,6 +46,7 @@ case "$1" in
       code=$(cat "$STUB_DIR/exec-fails")
       exit "${code:-1}"
     fi
+    case "${*: -1}" in server_cpu | server_login) [ ! -e "$STUB_DIR/old/$2" ] || exit 2 ;; esac
     echo "$2 ${*:4}" >>"$STUB_DIR/alerts"
     ;;
 esac
@@ -52,6 +54,26 @@ EOF
 cat >"$stub/df" <<'EOF'
 #!/usr/bin/env bash
 cat "$STUB_DIR/df"
+EOF
+printf '#!/usr/bin/env bash\necho 2\n' >"$stub/nproc"
+# $STUB_DIR/journal: "<epoch> <identifier> <uid> <message>"
+cat >"$stub/journalctl" <<'EOF'
+#!/usr/bin/env bash
+[ ! -e "$STUB_DIR/journal-fails" ] || exit 1
+names=' ' uid=''
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -t) names+="$2 " && shift ;;
+    --since) since=$(date -d "$2" +%s) && shift ;;
+    --until) until=$(date -d "$2" +%s) && shift ;;
+    _UID=*) uid=${1#_UID=} ;;
+  esac
+  shift
+done
+while read -r at name by message; do
+  [[ "$names" == *" $name "* ]] && [ "$by" = "$uid" ] && [ "$at" -ge "$since" ] && [ "$at" -le "$until" ] && echo "$message"
+done <"$STUB_DIR/journal"
+exit 0
 EOF
 chmod +x "$stub"/*
 
@@ -61,12 +83,14 @@ check() { # <label> <condition>
 }
 run() {
   PATH="$stub:$PATH" MC_STATE_ROOT="$state" MC_ENV_ROOT="$root/etc" MC_LOG_ARCHIVE="$root/archive" \
-    MC_LOCK_FILE="$root/deploy.lock" MC_MEMINFO="$root/meminfo" bash /vps/watch.sh >"$root/out" 2>&1
+    MC_LOCK_FILE="$root/deploy.lock" MC_MEMINFO="$root/meminfo" MC_LOADAVG="$root/loadavg" bash /vps/watch.sh >"$root/out" 2>&1
   got=$?
 }
 fine() { # everything as it should be, nothing remembered
   find "$root/c" "$state/watch" "$state/failures" -type f -delete 2>/dev/null
-  rm -f "$root/exec-fails" "$root/docker-down"
+  rm -rf "$root/exec-fails" "$root/docker-down" "$root/journal-fails" "$root/old"
+  : >"$root/journal"
+  echo '0.40 0.30 0.20 1/300 4000' >"$root/loadavg"
   : >"$root/alerts"
   : >"$root/asked"
   printf 'Use%% IUse%% Mounted on\n 41%%   12%% /\n 41%%   12%% /\n' >"$root/df"
@@ -214,6 +238,64 @@ check "an hour later the push is tried again" '[ "$(alerts)" -eq 1 ]'
 
 fine; rm "$state/staging/releases.log"; find "$root/c" -type f -delete; run
 check "nothing deployed on this server: no containers expected" '[ "$got" -eq 0 ] && [ ! -e "$state/watch/service.problem" ]'
+
+# --- CPU, SSH logins (F89, DECISIONS #269) ---
+echo "2026-12-23T00:00:00Z abc def" >"$state/staging/releases.log"
+fine; echo '9.00 9.00 3.00 9/300 4000' >"$root/loadavg"; run; run
+check "2 CPUs with 3 tasks over 15 minutes, and a short peak: no alarm" '[ ! -e "$state/watch/cpu.problem" ] && [ "$(alerts)" -eq 0 ]'
+echo '0.10 0.10 3.12 9/300 4000' >"$root/loadavg"; run
+check "3.12 tasks: noted at once, not alerted yet" 'grep -q "is 156% of" "$state/watch/cpu.problem" && [ "$(alerts)" -eq 0 ]'
+run; run
+check "still so: one alert" '[ "$got" -eq 0 ] && [ "$(cat "$root/alerts")" = "s-api-admin dist/ops.mjs alert server_cpu" ]'
+later 86400 cpu; run
+check "and again after a day" '[ "$(alerts)" -eq 2 ]'
+
+login() { # <seconds ago> [identifier] [uid] [message]
+  echo "$(($(date +%s) - $1)) ${2:-sshd} ${3:-0} ${4:-Accepted publickey for somebody from 192.0.2.7 port 50000 ssh2: ED25519 SHA256:x}" >>"$root/journal"
+}
+last_run() { echo $(($(date +%s) - $1)) >"$state/watch/login.since"; } # <seconds ago>
+fine; login 100; run
+check "the first run says nothing about older logins" '[ "$got" -eq 0 ] && [ "$(alerts)" -eq 0 ] && [ -s "$state/watch/login.since" ]'
+last_run 300; run
+check "a login since the last run: alerted at once" '[ "$got" -eq 0 ] && [ "$(cat "$root/alerts")" = "s-api-admin dist/ops.mjs alert server_login" ]'
+check "the output names nobody and no address" '! grep -qE "somebody|192\.0\.2" "$root/out"'
+check "a login is no problem for check.sh" '! ls "$state"/watch/*.problem 2>/dev/null'
+run
+check "told once" '[ "$(alerts)" -eq 1 ]'
+last_run 90; login 60 sshd-session; login 50; run
+check "the next logins, minutes later: one more alert for both" '[ "$(alerts)" -eq 2 ] && grep -q "2 new SSH login" "$root/out"'
+fine; last_run 300
+login 60 sshd 0 "Failed password for somebody from 192.0.2.7 port 1 ssh2"
+login 60 sshd 0 "Connection closed by invalid user Accepted publickey for x from 192.0.2.7 port 1 [preauth]"
+login 60 sshd 0 "Accepted key ED25519 SHA256:x found at /home/somebody/.ssh/authorized_keys:1"
+login 60 sshd 1000; login 60 other 0; run
+check "failed logins, other lines, other users and other programs are no login" '[ "$got" -eq 0 ] && [ "$(alerts)" -eq 0 ]'
+
+fine; last_run 300; login 60; touch "$root/journal-fails"; run
+check "journal not readable: the run fails" '[ "$got" -eq 1 ] && [ "$(alerts)" -eq 0 ]'
+rm "$root/journal-fails"; run
+check "and the next one finds the login" '[ "$got" -eq 0 ] && [ "$(alerts)" -eq 1 ]'
+fine; last_run 300; login 60; touch "$root/exec-fails"; run
+check "nobody takes the alert: the run fails" '[ "$got" -eq 1 ] && grep -q "login: NO ALERT" "$root/out"'
+echo 75 >"$root/exec-fails"; run; run
+check "then only Sentry: not asked again in every run" '[ "$got" -eq 0 ] && [ "$(wc -l <"$root/asked")" -eq 2 ]'
+rm "$root/exec-fails"; echo 1 >"$state/watch/login.pending"; run; run
+check "an hour later the push goes out, once" '[ "$(alerts)" -eq 1 ] && [ ! -e "$state/watch/login.pending" ]'
+
+# New server scripts, an app from before these two alerts.
+fine; mkdir "$root/old"; touch "$root/old/s-api-admin"; echo '9 9 9 9/300 4000' >"$root/loadavg"
+printf 'MemTotal: 4000000 kB\nMemAvailable: 300000 kB\n' >"$root/meminfo"; last_run 300; login 60; run; run
+check "an older app: the alerts it knows still go out, and the run does not fail" \
+  '[ "$got" -eq 0 ] && [ "$(cat "$root/alerts")" = "s-api-admin dist/ops.mjs alert server_memory" ] && ! grep -q "NO ALERT" "$root/out"'
+run
+check "it is not asked in every run" '[ "$(wc -l <"$root/asked")" -eq 3 ]'
+rm "$root/old/s-api-admin"; later 3601 cpu; run
+check "after the app's update the CPU alert goes out" '[ "$(alerts)" -eq 2 ] && grep -q "server_cpu" "$root/alerts"'
+fine; mkdir -p "$root/old" "$state/production"; cp "$state/staging/releases.log" "$state/production/releases.log"
+for svc in web api-public api-admin worker redis; do echo "mc-production $svc running healthy 0" >"$root/c/p-$svc"; done
+touch "$root/old/p-api-admin"; last_run 300; login 60; run
+check "production older than staging: staging's app takes it" '[ "$(cat "$root/alerts")" = "s-api-admin dist/ops.mjs alert server_login" ]'
+rm -r "$state/production"
 
 echo "== $failures failure(s)"
 [ "$failures" -eq 0 ]

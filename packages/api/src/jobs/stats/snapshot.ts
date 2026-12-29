@@ -2,7 +2,8 @@
 // (`stats_snapshots`, read by the Super Admin's Stats screen), recomputes each masjid's Ameens of the last 7 days, adds
 // the job queues' backlog and lag, and reads Cloudinary's monthly usage — alerting the Super Admin when it crosses 70 %
 // or 90 % since the previous snapshot (once a month per threshold; the alert's job id is the month too). Cloudinary and
-// queue trouble never fails the run: the snapshot is written without them (logged).
+// queue trouble never fails the run: the snapshot is written without them (logged). Its answer also says whether too many
+// of the day's notifications failed; api-admin's job monitor alerts (queue/monitor.ts, DECISIONS #269).
 import { type DbHandle, systemScope } from '@mc/db';
 import {
   type CloudinaryStats,
@@ -24,6 +25,15 @@ export const CLOUDINARY_THRESHOLDS = [70, 90] as const;
 type Threshold = (typeof CLOUDINARY_THRESHOLDS)[number];
 /** One fixed-words alert per threshold. */
 const ALERT = { 70: 'cloudinary_70', 90: 'cloudinary_90' } as const satisfies Record<Threshold, string>;
+
+/** Fewer sends than this in 24 hours say nothing: one phone more or less would decide. */
+export const PUSH_MIN_SENDS = 50;
+/** At least this share of the sends must arrive at the push services (04 §13). */
+export const PUSH_MIN_SUCCESS_PERCENT = 90;
+
+/** Whether too many sends failed. Expired subscriptions are neither `sent` nor `failed`: cleaning them up is normal. */
+export const pushFailing = ({ sent, failed }: { readonly sent: number; readonly failed: number }): boolean =>
+  sent + failed >= PUSH_MIN_SENDS && sent * 100 < (sent + failed) * PUSH_MIN_SUCCESS_PERCENT;
 
 export interface StatsSnapshotDeps {
   readonly db: DbHandle;
@@ -65,10 +75,10 @@ export async function queueStats(queues: JobQueues, now: Date): Promise<QueueSta
 export const crossedThresholds = (previous: number | undefined, current: number): readonly Threshold[] =>
   CLOUDINARY_THRESHOLDS.filter((t) => current >= t && (previous === undefined || previous < t));
 
-/** One run. @returns the snapshot's hour and how many masjids' Ameen counts changed. */
+/** One run. @returns the snapshot's hour, how many masjids' Ameen counts changed, and {@link pushFailing} of the day. */
 export async function processStatsSnapshot(
   deps: StatsSnapshotDeps,
-): Promise<{ readonly hour: string; readonly ameensChanged: number }> {
+): Promise<{ readonly hour: string; readonly ameensChanged: number; readonly pushFailing: boolean }> {
   const scope = systemScope();
   const now = deps.clock.now();
   const previous = await latestSnapshotForSystem(deps.db, scope);
@@ -103,5 +113,5 @@ export async function processStatsSnapshot(
     }
   }
   deps.logger.info({ hour, ameensChanged }, 'stats snapshot written');
-  return { hour, ameensChanged };
+  return { hour, ameensChanged, pushFailing: pushFailing(counts.push24h) };
 }

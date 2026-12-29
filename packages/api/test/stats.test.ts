@@ -4,7 +4,7 @@
 import type { StatsCounts, StatsSnapshot } from '@mc/db/state';
 import { describe, expect, it } from 'vitest';
 
-import { crossedThresholds } from '../src/jobs/stats/snapshot.ts';
+import { crossedThresholds, PUSH_MIN_SENDS, pushFailing } from '../src/jobs/stats/snapshot.ts';
 import { cloudinaryUsageReader, parseCloudinaryUsage } from '../src/media/usage.ts';
 import { statsOut } from '../src/routes/super-stats.ts';
 
@@ -84,6 +84,20 @@ const counts = (over: { active: number; devices: number; sent?: number; failed?:
   },
 });
 const snap = (iso: string, c: StatsCounts): StatsSnapshot => ({ hour: iso.slice(0, 13), at: new Date(iso), counts: c });
+
+describe('push success (F89)', () => {
+  it('below 90 % is failing; 90 % is not', () => {
+    expect(pushFailing({ sent: 89, failed: 11 })).toBe(true);
+    expect(pushFailing({ sent: 90, failed: 10 })).toBe(false);
+    expect(pushFailing({ sent: 0, failed: 500 })).toBe(true);
+  });
+
+  it('too few sends say nothing', () => {
+    expect(pushFailing({ sent: 0, failed: 0 })).toBe(false);
+    expect(pushFailing({ sent: 0, failed: PUSH_MIN_SENDS - 1 })).toBe(false);
+    expect(pushFailing({ sent: 0, failed: PUSH_MIN_SENDS })).toBe(true);
+  });
+});
 
 describe('statsOut', () => {
   it('before the first snapshot: nothing, no trend', () => {

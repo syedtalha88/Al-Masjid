@@ -12,7 +12,7 @@ import type { JobQueues } from './queues.ts';
 type Logger = ReturnType<typeof createLogger>;
 
 /** What is wrong, in fixed codes (logs, Sentry, `ops.mjs jobs` on the server — never on the public route). */
-export type JobProblem = 'worker_down' | 'outbox_overdue' | `late:${JobName}` | `backlog:${JobName}`;
+export type JobProblem = 'worker_down' | 'outbox_overdue' | 'push_failing' | `late:${JobName}` | `backlog:${JobName}`;
 
 /** The oldest waiting job of a queue may be this old. */
 export const BACKLOG_AFTER_MS = 15 * 60_000;
@@ -23,27 +23,34 @@ export const WATCH_INTERVAL_MS = 60_000;
 export const ALERT_AFTER_CHECKS = 5;
 /** A problem that stays is alerted again after this long. */
 export const REALERT_AFTER_S = 6 * 60 * 60;
+/** … but failed deliveries stay in their figure (the last 24 hours) for a day: one bad hour is one alert. */
+export const PUSH_REALERT_AFTER_S = 24 * 60 * 60;
 /** A problem that went away is new again this long after its first good check: one that comes and goes stays quiet. */
 export const RECOVERED_AFTER_S = 60 * 60;
 
 /**
  * Alerted, but not part of the public yes/no: the weekly counter check only reads, so nobody misses anything while it is
- * late — and a monitor that is red for days would hide a dead worker.
+ * late — and a monitor that is red for days would hide a dead worker. Failed deliveries stay in the figure for a day, so
+ * they are left out for the same reason.
  */
 const NOT_PUBLIC: ReadonlySet<JobProblem> = new Set<JobProblem>([
   'late:counters-reconcile',
   'backlog:counters-reconcile',
+  'push_failing',
 ]);
 /** Every code there is. */
 export const JOB_PROBLEMS: readonly JobProblem[] = [
   'worker_down',
   'outbox_overdue',
+  'push_failing',
   ...SCHEDULES.map(({ job }): JobProblem => `late:${job}`),
   ...JOB_NAMES.map((job): JobProblem => `backlog:${job}`),
 ];
 
 /** Hash field next to the jobs' own: '1' while the sweeper sees overdue outbox jobs. */
 const OUTBOX_FIELD = 'outbox-overdue';
+/** The same for `stats-snapshot`: '1' while too many notifications fail (jobs/stats/snapshot.ts `pushFailing`). */
+const PUSH_FIELD = 'push-failing';
 const runsKey = (prefix: string): string => `${prefix}:mc:job-runs`;
 /** One marker per problem, so a lasting small one never hides a new one. */
 const alertedKey = (prefix: string, problem: JobProblem): string => `${prefix}:mc:jobs-alerted:${problem}`;
@@ -57,7 +64,10 @@ export async function startJobRuns(redis: Redis, prefix: string, now: Date): Pro
   for (const { job } of SCHEDULES) await redis.hsetnx(runsKey(prefix), job, now.toISOString());
 }
 
-/** Records a scheduled job's success; the outbox sweeper's `result` also says whether push jobs are overdue. */
+/**
+ * Records a scheduled job's success; the outbox sweeper's `result` also says whether push jobs are overdue, the hourly
+ * snapshot's whether too many notifications fail.
+ */
 export async function recordJobRun(
   redis: Redis,
   prefix: string,
@@ -65,11 +75,13 @@ export async function recordJobRun(
   at: Date,
   result?: unknown,
 ): Promise<void> {
-  const overdue =
-    typeof result === 'object' && result !== null && 'outboxOverdue' in result && result.outboxOverdue === true;
+  const said = typeof result === 'object' && result !== null ? result : {};
+  const overdue = 'outboxOverdue' in said && said.outboxOverdue === true;
+  const failing = 'pushFailing' in said && said.pushFailing === true;
   await redis.hset(runsKey(prefix), {
     [job]: at.toISOString(),
     ...(job === 'outbox-sweeper' ? { [OUTBOX_FIELD]: overdue ? '1' : '0' } : {}),
+    ...(job === 'stats-snapshot' ? { [PUSH_FIELD]: failing ? '1' : '0' } : {}),
   });
 }
 
@@ -96,6 +108,7 @@ export async function readJobProblems(deps: JobMonitorDeps, now: Date): Promise<
     if (Number.isNaN(last) || now.getTime() - last > lateAfterMs) problems.push(`late:${job}`);
   }
   if (runs[OUTBOX_FIELD] === '1') problems.push('outbox_overdue');
+  if (runs[PUSH_FIELD] === '1') problems.push('push_failing');
   for (const name of JOB_NAMES) {
     // Ascending = the oldest of each state (pinned by stats-snapshot.int). Jobs with a priority wait in a state of their
     // own (routine CDN purges, queue/cdn.ts). Paused push jobs are `delayed`, so they never count.
@@ -111,7 +124,7 @@ export class JobMonitorError extends Error {
     super(
       problems.includes('worker_down')
         ? 'the worker is not running'
-        : `background jobs are late or piling up: ${problems.join(', ')}`,
+        : `background jobs need attention: ${problems.join(', ')}`,
     );
     this.name = 'JobMonitorError';
   }
@@ -128,7 +141,8 @@ export interface JobMonitor {
 
 /**
  * api-admin's monitor. Alerts go to the log, to Sentry (e-mail) and — while the worker that sends pushes is alive — to
- * the Super Admin's phones: once per problem and {@link REALERT_AFTER_S}, however many api-admin containers run.
+ * the Super Admin's phones: once per problem and {@link REALERT_AFTER_S} (failed deliveries:
+ * {@link PUSH_REALERT_AFTER_S}), however many api-admin containers run.
  *
  * @param now - injectable clock (tests).
  */
@@ -149,7 +163,8 @@ export function jobMonitor(
     if (problems.length === 0) return [];
     const transaction = deps.redis.multi();
     for (const problem of problems) {
-      transaction.set(alertedKey(deps.prefix, problem), at.toISOString(), 'EX', REALERT_AFTER_S, 'NX');
+      const quietS = problem === 'push_failing' ? PUSH_REALERT_AFTER_S : REALERT_AFTER_S;
+      transaction.set(alertedKey(deps.prefix, problem), at.toISOString(), 'EX', quietS, 'NX');
     }
     const replies = await transaction.exec();
     return problems.filter((_, i) => replies?.[i]?.[1] === 'OK');
@@ -179,7 +194,12 @@ export function jobMonitor(
       deps.report?.(new JobMonitorError(fresh), { group: ['jobs', ...fresh, at.toISOString().slice(0, 10)] });
       if (!fresh.includes('worker_down')) {
         const key = at.toISOString().slice(0, 16).replace(':', '-');
-        await deps.alerts.raise({ type: 'jobs_late', to: { kind: 'super' }, key });
+        if (fresh.includes('push_failing')) {
+          await deps.alerts.raise({ type: 'push_failing', to: { kind: 'super' }, key });
+        }
+        if (fresh.some((problem) => problem !== 'push_failing')) {
+          await deps.alerts.raise({ type: 'jobs_late', to: { kind: 'super' }, key });
+        }
       }
     } catch (error) {
       deps.logger.warn({ err: error }, 'job monitor could not read Redis');

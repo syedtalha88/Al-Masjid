@@ -1895,12 +1895,18 @@ push,alert.cloudinary_90.title,Media storage 90% used,మీడియా స్�
 push,alert.cloudinary_90.body,This month's Cloudinary credits are 90% used. Photos and voice notes may stop soon. Check Stats now.,"ఈ నెల Cloudinary క్రెడిట్లు 90% వాడబడ్డాయి. ఫోటోలు, వాయిస్ నోట్లు త్వరలో ఆగిపోవచ్చు. ఇప్పుడే గణాంకాలు చూడండి.",no
 push,alert.jobs_late.title,Background work is late,నేపథ్య పనులు ఆలస్యంగా నడుస్తున్నాయి,no
 push,alert.jobs_late.body,"Notifications or scheduled work are running late. Open Stats; if it stays, see the runbook.",నోటిఫికేషన్లు లేదా షెడ్యూల్ పనులు ఆలస్యం అవుతున్నాయి. గణాంకాలు తెరవండి; సరికాకపోతే రన్‌బుక్ చూడండి.,no
+push,alert.push_failing.title,Many notifications are not arriving,చాలా నోటిఫికేషన్లు చేరడం లేదు,no
+push,alert.push_failing.body,"In the last 24 hours, more than 1 in 10 notifications could not be delivered. Follow the runbook ""Notifications do not arrive"".",గత 24 గంటల్లో 10లో 1 కంటే ఎక్కువ నోటిఫికేషన్లు చేరలేదు. రన్‌బుక్ “Notifications do not arrive” ప్రకారం చేయండి.,no
 push,alert.server_disk.title,Server disk almost full,సర్వర్ డిస్క్ దాదాపు నిండింది,no
 push,alert.server_disk.body,"The server is running out of disk space. Follow the runbook ""Disk full"" today.",సర్వర్‌లో స్థలం అయిపోతోంది. ఈరోజే రన్‌బుక్ “Disk full” ప్రకారం చేయండి.,no
 push,alert.server_memory.title,Server memory almost full,సర్వర్ మెమరీ దాదాపు నిండింది,no
 push,alert.server_memory.body,The server is running out of memory. The app may become slow. Follow the runbook.,సర్వర్ మెమరీ అయిపోతోంది. యాప్ నెమ్మదించవచ్చు. రన్‌బుక్ ప్రకారం చేయండి.,no
+push,alert.server_cpu.title,The server is very busy,సర్వర్‌పై చాలా పని ఉంది,no
+push,alert.server_cpu.body,The server has had too much to do for a while. The app may become slow. Follow the runbook.,సర్వర్‌పై కొంతకాలంగా చాలా ఎక్కువ పని ఉంది. యాప్ నెమ్మదించవచ్చు. రన్‌బుక్ ప్రకారం చేయండి.,no
 push,alert.server_service.title,A server part keeps failing,సర్వర్‌లో ఒక భాగం పదే పదే ఆగుతోంది,no
 push,alert.server_service.body,"A part of the server keeps stopping, or a server task failed. Follow the runbook.",సర్వర్‌లో ఒక భాగం పదే పదే ఆగుతోంది లేదా ఒక సర్వర్ పని విఫలమైంది. రన్‌బుక్ ప్రకారం చేయండి.,no
+push,alert.server_login.title,Somebody logged in to the server,ఎవరో సర్వర్‌లోకి లాగిన్ అయ్యారు,no
+push,alert.server_login.body,"Was it you? Then there is nothing to do. If not, follow the runbook ""The server is gone, or someone was inside it"" now.","అది మీరేనా? అయితే ఏమీ చేయనక్కర్లేదు. కాకపోతే, ఇప్పుడే రన్‌బుక్ “The server is gone, or someone was inside it” ప్రకారం చేయండి.",no
 push,alert.super_passkey_removed.title,Passkey removed from a Super Admin account,సూపర్ అడ్మిన్ ఖాతా నుండి పాస్‌కీ తొలగించబడింది,no
 push,alert.super_passkey_removed.body,"A passkey was just removed from a Super Admin account. If nobody you know did this, open Settings and check Super Admins now.","ఇప్పుడే ఒక సూపర్ అడ్మిన్ ఖాతా నుండి పాస్‌కీ తొలగించబడింది. మీకు తెలిసినవారు ఇది చేయకపోతే, ఇప్పుడే సెట్టింగ్‌లలో సూపర్ అడ్మిన్‌లను చూడండి.",no
 push,alert.super_admin_locked.title,A Super Admin was locked out,ఒక సూపర్ అడ్మిన్ నిలిపివేయబడ్డారు,no

@@ -33,6 +33,13 @@ describe('ops.mjs arguments (T9.5)', () => {
     }
   });
 
+  it('knows every alert a server with older scripts sends, and refuses what it does not know (F89)', () => {
+    for (const type of ['server_disk', 'server_memory', 'server_service']) {
+      expect(parseOpsCommand(['alert', type]), type).not.toBeNull();
+    }
+    expect(parseOpsCommand(['alert', 'server_from_a_later_release'])).toBeNull(); // exit 2: watch.sh goes on without it
+  });
+
   it('tells the host whether the push, only Sentry or nobody took the alert', () => {
     expect(alertExit(true, false)).toBe(0);
     expect(alertExit(true, true)).toBe(0);

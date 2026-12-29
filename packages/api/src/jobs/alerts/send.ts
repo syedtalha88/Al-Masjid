@@ -45,6 +45,8 @@ const ALERT_PATH: Readonly<Record<AdminAlertPayload['type'], string>> = {
   report_urgent: '/super/reports',
   report_autohide: '/super/reports',
   item_removed: '/posts',
+  ruqyah_removed: '/ruqyah',
+  contact_removed: '/profile',
   sla_50: '/super',
   sla_80: '/super',
   sla_100: '/super',
@@ -52,9 +54,12 @@ const ALERT_PATH: Readonly<Record<AdminAlertPayload['type'], string>> = {
   cloudinary_70: '/super/stats',
   cloudinary_90: '/super/stats',
   jobs_late: '/super/stats',
+  push_failing: '/super/stats',
   server_disk: '/super',
   server_memory: '/super',
+  server_cpu: '/super',
   server_service: '/super',
+  server_login: '/super',
 };
 
 /** Alerts live four hours at the push service and always arrive at once. */
