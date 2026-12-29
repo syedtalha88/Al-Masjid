@@ -56,7 +56,9 @@ jobs:
 
       - name: Server image (runtime target — no test hooks)
         run: |
-          docker buildx build --push --provenance=false \
+          # The registry sometimes drops an upload ("unknown blob", 29 Dec 2026). The build is cached: a retry only uploads.
+          retry() { "$@" || { sleep 20 && "$@"; } || { sleep 60 && "$@"; }; }
+          retry docker buildx build --push --provenance=false \
             -f infra/docker/server.Dockerfile --target runtime \
             --build-arg RELEASE="$RELEASE" \
             --label org.opencontainers.image.source="https://github.com/${GITHUB_REPOSITORY}" \
@@ -82,7 +84,9 @@ jobs:
           VITE_PUBLIC_SENTRY_DSN: ${{ vars.VITE_PUBLIC_SENTRY_DSN }}
           VITE_PUBLIC_SHOWCASE: 'true' # staging only: /_dev/showcase for the owner's checks (DECISIONS #58)
         run: |
-          docker buildx build --push --provenance=false \
+          # The registry sometimes drops an upload ("unknown blob", 29 Dec 2026). The build is cached: a retry only uploads.
+          retry() { "$@" || { sleep 20 && "$@"; } || { sleep 60 && "$@"; }; }
+          retry docker buildx build --push --provenance=false \
             -f infra/docker/caddy.Dockerfile --target runtime \
             --build-arg RELEASE="$RELEASE" \
             --build-arg VITE_PUBLIC_APP_ORIGIN --build-arg VITE_PUBLIC_MEDIA_ORIGIN \

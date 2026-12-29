@@ -77,7 +77,9 @@ jobs:
           VITE_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.VITE_PUBLIC_TURNSTILE_SITE_KEY }}
           VITE_PUBLIC_SENTRY_DSN: ${{ vars.VITE_PUBLIC_SENTRY_DSN }}
         run: |
-          docker buildx build --push --provenance=false \
+          # The registry sometimes drops an upload ("unknown blob", 29 Dec 2026). The build is cached: a retry only uploads.
+          retry() { "$@" || { sleep 20 && "$@"; } || { sleep 60 && "$@"; }; }
+          retry docker buildx build --push --provenance=false \
             -f infra/docker/caddy.Dockerfile --target runtime \
             --build-arg RELEASE="$RELEASE" \
             --build-arg VITE_PUBLIC_APP_ORIGIN --build-arg VITE_PUBLIC_MEDIA_ORIGIN \
