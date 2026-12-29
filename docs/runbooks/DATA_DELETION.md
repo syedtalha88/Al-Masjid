@@ -31,7 +31,7 @@ We don't know who they are: no name, no number, no account. So we **can't find**
 
 1. Which masjid? Phone it. Its admin removes the entry: **Needy people** → the person → **Remove**, or **Ilm contacts** → the person → remove.
 2. It disappears from the app at once. Private notes about a needy person are deleted 90 days later.
-3. The masjid doesn't answer within the 72 hours? You can't remove the single entry yourself (follow-up F83). **Suspend** ★ the masjid until it is gone.
+3. The masjid doesn't answer within the 72 hours? Take the entry down yourself: a contact with **Ruqyah and contacts**, a needy person with **Stop showing this UPI ID** → [TAKEDOWN_LEGAL_ORDER.md, part B](TAKEDOWN_LEGAL_ORDER.md#part-b--it-is-not-a-post). For an elder: **Suspend** ★ the masjid until it is gone.
 4. The person is named in a **post**: remove the post → [TAKEDOWN_LEGAL_ORDER.md, part A](TAKEDOWN_LEGAL_ORDER.md#part-a--remove-a-post), reason about personal information.
 
 ### A masjid admin

@@ -45,12 +45,19 @@ The post is kept hidden for 180 days as evidence. Don't try to delete it.
 
 ## Part B — it is not a post
 
-A masjid's name, prayer times, contact person, needy person, Ruqyah text or the masjid as a whole: there is **no single remove button** for these in Super Admin (follow-up F83).
+Everything starts at Super Admin → **Masjids** → the masjid.
 
-1. Fastest and always possible: **Masjids** → the masjid → **Suspend** ★ → write the reason. Everything of this masjid disappears.
-2. Then phone the masjid. Its admin removes the single thing (for example Needy people → the person → **Remove**).
-3. **Unsuspend** ★ when it is gone.
-4. Only the masjid's photo is the problem? Masjid → **Edit** → choose another photo.
+| What | What you do |
+|---|---|
+| Ruqyah text or recording, contact person | **Ruqyah and contacts** → find it → **Remove** ★ → reason. **It is final**: nobody can bring it back. It is kept hidden for 180 days as evidence |
+| Needy person | **UPI IDs shown to donors** → the person → **Stop showing this UPI ID** ★ → reason. The whole person disappears; only you can show them again |
+| Masjid's name or address | **Edit** → correct it |
+| Masjid's photo | Choose another photo on the masjid's page. The old one can no longer be opened by its link and is kept hidden for 180 days. An order that runs longer? Save a copy first |
+| Prayer times, chanda, anything else, or the whole masjid | **Suspend** ★ → write the reason. Everything of this masjid disappears. Phone the masjid, its admin changes the single thing, then **Unsuspend** ★ |
+
+- It says "the cached copy could not be cleared"? Tap **Clear the cache again** until it works.
+- An order about a needy person: tell the masjid not to close the person's entry. A closed one is deleted after 90 days.
+- An order about a Ruqyah entry or a contact: **choose the order when you remove it**. Then the record is kept while the order is open, also after 180 days. It can't be linked afterwards.
 
 ## Then, for an order
 
