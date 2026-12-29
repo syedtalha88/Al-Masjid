@@ -29,8 +29,10 @@ jobs:
     timeout-minutes: 40
     environment: production # owner approval required (Settings → Environments → production → Required reviewers)
     permissions:
-      contents: write # the production-current pre-release assets (DECISIONS #55)
+      contents: read
       packages: write
+    outputs:
+      manifest: ${{ steps.manifest.outputs.b64 }}
     steps:
       - name: Validate input
         env:
@@ -90,9 +92,37 @@ jobs:
           echo "WEB_DIGEST=$(node -p "require('./web.json')['containerimage.digest']")" >> "$GITHUB_ENV"
 
       - name: Release manifest
+        id: manifest
         env:
           ENVIRONMENT: production
-        run: node scripts/release-manifest.mjs
+        run: |
+          node scripts/release-manifest.mjs
+          echo "b64=$(base64 -w0 release-manifest.json)" >> "$GITHUB_OUTPUT"
+
+  # As on staging (S-L13; security review of Phase 9, L3): the build runs third-party package code and never shares a job
+  # with the signing key. No checkout here, no packages: write. The environment holds the key, so GitHub asks for a second
+  # approval.
+  sign:
+    name: Sign · publish the release manifest
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: write # the production-current pre-release assets (DECISIONS #55)
+    steps:
+      - name: Manifest from the build job, checked before signing
+        env:
+          MANIFEST_B64: ${{ needs.publish.outputs.manifest }}
+          INPUT_RELEASE: ${{ inputs.release }}
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo "::error::dispatch this workflow from main (got $GITHUB_REF)"; exit 1; }
+          printf '%s' "$MANIFEST_B64" | base64 -d > release-manifest.json
+          jq -e --arg sha "$INPUT_RELEASE" '
+            .environment == "production" and .release == $sha
+            and (.images.server | test("^ghcr[.]io/syedtalha88/al-masjid-server@sha256:[0-9a-f]{64}$"))
+            and (.images.web | test("^ghcr[.]io/syedtalha88/al-masjid-web@sha256:[0-9a-f]{64}$"))
+          ' release-manifest.json >/dev/null
 
       # DECISIONS #55: production has its own signing key (secret of the production environment, so it is only
       # usable after the owner approves this run). Without it the release stops here — production never runs an
@@ -111,11 +141,11 @@ jobs:
           printf '%s\n' "$RELEASE_SIGNING_KEY" >"$key"
           ssh-keygen -q -Y sign -f "$key" -n masjid-connect-release release-manifest.json
           rm -f "$key"
-          if ! gh release view production-current >/dev/null 2>&1; then
-            gh release create production-current --prerelease --title 'Production (current release)' \
+          if ! gh release view production-current --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create production-current --repo "$GITHUB_REPOSITORY" --prerelease --title 'Production (current release)' \
               --notes 'Signed release manifest the production server deploys (DECISIONS #55). Replaced on every release.'
           fi
-          gh release upload production-current release-manifest.json release-manifest.json.sig --clobber
+          gh release upload production-current release-manifest.json release-manifest.json.sig --repo "$GITHUB_REPOSITORY" --clobber
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-manifest-production

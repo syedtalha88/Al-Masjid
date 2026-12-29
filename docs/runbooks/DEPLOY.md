@@ -33,7 +33,7 @@ push to main ──► CI (5 checks) ──► all green? ──► "Release to 
 
 1. Check the change on staging (your phones, the testing guide).
 2. GitHub → **Actions** → **Deploy production** → **Run workflow** → paste the commit SHA that runs on staging.
-3. GitHub asks **you** to approve (Environments → `production` → required reviewer — guide check 0.17).
+3. GitHub asks **you** to approve (Environments → `production` → required reviewer — guide check 0.17). It asks **twice**: before building, and a few minutes later before signing. Without the second one nothing is released.
 4. The workflow re-uses the exact server image staging ran (same digest, never rebuilt), builds the production web
    image and writes the production manifest. The server picks it up within a minute, like staging.
 

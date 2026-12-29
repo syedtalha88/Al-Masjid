@@ -155,7 +155,7 @@ The settings of the whole domain are already right, because staging uses them ([
 
 ## Part 6 — first release 👥 (30 min)
 
-1. GitHub → **Actions** → **Deploy production** → **Run workflow** → the commit that runs on staging → **Approve**. ✅ The run is green.
+1. GitHub → **Actions** → **Deploy production** → **Run workflow** → the commit that runs on staging → **Approve**, and a few minutes later **Approve** again (building and signing are two steps). ✅ The run is green.
 2. On the server, look before anything starts:
 
    ```bash
