@@ -1399,8 +1399,9 @@ but not what an edit of a verified entry means, how large a file may be, or whet
   entry *says* (Arabic, translations, transliterations, reference, source, repeat, occasions) sends a verified entry
   back to `draft` and clears `verified_by/at` — published content must never show unverified words; tags and the dua
   category are metadata and keep the status. `kind` never changes (retire and re-import instead).
-- **Verify:** draft → verified, `verified_by` (the scholar/reviewer, 2–120 chars) + `verified_at`, audited. Not a ★
-  action: the step-up already guards the import, and verification is the Super Admin's careful per-entry review.
+- **Verify:** draft → verified, `verified_by` (the scholar/reviewer, 2–120 chars) + `verified_at`, audited. ★ since
+  29 Dec 2026, and so is an edit of what an entry says (#266); before, the step-up guarded only the import, and a stolen
+  session could change an imported draft and verify it.
 - **Retire:** draft or verified → retired (final). Items that used the entry keep their reference; the public view
   hides retired entries, so their library content disappears from bundles (02 `v_pub_library`).
 - `search_text` is recomputed by the data layer on every content change (DECISIONS #106).
@@ -2700,7 +2701,8 @@ T5.7 pass the 4-locale admin screenshots found two display bugs (Urdu amounts, a
   template (blood camp place); bayan title, speaker and description; special-date label, slot labels and note; contact
   name, role and topics; Ruqyah title, note and own text; the payee name of the masjid's own UPI details. A new field
   that followers read calls it too. Not checked: the library and notice templates (only the Super Admin writes them) and
-  what followers never see (change requests, notes on UPI requests). Texts stored before this are not re-checked: F121.)
+  what followers never see (change requests, notes on UPI requests). Texts stored before this are not re-checked: F121.
+  Notice templates are checked too since 29 Dec 2026: #266.)
   (26 Dec 2026, re-review, LOW: **the masjid's own names, area, city, state and address** are checked too, in
   `insertMasjid` and `updateMasjid`. Leaving them out was wrong: a public registration supplies them, and the name is the
   title of every push. A registration is still accepted with one; approving it is refused until the Super Admin corrects
@@ -2718,7 +2720,10 @@ T5.7 pass the 4-locale admin screenshots found two display bugs (Urdu amounts, a
   followed by a mail ending ("name@ybl.in"), a handle written in pieces or with "at", and a
   masjid name together with a post's text are not found; reports and moderation cover them. "Bayan 9pm@Masjid" stays
   refused, because "9pm@…" can be a real UPI ID and an unknown handle can't be told from a word; the error text now says
-  to write the word instead of "@". Bring the list up to date when F121 is done.)
+  to write the word instead of "@". Bring the list up to date when F121 is done.
+  **Accepted limit (29 Dec 2026, #266): a phone number alone stays allowed**, although UPI apps find a person by it. Every
+  notice may carry the number of the office, and a number to call can't be told from one to pay. IFSC codes and payment
+  links are refused since then.)
 - **L6** — the `v_pub_items` chanda filter fails closed (`type ≠ chanda_update OR chanda.visible = true`), same
   migration.
 - **Urdu amounts (T5.7 screenshots):** after Urdu words the bidi algorithm turned "₹12,500" into "12,500₹" and "25%"
@@ -5005,6 +5010,18 @@ Read-only review of both apps, the service workers, Caddy, the server scripts an
 - **L2 A draft could pass to the next admin** on a shared phone. Drafts belong to the person who wrote them; another login empties them.
 - **L3 Production releases were signed in the job that also builds.** Signing has a job of its own now, without the code and its packages. GitHub therefore asks for the owner's approval **twice** per production release (DEPLOY.md).
 - **Found by the review of the server half:** a phone whose alert key was being replaced lost its alerts if the app closed in between. The next opening finishes it.
+
+### #266 — End-of-phase security review: four findings fixed — ACCEPTED (Claude Code, 29 Dec 2026)
+- **M1 — the words every follower reads are ★.** A stolen Super Admin session could rewrite and verify a library entry, or change an active notice template, which also changes the notices already published. Now a step-up of the last 5 minutes is asked for by the route **and** by the state function (as in #257) when somebody verifies one entry, changes what an entry says (`libraryPatchNeedsStepUp`: everything but the tags and the dua category, also for a draft), activates a template, or changes the title, body or status of one that is not a draft (`templatePatchNeedsStepUp`). Editing a draft template stays without.
+  - Template titles and bodies go through the check of #160, in each language, also when a template stored before is activated.
+  - C8 and C9 ask for the step-up like every other ★ action. "Edit details" sends the count and the times of a dhikr only when they changed, so new tags alone need no step-up and no longer send a verified dhikr back to draft.
+  - Not ★: retiring a library entry. It only takes something away.
+- **M2 — deleted names and numbers leave the CDN.** Answers with `?v=` are kept for a year, so the old address still showed a deleted contact. The same merged purge as for needy people (`purgeMasjidSoon`, once per masjid in 10 seconds) now follows when a contact is changed or removed, any post is deleted or edited (also a bayan with its speaker, and a donation drive), a chanda week is saved again, and chanda is hidden. After **every** edit, not only when a dua request's name or its privacy changed: any text can name somebody, and one rule is easier to keep. Special dates and Ruqyah carry no names. A phone that loaded the old answer keeps it until its browser clears it; no server can reach that copy.
+- **L1 — the author is told.** The takedown read the post without `created_by`, so a community member never heard that their own post was removed (#253). Owners and editors always did.
+- **L3 (closes F114) — other ways to name a payee.** IFSC codes and links of payment services are refused in every text that goes through `refusePaymentDetails`, with the same error, whose text now names the IFSC code too.
+  - **IFSC:** four letters, a zero, six letters or digits, as a word of its own, also in small letters when a digit follows the zero, and with the digits of Hindi, Urdu, Arabic and Telugu. Not found: a code written with spaces or with the letter O for the zero; an account number alone, which is any number.
+  - **Links:** the addresses of Razorpay, Cashfree, Paytm, PhonePe, Instamojo, PayU, PayPal and Stripe for payment links, only with a path. Not in the list: fundraising sites and general link shorteners. Reports and moderation cover them.
+  - No false alarm in the 16,653 lines of our own texts and seed data. The log scrubber needs nothing new: UPI IDs and phone numbers were covered, an IFSC code is the public code of a branch, and links lose their query already.
 
 ### #267 — What of the follow-up list waits until after the launch — ACCEPTED (Claude Code, 29 Dec 2026; the owner may take any of them back)
 The owner wants Phase 9 closed fast, without leaving out planned features. These rows are polish, tests of tests, or need something that doesn't exist yet. None is a security, privacy or legal control.
