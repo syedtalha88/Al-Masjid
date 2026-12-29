@@ -44,12 +44,12 @@
 - [ ] Somebody notices when it is down: uptime monitor on the production addresses — waits for: O84
 - [ ] The server watches itself and sends alerts — built and tested in CI; on the server since 25 Dec 2026 (O83); alerts to your phone: O45
 - [ ] Known gaps in the alerts accepted (5xx rate, push success rate, SSH login, CPU) — F89
-- [ ] Urdu notices that start with a time show their words in the right order — F99
-- [ ] Reports: the language switch on a report card works — F106
-- [ ] Admins who need help see the support number — F78
-- [ ] While the database is down, admins see a read-only notice (T9.5 asks for it) — F88
-- [ ] Old versions are removed from the server, so its disk doesn't fill up — F87
-- [ ] Restart and rollback of the live app never refuse because staging got newer server scripts, or the way around it is practised — F102
+- [x] Urdu notices that start with a time show their words in the right order — F99
+- [x] Reports: the language switch on a report card works — F106
+- [x] Admins who need help see the support number — F78
+- [x] While the database is down, admins see a read-only notice (T9.5 asks for it) — F88
+- [ ] Old versions are removed from the server, so its disk doesn't fill up — F87: built, on the server with O114
+- [ ] Restart and rollback of the live app never refuse because staging got newer server scripts, or the way around it is practised — F102: built, on the server with O114
 - [ ] Database backup to any minute is on, for production — waits for: O85
 - [x] Restore tried with a local copy — [drill](reports/DRILL_2026-12-23_LOCAL_RESTORE.md)
 - [ ] Restore tried on Atlas — waits for: O86
@@ -67,7 +67,8 @@
 - [ ] Server rebuilt from nothing in a drill, with the time — waits for: O88
 - [ ] Alerts complete — F89
 - [ ] After a break-in: live data can be compared with a copy by command — F96
-- [ ] Tests and previews left over from Phase 8 — F105, F107, F108; automatic check that a removed post is gone — F76
+- [x] Tests and previews left over from Phase 8 — F105 (#263), F107, F108
+- [ ] Automatic check on staging that a removed post is gone — F76
 - [ ] HSTS preload: decided yes or no (hard to undo; not needed for the launch) — O106
 - [ ] **Signed by the owner:** date
 

@@ -3,6 +3,7 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
 import { expect, test } from '@mc/config/playwright';
+import type { Page } from '@playwright/test';
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader';
 
 import { ADMIN_URL } from '../../playwright.config.ts';
@@ -22,6 +23,46 @@ function pdfPages(pdf: Buffer): { readonly pages: number; readonly box: readonly
   const pages = (text.match(/\/Type\s*\/Page(?!s)/gu) ?? []).length;
   const box = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/u.exec(text);
   return { pages, box: box ? [Number(box[1]), Number(box[2])] : [] };
+}
+
+/** A text of exactly `length` letters. */
+const long = (words: string, length: number) => `${words} `.repeat(length).slice(0, length - 1) + words.slice(0, 1);
+
+/** Names and a place of `length` letters (at most 120 and 80, as many as a masjid may have). */
+const namesOf = (length: number) => ({
+  name: long('Test Masjid Example Colony', length),
+  nameI18n: {
+    hi: long('टेस्ट मस्जिद उदाहरण कॉलोनी', length),
+    ur: long('ٹیسٹ مسجد مثال کالونی', length),
+    te: long('టెస్ట్ మస్జిద్ ఉదాహరణ కాలనీ', length),
+  },
+  area: long('Test Area Example', Math.min(length, 80)),
+  city: long('Test City Example', Math.min(length, 80)),
+});
+
+/** The copy that prints, as the printer lays it out: parts that leave the sheet or run into the next one, and the QR in mm. */
+async function printedSheet(page: Page) {
+  await page.emulateMedia({ media: 'print' });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const result = await page.locator('[data-poster-print] [data-poster]').evaluate((sheet) => {
+    const paper = sheet.getBoundingClientRect();
+    const parts = [...(sheet.querySelector('[data-poster-content]')?.children ?? [])];
+    const boxes = parts.map((part) => part.getBoundingClientRect());
+    const wrong = boxes.flatMap((box, index) => {
+      const next = boxes[index + 1];
+      const outside = box.left < paper.left || box.right > paper.right || box.bottom > paper.bottom;
+      return outside || (next && box.bottom > next.top + 1) ? [parts[index]?.tagName ?? ''] : [];
+    });
+    const qr = sheet.querySelector('[data-poster-qr]')?.getBoundingClientRect().width ?? 0;
+    return {
+      parts: parts.length,
+      wrong,
+      qrMm: (qr / 96) * 25.4,
+      room: paper.bottom - (boxes.at(-1)?.bottom ?? 0),
+      heights: boxes.map((box) => Math.round(box.height)),
+    };
+  });
+  return result;
 }
 
 test.describe('QR poster (T8.8)', () => {
@@ -97,5 +138,40 @@ test.describe('QR poster (T8.8)', () => {
     expect(a5.pages).toBe(1);
     expect(a5.box[0]).toBeCloseTo(A5[0] ?? 0, 0);
     expect(a5.box[1]).toBeCloseTo(A5[1] ?? 0, 0);
+
+    // Nothing is cut off on paper, with the seed's names and with the longest ones of each type size (F105).
+    let length = 0;
+    await page.route(`**/api/super/masjids/${alpha.id}`, async (route) => {
+      const response = await route.fetch();
+      const json = (await response.json()) as { masjid: Record<string, unknown> };
+      if (length > 0) Object.assign(json.masjid, namesOf(length));
+      await route.fulfill({ response, json });
+    });
+    for (length of [0, 32, 64, 120]) {
+      const names = `names-${String(length)}`;
+      if (length > 0) await page.reload();
+      for (const [size, qrMm] of [
+        ['A5', 70],
+        ['A4', 100],
+      ] as const) {
+        await page
+          .getByRole('radio', { name: size })
+          .or(page.getByRole('tab', { name: size }))
+          .click();
+        await expect(
+          page.locator(`[data-poster="${size.toLowerCase()}"] [data-poster-steps] li`).first(),
+        ).toBeVisible();
+        const sheet = await printedSheet(page);
+        expect(sheet, `${names} ${size}: heights ${sheet.heights.join(' ')}, room ${String(sheet.room)}`).toMatchObject(
+          { parts: 6, wrong: [] },
+        );
+        expect(sheet.room, `${names} ${size}: free space at the bottom`).toBeGreaterThan(0);
+        expect(sheet.qrMm).toBeCloseTo(qrMm, 0);
+        await page
+          .locator('[data-poster-print] [data-poster]')
+          .screenshot({ path: test.info().outputPath(`print-${names}-${size}.png`) });
+        await page.emulateMedia({ media: 'screen' });
+      }
+    }
   });
 });

@@ -272,7 +272,7 @@ for (const locale of LOCALES) {
     });
 
     // PHASE_08 T8.11: the Super Admin screens of this phase in the admin's language (Chromium only — the passkey sign-in
-    // uses its virtual authenticator): C3 poster (print-sheet baselines → Phase 9, #182), C5 reports, C6 grievances, C7 legal
+    // uses its virtual authenticator): C3 poster and its printed sheets, C5 reports, C6 grievances, C7 legal
     // orders (empty in the fresh seed), C10 settings (kill switches, banners) and C12 stats (a fixed answer — the
     // snapshot job has integration tests).
     test(`super admin screens (${locale})`, async ({ page, browserName }) => {
@@ -299,6 +299,22 @@ for (const locale of LOCALES) {
       ] as const) {
         await page.goto(`${ADMIN_URL}${path}`);
         await shot(page, locale, `admin-${name}`);
+      }
+      // The printed sheets (F105). They look the same in every admin language, so one is enough.
+      if (locale !== 'en') return;
+      for (const size of ['A4', 'A5']) {
+        await page
+          .getByRole('radio', { name: size })
+          .or(page.getByRole('tab', { name: size }))
+          .click();
+        await expect(page.locator(`[data-poster="${size.toLowerCase()}"]`).first()).toBeVisible();
+        await page.emulateMedia({ media: 'print' });
+        await page.evaluate(() => document.fonts.ready.then(() => undefined));
+        await expect(page.locator('[data-poster-print] [data-poster]')).toHaveScreenshot(
+          [locale, `print-poster-${size.toLowerCase()}.png`],
+          OPTIONS,
+        );
+        await page.emulateMedia({ media: 'screen' });
       }
     });
 

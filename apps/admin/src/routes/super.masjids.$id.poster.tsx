@@ -26,27 +26,21 @@ const APP_ORIGIN = import.meta.env.VITE_PUBLIC_APP_ORIGIN;
 const RTL = new Set<Locale>(['ur']);
 
 /**
- * Print geometry (07 C3). Physical units on purpose — this is a printed sheet, not a screen (DECISIONS #177): the QR is
- * 10 cm on A4 (07 C3: ≥ 10 cm) and 7.2 cm on A5; type in points.
+ * Print geometry (07 C3). Physical units on purpose — this is a printed sheet, not a screen (DECISIONS #177). There is one
+ * layout, drawn for A4 with a QR of 10 cm (07 C3: ≥ 10 cm); A5 is the same sheet at 70 %, so its QR is 7 cm and what
+ * fits on A4 fits on A5.
  */
-const SHEET: Record<Size, { page: string; qr: string; name: string; code: string; pad: string; block: string }> = {
-  a4: {
-    page: 'w-[210mm] h-[297mm]',
-    qr: 'size-[100mm]',
-    name: 'text-[24pt]',
-    code: 'text-[26pt]',
-    pad: 'px-[12mm] py-[8mm] gap-[3mm]',
-    block: 'text-[10pt]',
-  },
-  a5: {
-    page: 'w-[148mm] h-[210mm]',
-    qr: 'size-[72mm]',
-    name: 'text-[18pt]',
-    code: 'text-[18pt]',
-    pad: 'px-[8mm] py-[6mm] gap-[2mm]',
-    block: 'text-[7pt]',
-  },
+const SHEET: Record<Size, { page: string; scale: string }> = {
+  a4: { page: 'w-[210mm] h-[297mm]', scale: '' },
+  a5: { page: 'w-[148mm] h-[210mm]', scale: '[zoom:0.7]' },
 };
+
+/** Type sizes by the longest name (each may have 120 letters), so that the steps and the footer always stay on the sheet. */
+function nameType(longest: number): { readonly name: string; readonly other: string; readonly place: string } {
+  if (longest <= 32) return { name: 'text-[24pt]', other: 'text-[13pt]', place: 'text-[11pt]' };
+  if (longest <= 64) return { name: 'text-[15pt]', other: 'text-[8pt]', place: 'text-[8pt]' };
+  return { name: 'text-[12pt]', other: 'text-[7pt]', place: 'text-[7pt]' };
+}
 
 /**
  * C3 Poster generator (07 C3, PHASE_08 T8.8): an A4 / A5 print page rendered by the browser (complex scripts shape
@@ -205,71 +199,85 @@ function PosterSheet({
     const name = masjid.nameI18n[locale];
     return name ? [{ locale, name }] : [];
   });
+  const type = nameType(Math.max(masjid.name.length, ...names.map(({ name }) => name.length)));
   const host = new URL(APP_ORIGIN).host;
   return (
+    // The sheet looks the same whatever language the admin app is in: its own language and direction.
     <article
       data-poster={size}
-      className={`${sheet.page} ${sheet.pad} flex shrink-0 flex-col items-center overflow-hidden bg-surface text-text`}
+      lang="en"
+      dir="ltr"
+      className={`${sheet.page} mc-preview flex shrink-0 items-center justify-center overflow-hidden bg-surface text-text`}
     >
-      <header className="flex items-center gap-[3mm] self-stretch">
-        {/* The brand mark as a vector (prints crisp; the musalli app's icon is another origin — CSP img-src). */}
-        <span className="flex size-[11mm] items-center justify-center rounded-full bg-primary-700 text-on-primary">
-          <MosqueIcon size={26} />
-        </span>
-        <span className="text-[14pt] font-bold text-primary-700">{BRAND.name}</span>
-      </header>
-      <div className="flex flex-col items-center gap-[1.5mm] text-center">
-        <h1 className={`${sheet.name} leading-[1.2] font-bold`}>{masjid.name}</h1>
-        {names.map(({ locale, name }) => (
-          <p
-            key={locale}
-            lang={locale}
-            dir={RTL.has(locale) ? 'rtl' : 'ltr'}
-            className="mc-preview text-[13pt] leading-normal font-semibold"
-          >
-            {name}
-          </p>
-        ))}
-        <p className="text-[11pt] text-text-secondary">{[masjid.area, masjid.city].filter(Boolean).join(', ')}</p>
-      </div>
-      <svg
-        viewBox={`0 0 ${String(side)} ${String(side)}`}
-        className={`${sheet.qr} shrink-0`}
-        role="img"
-        aria-label={displayCode(masjid.followCode)}
-        shapeRendering="crispEdges"
-        data-poster-qr
+      <div
+        data-poster-content
+        className={`${sheet.scale} flex h-[297mm] w-[210mm] shrink-0 flex-col items-center gap-[3mm] px-[12mm] py-[8mm]`}
       >
-        <rect width={side} height={side} className="fill-surface" />
-        <path
-          d={path}
-          fillRule="evenodd"
-          className="fill-text"
-          transform={`translate(${String(QR_QUIET_MODULES)} ${String(QR_QUIET_MODULES)})`}
-        />
-      </svg>
-      <p dir="ltr" className={`${sheet.code} font-bold tracking-[0.15em]`} data-poster-code>
-        {displayCode(masjid.followCode)}
-      </p>
-      <ul className={`grid grid-cols-2 gap-[3mm] self-stretch ${sheet.block}`}>
-        {LOCALES.map((locale) => (
-          <li
-            key={locale}
-            lang={locale}
-            dir={RTL.has(locale) ? 'rtl' : 'ltr'}
-            className="mc-preview rounded-sm border border-border px-[2.5mm] py-[1.5mm]"
-            data-poster-steps={locale}
-          >
-            <LocaleScope locale={locale} namespaces={['super']}>
-              {/* Never broken across lines, and kept left-to-right inside Urdu (word joiners around the hyphen — Nastaliq has no U+2011 glyph; isolate). */}
-              <Steps code={`${LRI}${displayCode(masjid.followCode).replace('-', `${WJ}-${WJ}`)}${PDI}`} />
-            </LocaleScope>
-          </li>
-        ))}
-      </ul>
-      <footer className="mt-auto flex flex-col items-center gap-[1mm] text-center text-[10pt] text-text-secondary">
-        <span dir="ltr">{host}</span>
-      </footer>
+        <header className="flex items-center gap-[3mm] self-stretch">
+          {/* The brand mark as a vector (prints crisp; the musalli app's icon is another origin — CSP img-src). */}
+          <span className="flex size-[11mm] items-center justify-center rounded-full bg-primary-700 text-on-primary">
+            <MosqueIcon size={26} />
+          </span>
+          <span className="text-[14pt] font-bold text-primary-700">{BRAND.name}</span>
+        </header>
+        <div className="flex flex-col items-center gap-[1.5mm] text-center">
+          <h1 className={`${type.name} leading-[1.2] font-bold`}>{masjid.name}</h1>
+          {/* Short names share a line; long ones take a line each. */}
+          <div className="flex flex-wrap items-center justify-center gap-x-[8mm]">
+            {names.map(({ locale, name }) => (
+              <p
+                key={locale}
+                lang={locale}
+                dir={RTL.has(locale) ? 'rtl' : 'ltr'}
+                className={`mc-preview ${type.other} leading-normal font-semibold`}
+              >
+                {name}
+              </p>
+            ))}
+          </div>
+          <p className={`${type.place} leading-[1.3] text-text-secondary`}>
+            {[masjid.area, masjid.city].filter(Boolean).join(', ')}
+          </p>
+        </div>
+        <svg
+          viewBox={`0 0 ${String(side)} ${String(side)}`}
+          className="size-[100mm] shrink-0"
+          role="img"
+          aria-label={displayCode(masjid.followCode)}
+          shapeRendering="crispEdges"
+          data-poster-qr
+        >
+          <rect width={side} height={side} className="fill-surface" />
+          <path
+            d={path}
+            fillRule="evenodd"
+            className="fill-text"
+            transform={`translate(${String(QR_QUIET_MODULES)} ${String(QR_QUIET_MODULES)})`}
+          />
+        </svg>
+        <p dir="ltr" className="text-[26pt] leading-[1.2] font-bold tracking-[0.15em]" data-poster-code>
+          {displayCode(masjid.followCode)}
+        </p>
+        <ul className="grid grid-cols-2 gap-[3mm] self-stretch text-[10pt]">
+          {LOCALES.map((locale) => (
+            <li
+              key={locale}
+              lang={locale}
+              dir={RTL.has(locale) ? 'rtl' : 'ltr'}
+              className="mc-preview rounded-sm border border-border px-[2.5mm] py-[1.5mm]"
+              data-poster-steps={locale}
+            >
+              <LocaleScope locale={locale} namespaces={['super']}>
+                {/* Never broken across lines, and kept left-to-right inside Urdu (word joiners around the hyphen — Nastaliq has no U+2011 glyph; isolate). */}
+                <Steps code={`${LRI}${displayCode(masjid.followCode).replace('-', `${WJ}-${WJ}`)}${PDI}`} />
+              </LocaleScope>
+            </li>
+          ))}
+        </ul>
+        <footer className="mt-auto flex flex-col items-center gap-[1mm] text-center text-[10pt] text-text-secondary">
+          <span dir="ltr">{host}</span>
+        </footer>
+      </div>
     </article>
   );
 }

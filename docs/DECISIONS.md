@@ -3215,7 +3215,7 @@ then records), existing post / needy-person retention tests (their own sessions 
 **Decision:** C3 is `/super/masjids/$id/poster` (Masjid detail → "QR poster"). The sheet is rendered by the browser
 (Hindi, Urdu, Telugu shape correctly) and printed or saved as PDF with the browser's print; "QR only" downloads SVG
 (`qrSvgText`, quiet zone, token colours) and PNG (`qrPng`, name + code caption). The QR is error correction **Q**
-(`qrMatrix(text, 'Q')`) of `<VITE_PUBLIC_APP_ORIGIN>/m/<CODE>`, 10 cm on A4 (07 C3: ≥ 10 cm), 7.2 cm on A5. Layout:
+(`qrMatrix(text, 'Q')`) of `<VITE_PUBLIC_APP_ORIGIN>/m/<CODE>`, 10 cm on A4 (07 C3: ≥ 10 cm), 7.2 cm on A5 (7 cm since #263). Layout:
 brand mark (a vector `MosqueIcon` — the musalli app's icon is another origin, which the admin CSP does not load), the
 masjid name in every script it has, area / city, QR, follow code, the 3 steps (camera → point → open and Follow, the
 code as an alternative inside step 2) with icons in all four languages (each block a `LocaleScope`, Urdu RTL, the
@@ -4984,3 +4984,16 @@ The service worker finds the open window and sends it the address. The app liste
 - **Handed over just after the first draw,** not in it: the navigator follows the history only from its own effect on, and an address pushed before that would change the URL and leave Home on the screen.
 - **The admin app has no such gap:** a tapped alert loads it afresh at its address (#256), also while it is starting; now in the e2e too.
 - *Rejected:* letting the worker load the app afresh as in the admin app (a running app would lose what is on the screen); keeping the tap in session storage (a reload would open the post again).
+
+### #263 — The QR poster has one layout; A5 is A4 at 70 % (F105) — ACCEPTED (Claude Code, 29 Dec 2026)
+The A5 sheet had a layout of its own whose content was higher than the paper (1091 px of 794), so the steps and the footer were cut off; A4 had no room left, and longer names pushed the footer off it.
+- **One layout, drawn for A4.** A5 shows it with `zoom: 0.7`: its QR is 7 cm (was 7.2), its small print 7 pt as before. What fits on A4 fits on A5.
+- **Short names in Hindi, Urdu and Telugu share a line.** Names over 32 and over 64 letters (the longest of the four counts) get smaller type; nothing is shortened.
+- **The sheet has its own language and direction**, so it prints the same from the Urdu admin app.
+- **Tests:** `poster.spec.ts` measures the printed copy with names of 32, 64 and 120 letters on both sizes: no part leaves the paper or runs into the next one. Pictures of both sheets are in the visual suite. The dashboard (C1) has no reference picture: its figures change with every run; `screens.spec.ts` opens it in four languages.
+
+### #264 — CI: three browser jobs beside each other (F115) — ACCEPTED (Claude Code, 29 Dec 2026)
+One job built everything and ran every browser test one after the other: 80 minutes, of which 64 were two steps.
+- **Now:** `build-e2e` (builds, budgets, image scans, Pixel 7, scan journey, motion, Lighthouse), `e2e-iphone` (iPhone 14, visual pictures), `e2e-admin` (test hooks, admin app, push). The same tests as before; a release to staging needs all three.
+- **The first job keeps its name**, because GitHub may ask for it by name. Shared steps are in `.github/actions/`.
+- The price: two more builds of the apps and images, a few machine minutes each.
