@@ -387,11 +387,20 @@ describe('new-login alert (D5f) — the quiet paths', () => {
   it('AN5: many logins in a row are one mail at once and one with the rest, to the address of that moment', async () => {
     const adminId = await adminWithEmail('alert.many@example.com');
     const mailHold = createMailHold();
+    let offered = 0;
+    const counted: typeof mailHold = {
+      ...mailHold,
+      offer: (key, event, send) => {
+        mailHold.offer(key, event, send);
+        offered += 1;
+      },
+    };
     const mailer = memoryMailer();
-    const alert = signInAlerter({ db: h(), keyRing, mailer, mailHold, logger: log.logger });
-    for (const device of ['Phone A', 'Phone B', 'Phone — C']) {
+    const alert = signInAlerter({ db: h(), keyRing, mailer, mailHold: counted, logger: log.logger });
+    for (const [i, device] of ['Phone A', 'Phone B', 'Phone — C'].entries()) {
       alert(adminId, clock.now(), device);
-      await settle();
+      // Each looks the address up in the background; a fixed wait let a slow machine swap two of them.
+      await expect.poll(() => offered, { timeout: 5000 }).toBe(i + 1);
     }
     await expect.poll(() => mailer.sent.length).toBe(1);
     // The thief sets their own address before the merged mail goes out: it still goes to the one from before.
