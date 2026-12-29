@@ -77,8 +77,13 @@ for (const locale of LOCALES) {
     await throughPrivacy(page, locale);
     const sheet = await openPrivacyText(page, locale.code);
     await capture(`onboarding-privacy-${locale.code}`);
-    // F110: a sheet with only text in it has nothing the keyboard could focus (the shared Sheet, not this text).
-    await expectAxeClean({ disableRules: ['scrollable-region-focusable'] });
+    // F110: only text in the sheet, longer than the sheet: Tab reaches it, so the keyboard can scroll it.
+    const text = sheet.locator('[data-sheet-scroll]');
+    await expect(async () => {
+      await page.keyboard.press('Tab');
+      await expect(text).toBeFocused({ timeout: 200 });
+    }).toPass({ timeout: 10_000 });
+    await expectAxeClean();
     await page.keyboard.press('Escape');
     await expect(sheet).toHaveCount(0);
     const registered = page.waitForResponse(

@@ -15,7 +15,7 @@ import { trackMotion } from '../motion/lite.ts';
 import { useMotionPrefs } from '../motion/MotionProvider.tsx';
 import { animateChannel, getChannel, holdLayer, initLayer, setChannel } from '../navigation/driver.ts';
 import { IconButton } from './Button.tsx';
-import { rememberOpener, useReturnFocus, wrapTab } from './focus.ts';
+import { reachScrollArea, rememberOpener, useReturnFocus, wrapTab } from './focus.ts';
 
 export type SheetSnap = 'content' | 'full';
 
@@ -307,6 +307,7 @@ export function Sheet({ open, onClose, title, snaps = ['content'], closeButton =
       data-closing={open ? undefined : ''}
       aria-labelledby={titleId}
       onKeyDown={(event) => {
+        if (event.key === 'Tab') reachScrollArea(scroller.current, titleId);
         wrapTab(event, dialog.current);
       }}
       onCancel={(event) => {
@@ -368,7 +369,11 @@ export function Sheet({ open, onClose, title, snaps = ['content'], closeButton =
             ) : null}
           </div>
         </div>
-        <div ref={scroller} data-sheet-scroll className="scroller min-h-0 flex-1 px-screen pb-4">
+        <div
+          ref={scroller}
+          data-sheet-scroll
+          className="scroller min-h-0 flex-1 px-screen pb-4 focus-visible:-outline-offset-2"
+        >
           {children}
         </div>
         {footer ? <div className="shrink-0 border-t border-border px-screen pt-3 pb-safe">{footer}</div> : null}

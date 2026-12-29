@@ -42,6 +42,24 @@ export function wrapTab(event: KeyboardEvent, container: HTMLElement | null): vo
   }
 }
 
+/**
+ * Text that is longer than its sheet and holds no control: Tab must be able to reach it, or the keyboard can't scroll it
+ * (F110). Decided when Tab is pressed, so touch users pay nothing and content that loaded late counts.
+ *
+ * @param area - the scrolling part of the sheet.
+ * @param titleId - names the area for screen readers.
+ */
+export function reachScrollArea(area: HTMLElement | null, titleId: string): void {
+  if (!area) return;
+  if (area.scrollHeight > area.clientHeight && !area.querySelector(TABBABLE)) {
+    area.tabIndex = 0;
+    area.setAttribute('role', 'region');
+    area.setAttribute('aria-labelledby', titleId);
+  } else if (area !== document.activeElement) {
+    for (const name of ['tabindex', 'role', 'aria-labelledby']) area.removeAttribute(name);
+  }
+}
+
 let pressed = false;
 
 /**

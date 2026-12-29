@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Dialog } from '../src/components/Dialog.tsx';
-import { focusTitle, restoreFocus } from '../src/components/focus.ts';
+import { focusTitle, reachScrollArea, restoreFocus } from '../src/components/focus.ts';
 import { Pager } from '../src/components/Pager.tsx';
 import { Sheet } from '../src/components/Sheet.tsx';
 import { YouTubeFacade } from '../src/content/VideoCard.tsx';
@@ -228,5 +228,44 @@ describe('controls that go away under the finger', () => {
     await renderUi(<YouTubeFacade title="Test bayan" thumbSrc={null} embedSrc="about:blank" offline={false} />);
     fireEvent.click(screen.getByRole('button'));
     expect(focused()?.tagName).toBe('IFRAME');
+  });
+});
+
+describe('reachScrollArea (F110)', () => {
+  const area = (html: string, content: number) => {
+    const node = document.createElement('div');
+    node.innerHTML = html;
+    Object.defineProperties(node, { scrollHeight: { value: content }, clientHeight: { value: 100 } });
+    document.body.append(node);
+    return node;
+  };
+
+  it('long text without a control becomes a named Tab stop; short text, or text with a control, does not', () => {
+    const long = area('<p>Text</p>', 500);
+    reachScrollArea(long, 'title');
+    expect([long.tabIndex, long.getAttribute('role'), long.getAttribute('aria-labelledby')]).toEqual([
+      0,
+      'region',
+      'title',
+    ]);
+    for (const other of [area('<p>Text</p>', 100), area('<button>Go</button>', 500)]) {
+      reachScrollArea(other, 'title');
+      expect(other.hasAttribute('tabindex')).toBe(false);
+    }
+    expect(() => {
+      reachScrollArea(null, 'title');
+    }).not.toThrow();
+  });
+
+  it('a control that appears later takes over, but never while the text has the focus', () => {
+    const node = area('<p>Text</p>', 500);
+    reachScrollArea(node, 'title');
+    node.focus();
+    node.append(document.createElement('button'));
+    reachScrollArea(node, 'title');
+    expect(node.tabIndex).toBe(0);
+    node.blur();
+    reachScrollArea(node, 'title');
+    expect(node.hasAttribute('role')).toBe(false);
   });
 });
