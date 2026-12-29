@@ -1,4 +1,5 @@
 import { useTranslation } from '@mc/i18n/react';
+import { DROPPED_TEMPLATES } from '@mc/i18n/template-args';
 import type { SuperTemplate } from '@mc/shared/contracts';
 import { Button, EmptyState, FreeText, ListRow, SkeletonText, Tag, type Tone, useToast } from '@mc/ui/components';
 import { MegaphoneIcon, PlusIcon, TemplateIcon } from '@mc/ui/icons';
@@ -34,7 +35,8 @@ function Templates() {
       toast.show({ message: errorText(error), tone: 'error' });
     },
   });
-  const rows = list.data?.templates ?? [];
+  // The dropped notices stay in the database for old posts; nobody is offered them any more (DECISIONS #252, F117).
+  const rows = (list.data?.templates ?? []).filter((template) => !DROPPED_TEMPLATES.has(template.key));
 
   return (
     <SuperFrame title={t('nav.templates')} section="templates">
