@@ -36,6 +36,16 @@ const recordingUrl = (entry: AdminRuqyahEntry) =>
  */
 function SectionsScreen() {
   const { t } = useTranslation('super');
+  return (
+    <SuperFrame title={t('sections.title')} section="masjids">
+      <Sections />
+    </SuperFrame>
+  );
+}
+
+/** The list and its ★ actions, inside SuperFrame, whose StepUpProvider `useStepUp` needs. */
+function Sections() {
+  const { t } = useTranslation('super');
   const { t: tc } = useTranslation();
   const { t: ta } = useTranslation('admin');
   const { params } = useScreen();
@@ -88,7 +98,7 @@ function SectionsScreen() {
   );
   const error = list.error ?? masjid.error;
   return (
-    <SuperFrame title={t('sections.title')} section="masjids">
+    <>
       {purgeLost ? (
         <Button
           className="mb-4"
@@ -163,6 +173,6 @@ function SectionsScreen() {
           if (target) remove.mutate({ ...target, removal });
         }}
       />
-    </SuperFrame>
+    </>
   );
 }

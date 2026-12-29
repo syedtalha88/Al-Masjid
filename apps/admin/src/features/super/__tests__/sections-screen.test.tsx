@@ -5,7 +5,7 @@
 import type { SuperSections } from '@mc/shared/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentType, Context, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Route } from '../../../routes/super.masjids.$id.sections.tsx';
@@ -14,6 +14,8 @@ import { superApi } from '../api/super-api.ts';
 
 const show = vi.hoisted(() => vi.fn());
 const run = vi.hoisted(() => vi.fn<(call: () => Promise<unknown>) => Promise<unknown>>());
+/** As in the app: only what SuperFrame holds has the step-up; the screen itself does not. */
+const InFrame = vi.hoisted(() => ({ context: null as Context<boolean> | null }));
 vi.mock('../api/super-api.ts', () => ({
   superApi: {
     masjid: () => Promise.resolve({ masjid: { name: 'Test Masjid' } }),
@@ -23,12 +25,21 @@ vi.mock('../api/super-api.ts', () => ({
   },
 }));
 vi.mock('../../auth/hooks/use-session.ts', () => ({ useErrorText: () => () => 'msg:error' }));
-vi.mock('../../auth/components/StepUpProvider.tsx', () => ({
-  StepUpCancelled: class extends Error {},
-  useStepUp: () => run,
-}));
+vi.mock('../../auth/components/StepUpProvider.tsx', async () => {
+  const { createContext, useContext } = await import('react');
+  const context = createContext(false);
+  InFrame.context = context;
+  return {
+    StepUpCancelled: class extends Error {},
+    useStepUp: () => {
+      if (!useContext(context)) throw new Error('useStepUp() outside SuperFrame');
+      return run;
+    },
+  };
+});
 vi.mock('../components/SuperFrame.tsx', () => ({
-  SuperFrame: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  SuperFrame: ({ children }: { children: ReactNode }) =>
+    InFrame.context ? <InFrame.context.Provider value>{children}</InFrame.context.Provider> : null,
 }));
 vi.mock('@mc/i18n/react', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@mc/ui/navigation', () => ({ useScreen: () => ({ params: { id: 'm1' } }) }));

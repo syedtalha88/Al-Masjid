@@ -141,7 +141,7 @@ test.describe('B7 dua request creator (T3.8)', () => {
 
       // Step 3: the illness duas of the library; a tap attaches one.
       await expect(admin).toHaveURL(`${ADMIN_URL}/dua/attach`);
-      await expect(admin.getByText('Step 3 of 4')).toBeVisible();
+      await expect(top.getByText('Step 3 of 4')).toBeVisible();
       await top.locator('[data-entry]').first().click();
 
       // Step 4: the musalli card — "a brother or sister", never the name; publish with notifications on.

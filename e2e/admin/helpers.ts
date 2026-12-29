@@ -150,6 +150,8 @@ export async function registerWithInvite(
   await beforeCreate?.();
   await page.getByRole('button', { name: label(locale, 'admin', 'invite.create') }).click();
   await expect(page.getByText(label(locale, 'admin', 'invite.done')).first()).toBeVisible();
+  // The done screen opens the home page by itself; a call into the page before that would be cut off.
+  await page.waitForURL(`${ADMIN_URL}/`);
 }
 
 export const me = (page: Page) => page.request.get(`${ADMIN_URL}/api/admin/auth/me`);
