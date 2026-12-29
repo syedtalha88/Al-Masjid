@@ -7,6 +7,7 @@ import { hashKey, type QueryClient, useQuery } from '@tanstack/react-query';
 import { createContext, use } from 'react';
 
 import { OUTAGE_KEY } from '../../outage/server-failed.ts';
+import { draftsBelongTo } from '../../publish/draft-store.ts';
 import { authApi } from '../api/auth-api.ts';
 import { METHODS_KEY } from './use-auth-methods.ts';
 
@@ -41,6 +42,7 @@ export function useMe() {
       // Somebody else now, e.g. logged in on another tab (one cookie for all tabs).
       const before = client.getQueryData<AdminMe>(ME_KEY);
       if (before !== undefined && before.admin.id !== me.admin.id) forgetScreens(client);
+      draftsBelongTo(me.admin.id);
       return me;
     },
     retry: (count, error) => !isSignedOut(error) && count < 2,

@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type * as MasjidApi from '../../home/api/masjid-api.ts';
 import { masjidApi } from '../../home/api/masjid-api.ts';
-import { createDraftStore } from '../draft-store.ts';
+import { createDraftStore, draftsBelongTo } from '../draft-store.ts';
 import { usePublishItem, useQuota } from '../use-publish.ts';
 
 vi.mock('../../home/api/masjid-api.ts', async (importOriginal) => ({
@@ -109,5 +109,22 @@ describe('createDraftStore', () => {
       one.set(null);
     });
     expect(result.current.one).toBeNull();
+  });
+
+  it('another admin on the same open page finds no draft; the same one keeps it after logging in again', () => {
+    const store = createDraftStore<{ n: number }>();
+    const { result } = renderHook(() => store.useDraft());
+    draftsBelongTo('admin-a');
+    act(() => {
+      store.set({ n: 1 });
+    });
+    act(() => {
+      draftsBelongTo('admin-a');
+    });
+    expect(result.current).toEqual({ n: 1 });
+    act(() => {
+      draftsBelongTo('admin-b');
+    });
+    expect(result.current).toBeNull();
   });
 });
