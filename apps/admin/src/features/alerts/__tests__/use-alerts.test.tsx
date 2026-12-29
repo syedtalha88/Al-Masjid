@@ -16,11 +16,13 @@ const removePush = vi.mocked(authApi.removePush);
 
 interface FakeSubscription {
   readonly endpoint: string;
+  readonly options: { applicationServerKey: ArrayBuffer | null };
   toJSON(): { endpoint: string; keys: { p256dh: string; auth: string } };
   unsubscribe: ReturnType<typeof vi.fn>;
 }
-const subscriptionFor = (endpoint: string): FakeSubscription => ({
+const subscriptionFor = (endpoint: string, key: ArrayBuffer | null = null): FakeSubscription => ({
   endpoint,
+  options: { applicationServerKey: key },
   toJSON: () => ({ endpoint, keys: { p256dh: 'P256DH', auth: 'AUTH' } }),
   unsubscribe: vi.fn(() => {
     current = null;
@@ -188,6 +190,27 @@ describe('refreshAlertSubscription / stopAlertsOnSignOut', () => {
     expect(subscription.unsubscribe).toHaveBeenCalled();
     await stopAlertsOnSignOut(); // nothing left: no call
     expect(removePush).toHaveBeenCalledTimes(1);
+  });
+
+  it('a subscription made with an old VAPID key is replaced on app open, one with our key is kept (F93)', async () => {
+    installBrowser();
+    permission = 'granted';
+    vi.stubEnv('VITE_PUBLIC_VAPID_PUBLIC_KEY', '-_8B'); // base64url of the bytes 251, 255, 1
+    const ours = subscriptionFor('https://fcm.googleapis.com/fcm/send/ours', new Uint8Array([251, 255, 1]).buffer);
+    current = ours;
+    await refreshAlertSubscription();
+    expect(ours.unsubscribe).not.toHaveBeenCalled();
+    expect(savePush).toHaveBeenLastCalledWith(expect.objectContaining({ endpoint: ours.endpoint }));
+
+    const old = subscriptionFor('https://fcm.googleapis.com/fcm/send/old', new Uint8Array([1, 2, 3]).buffer);
+    current = old;
+    await refreshAlertSubscription();
+    expect(old.unsubscribe).toHaveBeenCalledOnce();
+    expect(pushManager.subscribe).toHaveBeenLastCalledWith({ userVisibleOnly: true, applicationServerKey: '-_8B' });
+    expect(savePush).toHaveBeenLastCalledWith(
+      expect.objectContaining({ endpoint: expect.stringContaining('/admin-') as string }),
+    );
+    vi.unstubAllEnvs();
   });
 
   it('signing out never waits for a service worker that is still installing, nor fails without one', async () => {

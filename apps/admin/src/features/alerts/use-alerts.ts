@@ -29,6 +29,22 @@ const bodyOf = (subscription: PushSubscription) => {
   return { endpoint: json.endpoint, keys: { p256dh, auth } };
 };
 
+/** Was the subscription made with today's key? After a new VAPID key the old one receives nothing any more (F93). */
+function madeWithOurKey(subscription: PushSubscription): boolean {
+  const key = subscription.options.applicationServerKey;
+  if (!key) return true; // not reported (older browsers): assume ours
+  const text = btoa(String.fromCharCode(...new Uint8Array(key)));
+  return text.replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '') === vapidKey().replaceAll('=', '');
+}
+
+/** This phone's subscription, made again when it belongs to an old key. */
+async function currentSubscription(manager: PushManager): Promise<PushSubscription | null> {
+  const existing = await manager.getSubscription();
+  if (!existing || madeWithOurKey(existing)) return existing;
+  await existing.unsubscribe();
+  return manager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey() });
+}
+
 /** Sends the subscription; another admin's endpoint on this browser → a fresh subscription, sent once. */
 async function send(subscription: PushSubscription): Promise<void> {
   try {
@@ -57,7 +73,7 @@ async function statusNow(): Promise<AlertStatus> {
 /** Re-sends an existing subscription after sign-in / on app open (never prompts). */
 export async function refreshAlertSubscription(): Promise<void> {
   if (!supported() || Notification.permission !== 'granted') return;
-  const subscription = await (await readyPushManager()).getSubscription();
+  const subscription = await currentSubscription(await readyPushManager());
   if (subscription) await send(subscription);
 }
 
@@ -120,7 +136,7 @@ export function useAlerts() {
       if (permission !== 'granted') return;
       const pushManager = await readyPushManager();
       const subscription =
-        (await pushManager.getSubscription()) ??
+        (await currentSubscription(pushManager)) ??
         (await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey() }));
       await send(subscription);
     });
