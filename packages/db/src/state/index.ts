@@ -203,6 +203,7 @@ export {
   restorePaymentProfile,
   stopPaymentProfile,
 } from './payment.ts';
+export { findPaymentTexts, type PaymentText } from './payment-texts.ts';
 export { type MasjidProfilePatch, requestMasjidChange, setMasjidPhotoBySuper, updateMasjidProfile } from './profile.ts';
 export {
   enqueueNotification,

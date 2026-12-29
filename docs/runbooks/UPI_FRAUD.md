@@ -65,3 +65,22 @@ Both UPI IDs, payee names, who asked, who approved, when it was live from and un
 - Committee: at once, by phone. Lawyer: the same day.
 - **CERT-In within 6 hours** if a stranger got into an account or a system to do it: [INCIDENT.md, step 7](INCIDENT.md#steps). A dispute inside the committee is
   not a cyber incident; see the owner document, D6.
+
+## Once before the launch: look for UPI IDs in old texts
+
+A text with a UPI ID, an IFSC code or a payment link is refused when somebody saves it. Texts saved before December 2026 were never checked (F121). This lists them. It only reads, and it prints the place, never the text.
+
+On the server, first `sudo -i`, then copy the whole block (`<commit>` = the version that is running; for the live app write `production` instead of `staging`):
+
+```bash
+cd "$(mktemp -d)" && git clone --quiet https://github.com/syedtalha88/Al-Masjid.git . && git checkout --quiet --detach <commit>
+NODE=$(grep -oE 'node:[0-9][^ ]+' infra/docker/server.Dockerfile | head -n 1)
+docker run --rm -v "$PWD:/w" -w /w -e COREPACK_ENABLE_DOWNLOAD_PROMPT=0 "$NODE" sh -c 'corepack enable && pnpm install --frozen-lockfile --ignore-scripts --filter . --filter "@mc/db..."'
+docker run --rm -v "$PWD:/w:ro" -w /w --env-file /etc/masjid-connect/staging/worker.env "$NODE" node scripts/find-payment-texts.ts
+```
+
+- Good: the last line says `0 of … documents name a payee`. Type `exit`.
+- Lines above it, for example `v_pub_items … (masjid …): body`? Send them to Claude Code: it says which post of which masjid that is. The masjid takes the UPI ID out, or you remove the post. Then run the last line again.
+- `did not finish`: nothing is known. Call Claude Code.
+
+🧪 Tried on a PC with the test database. Never tried on the server.

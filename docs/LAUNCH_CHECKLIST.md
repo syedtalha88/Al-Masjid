@@ -51,7 +51,7 @@
 - [ ] Old versions are removed from the server, so its disk doesn't fill up — F87: built, on the server with O114
 - [ ] Restart and rollback of the live app never refuse because staging got newer server scripts, or the way around it is practised — F102: built, on the server with O114
 - [x] Whole code reviewed for security, findings fixed — #265, #266
-- [ ] Stored texts checked once for UPI IDs that don't belong to the masjid — F121
+- [ ] Stored texts checked once for UPI IDs that don't belong to the masjid — waits for: O115
 - [ ] Database backup to any minute is on, for production — waits for: O85
 - [x] Restore tried with a local copy — [drill](reports/DRILL_2026-12-23_LOCAL_RESTORE.md)
 - [ ] Restore tried on Atlas — waits for: O86
