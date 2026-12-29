@@ -39,7 +39,7 @@
 ### A3. The app works and somebody watches
 
 - [x] Phases 00, 01 and 02 accepted by the owner — [reports](reports/)
-- [ ] Phases 03 to 08 tested by the owner on real phones — waits for: O25, O26, O28, O29, O38, O49 to O51, O54, O56 to O58
+- [ ] Phases 03 to 08 tested by the owner on real phones — waits for: O26, O28, O29, O38, O49 to O51, O54, O56 to O58
 - [ ] Errors reach you: Sentry with e-mail — waits for: O6, O52
 - [ ] Somebody notices when it is down: uptime monitor on the production addresses — waits for: O84
 - [ ] The server watches itself and sends alerts — built and tested in CI; on the server since 25 Dec 2026 (O83); alerts to your phone: O45
@@ -50,6 +50,8 @@
 - [x] While the database is down, admins see a read-only notice (T9.5 asks for it) — F88
 - [ ] Old versions are removed from the server, so its disk doesn't fill up — F87: built, on the server with O114
 - [ ] Restart and rollback of the live app never refuse because staging got newer server scripts, or the way around it is practised — F102: built, on the server with O114
+- [x] Whole code reviewed for security, findings fixed — #265, #266
+- [ ] Stored texts checked once for UPI IDs that don't belong to the masjid — F121
 - [ ] Database backup to any minute is on, for production — waits for: O85
 - [x] Restore tried with a local copy — [drill](reports/DRILL_2026-12-23_LOCAL_RESTORE.md)
 - [ ] Restore tried on Atlas — waits for: O86

@@ -52,7 +52,7 @@
 | Area | Status | How it is met | Evidence |
 |---|---|---|---|
 | CSP, Trusted Types, no inline script | ✅ | 04 §7 policy from Caddy + `helmet`. e2e fails on any `securitypolicyviolation` | `packages/config/src/playwright/fixtures.ts`, Caddyfile tests `infra/caddy/test` |
-| Other headers (HSTS, XFO, CORP/COOP, Permissions-Policy, nosniff) | ⏳ | Set on every origin. Checked in CI on the built stack; the nightly run against staging was red from 23 Oct to 24 Dec 2026 and proved nothing in that time (F104). A+ grades on **production** origins and HSTS `preload` wait for T9.6 (#29) | `.github/workflows` nightly; §18 |
+| Other headers (HSTS, XFO, CORP/COOP, Permissions-Policy, nosniff) | ⏳ | Set on every origin. Checked in CI on the built stack; checked every night on staging too (red from 23 Oct to 24 Dec 2026, F104; green since 26 Dec). A+ grades on **production** origins and HSTS `preload` wait for T9.6 (#29) | `.github/workflows` nightly; §18 |
 | Cookies | ✅ | `__Host-mc_sess`, `Secure; HttpOnly; SameSite=Strict; Path=/` | `packages/api/test/admin-auth.int.test.ts`, `auth-units.test.ts` |
 | CSRF | ✅ | SameSite=Strict + `Origin` check + `X-MC-CSRF` on every unsafe admin request; preflight → 403; no CORS | `admin-auth.int`, `app.test.ts` |
 | Third-party content | ✅ / ❗ | Turnstile (app only), YouTube iframe after tap (facade). `sandbox` on the bayan iframe waits for a real-device playback check (**F72**, owner device pass #183) | `e2e/app/bayans.spec.ts` |
@@ -95,7 +95,7 @@
 | Four layers (#20) | ✅ | API service checks → policy layer (tenant filters, hidden fields, write allow-lists) → MongoDB users with least-privilege custom roles + views → matrix and privilege tests | db `policy.int` (49 namespaces × 6 scopes × 4 operations), `privileges.int`, `tenant isolation` |
 | IDOR | ✅ | Ids from the URL re-resolved under the caller's scope. Other tenants get the same 404 as unknown ids | every `*-routes.int` "another masjid's admin gets 404" |
 | Field-level | ✅ | Admins can't change quotas, status, verification, counters, versions (allow-lists). Private fields (`private_enc`, `phone_enc`) are hidden from every generic read. Repositories read only through `scoped()` (**lint `mc/db-repos`, #189**) | `policy.int`, `packages/config/test/lint-rules.test.ts` |
-| Credential split per process | ⏳ | Boot assertions refuse forbidden env per process. Staging `--verify-roles` 17/17 PASS (14 Dec 2026, O59). Re-run after **O60** and on production (T9.6) | `docs/reports/evidence/PHASE_08_O59_verify-roles_2026-12-14.txt` |
+| Credential split per process | ⏳ | Boot assertions refuse forbidden env per process. Staging `--verify-roles` all PASS after the last role change (O68, 19 Dec 2026). Left: production (O105) | `docs/reports/evidence/PHASE_08_O59_verify-roles_2026-12-14.txt` |
 
 ## V9 Self-contained tokens — ➖
 No JWT or other self-contained token is issued or accepted. The only JWT is the outbound VAPID `Authorization` the
@@ -129,7 +129,7 @@ Corrected 24 Dec 2026: written before masjid admins could sign in with Google (#
 | Secrets | ✅ | Never in repo, images or logs. gitleaks in pre-commit and CI. CI greps built bundles | lefthook config, CI `secrets` job |
 | Hardening | ⏳ | `check.sh` (106+ checks) PASS on staging. Production run in T9.6 | `docs/reports/evidence/PHASE_01_T1.12_check-sh_2026-10-22.txt` |
 | Containers | ✅ | Non-root, `read_only`, `cap_drop: ALL`, `no-new-privileges`, no `docker.sock`, digests pinned, Trivy fails on high/critical | `infra/compose/docker-compose.vps.yml`, `check.sh`, CI Trivy |
-| Secret rotation | ⏳ | Rotation of DB user passwords exercised for real on staging (O36 / O43 / O59 — `atlas-users.sh` rotates all four with zero data loss). Redis ACL rotation dry run and the runbook come with T9.5 | owner steps O59; T9.5 |
+| Secret rotation | ⏳ | Rotation of DB user passwords exercised for real on staging (O36 / O43 / O59 — `atlas-users.sh` rotates all four with zero data loss). The runbook is written ([KEY_ROTATION](../runbooks/KEY_ROTATION.md)). Left: the Redis dry run on staging | O91 |
 
 ## V14 Data protection
 | Area | Status | How it is met | Evidence |

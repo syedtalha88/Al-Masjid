@@ -4997,3 +4997,26 @@ One job built everything and ran every browser test one after the other: 80 minu
 - **Now:** `build-e2e` (builds, budgets, image scans, Pixel 7, scan journey, motion, Lighthouse), `e2e-iphone` (iPhone 14, visual pictures), `e2e-admin` (test hooks, admin app, push). The same tests as before; a release to staging needs all three.
 - **The first job keeps its name**, because GitHub may ask for it by name. Shared steps are in `.github/actions/`.
 - The price: two more builds of the apps and images, a few machine minutes each.
+
+### #265 — Security review of the whole code, apps and releases (T9.1) — ACCEPTED (Claude Code, 29 Dec 2026)
+Read-only review of both apps, the service workers, Caddy, the server scripts and CI. No HIGH, 1 MEDIUM, 3 LOW; all confirmed in the code and fixed.
+- **M1 "Clear all data" left the addresses of followed masjids on the phone:** the caches went, but the service worker's own list of cached files (IndexedDB) stayed. Its records of the personal caches go too now (unit test, and a browser test that reads the list).
+- **L1** The same button closes the notifications that are still in the tray.
+- **L2 A draft could pass to the next admin** on a shared phone. Drafts belong to the person who wrote them; another login empties them.
+- **L3 Production releases were signed in the job that also builds.** Signing has a job of its own now, without the code and its packages. GitHub therefore asks for the owner's approval **twice** per production release (DEPLOY.md).
+- **Found by the review of the server half:** a phone whose alert key was being replaced lost its alerts if the app closed in between. The next opening finishes it.
+
+### #267 — What of the follow-up list waits until after the launch — ACCEPTED (Claude Code, 29 Dec 2026; the owner may take any of them back)
+The owner wants Phase 9 closed fast, without leaving out planned features. These rows are polish, tests of tests, or need something that doesn't exist yet. None is a security, privacy or legal control.
+- **Motion extras, "progressive" in 08:** a card's picture growing into the masjid page (F44), the same for a bayan (F71), rows appearing one after the other (F97), the upload ring and the pulse after publishing (F50). They work against the budget of "opening a masjid", which is at its limit (F98).
+- **Admin comfort:** a banner "N new messages" (F57; push and My Posts say it already), a better "also used here" for UPI IDs (F91).
+- **Tests only:** F59, F75, F100, F101. **Under 1 kB of start code:** F43.
+- **Need the live app or a real phone:** F96 (with O86), F103 (first production release), F118 (needs an installed Android app), F112 (first decide where a post's language comes from).
+- **Node 26 (F1):** Node 24 gets security fixes until April 2028. A new major version just before the pilot adds risk and gives users nothing.
+- **Closed:** F18, the demo screens are gone; `/demo/:n` stays as the navigator tests' page.
+
+### #268 — The first visit loads in one wave (F42) — ACCEPTED (Claude Code, 29 Dec 2026)
+On staging a first visit took about 3.3 s in Lighthouse (budget 2.5), because files waited for each other: main code → language files and motion code → the first screen with 17 files.
+- **`/boot.js` names them all**, so they load beside the main code: language files and motion code on every start, onboarding only while no service worker controls the page. The build finds the file names itself and fails when one is missing.
+- **Still open:** the admin app asks the server who is logged in before it shows anything, one round trip more. Painting the last screen from the phone first would show a masjid's data to somebody whose login has ended. *Rejected.*
+- The nightly run on staging stays report-only; the measured figures are in [PERF_T9.3](reports/PERF_T9.3.md).

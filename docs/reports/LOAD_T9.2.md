@@ -11,7 +11,7 @@ the version storm). The cause was in our app and its settings, not in this PC, a
 | --- | --- |
 | p95 of the API ≤ 150 ms on cache misses | **Met at the agreed sizes:** read mix 39 ms (repeat: 22 ms), version storm 7 ms, origin misses 9 ms. Not met at 300 cache misses a second while the API restarts, see "Limits found" |
 | Error rate < 0.1 % | **Met:** 0 failed of about 98,000 requests in the ten tests |
-| MongoDB connections below the pool and tier limits | **Partly.** All processes together had at most 67 open. But at 300 requests/s each copy of the public API opened all 20 connections of its pool. At 50/s it stayed below. A pool of 40 did not make it faster (OPEN, DECISIONS #235) |
+| MongoDB connections below the pool and tier limits | **Partly.** All processes together had at most 67 open. But at 300 requests/s each copy of the public API opened all 20 connections of its pool. At 50/s it stayed below. A pool of 40 did not make it faster (accepted, DECISIONS #235, 25 Dec 2026) |
 | (f) Resilience: no lost notification, no 5xx burst over 30 s | **Met:** five disturbances, 0 lost. No failed request on 23 Dec; the API restart *with* notifications (24 Dec) has no request figures, see below |
 | Plans of the 10 hottest queries | **Met:** every one uses an index, none reads more documents than it needs |
 

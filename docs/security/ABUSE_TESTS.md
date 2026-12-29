@@ -34,7 +34,7 @@
 | A1 | 53 recorded requests of a masjid admin on another masjid's path; 34 Super Admin requests as a masjid admin | 53 × 404 `MASJID_NOT_FOUND`; 34 × 403 |
 | A2 | A real passkey login in the browser, then the same `/login/verify` body again | first 204, then 401 `PASSKEY_FAILED` |
 | A3 | Cookie with one character changed; without `__Host-`; a write without `Origin` and CSRF header; a write from another origin | 401, 401, 403, 403 |
-| A4 | 20 MB of JSON to each API; broken uploads | JSON: 413 both times. **Broken or dropped uploads could disturb the admin API (MEDIUM): fixed** 5bda974b, b16c7d8d, a100c1e5, now tested automatically (#247). On staging with the next deploy; details can follow after it |
+| A4 | 20 MB of JSON to each API; broken uploads | JSON: 413 both times. **Broken or dropped uploads could disturb the admin API (MEDIUM): fixed** 5bda974b, b16c7d8d, a100c1e5, now tested automatically (#247). On staging since 25 Dec 2026 |
 | A5 | `[$ne]`, `[$gt]`, `$where` in queries; `{"$gt":""}`, `{"$where":…}` and a key with a dot in bodies | 7 × 400 |
 | A6 | 310 device registrations and 35 code look-ups from one address | 429 after 300 and after 30 |
 | A7 | – | not repeated by hand: a camera is needed; the browser test covers the refusal |
