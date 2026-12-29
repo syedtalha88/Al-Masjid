@@ -5037,3 +5037,11 @@ On staging a first visit took about 3.3 s in Lighthouse (budget 2.5), because fi
 - **`/boot.js` names them all**, so they load beside the main code: language files and motion code on every start, onboarding only while no service worker controls the page. The build finds the file names itself and fails when one is missing.
 - **Still open:** the admin app asks the server who is logged in before it shows anything, one round trip more. Painting the last screen from the phone first would show a masjid's data to somebody whose login has ended. *Rejected.*
 - The nightly run on staging stays report-only; the measured figures are in [PERF_T9.3](reports/PERF_T9.3.md).
+
+### #269 — Alerts for CPU, SSH logins and failing notifications (F89) — ACCEPTED (Claude Code, 29 Dec 2026)
+04 §13 names these alerts; they were the ones still missing. Errors (5xx) are Sentry's, late or failing jobs the job monitor's (#229).
+- **CPU:** the server's watch looks at the load average over 15 minutes. More than 1.5 tasks per CPU, in two runs in a row, is alerted, and again after 24 hours. A short peak is not.
+- **SSH login:** told in the run that sees it, at most about 5 minutes later; several logins in one run are one alert. The first run says nothing about older logins. The alert asks "Was it you?" and names nobody and no address; that stays in the server's journal. Only lines written by root count, so another user can't fake one. Tried with a real OpenSSH 9.6 and journal on Ubuntu 24.04. A login through Hostinger's web console is not SSH and is not seen.
+- **Notifications:** the hourly stats job already adds up what was sent and what failed in 24 hours. Below 90 %, from 50 sends on, the job monitor alerts, once a day. Expired subscriptions are neither sent nor failed. No new data, collection or migration. The public yes/no page stays green: a figure that stays bad for a day would hide a dead worker.
+- **Server scripts and app are updated apart, in either order.** An older app answers "unknown" to the two new alerts; the watch notes it, its other alerts go on and the run does not fail. A newer app still knows the three old ones.
+- *Rejected:* an alert for each login (one update of the server is several); the address in the alert (personal data on Google's and Apple's servers); a shorter window for notifications (too few sends in a small masjid).

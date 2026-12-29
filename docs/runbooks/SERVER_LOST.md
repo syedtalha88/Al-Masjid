@@ -163,6 +163,15 @@ Hostinger makes a copy of the whole server every week.
 
 ## Part B — someone was inside the server
 
+**The alert "Somebody logged in to the server"** comes within about 5 minutes after every login, yours too. Was it you, at this time? Then there is nothing to do. Not sure? Look who it was (this login sends
+one more alert):
+
+```bash
+sudo journalctl -t sshd -t sshd-session --since "3 hours ago" | grep Accepted
+```
+
+Every line should show `talha`, an address that begins with `10.66.0.`, and a time at which you logged in. Any other line: go on here.
+
 Signs: a login on the server that was not yours, programs nobody knows, a changed website, a warning by Hostinger or CERT-In, or your PC was taken with the tunnel on it.
 
 **First 10 minutes. The 6-hour clock runs.**

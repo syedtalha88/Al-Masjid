@@ -1,10 +1,10 @@
-# The app is down · a server part keeps failing · memory almost full
+# The app is down · a server part keeps failing · memory almost full · server very busy
 
 > [Index](README.md) · The commands were tried on a PC. On the real server only `--restart`, `--rollback` and `check.sh` were used before; the rest is 🧪.
 
 ## How you notice it
 
-- The alerts "A server part keeps failing" or "Server memory almost full".
+- The alerts "A server part keeps failing", "Server memory almost full" or "The server is very busy".
 - The uptime monitor says "down", or the app shows a Cloudflare error (521, 522, 525).
 
 **Planned?** If you stopped staging yourself, this alert comes once a day. That is normal. **Look anyway when another one comes** (step 6): a new problem,
@@ -57,6 +57,18 @@ It must end with `deployed <long code>`. If it says `unhealthy`: the reason stan
 - Step 8 frees memory. If the alert comes back within days, something needs more and more memory: tell Claude Code, with the output of
   `sudo docker stats --no-stream`.
 - Staging and the live app share this server. If both run, you can stop staging to help the live app ([how](README.md#5-the-emergency-switches)).
+
+**The server is very busy?** The alert means: for 15 minutes there was clearly more work than the processors can do. See which part it is (column `CPU %`):
+
+```bash
+uptime; nproc
+sudo docker stats --no-stream
+```
+
+- The last number of `uptime` is below the number of `nproc` again: it is over. It came once, for example during an update? Nothing to do.
+- A part of **staging** is on top: stop staging to help the live app ([how](README.md#5-the-emergency-switches)).
+- `api-public` or the router is on top and many people are using the app at once: is it an attack? [ATTACK_DDOS.md](ATTACK_DDOS.md).
+- Otherwise step 8. It comes back within days? Tell Claude Code, with the output of both commands.
 
 **10. All parts are healthy but the app still shows a Cloudflare error?** The router in front of them:
 

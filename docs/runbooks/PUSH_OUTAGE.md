@@ -7,6 +7,8 @@
 
 - Masjids say: "we published, but nobody got a notification".
 - The alerts "Notification delivery stuck" or "Background work is late". Each new problem sends its own alert; the same one comes again after 6 hours.
+- The alert "Many notifications are not arriving": in the last 24 hours more than 1 in 10 could not be delivered. It comes once a day. Phones that removed the app or switched
+  notifications off don't count. Do steps 3 to 6 below.
 - <https://admin-staging.almasjids.com/api/admin/health/jobs> shows `{"ok":false}`.
 - ⚠ If the background worker is **dead, it can't send you an alert** either. Then the uptime monitor (O84) and Sentry's e-mails (O6, O52) tell you, once a day while it lasts. If staging and the live app
   both run on the server, the other one's worker may still send you "A server part keeps failing".
@@ -31,6 +33,8 @@
 
    `ok` = nothing is late. The other words are explained in the [README](README.md#2-first-look-2-minutes-works-on-a-phone).
    Only `late:counters-reconcile`? Then notifications are fine, and the page above still shows `{"ok":true}`. Tell Claude Code, no hurry.
+   Only `push_failing`? The background work runs, but Google or Apple refuse many notifications. Nothing at their status pages (step 5)? Copy the lines of step 9 for Claude Code.
+   The word stays up to a day after the repair, because it counts the last 24 hours.
 7. `worker_down`, `outbox_overdue` or many `late:…`? Restart:
 
    ```bash

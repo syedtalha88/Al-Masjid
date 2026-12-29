@@ -13,14 +13,15 @@ Never put a password, a key, a phone number or the server's address in these pag
 | **Your own** Super Admin phone or login is lost or stolen | [SUPER_ADMIN_COMPROMISED.md](SUPER_ADMIN_COMPROMISED.md) |
 | Court or government order, or a bad post must go | [TAKEDOWN_LEGAL_ORDER.md](TAKEDOWN_LEGAL_ORDER.md) (**3-hour** or 2-hour clock) |
 | Wrong or fake UPI ID, "my donation went to someone else" | [UPI_FRAUD.md](UPI_FRAUD.md) |
-| Notifications do not arrive, alert "Background work is late" | [PUSH_OUTAGE.md](PUSH_OUTAGE.md) |
+| Notifications do not arrive, alerts "Background work is late" or "Many notifications are not arriving" | [PUSH_OUTAGE.md](PUSH_OUTAGE.md) |
 | Photos or voice notes do not load, "Media storage 70% / 90% used" | [CLOUDINARY.md](CLOUDINARY.md) |
 | A password or key was seen by someone, or it is time to change them | [KEY_ROTATION.md](KEY_ROTATION.md) |
 | The live app is set up for the first time | [PRODUCTION_SETUP.md](PRODUCTION_SETUP.md) |
 | The app is broken since the last update | [DEPLOY.md §3](DEPLOY.md#3-rollback) (go back one version) |
 | Someone asks: "delete my data" | [DATA_DELETION.md](DATA_DELETION.md) |
-| Alert "A server part keeps failing" or "Server memory almost full" | [SERVER_PART_FAILING.md](SERVER_PART_FAILING.md) |
+| Alert "A server part keeps failing", "Server memory almost full" or "The server is very busy" | [SERVER_PART_FAILING.md](SERVER_PART_FAILING.md) |
 | The server is gone, or someone was inside it | [SERVER_LOST.md](SERVER_LOST.md) |
+| Alert "Somebody logged in to the server" | Was it you? Nothing to do. If not: [SERVER_LOST.md, part B](SERVER_LOST.md#part-b--someone-was-inside-the-server) |
 | The health page says `"redis":"down"`, or Redis lost its data | [REDIS_LOSS.md](REDIS_LOSS.md) |
 | Alert "Server disk almost full" | [DISK_FULL.md](DISK_FULL.md) |
 | The health page says `"db":"down"` | [ATLAS_OUTAGE.md](ATLAS_OUTAGE.md) |
@@ -56,6 +57,7 @@ You should see `0 FAIL` in the last line. The words after `background jobs:` mea
 |---|---|
 | `worker_down` | The part that sends notifications is not running |
 | `outbox_overdue` | Notifications have waited longer than 15 minutes |
+| `push_failing` | In the last 24 hours, more than 1 in 10 notifications could not be delivered → [PUSH_OUTAGE.md](PUSH_OUTAGE.md) |
 | `late:<name>` | A planned job did not run in time (all jobs late: see [REDIS_LOSS.md](REDIS_LOSS.md)). `late:counters-reconcile` alone is not urgent: a weekly check, nobody misses anything. Tell Claude Code |
 | `backlog:<name>` | Work is piling up |
 | `redis_unreachable` | Redis does not answer |

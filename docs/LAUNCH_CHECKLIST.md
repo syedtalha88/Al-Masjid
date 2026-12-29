@@ -43,7 +43,7 @@
 - [ ] Errors reach you: Sentry with e-mail — waits for: O6, O52
 - [ ] Somebody notices when it is down: uptime monitor on the production addresses — waits for: O84
 - [ ] The server watches itself and sends alerts — built and tested in CI; on the server since 25 Dec 2026 (O83); alerts to your phone: O45
-- [ ] Known gaps in the alerts accepted (5xx rate, push success rate, SSH login, CPU) — F89
+- [ ] Alerts too when the CPU is too busy, somebody logs in to the server, or many notifications fail — F89: built (#269); CPU and login on the server with O114
 - [x] Urdu notices that start with a time show their words in the right order — F99
 - [x] Reports: the language switch on a report card works — F106
 - [x] Admins who need help see the support number — F78
@@ -67,7 +67,7 @@
 - [ ] Independent penetration test, findings fixed — waits for: O42
 - [ ] One server or two decided again, with what the pilot showed — #245
 - [ ] Server rebuilt from nothing in a drill, with the time — waits for: O88
-- [ ] Alerts complete — F89
+- [ ] Alerts complete — F89: built (#269), on the server with O114; app errors by Sentry (O6, O52)
 - [ ] After a break-in: live data can be compared with a copy by command — F96
 - [x] Tests and previews left over from Phase 8 — F105 (#263), F107, F108
 - [ ] Automatic check on staging that a removed post is gone — F76, waits for: O116

@@ -162,13 +162,13 @@ X-Frame-Options: DENY
 - Atlas: IP access list = VPS static IPs (+ CI runner only for the migrate step via a temporary entry, or run migrations from the VPS); database users per process (02 §4.3); Atlas alerts on; database auditing on (M10+) for auth failures and user/role changes.
 - Origin certificate & Authenticated Origin Pulls: Caddy requires Cloudflare's client certificate on 443.
 - File permissions: secrets env files 600 root; app directories owned by root, read-only to containers.
-- Monitoring: disk, memory, container restart-loop and failed-task alerts by `infra/vps/watch.sh` (T9.5, DECISIONS #229); CPU: the provider's graphs. SSH login alerts to the owner: **not built yet**.
+- Monitoring: disk, memory, CPU, container restart-loop, failed-task and SSH login alerts by `infra/vps/watch.sh` (T9.5, DECISIONS #229, #269). A login alert names nobody and no address; the journal does.
 
 ## 13. Incident response (implementation hooks; procedure in owner docs)
 - Kill switches (Super Admin): suspend masjid, stop showing one UPI ID (★, #233), revoke admin, global "pause all push" flag, maintenance banner, global read-only mode flag (admin writes return 503 with friendly message; approved UPI changes wait — #233).
 - Infrastructure switches (runbook): Cloudflare "Under Attack" mode, scale API replicas, stop `worker` (halts all pushes), rotate a process's DB password in Atlas (cuts that process off instantly).
 - The live database can be compared with the release's schema without changing anything: `deploy.sh <env> --check-schema` (a changed view could show donors another UPI ID).
-- Alerting (what exists and what is missing: PROGRESS F89): Sentry error spike, job failure rate > 5%, push success < 90%, 5xx rate > 1%, SLA timers, Atlas alerts, VPS resource alerts → Super Admin push + email (via Sentry/uptime tool).
+- Alerting → Super Admin push + email (via Sentry/uptime tool): errors and 5xx (Sentry), job failures (job monitor, #229), push success < 90 % of a day's sends (job monitor, #269), SLA timers, Atlas alerts, VPS resources and SSH logins (`watch.sh`, #229, #269).
 - Forensics: audit log + request ids + 180-day logs (encrypted VPS archive, DECISIONS #40; search by date with `infra/vps/log-search.sh`) + Atlas audit/access logs.
 - Data repaired in the database itself, or restored: `scripts/raise-versions.ts` before anybody uses the app again, or phones keep what they loaded meanwhile (UPI IDs too; DECISIONS #231).
 - Breach → owner follows `owner/LEGAL_THINGS_I_NEED_TO_DO_MYSELF.md §Incident` (CERT-In 6h, DPDP Board/principals).
