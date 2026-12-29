@@ -201,7 +201,7 @@ Yearly. `api-admin` and `worker` have **separate** keys. Change the one that was
 ## VAPID (the notification key)
 
 **Don't change it as a routine.** Every phone's notifications hang on it. After a change nobody gets notifications until they open the app once with the new version; then it repairs itself.
-In the admin app it does **not**: every admin turns My account → **Alerts on this phone** off and on again.
+The admin app repairs **Alerts on this phone** in the same way, on the next open after logging in.
 
 - **Only the key was seen:** alone it is not enough to send messages. A stranger also needs each phone's address from the database. Decide with Claude Code.
 - **Someone was inside the server:** then they had the key **and** the addresses, and could send messages in our name. It **must** be changed.
