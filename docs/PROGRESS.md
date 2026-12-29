@@ -455,6 +455,9 @@ resume point from before the demo hold is there: the 14 Dec 2026 block ("next T9
 | O110 | **Five notifications after flight mode** on an Android phone | F109 (pushes that waited; only tested with the test tool) | 5 min | the later pass, with O38 |
 | O111 | **Decide with the lawyer: when do name, phone and e-mail go for an admin who asked for deletion?** (#249: A one year, B 180 days, C at once; A recommended until the lawyer has answered) | F84 | 5 min | with O55, before the launch |
 | O112 | **Try the changes of 25 Dec on staging:** a real Google Maps link, and the permission steps for camera, notifications and microphone on both phones | #250, #255 (no real short link was tried; the iPhone steps are not confirmed by an Apple page) | 15 min | after the next release |
+| O115 | **Look for UPI IDs in old texts, once** (steps at the end of `docs/runbooks/UPI_FRAUD.md`) | F121 | 10 min | after the next staging update; live app before the launch |
+| O116 | **Staging-only Super Admin account for the automatic takedown check: yes or no** | F76 | 10 min | with O107 |
+| O117 | **Sign off the security results** (ASVS checklist, abuse tests) | T9.1 | 30 min | after O107 and O109 |
 | O113 | **Help number for the masjid admins** in Super Admin → Settings, after the next staging update; everybody can read it on the login page | #257 (F78) |
 
 ## Current phase task checklist
@@ -770,7 +773,7 @@ Order (#184): T9.1 code hardening carry-overs → T9.1 ASVS L2 + abuse tests →
 T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T9.9 (need the owner's production accounts).
 
 - [ ] T9.1 — Security hardening & verification — **ticked too early on 14 Dec, open again since 24 Dec 2026** (#247). The logged-in ZAP scan and the abuse tests ran on the local stack on 24 Dec
-  ([results](security/ABUSE_TESTS.md)). **Left:** the same on staging (O107) · A+ headers, `check.sh`, `--verify-roles` and the Atlas IP list on production (O105) · two-step login on the owner's accounts (O109) · the owner's sign-off.
+  ([results](security/ABUSE_TESTS.md)). **Left:** the same on staging (O107) · A+ headers, `check.sh`, `--verify-roles` and the Atlas IP list on production (O105) · two-step login on the owner's accounts (O109) · the owner's sign-off (O117).
   Built until 14 Dec (#185 – #193):
   F66 default per-route IP limit · F62 job deadlines abort · F63 `Retry-After` · F70 `payment_live` worker-only +
   person-bound needy ciphertext + `mc/db-repos` lint · F77 legal-restore warning · F60 web-push 4.0.0 · F68 QR photos
@@ -829,7 +832,7 @@ T9.2 load scripts (local + staging-safe) → T9.3 → T9.7 scaffold → T9.6 + T
 | ~~F69~~ | Security review L2, L3 (#160) | ✅ **Done 12 Nov 2026 (#161)** — owners only (`PAYMENT_OWNER_ONLY`), every owner alerted (`payment_request_owner` + decisions + activation), removal / revocation closes the open request (`reject_code`, migration 0022) | – |
 | ~~F70~~ | Security review L5, L7, L9 (#160) — accepted by the owner (#161) | Live UPI details worker-only; needy ciphertext bound to the person; lint rule against raw `.collection(` in `repos/` | ✅ **Done 14 Dec 2026** — #188 (`payment_live`, owner O60 for Atlas) + #189 (person-bound ciphertext, `mc/db-repos` + `idsWhere`) |
 | F71 | PHASE_06 T6.3 — shared-element thumbnail → player (08 §3.5, "progressive") | The player opens with the standard push; the thumbnail does not morph into the facade | **After the launch (DECISIONS #267)** |
-| F76 | T8.2 (#171) | Automated staging check that a removed post's cached detail URL answers "gone" within a minute (needs a staging-only Super Admin check account) — owner check meanwhile | Phase 9 hardening — **re-targeted 14 Dec 2026:** with the staging ZAP full scan after O60 (needs a staging-only Super Admin check account) |
+| F76 | T8.2 (#171) | Automated staging check that a removed post's cached detail URL answers "gone" within a minute (needs a staging-only Super Admin check account) — owner check meanwhile | **O116**, with the staging scan (O107) |
 | ~~F77~~ | #180 L4 | Warn (confirm step) before restoring a post that was removed for a legal order — new copy ×4 | ✅ **Done 14 Dec 2026 (#191)** |
 | ~~F78~~ | T9.8a (#217) | ✅ **Done 26 Dec 2026 (#257).** The support WhatsApp number shows on Login (07 B1) and in the quick-start guide, also printed | – |
 | ~~F80~~ | T9.8 review fixes (e2e, 23 Dec 2026) | Clear the public rate-limit counters in the test stack, so `grievances.spec.ts` can be re-run | ✅ **Done 23 Dec 2026 (#223)** — `DELETE /api/v1/test/rate-limits` deletes the caller's own IP counters by key name; no Redis right added |

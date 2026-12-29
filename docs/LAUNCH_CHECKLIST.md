@@ -70,7 +70,7 @@
 - [ ] Alerts complete — F89
 - [ ] After a break-in: live data can be compared with a copy by command — F96
 - [x] Tests and previews left over from Phase 8 — F105 (#263), F107, F108
-- [ ] Automatic check on staging that a removed post is gone — F76
+- [ ] Automatic check on staging that a removed post is gone — F76, waits for: O116
 - [ ] HSTS preload: decided yes or no (hard to undo; not needed for the launch) — O106
 - [ ] **Signed by the owner:** date
 
