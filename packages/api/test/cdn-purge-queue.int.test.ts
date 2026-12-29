@@ -42,7 +42,7 @@ describe('cdn-purge queue (N-M1)', () => {
     const cdn = cdnPurgeService(q(), silentLogger());
     expect(await cdn.purgeMasjidSoon(MASJID, at(1_000))).toBe(true);
     expect(await cdn.purgeMasjidSoon(MASJID, at(4_000))).toBe(true);
-    expect(await cdn.purgeMasjidSoon(MASJID, at(9_999))).toBe(true);
+    expect(await cdn.purgeMasjidSoon(MASJID, at(MASJID_PURGE_WINDOW_MS - 1))).toBe(true);
     expect(await cdn.purgeMasjidSoon(OTHER, at(2_000))).toBe(true);
     expect(await cdn.purgeMasjidSoon(MASJID, at(MASJID_PURGE_WINDOW_MS + 1))).toBe(true);
     const delayed = await q().queue('cdn-purge').getDelayed();

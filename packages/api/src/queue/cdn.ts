@@ -44,8 +44,11 @@ export interface CdnPurgeService {
   retentionDryRun?(key: string): Promise<boolean>;
 }
 
-/** Routine masjid purges are merged over this window (one Cloudflare request per masjid per window at most). */
-export const MASJID_PURGE_WINDOW_MS = 10_000;
+/**
+ * Routine masjid purges are merged over this window (one Cloudflare request per masjid per window at most). A minute: the
+ * worker makes four a minute, and every edit of every masjid asks for one (DECISIONS #270).
+ */
+export const MASJID_PURGE_WINDOW_MS = 60_000;
 /**
  * BullMQ priority of merged routine purges. Jobs without a priority (takedowns, restores, masjid status changes) always
  * run before prioritised ones; the worker's limiter keeps the queue under Cloudflare's tag-purge budget.
