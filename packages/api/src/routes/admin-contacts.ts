@@ -1,7 +1,7 @@
 // The masjid's Ilm contacts (03 §4 "Ilm contacts", 07 B17, PHASE_03 T3.16): list, add, replace and delete. Every save
 // carries `consentConfirmed: true` — the admin's statement that the person agreed to be listed (05 §2). The repositories
 // re-resolve the masjid under the session's scope, so another masjid answers like an unknown one.
-import { type DbHandle, parseId } from '@mc/db';
+import { type DbHandle, idText, parseId } from '@mc/db';
 import { listContactsForAdmin } from '@mc/db/repos';
 import { addContact, type ContactInput, deleteContact, updateContact } from '@mc/db/state';
 import { adminContactListSchema, type ContactSave, contactSavedSchema, contactSaveSchema } from '@mc/shared/contracts';
@@ -9,9 +9,12 @@ import { z } from 'zod';
 
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
+import type { CdnPurgeService } from '../queue/cdn.ts';
 
 export interface AdminContactRouteDeps {
   readonly db: DbHandle;
+  /** Asks the worker to clear the CDN of what a change took away (DECISIONS #266); absent in unit tests. */
+  readonly cdn?: CdnPurgeService | undefined;
 }
 
 const Params = z.object({ masjidId: z.string().max(64) });
@@ -85,13 +88,15 @@ export function adminContactRoutes(deps: AdminContactRouteDeps): RouteDefinition
       request: { params: ContactParams, body: contactSaveSchema },
       responses: { 200: contactSavedSchema },
       handler: async ({ auth, params, body, clock, requestId, reply }) => {
+        const masjidId = masjidIdOf(params.masjidId);
         await updateContact(db, auth.scope, {
-          masjidId: masjidIdOf(params.masjidId),
+          masjidId,
           id: contactIdOf(params.id),
           contact: contactOf(body),
           now: clock.now(),
           requestId,
         });
+        await deps.cdn?.purgeMasjidSoon(idText(masjidId), clock.now()); // the old name and number
         return reply(200, { id: params.id.toLowerCase() });
       },
     }),
@@ -105,12 +110,14 @@ export function adminContactRoutes(deps: AdminContactRouteDeps): RouteDefinition
       request: { params: ContactParams },
       responses: { 204: Empty },
       handler: async ({ auth, params, clock, requestId, reply }) => {
+        const masjidId = masjidIdOf(params.masjidId);
         await deleteContact(db, auth.scope, {
-          masjidId: masjidIdOf(params.masjidId),
+          masjidId,
           id: contactIdOf(params.id),
           now: clock.now(),
           requestId,
         });
+        await deps.cdn?.purgeMasjidSoon(idText(masjidId), clock.now());
         return reply(204, {});
       },
     }),

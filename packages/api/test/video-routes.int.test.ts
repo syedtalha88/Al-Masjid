@@ -20,7 +20,7 @@ import type { CdnPurger } from '../src/media/cdn-purge.ts';
 import { fileMediaStore, type MediaStore } from '../src/media/store.ts';
 import { MOCK_FAILING_ID, MOCK_UNAVAILABLE_IDS, mockVideoLookup, type VideoLookup } from '../src/video/youtube.ts';
 import { captureLogger } from './helpers.ts';
-import { CSRF, superHarness } from './super-harness.ts';
+import { CSRF, recordedPurges, superHarness } from './super-harness.ts';
 
 const ID = 'AbC_123-xYz';
 const asked: string[] = [];
@@ -33,7 +33,9 @@ const recording: VideoLookup = {
     return lookup.lookup(id);
   },
 };
+const { cdn, purged } = recordedPurges();
 const extra = {
+  cdn,
   video: recording,
   media: {
     get store() {
@@ -179,6 +181,7 @@ describe('B10 bayans', () => {
       .set('If-Match', `"${row?.updatedAt ?? ''}"`)
       .send({ title: 'Test edited', speaker: 'Test Speaker 2' });
     expect(edited.status).toBe(200);
+    expect(purged()).toEqual([masjidId]); // the old speaker leaves the CDN (#266)
     const after = adminVideoListSchema.parse((await call('get', '')).body).videos.find((entry) => entry.id === itemId);
     expect(after).toMatchObject({ title: 'Test edited', speaker: 'Test Speaker 2', youtubeId: ID });
     clock.set(new Date(clock.now().getTime() + 25 * 3_600_000));

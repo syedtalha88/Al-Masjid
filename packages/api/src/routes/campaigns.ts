@@ -1,7 +1,7 @@
 // Donation campaigns over HTTP (03 §4 "Campaigns", 07 B8, PHASE_05 T5.3): list, create (needs the masjid's active UPI
 // details), edit (target only upward), "Update amount" (append-only history; "Notify followers" optional) and mark
 // completed. A notifying write hands its outbox job to the worker after commit. Amounts are integer paise.
-import { type DbHandle, parseId } from '@mc/db';
+import { type DbHandle, idText, parseId } from '@mc/db';
 import { countNotifyAudience, listCampaignsForAdmin } from '@mc/db/repos';
 import { completeCampaign, createCampaign, setCampaignReceived, updateCampaign } from '@mc/db/state';
 import {
@@ -16,12 +16,15 @@ import { z } from 'zod';
 
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
+import type { CdnPurgeService } from '../queue/cdn.ts';
 import type { PushNotifier } from '../queue/queues.ts';
 
 export interface CampaignRouteDeps {
   readonly db: DbHandle;
   /** Hands a notifying write's outbox job to the worker after commit; absent → the outbox sweeper does. */
   readonly notifier?: PushNotifier | undefined;
+  /** Asks the worker to clear the CDN of what a change took away (DECISIONS #266); absent in unit tests. */
+  readonly cdn?: CdnPurgeService | undefined;
 }
 
 const Params = z.object({ masjidId: z.string().max(64) });
@@ -104,13 +107,16 @@ export function adminCampaignRoutes(deps: CampaignRouteDeps): RouteDefinition[] 
       request: { params: ItemParams, body: campaignPatchSchema },
       responses: { 204: Empty },
       handler: async ({ auth, params, body, clock, requestId, reply }) => {
+        const masjidId = masjidIdOf(params.masjidId);
         await updateCampaign(db, auth.scope, {
-          masjidId: masjidIdOf(params.masjidId),
+          masjidId,
           itemId: campaignIdOf(params.id),
           patch: body,
           now: clock.now(),
           requestId,
         });
+        // A drive can be for one person: the old title and description name them.
+        await deps.cdn?.purgeMasjidSoon(idText(masjidId), clock.now());
         return reply(204, {});
       },
     }),

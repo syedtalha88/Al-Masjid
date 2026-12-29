@@ -15,9 +15,10 @@ import { deviceAuthenticator } from '../src/auth/device.ts';
 import { memoryRateLimiter } from '../src/http/rate-limit.ts';
 import { apiPublicRoutes } from '../src/routes/index.ts';
 import { silentLogger } from './helpers.ts';
-import { CSRF, superHarness } from './super-harness.ts';
+import { CSRF, recordedPurges, superHarness } from './super-harness.ts';
 
-const { app, asSuper, stepUp, register, db, testDatabase, clock } = superHarness('library_routes');
+const { cdn, purged } = recordedPurges();
+const { app, asSuper, stepUp, register, db, testDatabase, clock } = superHarness('library_routes', undefined, { cdn });
 
 let counter = 0;
 const row = (over: Record<string, unknown> = {}) => {
@@ -482,6 +483,21 @@ describe('dua requests (T3.8): POST /items/dua; a private name never reaches mus
     } finally {
       await asPublic.dispose();
     }
+
+    // The name was public for a while: hiding it, and deleting the post, clear the CDN of the old answers (#266).
+    const { item: named } = itemPublishedSchema.parse((await publish({ ...BODY, namePrivate: false })).body);
+    expect(purged()).toEqual([]);
+    const onNamed = (method: 'patch' | 'delete') =>
+      request(app())
+        [method](`/api/admin/masjids/${masjidId}/items/${named.id}`)
+        .set('Cookie', cookie)
+        .set(CSRF)
+        .set('If-Match', `"${clock.now().toISOString()}"`);
+    const { notify: _notify, ...content } = BODY;
+    expect((await onNamed('patch').send({ type: 'dua_request', ...content })).status).toBe(200);
+    expect(purged()).toEqual([masjidId]);
+    expect((await onNamed('delete')).status).toBe(204);
+    expect(purged()).toEqual([masjidId]);
 
     expect((await publish({ ...BODY, janazaAt: '2026-10-28T12:00:00.000Z' })).body).toMatchObject({
       status: 400,

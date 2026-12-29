@@ -14,9 +14,10 @@ import { deviceAuthenticator } from '../src/auth/device.ts';
 import { memoryRateLimiter } from '../src/http/rate-limit.ts';
 import { apiPublicRoutes } from '../src/routes/index.ts';
 import { silentLogger } from './helpers.ts';
-import { CSRF, superHarness } from './super-harness.ts';
+import { CSRF, recordedPurges, superHarness } from './super-harness.ts';
 
-const { app, asSuper, stepUp, register, db, testDatabase, clock } = superHarness('contact_routes');
+const { cdn, purged } = recordedPurges();
+const { app, asSuper, stepUp, register, db, testDatabase, clock } = superHarness('contact_routes', undefined, { cdn });
 
 /** A BSON UUID for raw database writes (this package cannot import the driver). */
 const uuid = (text: string = randomUUID()) => {
@@ -143,6 +144,22 @@ describe('admin: GET / POST / PATCH / DELETE /contacts', () => {
       .toArray();
     expect(audit).toHaveLength(4); // 2 adds, 1 replace, 1 delete — refusals write nothing
     expect(JSON.stringify(audit)).not.toMatch(/0000000001|0000000002|Test Brother|Test Sister/);
+  });
+
+  it('a replaced or deleted contact leaves the CDN: its masjid is purged, only when something changed (#266)', async () => {
+    const { masjidId, call } = await activeMasjid('Test Masjid Contacts Purge');
+    purged(); // those of the tests before
+    const added = await call('post').send(contactBody());
+    const id = (added.body as { id: string }).id;
+    expect(purged()).toEqual([]); // nothing was taken away
+    expect((await call('patch', `/${id}`).send(contactBody({ consentConfirmed: false }))).status).toBe(400);
+    expect(purged()).toEqual([]);
+    expect((await call('patch', `/${id}`).send(contactBody({ whatsapp: '+910000000002' }))).status).toBe(200);
+    expect(purged()).toEqual([masjidId]);
+    expect((await call('delete', `/${id}`)).status).toBe(204);
+    expect(purged()).toEqual([masjidId]);
+    expect((await call('delete', `/${id}`)).status).toBe(404);
+    expect(purged()).toEqual([]);
   });
 
   it('another masjid’s admin gets 404; the 11th contact is refused', async () => {

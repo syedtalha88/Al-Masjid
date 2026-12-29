@@ -13,8 +13,9 @@ export interface CdnPurgeService {
    */
   purgeTags(tags: readonly string[], key: string): Promise<boolean>;
   /**
-   * Enqueues a purge of a masjid's cached responses (`m-<id>`) for a frequent, routine change (needy list — #180 M7),
-   * merged per masjid per {@link MASJID_PURGE_WINDOW_MS}: one delayed job at the end of the window covers every change
+   * Enqueues a purge of a masjid's cached responses (`m-<id>`) for a frequent, routine change: the needy list (#180 M7),
+   * and a contact or post that was deleted or edited, whose old words stay readable at their old `?v=` address for a
+   * year otherwise (DECISIONS #266). Merged per masjid per {@link MASJID_PURGE_WINDOW_MS}: one delayed job at the end of the window covers every change
    * made in it (each change was committed before the job runs). Prioritised below takedowns, so a busy day of edits
    * never holds back the purge of a removed post (security re-review N-M1). Never throws; failures are logged.
    *

@@ -22,6 +22,7 @@ import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
 import { ImageRejected, sanitizeImage } from '../media/image.ts';
 import { type MediaStore, newImageKey } from '../media/store.ts';
+import type { CdnPurgeService } from '../queue/cdn.ts';
 import type { PushNotifier } from '../queue/queues.ts';
 import { type VideoLookup, VideoLookupFailed } from '../video/youtube.ts';
 
@@ -32,6 +33,8 @@ export interface VideoRouteDeps {
   /** Where the thumbnail copy is stored (T3.6); absent → 503. */
   readonly media?: { readonly store: MediaStore; readonly origin: string } | undefined;
   readonly notifier?: PushNotifier | undefined;
+  /** Asks the worker to clear the CDN of what a change took away (DECISIONS #266); absent in unit tests. */
+  readonly cdn?: CdnPurgeService | undefined;
 }
 
 const Params = z.object({ masjidId: z.string().max(64) });
@@ -199,20 +202,21 @@ export function adminVideoRoutes(deps: VideoRouteDeps): RouteDefinition[] {
       rateLimit: writes,
       request: { params: ItemParams, body: videoPatchSchema },
       responses: { 200: itemEditedSchema },
-      handler: async ({ auth, params, body, req, clock, requestId, reply }) =>
-        reply(
-          200,
-          await editVideo(db, auth.scope, {
-            masjidId: masjidIdOf(params.masjidId),
-            itemId: videoIdOf(params.id),
-            ifMatch: updatedAtOf(req.get('if-match')),
-            title: body.title,
-            speaker: body.speaker,
-            description: body.description,
-            now: clock.now(),
-            requestId,
-          }),
-        ),
+      handler: async ({ auth, params, body, req, clock, requestId, reply }) => {
+        const masjidId = masjidIdOf(params.masjidId);
+        const edited = await editVideo(db, auth.scope, {
+          masjidId,
+          itemId: videoIdOf(params.id),
+          ifMatch: updatedAtOf(req.get('if-match')),
+          title: body.title,
+          speaker: body.speaker,
+          description: body.description,
+          now: clock.now(),
+          requestId,
+        });
+        await deps.cdn?.purgeMasjidSoon(idText(masjidId), clock.now()); // the speaker before the edit
+        return reply(200, edited);
+      },
     }),
   ];
 }

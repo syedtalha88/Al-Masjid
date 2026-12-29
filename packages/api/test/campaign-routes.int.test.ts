@@ -11,9 +11,10 @@ import { processCampaignClose } from '../src/jobs/campaigns/close.ts';
 import { processPaymentActivate } from '../src/jobs/payments/activate.ts';
 import { createLogger } from '../src/logger.ts';
 import type { JobQueues } from '../src/queue/queues.ts';
-import { CSRF, superHarness } from './super-harness.ts';
+import { CSRF, recordedPurges, superHarness } from './super-harness.ts';
 
-const harness = superHarness('campaign_routes', new Date('2026-11-10T06:30:00Z'), { paymentHoldMinutes: 1 });
+const { cdn, purged } = recordedPurges();
+const harness = superHarness('campaign_routes', new Date('2026-11-10T06:30:00Z'), { paymentHoldMinutes: 1, cdn });
 const { app, asSuper, stepUp, register, testDatabase, clock, activatePaymentNotice } = harness;
 const logger = createLogger({ level: 'silent', process: 'worker', release: 't' });
 const noQueues = { enqueue: () => Promise.resolve() } as unknown as JobQueues; // only `enqueue` is called
@@ -172,7 +173,9 @@ describe('donation drives (B8)', () => {
     const created = await call('post', '').send({ ...valid, title: 'Pay test.person@\u200Dokexample' });
     expect([created.status, codeOf(created)]).toEqual([400, 'PAYMENT_DETAILS_IN_TEXT']);
     const typed = 'Test lights\u200E, info@example.org';
+    purged();
     expect((await call('patch', `/${campaignId}`).send({ description: typed })).status).toBe(204);
+    expect(purged()).toEqual([masjidId]); // the old text leaves the CDN (#266)
     expect(await testDatabase().db.collection('items').countDocuments({ body: typed })).toBe(1);
     expect((await call('post', `/${campaignId}/complete`).send({})).status).toBe(204);
     const again = await call('post', `/${campaignId}/complete`).send({});

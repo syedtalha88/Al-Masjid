@@ -12,10 +12,11 @@ import { deviceAuthenticator } from '../src/auth/device.ts';
 import { memoryRateLimiter } from '../src/http/rate-limit.ts';
 import { apiPublicRoutes } from '../src/routes/index.ts';
 import { silentLogger } from './helpers.ts';
-import { CSRF, superHarness } from './super-harness.ts';
+import { CSRF, recordedPurges, superHarness } from './super-harness.ts';
 
 // 2026-11-10 is a Tuesday (IST): the Friday week started 2026-11-06.
-const harness = superHarness('chanda_routes', new Date('2026-11-10T06:30:00Z'));
+const { cdn, purged } = recordedPurges();
+const harness = superHarness('chanda_routes', new Date('2026-11-10T06:30:00Z'), { cdn });
 const { app, asSuper, stepUp, register, testDatabase, clock } = harness;
 let asPublic: Awaited<ReturnType<typeof processUserHandle>> | undefined;
 let publicServer: ReturnType<typeof createPublicApp>['app'] | undefined;
@@ -127,8 +128,10 @@ describe('weekly chanda (B9)', () => {
     expect(first.status).toBe(200);
     const saved = chandaWeekSavedSchema.parse(first.body);
     expect(saved).toMatchObject({ created: true, notification: null });
+    expect(purged()).toEqual([]);
     const again = await admin('put', '/2026-11-06').send({ amountPaise: 1_900_000, notify: false });
     expect(chandaWeekSavedSchema.parse(again.body)).toMatchObject({ created: false, item: saved.item });
+    expect(purged()).toEqual([masjidId]); // the old note leaves the CDN (#266)
     expect(await publicView()).toEqual({ chanda: null, feed: [] });
     const link = await request(publicApp()).get(`/api/v1/items/${saved.item.publicId}?aud=brothers`);
     expect(link.status).toBe(404);
@@ -144,7 +147,9 @@ describe('weekly chanda (B9)', () => {
     const listed = adminChandaSchema.parse((await admin('get', '')).body);
     expect(listed).toMatchObject({ show: true, weekStart: 5 });
     expect(listed.weeks.map((week) => week.weekStart)).toEqual(['2026-11-06', '2026-10-30']);
+    purged();
     expect((await admin('patch', '/settings').send({ show: false })).status).toBe(204);
+    expect(purged()).toEqual([masjidId]); // what is hidden leaves the CDN (#266)
     expect(await publicView()).toEqual({ chanda: null, feed: [] });
     const nothing = await admin('patch', '/settings').send({});
     expect([nothing.status, codeOf(nothing)]).toEqual([400, 'NOTHING_TO_UPDATE']);

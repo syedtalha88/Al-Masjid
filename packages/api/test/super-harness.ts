@@ -18,11 +18,32 @@ import { sessionAuthenticator } from '../src/auth/session.ts';
 import { type FieldKeyRing, hashToken, newToken } from '../src/crypto/field.ts';
 import { memoryRateLimiter, type RateLimiter } from '../src/http/rate-limit.ts';
 import { bootstrapSuperAdminInvite } from '../src/jobs/bootstrap-super-admin.ts';
+import type { CdnPurgeService } from '../src/queue/cdn.ts';
 import { type AdminRouteDeps, adminRoutes } from '../src/routes/index.ts';
 import { passkeyDeps, silentLogger } from './helpers.ts';
 
 export const ORIGIN = 'https://admin.test';
 export const CSRF = { Origin: ORIGIN, 'X-MC-CSRF': '1' };
+
+/** A CDN purge service that writes down the masjids whose routine purge was asked for (DECISIONS #266). */
+export function recordedPurges(): {
+  readonly cdn: CdnPurgeService;
+  /** The masjids asked for since the last call, oldest first. */
+  readonly purged: () => string[];
+} {
+  const masjids: string[] = [];
+  return {
+    cdn: {
+      purgeTags: () => Promise.resolve(true),
+      purgeMasjidSoon: (masjidId) => {
+        masjids.push(masjidId);
+        return Promise.resolve(true);
+      },
+      mediaAccess: () => Promise.resolve(true),
+    },
+    purged: () => masjids.splice(0),
+  };
+}
 
 /**
  * Registers `beforeAll` / `afterAll` for a fresh test database named `name` and returns the helpers.

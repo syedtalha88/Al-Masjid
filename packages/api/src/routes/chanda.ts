@@ -1,7 +1,7 @@
 // Weekly chanda over HTTP (03 §4 "Chanda", 07 B9, PHASE_05 T5.5): the masjid's settings and weeks, saving a week's total
 // (its feed item; "Notify followers" optional, only while shown) and the settings — "Show chanda to followers" (mirrored
 // onto every week and chanda item, DECISIONS #152) and the day the week starts. Amounts are integer paise.
-import { type DbHandle, parseId } from '@mc/db';
+import { type DbHandle, idText, parseId } from '@mc/db';
 import { countNotifyAudience, getChandaForAdmin } from '@mc/db/repos';
 import { setChandaSettings, setChandaWeek } from '@mc/db/state';
 import {
@@ -14,12 +14,15 @@ import { z } from 'zod';
 
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
+import type { CdnPurgeService } from '../queue/cdn.ts';
 import type { PushNotifier } from '../queue/queues.ts';
 
 export interface ChandaRouteDeps {
   readonly db: DbHandle;
   /** Hands a notifying save's outbox job to the worker after commit; absent → the outbox sweeper does. */
   readonly notifier?: PushNotifier | undefined;
+  /** Asks the worker to clear the CDN of what a change took away (DECISIONS #266); absent in unit tests. */
+  readonly cdn?: CdnPurgeService | undefined;
 }
 
 const Params = z.object({ masjidId: z.string().max(64) });
@@ -70,6 +73,8 @@ export function adminChandaRoutes(deps: ChandaRouteDeps): RouteDefinition[] {
           requestId,
         });
         await afterCommit(saved.notificationJobId);
+        // Saved again: the old note can name a donor.
+        if (!saved.created) await deps.cdn?.purgeMasjidSoon(idText(masjidId), clock.now());
         const notification =
           saved.quotaLeft === null
             ? null
@@ -91,13 +96,15 @@ export function adminChandaRoutes(deps: ChandaRouteDeps): RouteDefinition[] {
       request: { params: Params, body: chandaSettingsSchema },
       responses: { 204: Empty },
       handler: async ({ auth, params, body, clock, requestId, reply }) => {
+        const masjidId = masjidIdOf(params.masjidId);
         await setChandaSettings(db, auth.scope, {
-          masjidId: masjidIdOf(params.masjidId),
+          masjidId,
           ...(body.show === undefined ? {} : { show: body.show }),
           ...(body.weekStart === undefined ? {} : { weekStart: body.weekStart }),
           now: clock.now(),
           requestId,
         });
+        if (body.show === false) await deps.cdn?.purgeMasjidSoon(idText(masjidId), clock.now());
         return reply(204, {});
       },
     }),

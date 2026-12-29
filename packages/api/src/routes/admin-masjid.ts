@@ -76,6 +76,7 @@ import { ApiProblem } from '../http/problem.ts';
 import { AudioRejected, keptDuration, sniffAudio } from '../media/audio.ts';
 import { ImageRejected, sanitizeImage } from '../media/image.ts';
 import { type MediaStore, newAudioKey, newImageKey } from '../media/store.ts';
+import type { CdnPurgeService } from '../queue/cdn.ts';
 import type { PushNotifier } from '../queue/queues.ts';
 
 export interface AdminMasjidRouteDeps {
@@ -84,6 +85,8 @@ export interface AdminMasjidRouteDeps {
   readonly media?: { readonly store: MediaStore; readonly origin: string } | undefined;
   /** Hands a publish's outbox job to the worker after commit (T4.4); absent → the outbox sweeper does (≤ 2 min). */
   readonly notifier?: PushNotifier | undefined;
+  /** Asks the worker to clear the CDN of what a change took away (DECISIONS #266); absent in unit tests. */
+  readonly cdn?: CdnPurgeService | undefined;
 }
 
 const Params = z.object({ masjidId: z.string().max(64) });
@@ -580,14 +583,17 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       request: { params: ItemParams, body: itemEditSchema },
       responses: { 200: itemEditedSchema },
       handler: async ({ auth, params, body, req, clock, requestId, reply }) => {
+        const masjidId = masjidIdOf(params.masjidId);
         const edited = await editItem(db, auth.scope, {
-          masjidId: masjidIdOf(params.masjidId),
+          masjidId,
           itemId: itemIdOf(params.itemId),
           ifMatch: updatedAtOf(req.get('if-match')),
           edit: itemEditOf(body),
           now: clock.now(),
           requestId,
         });
+        // The words before the edit: a dua request's name, or one that is private now; any text can name somebody.
+        await deps.cdn?.purgeMasjidSoon(idText(masjidId), clock.now());
         return reply(200, edited);
       },
     }),
@@ -602,12 +608,14 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       request: { params: ItemParams },
       responses: { 204: Empty },
       handler: async ({ auth, params, clock, requestId, reply }) => {
+        const masjidId = masjidIdOf(params.masjidId);
         await deleteItem(db, auth.scope, {
-          masjidId: masjidIdOf(params.masjidId),
+          masjidId,
           itemId: itemIdOf(params.itemId),
           now: clock.now(),
           requestId,
         });
+        await deps.cdn?.purgeMasjidSoon(idText(masjidId), clock.now());
         return reply(204, {});
       },
     }),

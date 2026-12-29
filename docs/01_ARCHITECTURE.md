@@ -222,7 +222,7 @@ Delivery (DECISIONS #40): `media.<domain>/i/<480|960|1440>/<avif|webp>/<key>` �
 | `sla-alerts` | scheduler every 15 min | one alert per (target, threshold) recorded |
 | `outbox-sweeper` | scheduler every 1 min (also runs the stuck-job detector) | status check |
 | `report-triage` | scheduler every 1 min | sends the immediate Super Admin alert for each new urgent report and auto-hides an item once ≥ `report_autohide_threshold` distinct devices reported it within 1 h (the public API may only insert reports, so this runs in the worker); one alert/hide per report/item, recorded |
-| `cdn-purge` | moderation removal | idempotent (purge is) |
+| `cdn-purge` | moderation removal; needy list changes, and a contact or post deleted or edited (#180, #266: once per masjid in 10 s) | idempotent (purge is) |
 | `alert-send` | admin/super-admin alert pushes, with the id of the masjid they are about, if any (`m`, F123, #256); to a phone whose login was just ended, the job itself carries the (deleted) subscription and leaves Redis when done or failed (#232) | (alertId) |
 | `media-delete` | retention, moderation | (Cloudinary key) — destroy + invalidate, then Cloudflare purge |
 | `stats-snapshot` | scheduler hourly at :05 IST (writes `stats_snapshots` + `masjid_stats.ameens_7d`; reads Cloudinary usage and the queues' backlog — the former `cloudinary-usage` job, DECISIONS #179) | (hour); Cloudinary 70% / 90% alerts when crossed since the previous snapshot, job id per (month, threshold) |
