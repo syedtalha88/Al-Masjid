@@ -17,7 +17,9 @@ import {
   deleteItem,
   editItem,
   forgetDueMedia,
+  HELD_MEDIA_MS,
   listDueMedia,
+  mediaForTakedown,
   publishAnnouncement,
   recordAudioUpload,
   recordImageUpload,
@@ -27,6 +29,7 @@ import {
   updateCampaign,
   updateMasjidProfile,
   updateRuqyahEntry,
+  usedOf,
 } from '../src/state/index.ts';
 import { createTestDatabase, processUserHandle, type TestDatabase } from '../src/testing/index.ts';
 import { idText, newId, parseId } from '../src/values.ts';
@@ -77,10 +80,17 @@ const publish = async (key: string) => {
   return idOf(item.id);
 };
 /** The noted keys → whether they are used, as `retention` sees them at `at`. */
-const due = async (at = IN_A_WEEK) =>
-  new Map((await listDueMedia(as('mc_system'), systemScope(), { now: at })).map((file) => [file.key, file.used]));
+const due = async (at = IN_A_WEEK) => {
+  const files = await listDueMedia(as('mc_system'), systemScope(), { now: at });
+  const used = await usedOf(as('mc_system'), systemScope(), { files, now: at });
+  return new Map(files.map((file) => [file.key, used.has(file.key)]));
+};
 const noted = async () =>
-  ((await raw('masjids').findOne({ _id: ALPHA }))?.['unused_media'] ?? []) as { key: string; at: Date }[]; // by schema
+  ((await raw('masjids').findOne({ _id: ALPHA }))?.['unused_media'] ?? []) as {
+    key: string;
+    due: Date;
+    held?: boolean;
+  }[]; // by schema
 
 beforeAll(async () => {
   test = await createTestDatabase('unused-media');
@@ -104,10 +114,11 @@ describe('noting', () => {
     expect(await version()).toBe(before);
     expect((await due(new Date(IN_A_WEEK.getTime() - 1))).size).toBe(0);
     const found = await listDueMedia(as('mc_system'), systemScope(), { now: IN_A_WEEK });
-    expect(found.map(({ key: k, kind, used }) => [k, kind, used])).toEqual([
-      [key, 'images', false],
-      [recording, 'audio', false],
+    expect(found.map(({ key: k, kind }) => [k, kind])).toEqual([
+      [key, 'images'],
+      [recording, 'audio'],
     ]);
+    expect([...(await due()).values()]).toEqual([false, false]);
   });
 
   it('an upload that was saved is used; once an edit replaces it, it is not', async () => {
@@ -120,8 +131,8 @@ describe('noting', () => {
     await editItem(as('mc_admin'), alpha, { masjidId: ALPHA, itemId, ifMatch: NOW.toISOString(), edit, now: later });
     const [entry, ...more] = (await noted()).filter((file) => file.key === key);
     expect(more).toEqual([]); // one note per file, and its week starts again
-    expect(entry?.at).toEqual(later);
     const at = new Date(IN_A_WEEK.getTime() + 60_000);
+    expect(entry?.due).toEqual(at);
     expect((await due(at)).get(key)).toBe(false);
     expect((await due(at)).get(next)).toBe(true);
   });
@@ -164,11 +175,7 @@ describe('noting', () => {
     await patch(photo(cover));
     await patch(null);
     await updateMasjidProfile(as('mc_admin'), alpha, { masjidId: ALPHA, patch: { photo: photo(first) }, now: NOW });
-    await setMasjidPhotoBySuper(as('mc_admin'), superScope(seedId('admin-super')), {
-      masjidId: ALPHA,
-      photo: { key: second, thumbhash: 'AAAA' },
-      now: NOW,
-    });
+    await updateMasjidProfile(as('mc_admin'), alpha, { masjidId: ALPHA, patch: { photo: photo(second) }, now: NOW });
     const entry = (key: string): RuqyahEntryInput => ({
       category: 'general',
       source: 'audio',
@@ -190,7 +197,7 @@ describe('noting', () => {
     await recordImageUpload(as('mc_admin'), alpha, { masjidId: ALPHA, key: other, purpose: 'masjid', now: NOW });
     expect((await noted()).map((file) => file.key)).not.toContain(other);
     const before = await noted();
-    const full = Array.from({ length: UNUSED_MEDIA_MAX }, () => ({ key: image(), at: NOW }));
+    const full = Array.from({ length: UNUSED_MEDIA_MAX }, () => ({ key: image(), due: NOW }));
     await raw('masjids').updateOne({ _id: ALPHA }, { $set: { unused_media: full } });
     const newest = await uploadImage();
     const after = await noted();
@@ -198,6 +205,63 @@ describe('noting', () => {
     expect(after.at(-1)?.key).toBe(newest);
     expect(after.map((file) => file.key)).not.toContain(full[0]?.key);
     await raw('masjids').updateOne({ _id: ALPHA }, { $set: { unused_media: before } });
+  });
+});
+
+describe('a photo the Super Admin takes away', () => {
+  const IN_180_DAYS = new Date(NOW.getTime() + HELD_MEDIA_MS);
+  const noteOf = async (key: string) => (await noted()).find((file) => file.key === key);
+  const replace = (key: string) =>
+    setMasjidPhotoBySuper(as('mc_admin'), superScope(seedId('admin-super')), {
+      masjidId: ALPHA,
+      photo: { key, thumbhash: 'AAAA' },
+      now: NOW,
+    });
+  const own = (key: string) =>
+    updateMasjidProfile(as('mc_admin'), alpha, { masjidId: ALPHA, patch: { photo: photo(key) }, now: NOW });
+  const restricted = () => mediaForTakedown(as('mc_system'), systemScope(), { masjidId: ALPHA });
+
+  it('is held for 180 days and to be restricted at once; one the masjid replaced itself is neither', async () => {
+    const [mine, taken, next] = [image(), image(), image()];
+    await own(mine);
+    await own(taken);
+    expect(await replace(next)).toEqual({ replaced: true });
+    expect(await replace(next)).toEqual({ replaced: false }); // the same photo
+    expect(await noteOf(taken)).toEqual({ key: taken, due: IN_180_DAYS, held: true });
+    expect(await noteOf(mine)).toEqual({ key: mine, due: IN_A_WEEK });
+    expect(await restricted()).toEqual({ images: [taken], audio: [], restrict: true });
+    expect((await due(new Date(IN_180_DAYS.getTime() - 1))).has(taken)).toBe(false);
+    expect((await due(IN_180_DAYS)).get(taken)).toBe(false);
+  });
+
+  it('a later note never brings its day forward, a full list drops others first, and live use is respected', async () => {
+    const [taken, next] = [image(), image()];
+    await own(taken);
+    await replace(next);
+    const again = { key: taken, due: IN_180_DAYS, held: true };
+    // The masjid takes the same file again and replaces it itself.
+    await own(taken);
+    expect((await restricted()).images).not.toContain(taken); // followers see it, so it is not restricted
+    await own(next);
+    expect(await noteOf(taken)).toEqual(again);
+    expect((await restricted()).images).toContain(taken);
+    const before = await noted();
+    const full = Array.from({ length: UNUSED_MEDIA_MAX - 1 }, () => ({ key: image(), due: IN_A_WEEK }));
+    await raw('masjids').updateOne({ _id: ALPHA }, { $set: { unused_media: [again, ...full] } });
+    await uploadImage();
+    expect(await noted()).toHaveLength(UNUSED_MEDIA_MAX);
+    expect(await noteOf(taken)).toEqual(again);
+    await raw('masjids').updateOne({ _id: ALPHA }, { $set: { unused_media: before } });
+  });
+
+  it('keeps the file for whoever else would delete it', async () => {
+    const [taken, next] = [image(), image()];
+    await own(taken);
+    await replace(next);
+    const files = [{ masjidId: ALPHA, key: taken, kind: 'images' as const }];
+    const used = (now: Date) => usedOf(as('mc_system'), systemScope(), { files, now });
+    expect([...(await used(IN_A_WEEK))]).toEqual([taken]);
+    expect((await used(IN_180_DAYS)).size).toBe(0);
   });
 });
 
@@ -235,6 +299,7 @@ describe('forgetting', () => {
     const keys = (await noted()).map((file) => file.key);
     expect([keys.includes(done), keys.includes(again)]).toEqual([false, true]);
     await expect(listDueMedia(as('mc_admin'), alpha, { now: NOW })).rejects.toThrow(StateError);
+    await expect(usedOf(as('mc_admin'), alpha, { files: [], now: NOW })).rejects.toThrow(StateError);
     await expect(forgetDueMedia(as('mc_admin'), alpha, { masjidId: ALPHA, key: again, now: NOW })).rejects.toThrow(
       StateError,
     );

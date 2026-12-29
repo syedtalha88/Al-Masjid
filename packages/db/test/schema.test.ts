@@ -146,6 +146,7 @@ describe('v_pub_items (DECISIONS #270)', () => {
   it('every field of an item is either public or on this list: a new one has to be decided', () => {
     const neverPublic = [
       'created_by',
+      'campaign.received_updated_by',
       'notify',
       'rights_confirmed',
       'hidden_at',

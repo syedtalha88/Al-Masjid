@@ -9,7 +9,7 @@ import { createTestDatabase, processUserHandle, type TestDatabase } from '@mc/db
 import { ManualClock } from '@mc/shared/clock';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { processRetention } from '../src/jobs/retention/run.ts';
+import { processRetention, RETENTION_BUDGET_MS } from '../src/jobs/retention/run.ts';
 import type { CdnPurger } from '../src/media/cdn-purge.ts';
 import type { PrivateFileStore } from '../src/media/private-store.ts';
 import type { MediaStore } from '../src/media/store.ts';
@@ -41,7 +41,7 @@ const media = {
   deleteImage: (key: string) => media.deleteAudio(key),
 } as unknown as MediaStore; // retention uses only these two
 const purged: string[] = [];
-const purger: CdnPurger = {
+const purger: { -readonly [Name in keyof CdnPurger]: CdnPurger[Name] } = {
   purge: (urls) => {
     purged.push(...urls);
     return Promise.resolve();
@@ -64,7 +64,7 @@ const alerts: AlertService = {
     return Promise.resolve(true);
   },
 };
-const run = (dryRun: boolean) => {
+const run = (dryRun: boolean, overrides: { readonly wallNow?: () => number } = {}) => {
   if (!asSystem) throw new Error('no mc_system handle');
   return processRetention(
     {
@@ -76,6 +76,7 @@ const run = (dryRun: boolean) => {
       alerts,
       purger,
       mediaOrigin: 'https://media.example.test',
+      ...overrides,
     },
     { dryRun },
   );
@@ -144,17 +145,16 @@ describe('retention job (T8.7)', () => {
   it('replaced files (F52): an unused one is deleted and leaves the CDN, a used one only its note; a failed one waits', async () => {
     const [unused, used, recent] = ['one', 'two', 'three'].map((name) => `m/${String(MASJID)}/${name}`);
     const recording = `m/${String(MASJID)}/a/four`;
-    const week = new Date(NOW.getTime() - 7 * DAY);
     const masjid = newId();
     await raw('masjids').insertOne(
       {
         _id: masjid,
         photo_key: used,
         unused_media: [
-          { key: unused, at: week },
-          { key: recording, at: week },
-          { key: used, at: week },
-          { key: recent, at: new Date(week.getTime() + 1) },
+          { key: unused, due: NOW },
+          { key: recording, due: NOW },
+          { key: used, due: NOW },
+          { key: recent, due: new Date(NOW.getTime() + 1) },
         ],
       },
       { bypassDocumentValidation: true },
@@ -176,5 +176,50 @@ describe('retention job (T8.7)', () => {
     expect(purged.some((url) => url.endsWith(String(unused)))).toBe(true);
     expect(purged.some((url) => url.endsWith(recording))).toBe(true);
     expect(await left()).toEqual([recent]);
+  });
+
+  describe('many files (F52)', () => {
+    const keys = Array.from({ length: 45 }, (_, n) => `m/many/${String(n).padStart(2, '0')}`);
+    const MANY = { follow_code: 'TESTMANY' };
+    const plantMany = async () => {
+      await raw('masjids').deleteOne(MANY);
+      await raw('masjids').insertOne({ _id: newId(), ...MANY, unused_media: keys.map((key) => ({ key, due: NOW })) });
+      deleted.length = 0;
+      purged.length = 0;
+    };
+    const left = async () =>
+      ((await raw('masjids').findOne(MANY))?.['unused_media'] as { key: string }[]).map(({ key }) => key);
+
+    it('stops when the time is over: what is done is purged and forgotten, the rest is for the next run', async () => {
+      await plantMany();
+      const start = Date.now();
+      // The time ends with the first chunk.
+      const wallNow = () => (deleted.length > 0 ? start + RETENTION_BUDGET_MS : start);
+      expect(await run(false, { wallNow })).toMatchObject({ files: 20, partial: true, counts: { unusedMedia: 20 } });
+      expect(deleted).toEqual(keys.slice(0, 20));
+      expect(new Set(purged.map((url) => url.slice(url.indexOf('m/many/'))))).toEqual(new Set(keys.slice(0, 20)));
+      expect(await left()).toEqual(keys.slice(20));
+      expect(await run(false)).toMatchObject({ files: 25, partial: false });
+      expect(await left()).toEqual([]);
+    });
+
+    it('a file that is used again while the run goes on is not deleted', async () => {
+      await plantMany();
+      const again = keys[44];
+      const reuse = purger.purge;
+      let done = false;
+      purger.purge = async (urls) => {
+        await reuse(urls);
+        if (!done) await raw('masjids').updateOne(MANY, { $set: { photo_key: again } });
+        done = true;
+      };
+      try {
+        expect(await run(false)).toMatchObject({ files: 44, counts: { unusedMedia: 45 } });
+      } finally {
+        purger.purge = reuse;
+      }
+      expect(deleted).not.toContain(again);
+      expect(await left()).toEqual([]);
+    });
   });
 });

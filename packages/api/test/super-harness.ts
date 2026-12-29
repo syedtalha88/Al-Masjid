@@ -30,7 +30,7 @@ export function recordedPurges(): {
   readonly cdn: CdnPurgeService;
   /** The masjids asked for since the last call, oldest first. */
   readonly purged: () => string[];
-  /** The posts (`item …`) and Ruqyah entries (`ruqyah …`) whose files were to be checked since the last call. */
+  /** The posts (`item …`), Ruqyah entries (`ruqyah …`) and masjids (`photo …`) whose files were to be checked since then. */
   readonly checked: () => string[];
 } {
   const masjids: string[] = [];

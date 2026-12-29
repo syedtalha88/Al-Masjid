@@ -258,7 +258,7 @@
             "bsonType": "array",
             "items": {
               "bsonType": "object",
-              "required": ["key", "at"],
+              "required": ["key", "due"],
               "additionalProperties": false,
               "properties": {
                 "key": {
@@ -270,8 +270,11 @@
                     "$numberInt": "1"
                   }
                 },
-                "at": {
+                "due": {
                   "bsonType": "date"
+                },
+                "held": {
+                  "bsonType": "bool"
                 }
               }
             },
@@ -627,6 +630,9 @@
             "minLength": {
               "$numberInt": "1"
             }
+          },
+          "legal_order_id": {
+            "bsonType": "binData"
           }
         },
         "oneOf": [
@@ -752,6 +758,9 @@
                     },
                     {
                       "required": ["removed_note"]
+                    },
+                    {
+                      "required": ["legal_order_id"]
                     }
                   ]
                 }
@@ -909,6 +918,9 @@
             "minLength": {
               "$numberInt": "1"
             }
+          },
+          "legal_order_id": {
+            "bsonType": "binData"
           }
         },
         "allOf": [
@@ -959,6 +971,9 @@
                     },
                     {
                       "required": ["removed_note"]
+                    },
+                    {
+                      "required": ["legal_order_id"]
                     }
                   ]
                 }
@@ -1143,9 +1158,6 @@
               "$numberInt": "1"
             },
             "campaign.received_updated_at": {
-              "$numberInt": "1"
-            },
-            "campaign.received_updated_by": {
               "$numberInt": "1"
             },
             "campaign.starts_on": {

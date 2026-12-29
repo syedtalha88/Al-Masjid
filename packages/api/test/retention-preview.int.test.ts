@@ -48,7 +48,7 @@ const DUE: Readonly<Record<string, readonly [collection: string, document: Recor
   contacts: ['masjid_contacts', { masjid_id: MASJID, status: 'deleted', deleted_at: LONG_AGO }],
   ruqyah: ['ruqyah_entries', { masjid_id: MASJID, status: 'deleted', deleted_at: LONG_AGO }],
   // Used as the photo, so that it is settled without a media store.
-  unusedMedia: ['masjids', { photo_key: 'm/x/y', unused_media: [{ key: 'm/x/y', at: LONG_AGO }] }],
+  unusedMedia: ['masjids', { photo_key: 'm/x/y', unused_media: [{ key: 'm/x/y', due: LONG_AGO }] }],
   legalOrders: ['legal_orders', { status: 'closed', updated_at: LONG_AGO }],
 };
 

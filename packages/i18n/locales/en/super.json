@@ -676,6 +676,7 @@
     "upload": "Upload photo",
     "replace": "Replace photo",
     "saved": "Photo saved. Musallis see it within a few minutes.",
+    "oldStays": "Photo saved, but the old one can still be opened by its link. Upload the photo again.",
     "rightsTitle": "May this photo be shared?",
     "rightsBody": "Use only a photo the masjid gave you or that may be shared. Photos showing a QR code are refused — donations use the masjid's UPI details.",
     "rightsYes": "Yes, choose photo"

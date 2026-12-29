@@ -143,6 +143,22 @@ describe('media-access job (F73, M1)', () => {
     expect(calls.at(-1)).toBe(`unrestrictAudio ${key}`);
   });
 
+  it('a photo the Super Admin took away is restricted, unless followers still see it (DECISIONS #270)', async () => {
+    reset();
+    const masjids = t().db.collection<{ _id: Id } & Record<string, unknown>>('masjids');
+    const masjid = await masjids.findOne({ status: 'active' });
+    if (!masjid) throw new Error('no seeded masjid');
+    const key = (name: string) => `m/${idText(masjid._id)}/${name}`;
+    const note = (name: string, held?: true) => ({ key: key(name), due: NOW, ...(held ? { held } : {}) });
+    await masjids.updateOne(
+      { _id: masjid._id },
+      { $set: { photo_key: key('shown'), unused_media: [note('own'), note('taken', true), note('shown', true)] } },
+    );
+    expect(await processMediaAccess(deps(), { masjidId: idText(masjid._id) })).toEqual({ files: 1 });
+    expect(calls).toEqual([`restrictImage ${key('taken')}`]);
+    expect(purged[0]?.every((url) => url.endsWith(key('taken')))).toBe(true);
+  });
+
   it('no files, no media store, no CDN: nothing changes and nothing throws', async () => {
     reset();
     expect(await processMediaAccess(deps(), { itemId: await idOf(seedPublicId('beta', 0)) })).toEqual({ files: 0 });

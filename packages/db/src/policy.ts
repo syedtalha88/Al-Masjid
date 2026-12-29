@@ -304,7 +304,11 @@ const removedSectionRedaction = (doc: Document): Document =>
     : Object.fromEntries(
         ['_id', 'masjid_id', 'status', 'deleted_at', 'removed_at', 'removed_reason'].map((name) => [name, doc[name]]),
       );
-const sectionFind: Cell = { filter: own('masjid_id'), hidden: ['removed_note'], redact: removedSectionRedaction };
+const sectionFind: Cell = {
+  filter: own('masjid_id'),
+  hidden: ['removed_note', 'legal_order_id'],
+  redact: removedSectionRedaction,
+};
 
 const viewCells = (filter?: Cell['filter']): Cells => {
   const read: Cell = filter ? { filter } : S;

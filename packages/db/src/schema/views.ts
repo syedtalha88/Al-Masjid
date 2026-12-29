@@ -44,7 +44,6 @@ export const PUBLIC_ITEM_FIELDS: readonly string[] = [
     'target_paise',
     'received_paise',
     'received_updated_at',
-    'received_updated_by',
     'starts_on',
     'ends_on',
     'status',
@@ -115,8 +114,8 @@ const PIPELINES: Readonly<Record<ViewName, readonly Readonly<Record<string, unkn
     // Newest first = the feed indexes' order (see v_pub_special_timings).
     { $sort: { published_at: -1, _id: -1 } },
     // An allow-list like `v_pub_ruqyah` (DECISIONS #270): a field added to `items` later, also inside a detail object, is
-    // not public until it is named here. Never: `created_by`, `notify`, `rights_confirmed`, the moderation and retention
-    // fields.
+    // not public until it is named here. Never: `created_by` and `campaign.received_updated_by` (admin ids), `notify`,
+    // `rights_confirmed`, the moderation and retention fields.
     { $project: keep(...PUBLIC_ITEM_FIELDS) },
     // Private dua names never leave the database (02 §4.2): drop dua.person_name when name_private is true.
     {

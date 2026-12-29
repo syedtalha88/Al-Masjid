@@ -25,6 +25,7 @@ import {
   recordRetentionRun,
   type RetentionCounts,
   runRetention,
+  usedOf,
 } from '@mc/db/state';
 import type { Clock } from '@mc/shared/clock';
 
@@ -36,6 +37,9 @@ import type { AlertService } from '../../queue/alerts.ts';
 
 /** Wall-clock budget of one run: inside the job's 10-minute timeout, with room for the summary. */
 export const RETENTION_BUDGET_MS = 8 * 60 * 1000;
+
+/** Files checked, deleted, purged and forgotten together: the check is never older than a few deletions. */
+const UNUSED_CHUNK = 20;
 
 export interface RetentionDeps {
   readonly db: DbHandle;
@@ -113,10 +117,11 @@ export async function processRetention(
       }
     }
 
-    // Files replaced or uploaded seven days ago (F52): deleted when nothing uses them; the note of a used one just ends.
+    // Files replaced or uploaded seven days ago, photos taken down 180 days ago (F52): deleted when nothing uses them;
+    // the note of a used one just ends.
     if (dryRun) counts['unusedMedia'] = (await listDueMedia(deps.db, scope, { now })).length;
     else {
-      const unused = await settleUnusedMedia(deps, now);
+      const unused = await settleUnusedMedia(deps, now, () => wallNow() < deadline.getTime());
       counts['unusedMedia'] = unused.settled;
       files += unused.files;
       failed += unused.failedFiles;
@@ -224,31 +229,40 @@ async function purgeItems(
 }
 
 /**
- * Files nothing may need any more (F52, DECISIONS #270): each unused one is deleted, then their CDN copies in one go, and
- * only then their notes are taken off the masjid's list. A failed one keeps its note for the next attempt.
+ * Files nothing may need any more (F52, DECISIONS #270), in chunks while there is time: asked again whether something uses
+ * them, deleted, their CDN copies purged, and only then their notes taken off the masjid's list. A failed one keeps its
+ * note for the next attempt; what is left when the time is over waits for the next run.
  */
 async function settleUnusedMedia(
   deps: RetentionDeps,
   now: Date,
+  hasTime: () => boolean,
 ): Promise<{ settled: number; files: number; failedFiles: number }> {
   const due = await listDueMedia(deps.db, systemScope(), { now });
   const store = deps.media;
-  const deleted: (typeof due)[number][] = [];
-  let failedFiles = 0;
-  for (const file of due.filter((entry) => !entry.used)) {
-    const gone =
-      store !== undefined &&
-      (await attempt(() => (file.kind === 'audio' ? store.deleteAudio(file.key) : store.deleteImage(file.key))));
-    if (gone) deleted.push(file);
-    else failedFiles += 1;
+  const total = { settled: 0, files: 0, failedFiles: 0 };
+  for (let start = 0; start < due.length && hasTime(); start += UNUSED_CHUNK) {
+    const chunk = due.slice(start, start + UNUSED_CHUNK);
+    const used = await usedOf(deps.db, systemScope(), { files: chunk, now });
+    const deleted: typeof chunk = [];
+    for (const file of chunk.filter((entry) => !used.has(entry.key))) {
+      const gone =
+        store !== undefined &&
+        (await attempt(() => (file.kind === 'audio' ? store.deleteAudio(file.key) : store.deleteImage(file.key))));
+      if (gone) deleted.push(file);
+      else if (store) total.failedFiles += 1;
+    }
+    if (deleted.length > 0 && deps.purger && deps.mediaOrigin) {
+      const keysOf = (kind: 'images' | 'audio') => deleted.filter((file) => file.kind === kind).map((file) => file.key);
+      const urls = mediaDeliveryUrls(deps.mediaOrigin, { images: keysOf('images'), audio: keysOf('audio') });
+      await deps.purger.purge(urls); // throws → the notes stay, the next attempt does it again
+    }
+    const settled = [...deleted, ...chunk.filter((entry) => used.has(entry.key))];
+    for (const file of settled) await forgetDueMedia(deps.db, systemScope(), { ...file, now });
+    total.settled += settled.length;
+    total.files += deleted.length;
   }
-  if (deleted.length > 0 && deps.purger && deps.mediaOrigin) {
-    const keysOf = (kind: 'images' | 'audio') => deleted.filter((file) => file.kind === kind).map((file) => file.key);
-    await deps.purger.purge(mediaDeliveryUrls(deps.mediaOrigin, { images: keysOf('images'), audio: keysOf('audio') }));
-  }
-  const settled = [...deleted, ...due.filter((entry) => entry.used)];
-  for (const file of settled) await forgetDueMedia(deps.db, systemScope(), { ...file, now });
-  return { settled: settled.length, files: deleted.length, failedFiles: store ? failedFiles : 0 };
+  return total;
 }
 
 /** Runs one storage call; false when it failed (the caller keeps the record for the next attempt). */

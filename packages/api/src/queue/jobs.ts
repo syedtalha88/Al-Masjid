@@ -51,12 +51,13 @@ export const JOB_SCHEMAS = {
   }),
   /**
    * After a takedown, restore or deletion (F73, DECISIONS #270): the files of the post, or the recording of the Ruqyah
-   * entry, stop (or start again) being delivered.
+   * entry, stop (or start again) being delivered; with a masjid: the photos the Super Admin took away from it.
    */
   // `restrict` is ignored (M1 — the worker follows the post's status); still accepted so jobs queued before stay valid.
   'media-access': z.union([
     z.strictObject({ itemId: uuid, restrict: z.boolean().optional() }),
     z.strictObject({ ruqyahId: uuid }),
+    z.strictObject({ masjidId: uuid }),
   ]),
   /** Scheduled every 15 minutes: Super Admin alerts at 50 / 80 / 100 % of each SLA (05 §3, PHASE_08 T8.3). */
   'sla-alerts': z.strictObject({}),

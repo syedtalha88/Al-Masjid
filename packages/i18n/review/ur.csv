@@ -2681,6 +2681,7 @@ super,photo.replaceHint,Musallis see this photo on the masjid's page.,مصلی �
 super,photo.upload,Upload photo,تصویر اپلوڈ کریں,no
 super,photo.replace,Replace photo,تصویر بدلیں,no
 super,photo.saved,Photo saved. Musallis see it within a few minutes.,تصویر محفوظ ہو گئی۔ مصلی چند منٹوں میں اسے دیکھیں گے۔,no
+super,photo.oldStays,"Photo saved, but the old one can still be opened by its link. Upload the photo again.",تصویر محفوظ ہو گئی، لیکن پرانی تصویر اب بھی اپنے لنک سے کھل سکتی ہے۔ تصویر دوبارہ اپ لوڈ کریں۔,no
 super,photo.rightsTitle,May this photo be shared?,کیا یہ تصویر شیئر کی جا سکتی ہے؟,no
 super,photo.rightsBody,Use only a photo the masjid gave you or that may be shared. Photos showing a QR code are refused — donations use the masjid's UPI details.,صرف وہی تصویر لگائیں جو مسجد نے آپ کو دی ہو یا جسے شیئر کیا جا سکتا ہو۔ QR کوڈ والی تصویر قبول نہیں کی جاتی — چندہ مسجد کی UPI تفصیلات سے جاتا ہے۔,no
 super,photo.rightsYes,"Yes, choose photo",ہاں، تصویر چنیں,no

@@ -96,12 +96,15 @@ describe('cdn-purge queue (N-M1)', () => {
     // A recording of a Ruqyah entry the masjid deleted itself (DECISIONS #270): takedowns go first.
     expect(await cdn.mediaAccess(MASJID, 'r.1', { kind: 'ruqyah', routine: true })).toBe(true);
     expect(await cdn.retentionDryRun?.('29000000')).toBe(true);
-    const [takedown, routine] = await Promise.all(
-      ['media.restore.1', 'media.r.1'].map((id) => q().queue('media-access').getJob(id)),
+    expect(await cdn.mediaAccess(MASJID, 'p.1', { kind: 'photo' })).toBe(true);
+    const [takedown, routine, photo] = await Promise.all(
+      ['media.restore.1', 'media.r.1', 'media.p.1'].map((id) => q().queue('media-access').getJob(id)),
     );
     expect(takedown?.data).toEqual({ itemId: MASJID });
     expect(takedown?.opts.priority ?? 0).toBe(0);
     expect(routine?.data).toEqual({ ruqyahId: MASJID });
+    expect(photo?.data).toEqual({ masjidId: MASJID });
+    expect(photo?.opts.priority ?? 0).toBe(0);
     expect(routine?.opts.priority).toBe(ROUTINE_PURGE_PRIORITY);
     expect((await q().queue('retention').getJob('retention.dry.29000000'))?.data).toEqual({ dryRun: true });
   });

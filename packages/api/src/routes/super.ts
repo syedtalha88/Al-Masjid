@@ -456,7 +456,7 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
       rateLimit: writes,
       upload: { maxBytes: IMAGE_MAX_BYTES },
       request: { params: z.object({ id: Id }), query: masjidPhotoQuerySchema },
-      responses: { 204: Empty },
+      responses: { 200: cdnPurgeSchema },
       handler: async ({ auth, params, file, clock, requestId, reply }) => {
         const masjidId = idOr404(params.id, 'MASJID_NOT_FOUND');
         if (!file || !deps.media) throw new ApiProblem(503, 'SERVICE_UNAVAILABLE');
@@ -471,13 +471,19 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
         }
         const key = newImageKey(idText(masjidId));
         await deps.media.store.putImage(key, image.master);
-        await setMasjidPhotoBySuper(db, auth.scope, {
+        const now = clock.now();
+        const { replaced } = await setMasjidPhotoBySuper(db, auth.scope, {
           masjidId,
           photo: { key, thumbhash: image.thumbhash },
-          now: clock.now(),
+          now,
           requestId,
         });
-        return reply(204, {});
+        // The takedown of a photo (DECISIONS #270): the old one is no longer delivered, unless something else uses it.
+        const id = idText(masjidId);
+        const queued =
+          !replaced ||
+          ((await deps.cdn?.mediaAccess(id, `p.${id}.${String(now.getTime())}`, { kind: 'photo' })) ?? false);
+        return reply(200, { cdnPurgeQueued: queued });
       },
     }),
     defineRoute({

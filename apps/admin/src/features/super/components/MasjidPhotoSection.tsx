@@ -25,8 +25,13 @@ export function MasjidPhotoSection({ masjidId, masjidName, photoUrl }: MasjidPho
   const [asking, setAsking] = useState(false);
   const upload = useMutation({
     mutationFn: (file: File) => superApi.uploadMasjidPhoto(masjidId, file, file.name),
-    onSuccess: async () => {
-      toast.show({ message: t('photo.saved'), tone: 'success' });
+    onSuccess: async ({ cdnPurgeQueued }) => {
+      // Not queued: the photo that was replaced can still be reached; replacing it again asks for all of them.
+      toast.show(
+        cdnPurgeQueued
+          ? { message: t('photo.saved'), tone: 'success' }
+          : { message: t('photo.oldStays'), tone: 'error' },
+      );
       await queryClient.invalidateQueries({ queryKey: ['super'] });
     },
     onError: (error) => {

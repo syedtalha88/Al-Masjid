@@ -430,7 +430,7 @@ describe('views hide what they must (02 §4.2)', () => {
 });
 
 describe('v_pub_items is an allow-list (migration 0040)', () => {
-  it('shows exactly what it showed before, for every type of post', async () => {
+  it('shows what it showed before but for one admin id, for every type of post', async () => {
     const seed = await createTestDatabase('view-items');
     const system = await processUserHandle(seed, 'mc_system');
     try {
@@ -441,6 +441,7 @@ describe('v_pub_items is an allow-list (migration 0040)', () => {
           ? {
               $unset: [
                 'created_by',
+                'campaign.received_updated_by',
                 'notify',
                 'rights_confirmed',
                 'deleted_at',

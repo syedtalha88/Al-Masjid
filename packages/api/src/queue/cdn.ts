@@ -5,7 +5,7 @@ import type { JobQueues } from './queues.ts';
 type Logger = ReturnType<typeof createLogger>;
 
 export interface MediaAccessOptions {
-  readonly kind?: 'item' | 'ruqyah';
+  readonly kind?: 'item' | 'ruqyah' | 'photo';
   readonly routine?: boolean;
 }
 
@@ -31,7 +31,8 @@ export interface CdnPurgeService {
    * Enqueues a check of a post's files (F73): restricted while the post is not published, delivered while it is — the
    * worker reads the status (security review M1). Tries three times. Never throws.
    *
-   * @param options.kind - `ruqyah`: the id is a Ruqyah entry's, and the file its recording (DECISIONS #270).
+   * @param options.kind - `ruqyah`: the id is a Ruqyah entry's, and the file its recording; `photo`: a masjid's, and the
+   *   photos the Super Admin took away from it (DECISIONS #270).
    * @param options.routine - the masjid deleted it itself: takedowns go first.
    * @returns whether it was enqueued.
    */
@@ -96,10 +97,14 @@ export function cdnPurgeService(queues: JobQueues | null, logger: Logger): CdnPu
       tryThrice(
         'media access',
         () =>
-          queues?.enqueue('media-access', kind === 'ruqyah' ? { ruqyahId: id } : { itemId: id }, {
-            jobId: `media.${key}`.slice(0, 120),
-            ...(routine ? { priority: ROUTINE_PURGE_PRIORITY } : {}),
-          }) ?? Promise.resolve(),
+          queues?.enqueue(
+            'media-access',
+            kind === 'ruqyah' ? { ruqyahId: id } : kind === 'photo' ? { masjidId: id } : { itemId: id },
+            {
+              jobId: `media.${key}`.slice(0, 120),
+              ...(routine ? { priority: ROUTINE_PURGE_PRIORITY } : {}),
+            },
+          ) ?? Promise.resolve(),
       ),
     retentionDryRun: (key) =>
       tryThrice(

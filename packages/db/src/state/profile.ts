@@ -20,10 +20,22 @@ export interface MasjidProfilePatch {
   readonly hijriOffset?: number | null | undefined;
 }
 
-/** The photo that a new one replaces is deleted after a week (F52). */
-async function noteOldPhoto(ctx: TxContext, masjidId: UUID, newKey: string, now = new Date()): Promise<void> {
+/**
+ * The photo that a new one replaces is deleted after a week (F52); one the Super Admin takes away (`held`) after 180 days.
+ *
+ * @returns whether there was one.
+ */
+async function noteOldPhoto(
+  ctx: TxContext,
+  masjidId: UUID,
+  newKey: string,
+  now = new Date(),
+  options: { readonly held?: boolean } = {},
+): Promise<boolean> {
   const old: unknown = (await scoped(ctx, 'masjids').findOne({ _id: masjidId }))?.['photo_key'];
-  if (typeof old === 'string' && old !== newKey) await noteUnusedMedia(ctx, masjidId, [old], now);
+  if (typeof old !== 'string' || old === newKey) return false;
+  await noteUnusedMedia(ctx, masjidId, [old], now, options);
+  return true;
 }
 
 /**
@@ -114,8 +126,10 @@ export async function requestMasjidChange(
  * The Super Admin sets or replaces a masjid's photo (C3 — onboarding, or a masjid that sent its photo another way; demo
  * plan D4, DECISIONS #198). The image went through the same pipeline as an admin's upload (sanitized, re-encoded, QR
  * refused); its key must belong to that masjid. One transaction: the photo fields, the version bump (public fields) and
- * a `masjid.update` audit entry.
+ * a `masjid.update` audit entry. This is also the takedown of a photo (DECISIONS #270): the old one is kept for 180 days,
+ * and the caller has it restricted (`mediaForTakedown` with the masjid).
  *
+ * @returns whether an old photo was replaced.
  * @throws StateError FORBIDDEN (not the Super Admin), PROFILE_INVALID (another masjid's key), MASJID_NOT_FOUND.
  */
 export async function setMasjidPhotoBySuper(
@@ -127,11 +141,11 @@ export async function setMasjidPhotoBySuper(
     readonly now?: Date | undefined;
     readonly requestId?: string | undefined;
   },
-): Promise<void> {
+): Promise<{ readonly replaced: boolean }> {
   if (scope.kind !== 'super') throw new StateError('FORBIDDEN');
   if (!input.photo.key.startsWith(`m/${idText(input.masjidId)}/`)) throw new StateError('PROFILE_INVALID');
-  await withTransaction(handle, scope, async (ctx) => {
-    await noteOldPhoto(ctx, input.masjidId, input.photo.key, input.now);
+  return withTransaction(handle, scope, async (ctx) => {
+    const replaced = await noteOldPhoto(ctx, input.masjidId, input.photo.key, input.now, { held: true });
     await contentWrite(ctx, input.masjidId, async (store) => {
       const matched = await scoped(store, 'masjids').updateOne(
         { _id: input.masjidId, status: { $ne: 'deleted' } },
@@ -147,5 +161,6 @@ export async function setMasjidPhotoBySuper(
       meta: { fields: ['photo_key', 'photo_thumbhash'] },
       ...(input.requestId ? { requestId: input.requestId } : {}),
     });
+    return { replaced };
   });
 }

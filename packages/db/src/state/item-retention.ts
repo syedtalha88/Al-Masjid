@@ -11,6 +11,7 @@ import { StateError } from '../effects.ts';
 import type { Scope } from '../scope.ts';
 import { idText } from '../values.ts';
 import { mediaInUse, mediaOf, type PurgedMedia, recordingOf } from './media-use.ts';
+import { heldPhotos } from './unused-media.ts';
 
 /** Most posts one run handles (the next run continues — 03:00 IST daily). */
 export const ITEM_PURGE_BATCH = 1000;
@@ -25,7 +26,7 @@ type ItemDoc = { _id: UUID } & Record<string, unknown>;
 
 const DUE = (now: Date) => ({ status: { $in: ['deleted', 'removed'] }, purge_after: { $lte: now } });
 /** Legal orders still being handled hold their target (closed ones do not). */
-const OPEN_ORDER = { status: { $in: ['received', 'actioned', 'contested'] } };
+export const OPEN_ORDER = { status: { $in: ['received', 'actioned', 'contested'] } };
 
 /**
  * Posts due for purging (system scope): deleted / removed, `purge_after` passed, not named in an open legal order —
@@ -59,7 +60,11 @@ export async function listExpiredItems(
   const images = [...new Set(due.flatMap((item) => mediaOf(item).images))];
   const audio = [...new Set(due.flatMap((item) => mediaOf(item).audio))];
   // Whoever else uses these files keeps them: posts that stay (not due), masjid photos, Ruqyah recordings.
-  const used = await mediaInUse(db, { images, audio }, { exceptItems: due.map((item) => item._id) });
+  const used = await mediaInUse(
+    db,
+    { images, audio },
+    { exceptItems: due.map((item) => item._id), notedAfter: input.now },
+  );
   // A file shared by two due posts is deleted with the first one only.
   const claimed = new Set<string>();
   const own = (key: string) => {
@@ -127,13 +132,14 @@ export interface TakedownMedia extends PurgedMedia {
  * direction is the CURRENT status, never the caller's wish (security review M1: a stale retry or a crafted request could
  * otherwise make a removed post's files public again): not shown → its files that nothing followers see also uses (a
  * published post, a masjid photo, an active Ruqyah entry) are restricted; shown → all of its files are delivered again.
+ * For a masjid: the photos the Super Admin took away from it (`held`), only ever restricted.
  *
  * @throws StateError FORBIDDEN outside the system scope; ITEM_NOT_FOUND, RUQYAH_NOT_FOUND.
  */
 export async function mediaForTakedown(
   handle: DbHandle,
   scope: Scope,
-  input: { readonly itemId: UUID } | { readonly ruqyahId: UUID },
+  input: { readonly itemId: UUID } | { readonly ruqyahId: UUID } | { readonly masjidId: UUID },
 ): Promise<TakedownMedia> {
   if (scope.kind !== 'system') throw new StateError('FORBIDDEN');
   const db = await handle.db();
@@ -146,6 +152,9 @@ export async function mediaForTakedown(
     if (!item) throw new StateError('ITEM_NOT_FOUND');
     media = mediaOf(item);
     restrict = item['status'] !== 'published';
+  } else if ('masjidId' in input) {
+    media = { images: await heldPhotos(db, input.masjidId), audio: [] };
+    restrict = true;
   } else {
     const entry = await db
       .collection<ItemDoc>('ruqyah_entries')

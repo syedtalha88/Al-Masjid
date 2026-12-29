@@ -40,6 +40,8 @@ export const recordingOf = (entry: Record<string, unknown>): string | undefined 
  *
  * @param options.live - count only what followers see now (for restricting); otherwise every document counts, also deleted
  *   and removed ones that are still kept (for deleting).
+ * @param options.notedAfter - files that wait on a masjid's list (`unused_media`) for longer than this count too: a photo the
+ *   Super Admin took away is kept, whoever else had the same file.
  * @param options.exceptItems, options.exceptRuqyah - documents that don't count: those the files are taken from.
  * @returns the keys in use.
  */
@@ -48,6 +50,7 @@ export async function mediaInUse(
   media: PurgedMedia,
   options: {
     readonly live?: boolean;
+    readonly notedAfter?: Date;
     readonly exceptItems?: readonly UUID[];
     readonly exceptRuqyah?: readonly UUID[];
   } = {},
@@ -81,6 +84,19 @@ export async function mediaInUse(
     .find({ photo_key: { $in: images } }, { projection: { photo_key: 1 } })
     .toArray();
   for (const masjid of masjids) used.add(String(masjid['photo_key']));
+  if (options.notedAfter) {
+    const waiting = await db
+      .collection<{ _id: UUID; unused_media?: { key: string; due: Date }[] }>('masjids')
+      .find(
+        { unused_media: { $elemMatch: { key: { $in: [...images, ...audio] }, due: { $gt: options.notedAfter } } } },
+        { projection: { unused_media: 1 } },
+      )
+      .toArray();
+    const asked = new Set([...images, ...audio]);
+    for (const { key, due } of waiting.flatMap((masjid) => masjid.unused_media ?? [])) {
+      if (asked.has(key) && due > options.notedAfter) used.add(key);
+    }
+  }
   const entries = await db
     .collection<Doc>('ruqyah_entries')
     .find(

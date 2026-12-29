@@ -327,7 +327,7 @@ export const superApi = {
     }),
   /** Sets or replaces a masjid's photo (C3; the owner confirmed the masjid may share it — DECISIONS #198). */
   uploadMasjidPhoto: async (masjidId: string, file: Blob, name: string) =>
-    call(`${SUPER_API}/masjids/${id(masjidId)}/photo?rightsConfirmed=true`, noContentSchema, {
+    call(`${SUPER_API}/masjids/${id(masjidId)}/photo?rightsConfirmed=true`, cdnPurgeSchema, {
       method: 'POST',
       form: fileForm(file, IMAGE_MAX_BYTES, name),
     }),

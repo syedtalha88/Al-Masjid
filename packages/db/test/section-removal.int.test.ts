@@ -278,4 +278,45 @@ describe('retention', () => {
     });
     expect(await kept(removed)).toBe(false);
   });
+
+  it('what was removed for a legal order stays while that order is open; the masjid never sees the order', async () => {
+    const orderId = newId();
+    const order = (status: string) =>
+      raw('legal_orders').updateOne({ _id: orderId }, { $set: { status } }, { bypassDocumentValidation: true });
+    await raw('legal_orders').insertOne(
+      { _id: orderId, status: 'received', actions: [], updated_at: NOW },
+      { bypassDocumentValidation: true },
+    );
+    await t().db.command({ collMod: 'legal_orders', validationLevel: 'off' }); // the document above is not a whole order
+    const [contact, entry] = [await newContact(), await newRecording()];
+    for (const [kind, id] of [
+      ['contact', contact],
+      ['ruqyah', entry],
+    ] as const) {
+      const removal = { kind, id, category: 'illegal', legalOrderId: orderId, now: NOW } as const;
+      await removeSectionEntry(as('mc_admin'), stepped(), removal);
+    }
+    const shown = [
+      await listContactsForAdmin(as('mc_admin'), alpha, ALPHA),
+      await listRuqyahForAdmin(as('mc_admin'), alpha, ALPHA),
+    ];
+    expect(JSON.stringify(shown)).toContain(idText(contact));
+    expect(JSON.stringify(shown)).not.toContain(idText(orderId));
+    const settle = async () => {
+      const now = later(200);
+      const deadline = new Date(Date.now() + 60_000);
+      await runRetention(as('mc_system'), systemScope(), { now, dryRun: false, deadline });
+      const ruqyah = await listExpiredRuqyah(as('mc_system'), systemScope(), { now });
+      return [
+        (await raw('masjid_contacts').countDocuments({ _id: contact })) === 1,
+        !ruqyah.some((row) => row.id.equals(entry)),
+      ];
+    };
+    for (const status of ['received', 'actioned', 'contested']) {
+      await order(status);
+      expect(await settle()).toEqual([true, true]);
+    }
+    await order('closed');
+    expect(await settle()).toEqual([false, false]);
+  });
 });

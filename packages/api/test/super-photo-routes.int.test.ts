@@ -9,11 +9,13 @@ import sharp from 'sharp';
 import { afterAll, describe, expect, it } from 'vitest';
 
 import { fileMediaStore } from '../src/media/store.ts';
-import { superHarness } from './super-harness.ts';
+import { recordedPurges, superHarness } from './super-harness.ts';
 
 const dir = await mkdtemp(join(tmpdir(), 'mc-super-photo-'));
+const { cdn, checked } = recordedPurges();
 const { asSuper, db } = superHarness('super_photo_routes', undefined, {
   media: { store: fileMediaStore(dir), origin: 'https://media.test' },
+  cdn,
 });
 afterAll(async () => {
   await rm(dir, { recursive: true, force: true });
@@ -41,7 +43,8 @@ describe('POST /masjids/:id/photo (C3)', () => {
       asSuper('post', path).attach('file', bytes, { filename: 'photo.jpg', contentType: 'image/jpeg' });
 
     const done = await upload(`/masjids/${id}/photo?rightsConfirmed=true`, await jpeg());
-    expect(done.status).toBe(204);
+    expect([done.status, done.body]).toEqual([200, { cdnPurgeQueued: true }]); // no old photo, nothing to restrict
+    expect(checked()).toEqual([]);
     const doc = await db().collection('masjids').findOne({ name: MASJID.name });
     expect(doc?.['photo_key']).toMatch(new RegExp(`^m/${id}/`));
     expect(typeof doc?.['photo_thumbhash']).toBe('string');
@@ -51,6 +54,12 @@ describe('POST /masjids/:id/photo (C3)', () => {
         code: 'IMAGE_INVALID',
       },
     );
+    // Replacing it is the takedown of a photo (DECISIONS #270): held, and restricted by the worker.
+    const replaced = await upload(`/masjids/${id}/photo?rightsConfirmed=true`, await jpeg());
+    expect([replaced.status, replaced.body]).toEqual([200, { cdnPurgeQueued: true }]);
+    expect(checked()).toEqual([`photo ${id}`]);
+    const after = await db().collection('masjids').findOne({ name: MASJID.name });
+    expect(after?.['unused_media']).toMatchObject([{ key: String(doc?.['photo_key']), held: true }]);
     expect((await upload(`/masjids/${id}/photo`, await jpeg())).status).toBe(400);
     expect((await upload(`/masjids/${'0'.repeat(32)}/photo?rightsConfirmed=true`, await jpeg())).status).toBe(404);
   });

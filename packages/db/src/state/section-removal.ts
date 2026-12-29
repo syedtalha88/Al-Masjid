@@ -34,7 +34,8 @@ export interface RemovedSectionEntry {
  *
  * @param input.category - the reason the masjid sees (`MODERATION_CATEGORIES`, validated by the API).
  * @param input.note - the Super Admin's private note (≤ 500), kept with the record.
- * @param input.legalOrderId - logged on the order; a `received` order becomes `actioned`.
+ * @param input.legalOrderId - logged on the order; a `received` order becomes `actioned`, and the record
+ *   is kept while the order is open.
  * @throws StateError FORBIDDEN, STEP_UP_REQUIRED, RUQYAH_NOT_FOUND / CONTACT_NOT_FOUND (unknown, or deleted by the masjid),
  *   LEGAL_ORDER_NOT_FOUND, LEGAL_ORDER_LOG_FULL.
  */
@@ -68,6 +69,7 @@ export async function removeSectionEntry(
             removed_at: input.now,
             removed_reason: input.category,
             ...(input.note ? { removed_note: input.note } : {}),
+            ...(input.legalOrderId ? { legal_order_id: input.legalOrderId } : {}),
             updated_at: input.now,
           },
         },

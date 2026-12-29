@@ -32,11 +32,13 @@ const removedFields = {
   removed_reason: opt(f.string(40, { minLength: 1 })),
   /** The Super Admin's private note — never shown to the masjid (policy). */
   removed_note: opt(f.string(500, { minLength: 1 })),
+  /** The legal order it was removed for: kept while that order is open (never shown to the masjid either). */
+  legal_order_id: opt(f.uuid()),
 };
 const removedRule: BsonSchema = {
   oneOf: [
     { ...mode('status', 'deleted'), required: ['removed_at', 'removed_reason'] },
-    absent('removed_at', 'removed_reason', 'removed_note'),
+    absent('removed_at', 'removed_reason', 'removed_note', 'legal_order_id'),
   ],
 };
 /** The Zod side of `deletedAtRule` and `removedRule`. */
@@ -46,6 +48,7 @@ const endedIssues = (doc: {
   readonly removed_at?: unknown;
   readonly removed_reason?: unknown;
   readonly removed_note?: unknown;
+  readonly legal_order_id?: unknown;
 }): { readonly path: string; readonly message: string }[] => {
   const removed = doc.removed_at !== undefined;
   return [
@@ -53,7 +56,8 @@ const endedIssues = (doc: {
       ? []
       : [{ path: 'deleted_at', message: 'deleted_at is set exactly when deleted' }]),
     ...(removed && doc.status !== 'deleted' ? [{ path: 'removed_at', message: 'a removed record is deleted' }] : []),
-    ...(removed === (doc.removed_reason !== undefined) && (removed || doc.removed_note === undefined)
+    ...(removed === (doc.removed_reason !== undefined) &&
+    (removed || (doc.removed_note === undefined && doc.legal_order_id === undefined))
       ? []
       : [{ path: 'removed_reason', message: 'a removal has a time and a reason' }]),
   ];

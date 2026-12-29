@@ -20,8 +20,20 @@ export interface MediaAccessDeps {
   readonly logger: ReturnType<typeof createLogger>;
 }
 
+const idOf = (text: string) => {
+  const id = parseId(text);
+  if (!id) throw new Error('media-access: malformed id'); // the payload schema already refuses it
+  return id;
+};
+const targetOf = (payload: JobPayload<'media-access'>) => {
+  if ('itemId' in payload) return { itemId: idOf(payload.itemId) };
+  if ('ruqyahId' in payload) return { ruqyahId: idOf(payload.ruqyahId) };
+  return { masjidId: idOf(payload.masjidId) };
+};
+
 /**
- * One takedown, restore or deletion: the files of a post, or the recording of a Ruqyah entry.
+ * One takedown, restore or deletion: the files of a post, the recording of a Ruqyah entry, or the photos the Super Admin
+ * took away from a masjid.
  *
  * @returns how many files changed access.
  * @throws Error when the store or the CDN refused (the job retries; both directions are idempotent).
@@ -30,10 +42,8 @@ export async function processMediaAccess(
   deps: MediaAccessDeps,
   payload: JobPayload<'media-access'>,
 ): Promise<{ readonly files: number }> {
-  const id = parseId('itemId' in payload ? payload.itemId : payload.ruqyahId);
-  if (!id) throw new Error('media-access: malformed id'); // the payload schema already refuses it
   // The direction follows the post's status now, not the payload (M1): a late retry can never re-expose a removed post.
-  const media = await mediaForTakedown(deps.db, systemScope(), 'itemId' in payload ? { itemId: id } : { ruqyahId: id });
+  const media = await mediaForTakedown(deps.db, systemScope(), targetOf(payload));
   const files = media.images.length + media.audio.length;
   if (files === 0) return { files: 0 };
   if (!deps.media) {

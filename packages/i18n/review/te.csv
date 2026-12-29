@@ -2681,6 +2681,7 @@ super,photo.replaceHint,Musallis see this photo on the masjid's page.,ముస�
 super,photo.upload,Upload photo,ఫోటో అప్‌లోడ్ చేయండి,no
 super,photo.replace,Replace photo,ఫోటో మార్చండి,no
 super,photo.saved,Photo saved. Musallis see it within a few minutes.,ఫోటో సేవ్ అయింది. ముసల్లీలు కొన్ని నిమిషాల్లో దీన్ని చూస్తారు.,no
+super,photo.oldStays,"Photo saved, but the old one can still be opened by its link. Upload the photo again.","ఫోటో సేవ్ అయింది, కానీ పాత ఫోటో ఇంకా దాని లింక్ ద్వారా తెరుచుకోవచ్చు. ఫోటోను మళ్ళీ అప్‌లోడ్ చేయండి.",no
 super,photo.rightsTitle,May this photo be shared?,ఈ ఫోటోను పంచుకోవచ్చా?,no
 super,photo.rightsBody,Use only a photo the masjid gave you or that may be shared. Photos showing a QR code are refused — donations use the masjid's UPI details.,మస్జిద్ మీకు ఇచ్చిన లేదా పంచుకోగల ఫోటోను మాత్రమే వాడండి. QR కోడ్ ఉన్న ఫోటోలు తిరస్కరించబడతాయి — విరాళాలు మస్జిద్ UPI వివరాలతో వెళ్తాయి.,no
 super,photo.rightsYes,"Yes, choose photo","అవును, ఫోటో ఎంచుకోండి",no
