@@ -158,6 +158,7 @@ function PosterTools({
       <div
         role="region"
         aria-label={t('poster.preview')}
+        dir="ltr" // the sheet is laid out left to right: in Urdu too the preview starts at its left edge
         // eslint-disable-next-line jsx-a11y-x/no-noninteractive-tabindex -- a scrolling region must be keyboard-reachable (axe scrollable-region-focusable)
         tabIndex={0}
         className="overflow-x-auto rounded-md bg-surface-muted p-4 focus-visible:outline-2 focus-visible:outline-primary-700"
