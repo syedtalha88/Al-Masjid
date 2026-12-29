@@ -89,7 +89,15 @@ export default defineConfig(({ mode }) => {
       mcLegalPages(),
       androidLinks(),
       // Zod must be jitless before any schema is built, or its eval probe trips Trusted Types (04 §7).
-      mcLocaleBoot({ preloadFonts, before: [configureZodForCsp, markLargeText, askAgainForLostModules] }),
+      mcLocaleBoot({
+        preloadFonts,
+        before: [configureZodForCsp, markLargeText, askAgainForLostModules],
+        start: {
+          namespaces: ['common', 'errors'],
+          modules: ['/packages/ui/src/motion/features.ts'],
+          firstVisit: { module: '/features/onboarding/Onboarding.tsx', namespaces: ['onboarding'] },
+        },
+      }),
       ...mcPwa({ app: 'app' }),
     ],
     server: {

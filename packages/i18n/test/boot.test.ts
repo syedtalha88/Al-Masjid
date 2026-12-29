@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { BOOT_SCRIPT, bootDocumentLocale, type BootEnvironment, type BootLink, bootScript } from '../src/boot.ts';
 import { LOCALE_STORAGE_KEY, LOCALES, RTL_LOCALES } from '../src/locales.ts';
-import { resolveFontPreloads } from '../src/vite-plugin.ts';
+import { resolveFontPreloads, resolveStartModules } from '../src/vite-plugin.ts';
 
 interface FakeOptions {
   readonly stored?: string | null;
@@ -109,6 +109,70 @@ describe('font preloads (09 §6)', () => {
     const { env, links } = withHead({ stored: 'en' });
     runInNewContext(bootScript(PRELOADS), { window: env });
     expect(links.map((link) => link.href)).toEqual(PRELOADS.en);
+  });
+});
+
+describe('module preloads (F42)', () => {
+  const MODULES = {
+    always: { hi: ['/assets/common-hi.js'] },
+    firstVisit: { hi: ['/assets/first-hi.js'], '*': ['/a.js'] },
+  };
+  function run(controller: unknown) {
+    const links: BootLink[] = [];
+    const { env } = fakeEnv({ stored: 'hi' });
+    const window: BootEnvironment = {
+      ...env,
+      navigator: { languages: [], serviceWorker: { controller } },
+      document: {
+        ...env.document,
+        head: { appendChild: (link) => links.push(link) },
+        createElement: () => ({ rel: '', as: '', type: '', crossOrigin: null, href: '' }),
+      },
+    };
+    runInNewContext(bootScript({}, [], MODULES), { window });
+    return links;
+  }
+
+  it('asks for the language files and the first screen on a first visit', () => {
+    const links = run(null);
+    expect(links.map((link) => link.href)).toEqual(['/assets/common-hi.js', '/assets/first-hi.js', '/a.js']);
+    expect(links.every((link) => link.rel === 'modulepreload' && link.crossOrigin === 'anonymous')).toBe(true);
+  });
+
+  it('asks only for the language files once a service worker controls the page', () => {
+    expect(run({}).map((link) => link.href)).toEqual(['/assets/common-hi.js']);
+  });
+
+  const locale = (name: string, ns: string) => ({
+    fileName: `assets/${ns}-${name}.js`,
+    moduleIds: [`C:\\repo\\packages\\i18n\\locales\\${name}\\${ns}.json`],
+    imports: [],
+  });
+  const files = [
+    { fileName: 'assets/index.js', isEntry: true, moduleIds: ['/repo/main.tsx'], imports: ['assets/vendor.js'] },
+    { fileName: 'assets/vendor.js', moduleIds: [], imports: [] },
+    { fileName: 'assets/Sheet.js', moduleIds: [], imports: ['assets/vendor.js', 'assets/icons.js'] },
+    { fileName: 'assets/icons.js', moduleIds: ['/repo/icons.ts'], imports: ['assets/Sheet.js'] },
+    { fileName: 'assets/First.js', moduleIds: ['/repo/First.tsx'], imports: ['assets/index.js', 'assets/Sheet.js'] },
+    { fileName: 'assets/style.css' },
+    ...LOCALES.flatMap((name) => [locale(name, 'common'), locale(name, 'first')]),
+  ];
+
+  it('finds the built files, without the ones index.html already names', () => {
+    const found = resolveStartModules(files, {
+      namespaces: ['common'],
+      modules: ['/icons.ts'],
+      firstVisit: { module: '/First.tsx', namespaces: ['first'] },
+    });
+    expect(found.always['ur']).toEqual(['/assets/common-ur.js']);
+    expect(found.always['*']).toEqual(['/assets/icons.js', '/assets/Sheet.js']);
+    expect(found.firstVisit['ur']).toEqual(['/assets/first-ur.js']);
+    expect(found.firstVisit['*']).toEqual(['/assets/First.js', '/assets/Sheet.js', '/assets/icons.js']);
+    expect(resolveStartModules(files, { namespaces: [] }).firstVisit).toEqual({});
+  });
+
+  it('fails the build when a file is missing', () => {
+    expect(() => resolveStartModules(files, { namespaces: ['gone'] })).toThrow(/not in the build output/);
   });
 });
 

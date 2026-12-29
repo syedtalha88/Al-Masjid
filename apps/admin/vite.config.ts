@@ -45,7 +45,11 @@ export default defineConfig(({ mode }) => {
       mcLegalGate(),
       // 05 §10 (T8.6): /licenses.json from the production dependency tree.
       mcLicenses(PKG_NAME),
-      mcLocaleBoot({ preloadFonts, before: [configureZodForCsp, markLargeText, askAgainForLostModules] }),
+      mcLocaleBoot({
+        preloadFonts,
+        before: [configureZodForCsp, markLargeText, askAgainForLostModules],
+        start: { namespaces: ['common', 'errors', 'admin'], modules: ['/packages/ui/src/motion/features.ts'] },
+      }),
       ...mcPwa({ app: 'admin' }),
     ],
     server: {

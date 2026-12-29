@@ -3,9 +3,10 @@ import { join } from 'node:path';
 
 import type { Plugin } from 'vite';
 
-import { bootScript } from './boot.ts';
+import { bootScript, type ModulePreloads } from './boot.ts';
 import { PRECOMPILED_MARK } from './icu-format.ts';
 import { draftLegalDocs } from './legal-parse.ts';
+import { LOCALES } from './locales.ts';
 
 export { parseLegalDoc } from './legal-parse.ts';
 
@@ -22,6 +23,64 @@ export interface LocaleBootOptions {
    * (see `bootScript`). Used for `configureZodForCsp` (04 §7).
    */
   readonly before?: readonly (() => void)[];
+  /** What the start loads after the main code, so that `/boot.js` can ask for it at once (F42). */
+  readonly start?: StartModules;
+}
+
+export interface StartModules {
+  /** The namespaces the app's `I18nProvider` waits for. */
+  readonly namespaces: readonly string[];
+  /** Other lazy modules every start loads (the end of their source paths), e.g. the motion features. */
+  readonly modules?: readonly string[];
+  /** The screen of a first visit, when it is a lazy chunk: the end of its source path, and its own namespaces. */
+  readonly firstVisit?: { readonly module: string; readonly namespaces: readonly string[] };
+}
+
+/** The parts of a build output file used here (an asset has no `moduleIds`). */
+interface OutputFile {
+  readonly fileName: string;
+  readonly isEntry?: boolean;
+  readonly moduleIds?: readonly string[];
+  readonly imports?: readonly string[];
+}
+
+/**
+ * Finds the built files of the start's modules.
+ *
+ * @throws when a language file or the first screen is not in the build (a renamed file must not silently stop this).
+ */
+export function resolveStartModules(files: readonly OutputFile[], start: StartModules): ModulePreloads {
+  const byName = new Map(files.map((file) => [file.fileName, file]));
+  const owner = (path: string): OutputFile => {
+    const file = files.find((entry) => entry.moduleIds?.some((id) => id.replaceAll('\\', '/').endsWith(path)));
+    if (!file) throw new Error(`mcLocaleBoot: "${path}" is not in the build output`);
+    return file;
+  };
+  /** The file and everything it imports. */
+  const withImports = (file: OutputFile, found = new Set<string>()): Set<string> => {
+    if (found.has(file.fileName)) return found;
+    found.add(file.fileName);
+    for (const name of file.imports ?? []) {
+      const next = byName.get(name);
+      if (next) withImports(next, found);
+    }
+    return found;
+  };
+  // index.html asks for these itself.
+  const initial = new Set(files.filter((file) => file.isEntry).flatMap((file) => [...withImports(file)]));
+  const urls = (paths: readonly string[]) =>
+    [...new Set(paths.flatMap((path) => [...withImports(owner(path))]))]
+      .filter((name) => !initial.has(name))
+      .map((name) => `/${name}`);
+  const languageFiles = (namespaces: readonly string[]) =>
+    Object.fromEntries(
+      LOCALES.map((locale) => [locale, urls(namespaces.map((ns) => `/i18n/locales/${locale}/${ns}.json`))]),
+    );
+  const { firstVisit } = start;
+  return {
+    always: { ...languageFiles(start.namespaces), '*': urls(start.modules ?? []) },
+    firstVisit: firstVisit ? { ...languageFiles(firstVisit.namespaces), '*': urls([firstVisit.module]) } : {},
+  };
 }
 
 /**
@@ -64,7 +123,8 @@ export function mcLocaleBoot(options: LocaleBootOptions = {}): Plugin {
     },
     generateBundle(_outputOptions, bundle) {
       const preloads = options.preloadFonts ? resolveFontPreloads(Object.keys(bundle), options.preloadFonts) : {};
-      this.emitFile({ type: 'asset', fileName: 'boot.js', source: bootScript(preloads, options.before) });
+      const modules = options.start ? resolveStartModules(Object.values(bundle), options.start) : undefined;
+      this.emitFile({ type: 'asset', fileName: 'boot.js', source: bootScript(preloads, options.before, modules) });
     },
     transformIndexHtml: () => [{ tag: 'script', attrs: { src: BOOT_PATH }, injectTo: 'head-prepend' }],
   };
