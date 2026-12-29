@@ -18,7 +18,8 @@ import {
 // Super Admin sees it in Reports (C5) with the post as musallis see it, removes it (★ step-up, reason category +
 // private note: "Hidden for everyone now; preserved privately for 180 days"); the musalli's next open of the post says
 // it is no longer available and the masjid's Announcements no longer list it; the masjid's My Posts shows "Removed by
-// moderation" with the category and never the note; the removal is under "Removed" in Reports. Fake texts only.
+// moderation" with the category and never the note; the removal is under "Removed" in Reports. The same for an Ilm
+// contact, on the masjid's page → "Ruqyah and contacts" (F83, DECISIONS #270). Fake texts only.
 
 const offset = (jamaatOffsetMin: number) => ({
   adhanMode: 'auto',
@@ -195,6 +196,29 @@ test.describe('journey 11 — report → remove (T8.2)', () => {
       await expect(
         page.locator('[data-report-target][data-item-status="removed"]').filter({ hasText: masjidName }),
       ).toBeVisible();
+
+      // An Ilm contact: removed on the masjid's page; the masjid sees when and why, not who it was.
+      const contact = await admin.request.post(`${ADMIN_URL}/api/admin/masjids/${masjidId}/contacts`, {
+        headers: CSRF,
+        data: { name: 'Test Contact', whatsapp: '+910000000009', audience: 'brothers', consentConfirmed: true },
+      });
+      expect(contact.status()).toBe(201);
+      await page.goto(`${ADMIN_URL}/super/masjids/${masjidId}`);
+      await page.getByRole('button', { name: label('en', 'super', 'sections.title') }).click();
+      const row = page.locator('[data-section-row]').filter({ hasText: 'Test Contact' });
+      await row.getByRole('button', { name: 'Remove ★' }).click();
+      const final = page.getByRole('alertdialog', { name: label('en', 'super', 'sections.removeTitle') });
+      await expect(final).toContainText(label('en', 'super', 'sections.removeBody'));
+      await capture('c2-sections-remove');
+      await final.getByRole('button', { name: 'Reason the masjid will see' }).click();
+      await page.getByRole('dialog', { name: 'Reason the masjid will see' }).getByText('Misleading or false').click();
+      await final.getByRole('button', { name: 'Remove ★' }).click();
+      await expect(stepUp.or(removed)).toBeVisible();
+      if (await stepUp.isVisible()) await stepUp.click();
+      await expect(row).toHaveCount(0);
+      await admin.goto(`${ADMIN_URL}/profile`);
+      await expect(admin.locator('[data-contacts-admin] [data-removed-notes]')).toContainText('Misleading or false');
+      await expect(admin.locator('[data-contact-row]')).toHaveCount(0);
     } finally {
       await phone.close();
     }

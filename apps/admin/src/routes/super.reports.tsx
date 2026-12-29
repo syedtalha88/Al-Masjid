@@ -1,8 +1,7 @@
 import { formatters } from '@mc/i18n/format';
 import type { Locale } from '@mc/i18n/locales';
 import { useLocale, useTranslation } from '@mc/i18n/react';
-import { MODERATION_CATEGORIES, type ModerationCategory } from '@mc/shared/compliance';
-import type { QueueTargetView, REPORT_STATUS_VALUES } from '@mc/shared/contracts';
+import type { QueueTargetView, RemoveItemRequest, REPORT_STATUS_VALUES } from '@mc/shared/contracts';
 import { PreviewFrame } from '@mc/ui/admin';
 import {
   Button,
@@ -10,10 +9,8 @@ import {
   EmptyState,
   FreeText,
   SegmentedControl,
-  Select,
   SkeletonText,
   Tag,
-  TextArea,
   type Tone,
   useToast,
 } from '@mc/ui/components';
@@ -26,8 +23,10 @@ import { useState } from 'react';
 
 import { StepUpCancelled, useStepUp } from '../features/auth/components/StepUpProvider.tsx';
 import { useErrorText } from '../features/auth/hooks/use-session.ts';
+import { categoryKey } from '../features/posts/lib/category.ts';
 import { superApi } from '../features/super/api/super-api.ts';
 import { LegalOrderQueueCard } from '../features/super/components/LegalOrderQueueCard.tsx';
+import { RemovalDialog } from '../features/super/components/RemovalDialog.tsx';
 import { SuperFrame } from '../features/super/components/SuperFrame.tsx';
 import { openQueue, type OpenQueueEntry } from '../features/super/lib/open-queue.ts';
 import { restoreNeedsLegalWarning } from '../features/super/lib/restore.ts';
@@ -51,16 +50,6 @@ const REASON_KEY = {
   copyright: 'report.reason.copyright',
   other: 'report.reason.other',
 } as const;
-const CATEGORY_KEY = {
-  misleading: 'posts.category.misleading',
-  hateful: 'posts.category.hateful',
-  off_topic: 'posts.category.off_topic',
-  fraud: 'posts.category.fraud',
-  private_info: 'posts.category.private_info',
-  copyright: 'posts.category.copyright',
-  other: 'posts.category.other',
-  legal_order: 'posts.category.legal_order',
-} as const satisfies Readonly<Record<ModerationCategory, string>>;
 const STATUS_KEY = {
   published: 'reports.status.published',
   hidden: 'reports.status.hidden',
@@ -69,7 +58,6 @@ const STATUS_KEY = {
 } as const;
 const isReason = (value: string): value is keyof typeof REASON_KEY => value in REASON_KEY;
 const isStatus = (value: string): value is keyof typeof STATUS_KEY => value in STATUS_KEY;
-const isCategory = (value: string): value is ModerationCategory => value in CATEGORY_KEY;
 
 /**
  * C5 Moderation (07 C5, 05 §3, PHASE_08 T8.2): reports grouped by the post or masjid they are about. "Open" is one queue
@@ -168,17 +156,8 @@ function TargetCard({ target, open }: { readonly target: QueueTargetView; readon
   const queryClient = useQueryClient();
   const run = useStepUp();
   const [removing, setRemoving] = useState(false);
-  const [category, setCategory] = useState<ModerationCategory | null>(null);
-  const [note, setNote] = useState('');
-  const [orderId, setOrderId] = useState<string | null>(null);
+  const [opened, setOpened] = useState(0);
   const [purgeLost, setPurgeLost] = useState(false);
-  // T8.5: a removal for a legal order names the order (open ones only) — logged on it, which stops its clock.
-  const orders = useQuery({
-    queryKey: LEGAL_KEY,
-    queryFn: ({ signal }) => superApi.legalOrders(signal),
-    enabled: removing && category === 'legal_order',
-  });
-  const openOrders = (orders.data?.orders ?? []).filter((order) => order.status !== 'closed');
   // The post exactly as musallis see it, in each language (C5, PHASE_08 T8.2): a template notice needs its template —
   // every template, retired ones too (the C9 list), so an old post still shows its text.
   const templates = useQuery({
@@ -201,14 +180,7 @@ function TargetCard({ target, open }: { readonly target: QueueTargetView; readon
   };
 
   const remove = useMutation({
-    mutationFn: (chosen: ModerationCategory) =>
-      run(() =>
-        superApi.removeItem(target.targetId, {
-          category: chosen,
-          ...(note.trim() ? { note: note.trim() } : {}),
-          ...(chosen === 'legal_order' && orderId ? { legalOrderId: orderId } : {}),
-        }),
-      ),
+    mutationFn: (removal: RemoveItemRequest) => run(() => superApi.removeItem(target.targetId, removal)),
     onSuccess: async (result) => {
       setRemoving(false);
       setPurgeLost(!result.cdnPurgeQueued);
@@ -294,7 +266,7 @@ function TargetCard({ target, open }: { readonly target: QueueTargetView; readon
       {target.removedReason ? (
         <p className="type-footnote text-text-secondary">
           {ta('posts.removedReason', {
-            reason: ta(CATEGORY_KEY[isCategory(target.removedReason) ? target.removedReason : 'other']),
+            reason: ta(categoryKey(target.removedReason)),
           })}
         </p>
       ) : null}
@@ -334,8 +306,7 @@ function TargetCard({ target, open }: { readonly target: QueueTargetView; readon
             variant="danger"
             size="lg"
             onPress={() => {
-              setCategory(null);
-              setNote('');
+              setOpened((count) => count + 1);
               setRemoving(true);
             }}
           >
@@ -378,50 +349,17 @@ function TargetCard({ target, open }: { readonly target: QueueTargetView; readon
           {t('reports.openMasjid')}
         </Button>
       </div>
-      <Dialog
+      <RemovalDialog
+        key={opened}
         open={removing}
-        destructive
         loading={remove.isPending}
+        title={t('reports.removeTitle')}
+        body={t('reports.removeBody')}
         onClose={() => {
           setRemoving(false);
         }}
-        title={t('reports.removeTitle')}
-        body={
-          <div className="flex flex-col gap-4">
-            <p className="type-body text-text">{t('reports.removeBody')}</p>
-            <Select
-              label={t('reports.removeCategory')}
-              value={category}
-              onChange={setCategory}
-              options={MODERATION_CATEGORIES.map((value) => ({ value, label: ta(CATEGORY_KEY[value]) }))}
-            />
-            {category === 'legal_order' ? (
-              <Select
-                label={t('reports.legalOrder')}
-                placeholder={orders.isPending ? t('reports.legalOrderLoading') : t('reports.legalOrderNone')}
-                value={orderId}
-                onChange={setOrderId}
-                options={openOrders.map((order) => ({
-                  value: order.id,
-                  label: `${order.referenceNo} · ${order.authority}`,
-                }))}
-              />
-            ) : null}
-            <TextArea
-              label={t('reports.removeNote')}
-              optional
-              dir="auto"
-              maxLength={500}
-              value={note}
-              onChange={(event) => {
-                setNote(event.target.value);
-              }}
-            />
-          </div>
-        }
-        confirmLabel={`${t('reports.remove')} ★`}
-        onConfirm={() => {
-          if (category) remove.mutate(category);
+        onRemove={(removal) => {
+          remove.mutate(removal);
         }}
       />
       <Dialog

@@ -17,5 +17,7 @@ export async function listSectionsForSuper(handle: DbHandle, scope: Scope, masji
   if (scope.kind !== 'super') throw new StateError('FORBIDDEN');
   const ctx = { scope, db: await handle.db() };
   if ((await scoped(ctx, 'masjids').count({ _id: masjidId })) !== 1) throw new StateError('MASJID_NOT_FOUND');
-  return { ruqyah: await activeRuqyah(ctx, masjidId), contacts: await activeContacts(ctx, masjidId) };
+  // One whose library entry is no longer verified shows nothing to followers.
+  const ruqyah = (await activeRuqyah(ctx, masjidId)).filter((entry) => entry.source !== 'library' || entry.library);
+  return { ruqyah, contacts: await activeContacts(ctx, masjidId) };
 }

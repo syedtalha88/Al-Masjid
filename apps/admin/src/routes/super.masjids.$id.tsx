@@ -262,6 +262,20 @@ function Body({ data }: { readonly data: SuperMasjidDetail }) {
 
       <MasjidPhotoSection masjidId={masjid.id} masjidName={masjid.name} photoUrl={masjid.photoUrl} />
 
+      {/* F83 (DECISIONS #270): what else followers see, to remove one of them. */}
+      {masjid.status === 'deleted' ? null : (
+        <div className="rounded-md bg-surface px-4 shadow-e1">
+          <ListRow
+            title={t('sections.title')}
+            subtitle={t('sections.hint')}
+            chevron
+            onPress={() => {
+              navigator.push(`/super/masjids/${masjid.id}/sections`);
+            }}
+          />
+        </div>
+      )}
+
       <section className="flex flex-col gap-3">
         <SectionHeader title={t('detail.admins')} />
         {data.admins.length === 0 ? <InfoNote>{t('detail.noAdmins')}</InfoNote> : null}

@@ -19,6 +19,7 @@ import { useState } from 'react';
 
 import { useErrorText, useSignedInAdmin } from '../features/auth/hooks/use-session.ts';
 import { useSelectedMasjid } from '../features/home/hooks/use-selected-masjid.ts';
+import { RemovedNotes } from '../features/posts/components/RemovedNotes.tsx';
 import { useRuqyah, useRuqyahWrites } from '../features/ruqyah/hooks/use-ruqyah.ts';
 import { entrySummary, groupByCategory, orderAfterMove } from '../features/ruqyah/lib/ruqyah.ts';
 
@@ -86,6 +87,7 @@ function RuqyahList() {
   return (
     <Screen title={t('ruqyah.title')}>
       <div className="flex flex-col gap-6 pb-6" data-ruqyah-admin>
+        <RemovedNotes removed={list.data?.removed ?? []} />
         {!list.data ? (
           <div aria-busy>
             <SkeletonText lines={8} />

@@ -7,6 +7,7 @@ import { ChatCircleIcon, PlusIcon } from '@mc/ui/icons';
 import { useNavigator } from '@mc/ui/navigation';
 
 import { useErrorText } from '../../auth/hooks/use-session.ts';
+import { RemovedNotes } from '../../posts/components/RemovedNotes.tsx';
 import { useContacts } from '../hooks/use-contacts.ts';
 
 export function ContactsSection({ masjidId }: { readonly masjidId: string | undefined }) {
@@ -70,6 +71,7 @@ export function ContactsSection({ masjidId }: { readonly masjidId: string | unde
       ) : null}
       {list.data ? (
         <>
+          <RemovedNotes removed={list.data.removed} />
           <Button
             variant="secondary"
             size="lg"

@@ -2514,6 +2514,11 @@ super,reports.openMasjid,Open masjid,మస్జిద్ తెరవండి
 super,reports.legalOrder,Legal order,చట్టపరమైన ఆదేశం,no
 super,reports.legalOrderLoading,Loading orders…,ఆదేశాలు లోడ్ అవుతున్నాయి…,no
 super,reports.legalOrderNone,Choose the order,ఆదేశాన్ని ఎంచుకోండి,no
+super,sections.title,Ruqyah and contacts,రుఖ్యా మరియు పరిచయాలు,no
+super,sections.hint,What followers see besides posts. Remove what breaks the content policy.,పోస్ట్‌లు కాకుండా ఫాలోవర్లు చూసేవి. కంటెంట్ పాలసీకి విరుద్ధమైన వాటిని తొలగించండి.,no
+super,sections.empty,This masjid has no Ruqyah entries or contacts.,ఈ మస్జిద్‌కు రుఖ్యా ఎంట్రీలు లేదా పరిచయాలు లేవు.,no
+super,sections.removeTitle,Remove this for everyone?,దీన్ని అందరికీ తొలగించాలా?,no
+super,sections.removeBody,This is final: it cannot be restored. Hidden for everyone now; preserved privately for 180 days.,ఇది అంతిమం: తిరిగి తీసుకురాలేరు. ఇప్పుడే అందరికీ దాచబడుతుంది; 180 రోజులు ప్రైవేట్‌గా భద్రపరచబడుతుంది.,no
 super,grievances.title,Grievances,ఫిర్యాదులు,no
 super,grievances.empty,No grievances.,ఫిర్యాదులు లేవు.,no
 super,grievances.category.privacy,Privacy / data,గోప్యత / డేటా,no

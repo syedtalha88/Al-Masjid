@@ -478,6 +478,13 @@
     "legalOrderLoading": "Loading orders…",
     "legalOrderNone": "Choose the order"
   },
+  "sections": {
+    "title": "Ruqyah and contacts",
+    "hint": "What followers see besides posts. Remove what breaks the content policy.",
+    "empty": "This masjid has no Ruqyah entries or contacts.",
+    "removeTitle": "Remove this for everyone?",
+    "removeBody": "This is final: it cannot be restored. Hidden for everyone now; preserved privately for 180 days."
+  },
   "grievances": {
     "title": "Grievances",
     "empty": "No grievances.",

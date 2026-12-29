@@ -2,13 +2,13 @@
 // post's reason; the View / Edit / Delete actions — and the View sheet with the musalli card.
 import { wallClockInZone } from '@mc/domain/time';
 import { useLocale, useTranslation } from '@mc/i18n/react';
-import { MODERATION_CATEGORIES, type ModerationCategory } from '@mc/shared/compliance';
 import type { AdminItem, NoticeTemplate } from '@mc/shared/contracts';
 import { Button, Card, FreeText, Sheet, Tag, type Tone } from '@mc/ui/components';
 import { FeedItemCard, ItemIcon, itemKind, itemTitle } from '@mc/ui/content';
 import { useNavigator } from '@mc/ui/navigation';
 
 import { ltr } from '../../timings/lib/text.ts';
+import { categoryKey } from '../lib/category.ts';
 
 const STATUS_TONE: Readonly<Record<AdminItem['status'], Tone>> = {
   published: 'primary',
@@ -16,20 +16,6 @@ const STATUS_TONE: Readonly<Record<AdminItem['status'], Tone>> = {
   deleted: 'neutral',
   removed: 'danger',
 };
-
-/** The moderation category's label key (`MODERATION_CATEGORIES`); an unknown value reads as "against the policy". */
-const CATEGORY_KEY = {
-  misleading: 'posts.category.misleading',
-  hateful: 'posts.category.hateful',
-  off_topic: 'posts.category.off_topic',
-  fraud: 'posts.category.fraud',
-  private_info: 'posts.category.private_info',
-  copyright: 'posts.category.copyright',
-  other: 'posts.category.other',
-  legal_order: 'posts.category.legal_order',
-} as const satisfies Readonly<Record<ModerationCategory, string>>;
-const isCategory = (value: string): value is ModerationCategory =>
-  (MODERATION_CATEGORIES as readonly string[]).includes(value);
 
 export interface PostCardProps {
   readonly row: AdminItem;
@@ -81,7 +67,7 @@ export function PostCard({ row, templates, now, editable, deletable, onView, onE
           {row.removedReason ? (
             <p>
               {t('posts.removedReason', {
-                reason: t(CATEGORY_KEY[isCategory(row.removedReason) ? row.removedReason : 'other']),
+                reason: t(categoryKey(row.removedReason)),
               })}
             </p>
           ) : null}

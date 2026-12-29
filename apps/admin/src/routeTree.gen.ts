@@ -68,6 +68,7 @@ import { Route as SuperTemplatesKeyRouteImport } from './routes/super.templates.
 import { Route as SuperTemplatesNewRouteImport } from './routes/super.templates.new'
 import { Route as SuperMasjidsIdEditRouteImport } from './routes/super.masjids.$id.edit'
 import { Route as SuperMasjidsIdPosterRouteImport } from './routes/super.masjids.$id.poster'
+import { Route as SuperMasjidsIdSectionsRouteImport } from './routes/super.masjids.$id.sections'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -364,6 +365,11 @@ const SuperMasjidsIdPosterRoute = SuperMasjidsIdPosterRouteImport.update({
   path: '/poster',
   getParentRoute: () => SuperMasjidsIdRoute,
 } as any)
+const SuperMasjidsIdSectionsRoute = SuperMasjidsIdSectionsRouteImport.update({
+  id: '/sections',
+  path: '/sections',
+  getParentRoute: () => SuperMasjidsIdRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -425,6 +431,7 @@ export interface FileRoutesByFullPath {
   '/super/templates/': typeof SuperTemplatesIndexRoute
   '/super/masjids/$id/edit': typeof SuperMasjidsIdEditRoute
   '/super/masjids/$id/poster': typeof SuperMasjidsIdPosterRoute
+  '/super/masjids/$id/sections': typeof SuperMasjidsIdSectionsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -486,6 +493,7 @@ export interface FileRoutesByTo {
   '/super/templates': typeof SuperTemplatesIndexRoute
   '/super/masjids/$id/edit': typeof SuperMasjidsIdEditRoute
   '/super/masjids/$id/poster': typeof SuperMasjidsIdPosterRoute
+  '/super/masjids/$id/sections': typeof SuperMasjidsIdSectionsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -548,6 +556,7 @@ export interface FileRoutesById {
   '/super/templates/': typeof SuperTemplatesIndexRoute
   '/super/masjids/$id/edit': typeof SuperMasjidsIdEditRoute
   '/super/masjids/$id/poster': typeof SuperMasjidsIdPosterRoute
+  '/super/masjids/$id/sections': typeof SuperMasjidsIdSectionsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -611,6 +620,7 @@ export interface FileRouteTypes {
     | '/super/templates/'
     | '/super/masjids/$id/edit'
     | '/super/masjids/$id/poster'
+    | '/super/masjids/$id/sections'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -672,6 +682,7 @@ export interface FileRouteTypes {
     | '/super/templates'
     | '/super/masjids/$id/edit'
     | '/super/masjids/$id/poster'
+    | '/super/masjids/$id/sections'
   id:
     | '__root__'
     | '/'
@@ -733,6 +744,7 @@ export interface FileRouteTypes {
     | '/super/templates/'
     | '/super/masjids/$id/edit'
     | '/super/masjids/$id/poster'
+    | '/super/masjids/$id/sections'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1210,17 +1222,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SuperMasjidsIdPosterRouteImport
       parentRoute: typeof SuperMasjidsIdRoute
     }
+    '/super/masjids/$id/sections': {
+      id: '/super/masjids/$id/sections'
+      path: '/sections'
+      fullPath: '/super/masjids/$id/sections'
+      preLoaderRoute: typeof SuperMasjidsIdSectionsRouteImport
+      parentRoute: typeof SuperMasjidsIdRoute
+    }
   }
 }
 
 interface SuperMasjidsIdRouteChildren {
   SuperMasjidsIdEditRoute: typeof SuperMasjidsIdEditRoute
   SuperMasjidsIdPosterRoute: typeof SuperMasjidsIdPosterRoute
+  SuperMasjidsIdSectionsRoute: typeof SuperMasjidsIdSectionsRoute
 }
 
 const SuperMasjidsIdRouteChildren: SuperMasjidsIdRouteChildren = {
   SuperMasjidsIdEditRoute: SuperMasjidsIdEditRoute,
   SuperMasjidsIdPosterRoute: SuperMasjidsIdPosterRoute,
+  SuperMasjidsIdSectionsRoute: SuperMasjidsIdSectionsRoute,
 }
 
 const SuperMasjidsIdRouteWithChildren = SuperMasjidsIdRoute._addFileChildren(

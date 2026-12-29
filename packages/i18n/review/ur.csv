@@ -2514,6 +2514,11 @@ super,reports.openMasjid,Open masjid,مسجد کھولیں,no
 super,reports.legalOrder,Legal order,قانونی حکم,no
 super,reports.legalOrderLoading,Loading orders…,احکامات لوڈ ہو رہے ہیں…,no
 super,reports.legalOrderNone,Choose the order,حکم منتخب کریں,no
+super,sections.title,Ruqyah and contacts,رقیہ اور رابطے,no
+super,sections.hint,What followers see besides posts. Remove what breaks the content policy.,پوسٹس کے علاوہ فالوورز کیا دیکھتے ہیں۔ جو مواد کی پالیسی کے خلاف ہو اسے ہٹائیں۔,no
+super,sections.empty,This masjid has no Ruqyah entries or contacts.,اس مسجد کا کوئی رقیہ اندراج یا رابطہ نہیں ہے۔,no
+super,sections.removeTitle,Remove this for everyone?,اسے سب کے لیے ہٹائیں؟,no
+super,sections.removeBody,This is final: it cannot be restored. Hidden for everyone now; preserved privately for 180 days.,یہ حتمی ہے: اسے بحال نہیں کیا جا سکتا۔ ابھی سب کے لیے چھپ جائے گا؛ 180 دن تک نجی طور پر محفوظ رہے گا۔,no
 super,grievances.title,Grievances,شکایات,no
 super,grievances.empty,No grievances.,کوئی شکایت نہیں۔,no
 super,grievances.category.privacy,Privacy / data,رازداری / ڈیٹا,no

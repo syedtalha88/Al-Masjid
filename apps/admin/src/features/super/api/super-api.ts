@@ -46,6 +46,7 @@ import {
   superRegistrationApprovedSchema,
   superRegistrationDetailSchema,
   superRegistrationListSchema,
+  superSectionsSchema,
   type SuperSettingsPatch,
   superSettingsSchema,
   superStatsSchema,
@@ -72,6 +73,8 @@ import {
   legalOrderUpdatedSchema,
 } from '@mc/shared/contracts/legal-orders';
 import { ProblemError, ResponseError } from '@mc/shared/http';
+
+export type SectionKind = 'ruqyah' | 'contact';
 
 import { call } from '../../auth/api/auth-api.ts';
 import { fileForm } from '../../upload/lib/file-form.ts';
@@ -243,6 +246,15 @@ export const superApi = {
   /** Clears the CDN cache of a post again and re-checks its files (the server derives everything from the post — M1). */
   purgeAgain: (itemId: string) =>
     call(`${SUPER_API}/items/${id(itemId)}/purge`, cdnPurgeSchema, { method: 'POST', body: {} }),
+  /** What the masjid's followers see besides posts: its Ruqyah entries and Ilm contacts. */
+  sections: (masjidId: string, signal?: AbortSignal) =>
+    call(`${SUPER_API}/masjids/${id(masjidId)}/sections`, superSectionsSchema, signal ? { signal } : {}),
+  /** ★ Final. Asked again for one already removed, it only clears the CDN cache again. */
+  removeSection: (kind: SectionKind, entryId: string, body: RemoveItemRequest) =>
+    call(`${SUPER_API}/${kind === 'ruqyah' ? 'ruqyah' : 'contacts'}/${id(entryId)}/remove`, cdnPurgeSchema, {
+      method: 'POST',
+      body,
+    }),
   dismissReport: (reportId: string, note?: string) =>
     call(`${SUPER_API}/reports/${id(reportId)}/dismiss`, dismissedSchema, {
       method: 'POST',
