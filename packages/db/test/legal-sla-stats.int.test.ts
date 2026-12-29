@@ -425,7 +425,7 @@ describe('legal orders', () => {
     const link = (orderId: UUID) =>
       linkRemovalToLegalOrder(
         { scope: stepped(), db },
-        { orderId, adminId: SUPER, publicId: 'seedA0000009', now: NOW },
+        { orderId, adminId: SUPER, what: 'Post seedA0000009', now: NOW },
       );
     await link(received.id);
     await link(contested.id);

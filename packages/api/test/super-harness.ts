@@ -30,8 +30,11 @@ export function recordedPurges(): {
   readonly cdn: CdnPurgeService;
   /** The masjids asked for since the last call, oldest first. */
   readonly purged: () => string[];
+  /** The posts (`item …`) and Ruqyah entries (`ruqyah …`) whose files were to be checked since the last call. */
+  readonly checked: () => string[];
 } {
   const masjids: string[] = [];
+  const files: string[] = [];
   return {
     cdn: {
       purgeTags: () => Promise.resolve(true),
@@ -39,9 +42,13 @@ export function recordedPurges(): {
         masjids.push(masjidId);
         return Promise.resolve(true);
       },
-      mediaAccess: () => Promise.resolve(true),
+      mediaAccess: (id, _key, options) => {
+        files.push(`${options?.kind ?? 'item'} ${id}`);
+        return Promise.resolve(true);
+      },
     },
     purged: () => masjids.splice(0),
+    checked: () => files.splice(0),
   };
 }
 

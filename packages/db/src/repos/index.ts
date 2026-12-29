@@ -87,6 +87,7 @@ export {
   resolveMasjidByCode,
 } from './public.ts';
 export { type AdminRuqyahEntryRow, getPublicRuqyah, listRuqyahForAdmin, type RuqyahEntryRow } from './ruqyah.ts';
+export { listSectionsForSuper } from './sections.ts';
 export {
   type AdminOfMasjid,
   type AuditRow,

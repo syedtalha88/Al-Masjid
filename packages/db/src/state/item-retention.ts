@@ -10,15 +10,10 @@ import { type DbHandle, withTransaction } from '../client.ts';
 import { StateError } from '../effects.ts';
 import type { Scope } from '../scope.ts';
 import { idText } from '../values.ts';
+import { mediaInUse, mediaOf, type PurgedMedia, recordingOf } from './media-use.ts';
 
 /** Most posts one run handles (the next run continues — 03:00 IST daily). */
 export const ITEM_PURGE_BATCH = 1000;
-
-/** Media files by storage kind (keys as stored). */
-export interface PurgedMedia {
-  readonly images: readonly string[];
-  readonly audio: readonly string[];
-}
 
 /** A post whose 180 days are over, with the files only it still uses. */
 export interface ExpiredItem {
@@ -27,27 +22,6 @@ export interface ExpiredItem {
 }
 
 type ItemDoc = { _id: UUID } & Record<string, unknown>;
-
-const textAt = (doc: Record<string, unknown> | undefined, key: string): string | undefined => {
-  const value = doc?.[key];
-  return typeof value === 'string' && value !== '' ? value : undefined;
-};
-const objectAt = (doc: Record<string, unknown>, key: string): Record<string, unknown> | undefined => {
-  const value = doc[key];
-  return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : undefined; // checked
-};
-
-/** The stored media keys of one post. Seed placeholders (`seed/…`) have no stored file. */
-export function mediaOf(item: Record<string, unknown>): PurgedMedia {
-  const stored = (key: string | undefined): key is string => key !== undefined && !key.startsWith('seed/');
-  const images = [
-    textAt(item, 'image_key'),
-    textAt(objectAt(item, 'video'), 'thumb_key'),
-    textAt(objectAt(item, 'campaign'), 'cover_key'),
-  ].filter(stored);
-  const audio = [textAt(objectAt(item, 'voice'), 'key')].filter(stored);
-  return { images: [...new Set(images)], audio };
-}
 
 const DUE = (now: Date) => ({ status: { $in: ['deleted', 'removed'] }, purge_after: { $lte: now } });
 /** Legal orders still being handled hold their target (closed ones do not). */
@@ -84,47 +58,12 @@ export async function listExpiredItems(
 
   const images = [...new Set(due.flatMap((item) => mediaOf(item).images))];
   const audio = [...new Set(due.flatMap((item) => mediaOf(item).audio))];
-  const dueIds = due.map((item) => item._id);
-  // Who else uses these files: posts that stay (not due), masjid photos, Ruqyah recordings.
-  const usedBy = new Map<string, number>();
-  const count = (key: string) => usedBy.set(key, (usedBy.get(key) ?? 0) + 1);
-  if (images.length + audio.length > 0) {
-    const others = await db
-      .collection<ItemDoc>('items')
-      .find(
-        {
-          _id: { $nin: dueIds },
-          $or: [
-            { image_key: { $in: images } },
-            { 'video.thumb_key': { $in: images } },
-            { 'campaign.cover_key': { $in: images } },
-            { 'voice.key': { $in: audio } },
-          ],
-        },
-        { projection: { image_key: 1, video: 1, campaign: 1, voice: 1 } },
-      )
-      .toArray();
-    for (const row of others) {
-      const media = mediaOf(row);
-      for (const key of [...media.images, ...media.audio]) count(key);
-    }
-    for (const row of await db
-      .collection<{ photo_key?: string }>('masjids')
-      .find({ photo_key: { $in: images } }, { projection: { photo_key: 1 } })
-      .toArray()) {
-      if (row.photo_key) count(row.photo_key);
-    }
-    for (const row of await db
-      .collection<{ audio?: { key?: string } }>('ruqyah_entries')
-      .find({ 'audio.key': { $in: audio } }, { projection: { audio: 1 } })
-      .toArray()) {
-      if (row.audio?.key) count(row.audio.key);
-    }
-  }
+  // Whoever else uses these files keeps them: posts that stay (not due), masjid photos, Ruqyah recordings.
+  const used = await mediaInUse(db, { images, audio }, { exceptItems: due.map((item) => item._id) });
   // A file shared by two due posts is deleted with the first one only.
   const claimed = new Set<string>();
   const own = (key: string) => {
-    if (usedBy.has(key) || claimed.has(key)) return false;
+    if (used.has(key) || claimed.has(key)) return false;
     claimed.add(key);
     return true;
   };
@@ -177,69 +116,51 @@ export async function deleteExpiredItem(
   });
 }
 
-/** The files of a post whose access follows its status, and which way (see {@link mediaForTakedown}). */
+/** The files whose access follows what they belong to, and which way (see {@link mediaForTakedown}). */
 export interface TakedownMedia extends PurgedMedia {
-  /** `true`: the post is not published (removed / hidden / deleted) — restrict; `false`: published — deliver again. */
+  /** `true`: no longer shown (removed / hidden / deleted) — restrict; `false`: shown — deliver again. */
   readonly restrict: boolean;
 }
 
 /**
- * The files whose access changes with a takedown (F73, PHASE_08 T8.2). The direction is the post's CURRENT status, never
- * the caller's wish (security review M1: a stale retry or a crafted request could otherwise make a removed post's files
- * public again): not published → its files no published post, masjid photo or Ruqyah recording also uses (those must
- * keep working) are restricted; published → all of its files are delivered again.
+ * The files whose access changes with a takedown or a deletion (F73, PHASE_08 T8.2; a Ruqyah recording: DECISIONS #270). The
+ * direction is the CURRENT status, never the caller's wish (security review M1: a stale retry or a crafted request could
+ * otherwise make a removed post's files public again): not shown → its files that nothing followers see also uses (a
+ * published post, a masjid photo, an active Ruqyah entry) are restricted; shown → all of its files are delivered again.
  *
- * @throws StateError FORBIDDEN outside the system scope; ITEM_NOT_FOUND.
+ * @throws StateError FORBIDDEN outside the system scope; ITEM_NOT_FOUND, RUQYAH_NOT_FOUND.
  */
 export async function mediaForTakedown(
   handle: DbHandle,
   scope: Scope,
-  input: { readonly itemId: UUID },
+  input: { readonly itemId: UUID } | { readonly ruqyahId: UUID },
 ): Promise<TakedownMedia> {
   if (scope.kind !== 'system') throw new StateError('FORBIDDEN');
   const db = await handle.db();
-  const item = await db
-    .collection<ItemDoc & { status?: string }>('items')
-    .findOne({ _id: input.itemId }, { projection: { image_key: 1, video: 1, campaign: 1, voice: 1, status: 1 } });
-  if (!item) throw new StateError('ITEM_NOT_FOUND');
-  const media = mediaOf(item);
-  const restrict = item.status !== 'published';
-  if (!restrict || media.images.length + media.audio.length === 0) return { ...media, restrict };
-  const inUse = new Set<string>();
-  for (const row of await db
-    .collection<ItemDoc>('items')
-    .find(
-      {
-        _id: { $ne: input.itemId },
-        status: 'published',
-        $or: [
-          { image_key: { $in: media.images } },
-          { 'video.thumb_key': { $in: media.images } },
-          { 'campaign.cover_key': { $in: media.images } },
-          { 'voice.key': { $in: media.audio } },
-        ],
-      },
-      { projection: { image_key: 1, video: 1, campaign: 1, voice: 1 } },
-    )
-    .toArray()) {
-    const other = mediaOf(row);
-    for (const key of [...other.images, ...other.audio]) inUse.add(key);
+  let media: PurgedMedia;
+  let restrict: boolean;
+  if ('itemId' in input) {
+    const item = await db
+      .collection<ItemDoc>('items')
+      .findOne({ _id: input.itemId }, { projection: { image_key: 1, video: 1, campaign: 1, voice: 1, status: 1 } });
+    if (!item) throw new StateError('ITEM_NOT_FOUND');
+    media = mediaOf(item);
+    restrict = item['status'] !== 'published';
+  } else {
+    const entry = await db
+      .collection<ItemDoc>('ruqyah_entries')
+      .findOne({ _id: input.ruqyahId }, { projection: { audio: 1, status: 1 } });
+    if (!entry) throw new StateError('RUQYAH_NOT_FOUND');
+    const recording = recordingOf(entry);
+    media = { images: [], audio: recording === undefined ? [] : [recording] };
+    restrict = entry['status'] !== 'active';
   }
-  for (const row of await db
-    .collection<{ photo_key?: string }>('masjids')
-    .find({ photo_key: { $in: media.images } }, { projection: { photo_key: 1 } })
-    .toArray()) {
-    if (row.photo_key) inUse.add(row.photo_key);
-  }
-  for (const row of await db
-    .collection<{ audio?: { key?: string } }>('ruqyah_entries')
-    .find({ 'audio.key': { $in: media.audio } }, { projection: { audio: 1 } })
-    .toArray()) {
-    if (row.audio?.key) inUse.add(row.audio.key);
-  }
+  if (!restrict) return { ...media, restrict };
+  // Itself not shown any more, it is never among what is live.
+  const used = await mediaInUse(db, media, { live: true });
   return {
-    images: media.images.filter((key) => !inUse.has(key)),
-    audio: media.audio.filter((key) => !inUse.has(key)),
+    images: media.images.filter((key) => !used.has(key)),
+    audio: media.audio.filter((key) => !used.has(key)),
     restrict,
   };
 }

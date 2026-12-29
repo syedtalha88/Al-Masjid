@@ -44,6 +44,7 @@ import s0036 from './0036_upi_refused.snapshot.json' with { type: 'json' };
 import s0037 from './0037_admin_deletion_request.snapshot.json' with { type: 'json' };
 import s0038 from './0038_community_member.snapshot.json' with { type: 'json' };
 import s0039 from './0039_daily_dua.snapshot.json' with { type: 'json' };
+import s0040 from './0040_section_takedown.snapshot.json' with { type: 'json' };
 
 /** A schema migration from its snapshot file (canonical EJSON → exact BSON types). */
 function schema(id: string, file: unknown): Migration {
@@ -158,4 +159,5 @@ export const MIGRATIONS: readonly Migration[] = [
   schema('0037_admin_deletion_request', s0037),
   schema('0038_community_member', s0038),
   schema('0039_daily_dua', s0039),
+  schema('0040_section_takedown', s0040),
 ];

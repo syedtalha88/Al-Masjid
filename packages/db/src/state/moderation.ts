@@ -118,7 +118,7 @@ export async function removeItem(
       await linkRemovalToLegalOrder(ctx, {
         orderId: input.legalOrderId,
         adminId: actor.adminId,
-        publicId: item.public_id,
+        what: `Post ${item.public_id}`,
         now: input.now,
       });
     }

@@ -3,11 +3,13 @@
 import type { Document, UUID } from 'mongodb';
 
 import type { DbHandle } from '../client.ts';
+import type { PolicyContext } from '../policy.ts';
 import { AUDIENCE_PREF } from '../schema/enums.ts';
 import { publicScope, type Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
 import { requireOwnMasjid } from './admin.ts';
 import { compact, idOf, need, oneOf, text } from './read.ts';
+import { removedEntries } from './removed.ts';
 
 /** A contact as both apps read it (`ilmContactSchema`). */
 const contactOf = (doc: Document) =>
@@ -32,17 +34,25 @@ export async function getPublicContacts(handle: DbHandle, masjidId: UUID): Promi
   return docs.map(contactOf);
 }
 
+/** A masjid's active contacts through the scope's own cells, in the same order. */
+export async function activeContacts(ctx: PolicyContext, masjidId: UUID): Promise<ContactRow[]> {
+  const docs = await scoped(ctx, 'masjid_contacts').find(
+    { masjid_id: masjidId, status: 'active' },
+    { sort: { audience: 1, sort: 1, _id: 1 } },
+  );
+  return docs.map(contactOf);
+}
+
 /**
- * B17: the masjid's active contacts in the same order.
+ * B17: the masjid's active contacts in the same order, and what moderation removed.
  *
  * @throws StateError MASJID_NOT_FOUND for a masjid outside the scope.
  */
 export async function listContactsForAdmin(handle: DbHandle, scope: Scope, masjidId: UUID) {
   requireOwnMasjid(scope, masjidId);
-  const db = await handle.db();
-  const docs = await scoped({ scope, db }, 'masjid_contacts').find(
-    { masjid_id: masjidId, status: 'active' },
-    { sort: { audience: 1, sort: 1, _id: 1 } },
-  );
-  return { contacts: docs.map(contactOf) };
+  const ctx = { scope, db: await handle.db() };
+  return {
+    contacts: await activeContacts(ctx, masjidId),
+    removed: await removedEntries(ctx, 'masjid_contacts', masjidId),
+  };
 }

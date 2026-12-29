@@ -25,6 +25,8 @@ export const INDIA = { lat: [6, 37.5], lng: [68, 97.5] } as const;
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
 /** Most `dhikr` entries in a masjid's "Adhkar after salah" set (00 §4.11). */
 export const ADHKAR_MAX = 30;
+/** Most uploaded files that wait for the check whether anything uses them (`unused_media`); beyond it the oldest go. */
+export const UNUSED_MEDIA_MAX = 1000;
 const timestamps = { created_at: f.instant(), updated_at: f.instant() };
 
 const masjids = documentSchema({
@@ -59,6 +61,11 @@ const masjids = documentSchema({
   pilot: opt(f.bool()),
   // "Adhkar after salah" (DECISIONS #104, PHASE_03 T3.14): verified `dhikr` library entries, in order.
   adhkar: opt(f.object({ enabled: f.bool(), library_ids: f.array(f.uuid(), { max: ADHKAR_MAX, unique: true }) })),
+  // Files that may be used by nothing any more: just uploaded, or replaced by an edit. `retention` looks at each a week
+  // later and deletes it if nothing uses it (F52, DECISIONS #270). In no view.
+  unused_media: opt(
+    f.array(f.object({ key: f.string(200, { minLength: 1 }), at: f.instant() }), { max: UNUSED_MEDIA_MAX }),
+  ),
   ...timestamps,
   deleted_at: opt(f.instant()),
 });

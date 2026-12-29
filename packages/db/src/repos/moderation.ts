@@ -11,6 +11,7 @@ import { scoped } from '../scoped.ts';
 import { idText } from '../values.ts';
 import { itemOf, libraryIdOf, libraryOf, type PublicItem, type PublicLibraryEntry } from './public.ts';
 import { idOf, iso, text, uuidOf } from './read.ts';
+import { removalsSince } from './removed.ts';
 
 /**
  * How many reports one read of the queue takes (the queue is worked from the top); of the open ones this many urgent and
@@ -85,12 +86,7 @@ export async function listModerationQueue(
   const masjids = await scoped(ctx, 'masjids').find({ _id: { $in: masjidIds } });
   const nameOf = new Map(masjids.map((doc) => [idOf(doc), text(doc, 'name') ?? '']));
   const since = new Date(input.now.getTime() - input.windowMs);
-  const removed = await scoped(ctx, 'items').find({ masjid_id: { $in: masjidIds }, removed_at: { $gte: since } });
-  const removals = new Map<string, number>();
-  for (const doc of removed) {
-    const key = idOf(doc, 'masjid_id');
-    removals.set(key, (removals.get(key) ?? 0) + 1);
-  }
+  const removals = await removalsSince(ctx, masjidIds, since);
 
   const targets = [...groups.values()].map((group): QueueTarget => {
     const [first] = group;

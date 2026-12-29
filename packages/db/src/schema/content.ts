@@ -303,7 +303,11 @@ export const CONTENT_COLLECTIONS: readonly CollectionSpec[] = [
   {
     name: 'special_timings',
     ...specialTimings,
-    indexes: [{ name: 'masjid_date', key: { masjid_id: 1, date: 1 } }],
+    indexes: [
+      { name: 'masjid_date', key: { masjid_id: 1, date: 1 } },
+      // Retention (02 §6): deleted dates are purged 30 days later.
+      { name: 'deleted_at', key: { deleted_at: 1 }, partialFilterExpression: { deleted_at: { $type: 'date' } } },
+    ],
   },
   {
     name: 'items',

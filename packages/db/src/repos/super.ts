@@ -20,7 +20,8 @@ function actorTypeOf(value: unknown): (typeof ACTOR_TYPE)[number] {
   return known;
 }
 import { idsWhere } from '../presence.ts';
-import { isId } from '../values.ts';
+import { idText, isId } from '../values.ts';
+import { removalsSince } from './removed.ts';
 
 const MAX_PAGE = 100;
 
@@ -153,7 +154,7 @@ export interface AdminOfMasjid {
 /**
  * C2 masjid page: the masjid document (minus nothing secret — masjids hold none), follower count and its admins.
  *
- * With `removals` (05 §3 repeat violations, PHASE_08 T8.2): how many of its posts moderation removed since `since`.
+ * With `removals` (05 §3 repeat violations, PHASE_08 T8.2): how many of its posts, Ruqyah entries and contacts moderation removed since `since`.
  *
  * @returns `null` for an unknown id.
  * @throws StateError FORBIDDEN (not super).
@@ -175,9 +176,7 @@ export async function getMasjidDetail(
   const masjid = await scoped(ctx, 'masjids').findOne({ _id: masjidId });
   if (!masjid) return null;
   const stats = await scoped(ctx, 'masjid_stats').findOne({ _id: masjidId });
-  const removed = options.removalsSince
-    ? await scoped(ctx, 'items').find({ masjid_id: masjidId, removed_at: { $gte: options.removalsSince } })
-    : [];
+  const removals = options.removalsSince ? await removalsSince(ctx, [masjidId], options.removalsSince) : undefined;
   const memberships = await scoped(ctx, 'masjid_admins').find({ masjid_id: masjidId });
   const adminIds = memberships.map((m): unknown => m['admin_id']).filter(isId);
   const admins = adminIds.length > 0 ? await scoped(ctx, 'admin_users').find({ _id: { $in: adminIds } }) : [];
@@ -196,7 +195,7 @@ export async function getMasjidDetail(
   return {
     masjid,
     followers: typeof stats?.['followers'] === 'number' ? stats['followers'] : 0,
-    removals: removed.length,
+    removals: removals?.get(idText(masjidId)) ?? 0,
     admins: memberships.flatMap((m): AdminOfMasjid[] => {
       const id: unknown = m['admin_id'];
       const admin = isId(id) ? byId.get(id.toHexString()) : undefined;

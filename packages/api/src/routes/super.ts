@@ -16,6 +16,7 @@ import {
   listMasjids,
   listModerationQueue,
   listPilotMasjidIds,
+  listSectionsForSuper,
   listSuperAdmins,
   type MasjidRow,
 } from '@mc/db/repos';
@@ -40,6 +41,7 @@ import {
   recordAuditExport,
   removeAdminFromMasjid,
   removeItem,
+  removeSectionEntry,
   resolveGrievance,
   resolveLegalTarget,
   restoreItem,
@@ -64,6 +66,7 @@ import {
   auditQuerySchema,
   bannerOutSchema,
   type CALC_METHODS,
+  cdnPurgeSchema,
   changedSchema,
   countSchema,
   dismissReportRequestSchema,
@@ -102,6 +105,7 @@ import {
   superPilotSchema,
   superQuotaSchema,
   superRemoveAdminQuerySchema,
+  superSectionsSchema,
   superSettingsPatchSchema,
   superSettingsSchema,
   superStatsSchema,
@@ -229,6 +233,8 @@ function idOr404(
     | 'MASJID_NOT_FOUND'
     | 'ADMIN_NOT_FOUND'
     | 'ITEM_NOT_FOUND'
+    | 'RUQYAH_NOT_FOUND'
+    | 'CONTACT_NOT_FOUND'
     | 'REPORT_NOT_FOUND'
     | 'GRIEVANCE_NOT_FOUND'
     | 'LEGAL_ORDER_NOT_FOUND',
@@ -904,6 +910,65 @@ export function superRoutes(deps: SuperRouteDeps): RouteDefinition[] {
         });
       },
     }),
+    // --- Takedown of what is not a post (04 R14, F83, DECISIONS #270) ---------------------------------------------
+    defineRoute({
+      method: 'get',
+      path: '/masjids/:id/sections',
+      summary: 'A masjid’s Ruqyah entries and Ilm contacts, as its followers see them (to remove one)',
+      tags: ['super', 'moderation'],
+      auth: 'super',
+      request: { params: z.object({ id: Id }) },
+      responses: { 200: superSectionsSchema },
+      handler: async ({ auth, params, reply }) =>
+        reply(200, await listSectionsForSuper(db, auth.scope, idOr404(params.id, 'MASJID_NOT_FOUND'))),
+    }),
+    ...(['ruqyah', 'contact'] as const).map((kind) =>
+      defineRoute({
+        method: 'post',
+        path: kind === 'ruqyah' ? '/ruqyah/:id/remove' : '/contacts/:id/remove',
+        summary:
+          kind === 'ruqyah'
+            ? '★ Remove a Ruqyah entry for everyone, for good (preserved privately 180 days); its recording is no longer delivered'
+            : '★ Remove an Ilm contact for everyone, for good (preserved privately 180 days)',
+        tags: ['super', 'moderation'],
+        auth: 'super_step_up',
+        rateLimit: writes,
+        request: { params: z.object({ id: Id }), body: removeItemRequestSchema },
+        responses: { 200: cdnPurgeSchema },
+        handler: async ({ auth, params, body, clock, requestId, reply }) => {
+          const now = clock.now();
+          const id = idOr404(params.id, kind === 'ruqyah' ? 'RUQYAH_NOT_FOUND' : 'CONTACT_NOT_FOUND');
+          const removed = await removeSectionEntry(db, auth.scope, {
+            kind,
+            id,
+            category: body.category,
+            note: body.note === '' ? undefined : body.note,
+            ...(body.legalOrderId ? { legalOrderId: idOr404(body.legalOrderId, 'LEGAL_ORDER_NOT_FOUND') } : {}),
+            now,
+            requestId,
+          });
+          const masjidId = idText(removed.masjidId);
+          const key = `${idText(id)}.${String(now.getTime())}`;
+          const adminIds = removed.adminIds
+            .map((admin) => idText(admin))
+            .sort()
+            .slice(0, 20);
+          if (adminIds.length > 0) {
+            await deps.alerts?.raise({
+              type: kind === 'ruqyah' ? 'ruqyah_removed' : 'contact_removed',
+              to: { kind: 'admins', adminIds },
+              key,
+              masjidId,
+            });
+          }
+          // Asked again for one already removed, only this is repeated ("Clear the cache again").
+          const tagsQueued = (await deps.cdn?.purgeTags([`m-${masjidId}`], key)) ?? false;
+          const mediaQueued =
+            kind === 'contact' || ((await deps.cdn?.mediaAccess(idText(id), key, { kind: 'ruqyah' })) ?? false);
+          return reply(200, { cdnPurgeQueued: tagsQueued && mediaQueued });
+        },
+      }),
+    ),
     defineRoute({
       method: 'post',
       path: '/items/:id/restore',

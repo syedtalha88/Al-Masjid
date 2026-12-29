@@ -15,9 +15,10 @@ import { deviceAuthenticator } from '../src/auth/device.ts';
 import { memoryRateLimiter } from '../src/http/rate-limit.ts';
 import { apiPublicRoutes } from '../src/routes/index.ts';
 import { silentLogger } from './helpers.ts';
-import { CSRF, superHarness } from './super-harness.ts';
+import { CSRF, recordedPurges, superHarness } from './super-harness.ts';
 
-const { app, asSuper, stepUp, register, db, testDatabase, clock } = superHarness('ruqyah_routes');
+const { cdn, purged, checked } = recordedPurges();
+const { app, asSuper, stepUp, register, db, testDatabase, clock } = superHarness('ruqyah_routes', undefined, { cdn });
 
 const ARABIC = 'نص تجريبي للعرض فقط';
 /** A BSON UUID for raw database writes (this package cannot import the driver). */
@@ -118,7 +119,7 @@ describe('admin: GET / POST / PATCH / DELETE /ruqyah, PUT /ruqyah/order', () => 
   it('adds the three sources, replaces, orders and deletes; refusals keep the list as it was', async () => {
     const { masjidId, call } = await activeMasjid('Test Masjid Ruqyah');
     const dua = await verifiedEntry('dua', 'DEV-RUQYAH-001');
-    expect((await call('get')).body).toEqual({ entries: [] });
+    expect((await call('get')).body).toEqual({ entries: [], removed: [] });
 
     const text = await call('post').send(textBody({ instructions: { text: 'Sample instruction.', locale: 'ur' } }));
     expect(text.status).toBe(201);
@@ -160,8 +161,12 @@ describe('admin: GET / POST / PATCH / DELETE /ruqyah, PUT /ruqyah/order', () => 
       code: 'RUQYAH_ORDER_INVALID',
     });
 
+    purged();
     expect((await call('delete', `/${ids[1] ?? ''}`)).status).toBe(204);
+    // What it said leaves the CDN, and its recording is no longer delivered (#266, #270) — once.
     expect((await call('delete', `/${ids[1] ?? ''}`)).body).toMatchObject({ status: 404, code: 'RUQYAH_NOT_FOUND' });
+    expect(purged()).toEqual([masjidId]);
+    expect(checked()).toEqual([`ruqyah ${ids[1] ?? ''}`]);
     expect((await call('patch', '/not-an-id').send(textBody())).body).toMatchObject({ code: 'RUQYAH_NOT_FOUND' });
     expect(((await call('get')).body as { entries: unknown[] }).entries).toHaveLength(2);
     const audit = await db()

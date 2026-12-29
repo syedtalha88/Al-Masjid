@@ -1881,6 +1881,10 @@ push,alert.report_autohide.title,Post hidden after many reports,చాలా ర
 push,alert.report_autohide.body,A post was hidden automatically because many people reported it. Review it in Reports.,"చాలా మంది ఒక పోస్ట్‌ను రిపోర్ట్ చేశారు, అందుకే అది ఆటోమేటిక్‌గా దాచబడింది. రిపోర్ట్స్‌లో చూడండి.",no
 push,alert.item_removed.title,A post was removed,ఒక పోస్ట్ తొలగించబడింది,no
 push,alert.item_removed.body,A post from your masjid was removed by the app team. Open My Posts to see the reason.,యాప్ టీమ్ మీ మస్జిద్ పోస్ట్‌ను ఒకదాన్ని తొలగించింది. కారణం చూడటానికి నా పోస్ట్‌లు తెరవండి.,no
+push,alert.ruqyah_removed.title,A Ruqyah entry was removed,ఒక రుఖ్యా ఎంట్రీ తొలగించబడింది,no
+push,alert.ruqyah_removed.body,A Ruqyah entry of your masjid was removed by the app team. Open Ruqyah to see the reason.,యాప్ టీమ్ మీ మస్జిద్ రుఖ్యా ఎంట్రీని ఒకదాన్ని తొలగించింది. కారణం చూడటానికి రుఖ్యా తెరవండి.,no
+push,alert.contact_removed.title,A contact was removed,ఒక పరిచయం తొలగించబడింది,no
+push,alert.contact_removed.body,A contact of your masjid was removed by the app team. Open Masjid Profile to see the reason.,యాప్ టీమ్ మీ మస్జిద్ పరిచయాల్లో ఒకదాన్ని తొలగించింది. కారణం చూడటానికి మస్జిద్ ప్రొఫైల్ తెరవండి.,no
 push,alert.sla_50.title,Half the time has passed,సగం సమయం గడిచిపోయింది,no
 push,alert.sla_50.body,Something in Reports has used half of the time allowed to handle it. Open the dashboard.,రిపోర్ట్స్‌లో ఒకదానికి ఇచ్చిన సమయంలో సగం గడిచిపోయింది. డాష్‌బోర్డ్ తెరవండి.,no
 push,alert.sla_80.title,Deadline is close,గడువు దగ్గరగా ఉంది,no

@@ -297,6 +297,14 @@ const removedRedaction = (doc: Document): Document => {
   const { title: _t, body: _b, image_key: _i, image_thumbhash: _h, voice: _v, ...rest } = withoutNote;
   return rest;
 };
+/** Of a record moderation removed a masjid admin sees when and why, not what it was, and never the note (DECISIONS #270). */
+const removedSectionRedaction = (doc: Document): Document =>
+  doc['removed_at'] === undefined
+    ? doc
+    : Object.fromEntries(
+        ['_id', 'masjid_id', 'status', 'deleted_at', 'removed_at', 'removed_reason'].map((name) => [name, doc[name]]),
+      );
+const sectionFind: Cell = { filter: own('masjid_id'), hidden: ['removed_note'], redact: removedSectionRedaction };
 
 const viewCells = (filter?: Cell['filter']): Cells => {
   const read: Cell = filter ? { filter } : S;
@@ -408,7 +416,7 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
   },
   ruqyah_entries: {
     admin: {
-      find: { filter: own('masjid_id') },
+      find: sectionFind,
       insert: { filter: own('masjid_id'), check: sectionInsert },
       // A deleted entry is never changed again (the 30-day retention clock runs from `deleted_at`).
       update: {
@@ -421,7 +429,7 @@ export const POLICY: Readonly<Record<Namespace, Cells>> = {
   },
   masjid_contacts: {
     admin: {
-      find: { filter: own('masjid_id') },
+      find: sectionFind,
       insert: { filter: own('masjid_id'), check: sectionInsert },
       update: {
         filter: (ctx) => ({ ...own('masjid_id')(ctx), status: 'active' }),

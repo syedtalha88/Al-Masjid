@@ -696,9 +696,16 @@ export const adminRuqyahEntrySchema = z.object({
 });
 export type AdminRuqyahEntry = z.infer<typeof adminRuqyahEntrySchema>;
 
+/**
+ * Ruqyah entries or contacts the Super Admin removed (04 R14, DECISIONS #270), the newest few: when and why (a
+ * `MODERATION_CATEGORIES` value), not what they were.
+ */
+const removedEntriesSchema = z.array(z.object({ id: z.string(), removedAt: z.iso.datetime(), reason: z.string() }));
+export type RemovedEntry = z.infer<typeof removedEntriesSchema>[number];
+
 /** `GET /ruqyah` (and the answer of `PUT /ruqyah/order`): the active entries in the masjid's order. */
 export const adminRuqyahListSchema = z
-  .object({ entries: z.array(adminRuqyahEntrySchema) })
+  .object({ entries: z.array(adminRuqyahEntrySchema), removed: removedEntriesSchema })
   .meta({ id: 'AdminRuqyahList' });
 export type AdminRuqyahList = z.infer<typeof adminRuqyahListSchema>;
 
@@ -751,7 +758,7 @@ export type AdminContact = z.infer<typeof adminContactSchema>;
 
 /** `GET /contacts`: the active contacts, brothers' first, each audience in the masjid's order. */
 export const adminContactListSchema = z
-  .object({ contacts: z.array(adminContactSchema) })
+  .object({ contacts: z.array(adminContactSchema), removed: removedEntriesSchema })
   .meta({ id: 'AdminContactList' });
 export type AdminContactList = z.infer<typeof adminContactListSchema>;
 

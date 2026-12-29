@@ -114,6 +114,35 @@ describe('media-access job (F73, M1)', () => {
     expect(calls).toEqual([]);
   });
 
+  it('deleted by the masjid itself: restricted too (DECISIONS #270)', async () => {
+    reset();
+    const publicId = seedPublicId('alpha', 3);
+    await items().updateOne({ public_id: publicId }, { $set: { image_key: 'notices/test-own-d', status: 'deleted' } });
+    expect(await processMediaAccess(deps(), { itemId: await idOf(publicId) })).toEqual({ files: 1 });
+    expect(calls).toEqual(['restrictImage notices/test-own-d']);
+  });
+
+  it('the recording of a Ruqyah entry follows the entry (DECISIONS #270)', async () => {
+    reset();
+    const entries = t().db.collection<{ _id: Id } & Record<string, unknown>>('ruqyah_entries');
+    const key = `m/${idText(newId())}/a/${idText(newId())}`;
+    const entry = await entries.findOne({ status: 'active' });
+    if (!entry) throw new Error('no seeded Ruqyah entry');
+    const set = (status: string) =>
+      entries.updateOne(
+        { _id: entry._id },
+        { $set: { status, audio: { key, duration_s: 9 } } },
+        { bypassDocumentValidation: true },
+      );
+    await set('deleted');
+    expect(await processMediaAccess(deps(), { ruqyahId: idText(entry._id) })).toEqual({ files: 1 });
+    expect(calls).toEqual([`restrictAudio ${key}`]);
+    expect(purged.flat().some((url) => url.includes(key))).toBe(true);
+    await set('active');
+    await processMediaAccess(deps(), { ruqyahId: idText(entry._id) });
+    expect(calls.at(-1)).toBe(`unrestrictAudio ${key}`);
+  });
+
   it('no files, no media store, no CDN: nothing changes and nothing throws', async () => {
     reset();
     expect(await processMediaAccess(deps(), { itemId: await idOf(seedPublicId('beta', 0)) })).toEqual({ files: 0 });
@@ -127,6 +156,6 @@ describe('media-access job (F73, M1)', () => {
 
   it('an unknown post is refused by the data layer; a malformed id never reaches it', async () => {
     await expect(processMediaAccess(deps(), { itemId: idText(newId()) })).rejects.toThrow();
-    await expect(processMediaAccess(deps(), { itemId: 'not-a-uuid' })).rejects.toThrow('malformed item id');
+    await expect(processMediaAccess(deps(), { itemId: 'not-a-uuid' })).rejects.toThrow('malformed id');
   });
 });

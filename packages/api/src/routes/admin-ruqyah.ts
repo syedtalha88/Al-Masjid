@@ -1,7 +1,7 @@
 // The masjid's Ruqyah section (03 §4 "Ruqyah", 07 B15, PHASE_03 T3.15): list, add, replace, delete and order. Entries
 // are verified library entries, text the masjid enters, or recordings from `POST /audio` with the ownership tick. The
 // repositories re-resolve the masjid under the session's scope, so another masjid answers like an unknown one.
-import { type DbHandle, parseId } from '@mc/db';
+import { type DbHandle, idText, parseId } from '@mc/db';
 import { listRuqyahForAdmin } from '@mc/db/repos';
 import {
   addRuqyahEntry,
@@ -21,9 +21,12 @@ import { z } from 'zod';
 
 import { defineRoute, type RouteDefinition } from '../http/define-route.ts';
 import { ApiProblem } from '../http/problem.ts';
+import type { CdnPurgeService } from '../queue/cdn.ts';
 
 export interface AdminRuqyahRouteDeps {
   readonly db: DbHandle;
+  /** Asks the worker to clear the CDN of what a change took away (DECISIONS #266, #270); absent in unit tests. */
+  readonly cdn?: CdnPurgeService | undefined;
 }
 
 const Params = z.object({ masjidId: z.string().max(64) });
@@ -105,14 +108,15 @@ export function adminRuqyahRoutes(deps: AdminRuqyahRouteDeps): RouteDefinition[]
       request: { params: EntryParams, body: ruqyahSaveSchema },
       responses: { 200: ruqyahSavedSchema },
       handler: async ({ auth, params, body, clock, requestId, reply }) => {
-        const id = entryIdOf(params.id);
+        const masjidId = masjidIdOf(params.masjidId);
         await updateRuqyahEntry(db, auth.scope, {
-          masjidId: masjidIdOf(params.masjidId),
-          id,
+          masjidId,
+          id: entryIdOf(params.id),
           entry: entryOf(body),
           now: clock.now(),
           requestId,
         });
+        await deps.cdn?.purgeMasjidSoon(idText(masjidId), clock.now()); // the old words
         return reply(200, { id: params.id.toLowerCase() });
       },
     }),
@@ -126,12 +130,13 @@ export function adminRuqyahRoutes(deps: AdminRuqyahRouteDeps): RouteDefinition[]
       request: { params: EntryParams },
       responses: { 204: Empty },
       handler: async ({ auth, params, clock, requestId, reply }) => {
-        await deleteRuqyahEntry(db, auth.scope, {
-          masjidId: masjidIdOf(params.masjidId),
-          id: entryIdOf(params.id),
-          now: clock.now(),
-          requestId,
-        });
+        const masjidId = masjidIdOf(params.masjidId);
+        const id = entryIdOf(params.id);
+        const now = clock.now();
+        await deleteRuqyahEntry(db, auth.scope, { masjidId, id, now, requestId });
+        await deps.cdn?.purgeMasjidSoon(idText(masjidId), now);
+        // Its recording is no longer delivered, unless something else uses it.
+        await deps.cdn?.mediaAccess(idText(id), `r.${idText(id)}`, { kind: 'ruqyah', routine: true });
         return reply(204, {});
       },
     }),

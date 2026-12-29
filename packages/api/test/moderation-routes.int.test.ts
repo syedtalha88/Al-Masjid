@@ -11,7 +11,12 @@ import { seedId, seedPublicId } from '@mc/db/seed';
 import { createReport, registerDevice, type ReportReasonValue } from '@mc/db/state';
 import { processUserHandle } from '@mc/db/testing';
 import { reportSla } from '@mc/shared/compliance';
-import { moderationQueueSchema, moderationResultSchema } from '@mc/shared/contracts';
+import {
+  cdnPurgeSchema,
+  moderationQueueSchema,
+  moderationResultSchema,
+  superSectionsSchema,
+} from '@mc/shared/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { runDevSeed } from '../src/jobs/seed.ts';
@@ -31,7 +36,7 @@ const alerts: AlertService = {
     return Promise.resolve(true);
   },
 };
-const access: { itemId: string }[] = [];
+const access: { itemId: string; kind?: string }[] = [];
 const cdn: CdnPurgeService = {
   purgeTags: (tags, key) => {
     purges.push({ tags, key });
@@ -41,8 +46,8 @@ const cdn: CdnPurgeService = {
     purges.push({ tags: [`m-${masjidId}`], key: 'soon' });
     return Promise.resolve(purgeWorks);
   },
-  mediaAccess: (itemId) => {
-    access.push({ itemId });
+  mediaAccess: (itemId, _key, options) => {
+    access.push({ itemId, ...(options?.kind ? { kind: options.kind } : {}) });
     return Promise.resolve(true);
   },
   retentionDryRun: (key) => {
@@ -222,6 +227,53 @@ describe('moderation (C5)', () => {
     expect((await asSuper('post', `/items/${id}/remove`).send({ category: 'other', extra: 1 })).status).toBe(400);
     expect((await asSuper('post', '/items/not-an-id/remove').send({ category: 'other' })).status).toBe(404);
     expect((await asSuper('get', '/reports?status=everything')).status).toBe(400);
+  });
+});
+
+describe('Ruqyah entries and contacts (F83, DECISIONS #270)', () => {
+  const sections = async () => {
+    const response = await asSuper('get', `/masjids/${idText(ALPHA)}/sections`);
+    expect(response.status).toBe(200);
+    return superSectionsSchema.parse(response.body);
+  };
+
+  it.each([
+    ['ruqyah', '/ruqyah', 'ruqyah_removed'],
+    ['contacts', '/contacts', 'contact_removed'],
+  ] as const)(
+    '★ removes one of the %s: gone, admins told, CDN purged; again only the purge',
+    async (list, path, type) => {
+      const id = (await sections())[list][0]?.id ?? '';
+      const remove = () =>
+        asSuper('post', `${path}/${id}/remove`).send({ category: 'private_info', note: 'Placeholder' });
+      await stepUp(false);
+      expect((await remove()).status).toBe(403);
+      await stepUp(true);
+      const [told, checked] = [raised.length, access.length];
+      const response = await remove();
+      expect(response.status).toBe(200);
+      expect(cdnPurgeSchema.parse(response.body)).toEqual({ cdnPurgeQueued: true });
+      expect((await sections())[list].map((entry) => entry.id)).not.toContain(id);
+      expect(purges.at(-1)?.tags).toEqual([`m-${idText(ALPHA)}`]);
+      expect(raised.slice(told)).toMatchObject([
+        { type, to: { kind: 'admins', adminIds: [idText(OWNER)] }, masjidId: idText(ALPHA) },
+      ]);
+      expect(access.slice(checked)).toEqual(list === 'ruqyah' ? [{ itemId: id, kind: 'ruqyah' }] : []);
+      purgeWorks = false;
+      expect((await remove()).body).toEqual({ cdnPurgeQueued: false });
+      purgeWorks = true;
+      expect((await remove()).body).toEqual({ cdnPurgeQueued: true });
+      expect(raised.length).toBe(told + 1);
+    },
+  );
+
+  it('refuses bad input and what is unknown', async () => {
+    await stepUp(true);
+    const unknown = idText(newId());
+    expect((await asSuper('post', `/ruqyah/${unknown}/remove`).send({ category: 'boring' })).status).toBe(400);
+    expect((await asSuper('post', `/ruqyah/${unknown}/remove`).send({ category: 'other' })).status).toBe(404);
+    expect((await asSuper('post', '/contacts/not-an-id/remove').send({ category: 'other' })).status).toBe(404);
+    expect((await asSuper('get', `/masjids/${unknown}/sections`)).status).toBe(404);
   });
 });
 

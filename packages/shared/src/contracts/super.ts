@@ -1,7 +1,13 @@
 import { z } from 'zod';
 
 import { MODERATION_CATEGORIES, MODERATION_NOTE_MAX } from '../compliance.ts';
-import { E164, livePaymentSchema, paymentRequestRowSchema } from './admin.ts';
+import {
+  adminContactSchema,
+  adminRuqyahEntrySchema,
+  E164,
+  livePaymentSchema,
+  paymentRequestRowSchema,
+} from './admin.ts';
 import { inviteLinkSchema } from './admin-auth.ts';
 import { safeText } from './text.ts';
 
@@ -387,6 +393,7 @@ export const AUDIT_ACTION_NAMES = [
   'chanda.settings',
   'contact.create',
   'contact.delete',
+  'contact.remove',
   'contact.update',
   'content.versions_raise',
   'credential.revoke',
@@ -439,6 +446,7 @@ export const AUDIT_ACTION_NAMES = [
   'ruqyah.create',
   'ruqyah.delete',
   'ruqyah.order',
+  'ruqyah.remove',
   'ruqyah.update',
   'session.revoke',
   'settings.read_only_off',
@@ -641,6 +649,15 @@ export const removeItemRequestSchema = z.strictObject({
   legalOrderId: z.string().max(64).optional(),
 });
 export type RemoveItemRequest = z.input<typeof removeItemRequestSchema>;
+
+/**
+ * `GET /masjids/:id/sections` (DECISIONS #270): what followers see besides posts and the Super Admin can remove. ★ `POST
+ * /ruqyah/:id/remove` and `/contacts/:id/remove` take `removeItemRequestSchema` and answer `cdnPurgeSchema`.
+ */
+export const superSectionsSchema = z
+  .object({ ruqyah: z.array(adminRuqyahEntrySchema), contacts: z.array(adminContactSchema) })
+  .meta({ id: 'SuperMasjidSections' });
+export type SuperSections = z.infer<typeof superSectionsSchema>;
 
 /** Dismiss a report: an optional private note. */
 export const dismissReportRequestSchema = z.strictObject({

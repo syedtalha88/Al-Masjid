@@ -264,14 +264,14 @@ export async function updateLegalOrder(
 }
 
 /**
- * Links a takedown to an order inside the removal's transaction (★ Remove with `legalOrderId`): the log records the
- * post, a `received` order becomes `actioned` (its clock stops).
+ * Links a takedown to an order inside the removal's transaction (★ Remove with `legalOrderId`): the log records what was
+ * removed (`what`, e.g. "Post <public id>"), a `received` order becomes `actioned` (its clock stops).
  *
  * @throws StateError LEGAL_ORDER_NOT_FOUND (none, or closed), LEGAL_ORDER_LOG_FULL.
  */
 export async function linkRemovalToLegalOrder(
   ctx: Parameters<typeof scoped>[0],
-  input: { readonly orderId: UUID; readonly adminId: UUID; readonly publicId: string; readonly now: Date },
+  input: { readonly orderId: UUID; readonly adminId: UUID; readonly what: string; readonly now: Date },
 ): Promise<void> {
   const orders = scoped(ctx, 'legal_orders');
   const [doc] = await orders.find({ _id: input.orderId, status: { $ne: 'closed' } });
@@ -283,7 +283,7 @@ export async function linkRemovalToLegalOrder(
         ...(doc['status'] === 'received' ? { status: 'actioned' } : {}),
         handled_by: input.adminId,
         updated_at: input.now,
-        action_log: appendLog(doc, [{ at: input.now, by: input.adminId, note: `Post ${input.publicId} removed` }]),
+        action_log: appendLog(doc, [{ at: input.now, by: input.adminId, note: `${input.what} removed` }]),
       },
     },
   );

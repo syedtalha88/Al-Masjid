@@ -146,8 +146,6 @@ export {
   ITEM_PURGE_BATCH,
   listExpiredItems,
   mediaForTakedown,
-  mediaOf,
-  type PurgedMedia,
 } from './item-retention.ts';
 export { deleteItem, EDIT_WINDOW_MS, EDITABLE_ITEM_TYPES, editItem, type ItemEdit } from './items.ts';
 export {
@@ -189,6 +187,7 @@ export {
   type NewMasjid,
 } from './masjids.ts';
 export { type ImagePurpose, recordAudioUpload, recordImageUpload } from './media.ts';
+export { mediaOf, type PurgedMedia } from './media-use.ts';
 export { dismissReport, itemPurgeRef, type RemovedItem, removeItem, restoreItem } from './moderation.ts';
 export {
   activateDuePaymentProfiles,
@@ -270,6 +269,7 @@ export {
   type RuqyahEntryInput,
   updateRuqyahEntry,
 } from './ruqyah.ts';
+export { type RemovedSectionEntry, removeSectionEntry, type SectionKind } from './section-removal.ts';
 export {
   listSlaTimers,
   type ListSlaTimersOptions,

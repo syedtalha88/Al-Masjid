@@ -1,7 +1,8 @@
 // `media-access` (F73, PHASE_08 T8.2): after a takedown commits, the removed post's files stop being delivered at once
 // — moved to Cloudinary's `authenticated` type (kept privately for the 180-day preservation; never signed) and purged
 // from Cloudflare by URL — instead of staying reachable by their old URL until the retention job deletes them. A
-// restore moves them back. Only files no published post, masjid photo or Ruqyah recording still uses are restricted.
+// restore moves them back. Only files no published post, masjid photo or Ruqyah recording still uses are restricted. The
+// same for the recording of a removed Ruqyah entry, and when a masjid deletes its own post or entry (DECISIONS #270).
 import { type DbHandle, parseId, systemScope } from '@mc/db';
 import { mediaForTakedown } from '@mc/db/state';
 
@@ -20,7 +21,7 @@ export interface MediaAccessDeps {
 }
 
 /**
- * One takedown or restore of a post's files.
+ * One takedown, restore or deletion: the files of a post, or the recording of a Ruqyah entry.
  *
  * @returns how many files changed access.
  * @throws Error when the store or the CDN refused (the job retries; both directions are idempotent).
@@ -29,10 +30,10 @@ export async function processMediaAccess(
   deps: MediaAccessDeps,
   payload: JobPayload<'media-access'>,
 ): Promise<{ readonly files: number }> {
-  const itemId = parseId(payload.itemId);
-  if (!itemId) throw new Error('media-access: malformed item id'); // the payload schema already refuses it
+  const id = parseId('itemId' in payload ? payload.itemId : payload.ruqyahId);
+  if (!id) throw new Error('media-access: malformed id'); // the payload schema already refuses it
   // The direction follows the post's status now, not the payload (M1): a late retry can never re-expose a removed post.
-  const media = await mediaForTakedown(deps.db, systemScope(), { itemId });
+  const media = await mediaForTakedown(deps.db, systemScope(), 'itemId' in payload ? { itemId: id } : { ruqyahId: id });
   const files = media.images.length + media.audio.length;
   if (files === 0) return { files: 0 };
   if (!deps.media) {

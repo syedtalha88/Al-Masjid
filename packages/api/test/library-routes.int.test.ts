@@ -17,7 +17,7 @@ import { apiPublicRoutes } from '../src/routes/index.ts';
 import { silentLogger } from './helpers.ts';
 import { CSRF, recordedPurges, superHarness } from './super-harness.ts';
 
-const { cdn, purged } = recordedPurges();
+const { cdn, purged, checked } = recordedPurges();
 const { app, asSuper, stepUp, register, db, testDatabase, clock } = superHarness('library_routes', undefined, { cdn });
 
 let counter = 0;
@@ -498,6 +498,7 @@ describe('dua requests (T3.8): POST /items/dua; a private name never reaches mus
     expect(purged()).toEqual([masjidId]);
     expect((await onNamed('delete')).status).toBe(204);
     expect(purged()).toEqual([masjidId]);
+    expect(checked()).toEqual([`item ${named.id}`]); // its files are no longer delivered (#270)
 
     expect((await publish({ ...BODY, janazaAt: '2026-10-28T12:00:00.000Z' })).body).toMatchObject({
       status: 400,

@@ -116,4 +116,10 @@ export const SCHEMA_AREAS: Readonly<
   '0038_community_member': { collections: ['masjid_admins'] },
   // DECISIONS #254: the dua of the day — `daily.kind` may be `dua`.
   '0039_daily_dua': { collections: ['items'] },
+  // DECISIONS #270: a takedown of a Ruqyah entry or Ilm contact (`removed_*`), files that may be unused (`unused_media`),
+  // deleted special dates found by an index, and `v_pub_items` as an allow-list.
+  '0040_section_takedown': {
+    collections: ['masjids', 'special_timings', 'ruqyah_entries', 'masjid_contacts'],
+    views: ['v_pub_items'],
+  },
 };

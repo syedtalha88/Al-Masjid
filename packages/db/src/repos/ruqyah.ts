@@ -4,6 +4,7 @@
 import { type Document, UUID } from 'mongodb';
 
 import type { DbHandle } from '../client.ts';
+import type { PolicyContext } from '../policy.ts';
 import { LOCALE, RUQYAH_CATEGORY, RUQYAH_SOURCE } from '../schema/enums.ts';
 import { publicScope, type Scope } from '../scope.ts';
 import { scoped } from '../scoped.ts';
@@ -12,6 +13,7 @@ import { requireOwnMasjid } from './admin.ts';
 import { type AdminLibraryRow, contentOf } from './library.ts';
 import { libraryOf, type PublicLibraryEntry } from './public.ts';
 import { compact, idOf, maybeOneOf, need, numberOf, objectOf, oneOf, text } from './read.ts';
+import { removedEntries } from './removed.ts';
 
 /** An entry's own fields, as both apps read them (`ruqyahEntrySchema`); `library` is filled in by the caller. */
 const entryOf = <L>(doc: Document, library: ReadonlyMap<string, L>) => {
@@ -86,27 +88,32 @@ export async function getPublicRuqyah(handle: DbHandle, masjidId: UUID) {
 }
 
 /**
- * B15: the masjid's active entries in its order (flat — the screen groups them), library content expanded; a library
- * entry no longer verified comes back with `libraryId` and without `library`, so the admin can replace it.
+ * A masjid's active entries through the scope's own cells, in its order (flat), library content expanded; a library entry
+ * no longer verified comes back with `libraryId` and without `library`.
+ */
+export async function activeRuqyah(ctx: PolicyContext, masjidId: UUID): Promise<AdminRuqyahEntryRow[]> {
+  const docs = await scoped(ctx, 'ruqyah_entries').find(
+    { masjid_id: masjidId, status: 'active' },
+    { sort: { sort: 1, _id: 1 } },
+  );
+  const ids = libraryIds(docs);
+  const verified =
+    ids.length > 0 ? await scoped(ctx, 'content_library').find({ _id: { $in: ids }, status: 'verified' }) : [];
+  const library = new Map<string, AdminLibraryRow>(verified.map((doc) => [idOf(doc), contentOf(doc)]));
+  return docs.map((doc) => entryOf(doc, library));
+}
+
+/**
+ * B15: the masjid's active entries (the screen groups them; one whose library entry is no longer verified can be
+ * replaced), and what moderation removed.
  *
  * @throws StateError MASJID_NOT_FOUND for a masjid outside the scope.
  */
 export async function listRuqyahForAdmin(handle: DbHandle, scope: Scope, masjidId: UUID) {
   requireOwnMasjid(scope, masjidId);
-  const db = await handle.db();
-  const docs = await scoped({ scope, db }, 'ruqyah_entries').find(
-    { masjid_id: masjidId, status: 'active' },
-    { sort: { sort: 1, _id: 1 } },
-  );
-  const ids = libraryIds(docs);
-  const library =
-    ids.length > 0
-      ? new Map(
-          (await scoped({ scope, db }, 'content_library').find({ _id: { $in: ids } })).map((doc) => [
-            idOf(doc),
-            contentOf(doc),
-          ]),
-        )
-      : new Map<string, AdminLibraryRow>();
-  return { entries: docs.map((doc) => entryOf(doc, library)) };
+  const ctx = { scope, db: await handle.db() };
+  return {
+    entries: await activeRuqyah(ctx, masjidId),
+    removed: await removedEntries(ctx, 'ruqyah_entries', masjidId),
+  };
 }

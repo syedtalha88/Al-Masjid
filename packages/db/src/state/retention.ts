@@ -9,6 +9,7 @@ import type { ClientSession, Db, UUID } from 'mongodb';
 import { type DbHandle, withTransaction } from '../client.ts';
 import { StateError, writeAudit } from '../effects.ts';
 import type { Scope } from '../scope.ts';
+import { mediaInUse } from './media-use.ts';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** 02 §6 periods. */
@@ -29,6 +30,8 @@ export const RETENTION = {
   removedAdminMs: 365 * DAY_MS,
   statsMs: 2 * 365 * DAY_MS,
   deletedSectionMs: 30 * DAY_MS,
+  // A Ruqyah entry or contact removed by moderation: preserved like a removed post (IT Rules 3(1)(g), DECISIONS #270).
+  removedSectionMs: 180 * DAY_MS,
   // Self-registration requests (DECISIONS #201): the masjid and admin hold an approved one's data; a rejected one
   // stays long enough for a grievance.
   approvedRegistrationMs: 30 * DAY_MS,
@@ -55,6 +58,12 @@ const requireSystem = (scope: Scope) => {
 };
 
 const before = (now: Date, ms: number) => new Date(now.getTime() - ms);
+/** Ruqyah entries and contacts whose time is over: deleted by the masjid 30 days ago, or removed by moderation 180 days ago. */
+const endedSections = (now: Date) => ({
+  status: 'deleted',
+  deleted_at: { $lt: before(now, RETENTION.deletedSectionMs) },
+  $or: [{ removed_at: { $exists: false } }, { removed_at: { $lt: before(now, RETENTION.removedSectionMs) } }],
+});
 /** `YYYY-MM-DD` of an instant in IST (calendar dates are IST — CLAUDE.md §6). */
 const istDay = (at: Date) => new Date(at.getTime() + 330 * 60 * 1000).toISOString().slice(0, 10);
 
@@ -379,19 +388,14 @@ export async function runRetention(
     options,
   );
 
-  // Stats snapshots 2 years; Ilm contacts deleted 30 days ago (Ruqyah entries go through listExpiredRuqyahAudio).
+  // Stats snapshots 2 years; Ilm contacts deleted 30 days ago or removed 180 days ago (Ruqyah entries go through listExpiredRuqyahAudio).
   counts['stats'] = await sweep(
     db,
     'stats_snapshots',
     { created_at: { $lt: before(now, RETENTION.statsMs) } },
     options,
   );
-  counts['contacts'] = await sweep(
-    db,
-    'masjid_contacts',
-    { status: 'deleted', deleted_at: { $lt: before(now, RETENTION.deletedSectionMs) } },
-    options,
-  );
+  counts['contacts'] = await sweep(db, 'masjid_contacts', endedSections(now), options);
   return counts;
 }
 
@@ -399,7 +403,7 @@ export async function runRetention(
 export const REMOVED_ADMIN_NAME = 'Removed admin';
 
 /**
- * Ruqyah entries deleted 30 days ago, with the recording each one alone uses (a key still used by a post or another
+ * Ruqyah entries deleted 30 days ago (removed by moderation: 180), with the recording each one alone uses (a key still used by a post or another
  * entry is never returned — #165 L1).
  *
  * @throws StateError FORBIDDEN outside the system scope.
@@ -413,28 +417,13 @@ export async function listExpiredRuqyah(
   const db = await handle.db();
   const due = await db
     .collection<{ _id: UUID; audio?: { key?: string } }>('ruqyah_entries')
-    .find(
-      { status: 'deleted', deleted_at: { $lt: before(input.now, RETENTION.deletedSectionMs) } },
-      { projection: { _id: 1, audio: 1 }, limit: input.limit ?? RETENTION_BATCH },
-    )
+    .find(endedSections(input.now), {
+      projection: { _id: 1, audio: 1 },
+      limit: input.limit ?? RETENTION_BATCH,
+    })
     .toArray();
   const keys = due.flatMap((doc) => (doc.audio?.key ? [doc.audio.key] : []));
-  const used = new Set<string>();
-  if (keys.length > 0) {
-    const dueIds = due.map((doc) => doc._id);
-    for (const row of await db
-      .collection<{ voice?: { key?: string } }>('items')
-      .find({ 'voice.key': { $in: keys } }, { projection: { voice: 1 } })
-      .toArray()) {
-      if (row.voice?.key) used.add(row.voice.key);
-    }
-    for (const row of await db
-      .collection<{ _id: UUID; audio?: { key?: string } }>('ruqyah_entries')
-      .find({ 'audio.key': { $in: keys }, _id: { $nin: dueIds } }, { projection: { audio: 1 } })
-      .toArray()) {
-      if (row.audio?.key) used.add(row.audio.key);
-    }
-  }
+  const used = await mediaInUse(db, { images: [], audio: keys }, { exceptRuqyah: due.map((doc) => doc._id) });
   const claimed = new Set<string>();
   return due.map((doc) => {
     const key = doc.audio?.key;

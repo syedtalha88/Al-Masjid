@@ -609,13 +609,12 @@ export function adminMasjidRoutes(deps: AdminMasjidRouteDeps): RouteDefinition[]
       responses: { 204: Empty },
       handler: async ({ auth, params, clock, requestId, reply }) => {
         const masjidId = masjidIdOf(params.masjidId);
-        await deleteItem(db, auth.scope, {
-          masjidId,
-          itemId: itemIdOf(params.itemId),
-          now: clock.now(),
-          requestId,
-        });
-        await deps.cdn?.purgeMasjidSoon(idText(masjidId), clock.now());
+        const itemId = itemIdOf(params.itemId);
+        const now = clock.now();
+        await deleteItem(db, auth.scope, { masjidId, itemId, now, requestId });
+        await deps.cdn?.purgeMasjidSoon(idText(masjidId), now);
+        // Its photo and voice are no longer delivered, unless something else uses them (DECISIONS #270).
+        await deps.cdn?.mediaAccess(idText(itemId), `i.${idText(itemId)}`, { routine: true });
         return reply(204, {});
       },
     }),

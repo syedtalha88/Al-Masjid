@@ -13,6 +13,51 @@ export interface ViewSpec {
 const notDeleted = { deleted_at: { $exists: false } };
 const keep = (...fields: string[]) => Object.fromEntries(fields.map((name) => [name, 1]));
 
+/** What `v_pub_items` shows of an item (schema.test.ts holds the list against the validator's fields). */
+export const PUBLIC_ITEM_FIELDS: readonly string[] = [
+  '_id',
+  'public_id',
+  'masjid_id',
+  'type',
+  'status',
+  'audience',
+  'title',
+  'body',
+  'content_locale',
+  'template_key',
+  'template_params',
+  'is_important',
+  'image_key',
+  'image_thumbhash',
+  'masjid_visible',
+  'published_at',
+  'published_version',
+  'edited_at',
+  ...['key', 'duration_s', 'peaks'].map((name) => `voice.${name}`),
+  ...['category', 'event_at'].map((name) => `announcement.${name}`),
+  ...['library_id', 'kind', 'note'].map((name) => `daily.${name}`),
+  ...['category', 'person_name', 'name_private', 'library_id', 'janaza_at', 'janaza_place', 'archived_at'].map(
+    (name) => `dua.${name}`,
+  ),
+  ...[
+    'purpose',
+    'target_paise',
+    'received_paise',
+    'received_updated_at',
+    'received_updated_by',
+    'starts_on',
+    'ends_on',
+    'status',
+    'payment_profile_id',
+    'cover_key',
+    'cover_thumbhash',
+  ].map((name) => `campaign.${name}`),
+  ...['chanda_week_id', 'week_start', 'amount_paise', 'visible'].map((name) => `chanda.${name}`),
+  ...['youtube_id', 'start_s', 'speaker', 'thumb_key', 'thumb_thumbhash'].map((name) => `video.${name}`),
+  'created_at',
+  'updated_at',
+];
+
 const PIPELINES: Readonly<Record<ViewName, readonly Readonly<Record<string, unknown>>[]>> = {
   v_pub_masjids: [
     { $match: { status: 'active', ...notDeleted } },
@@ -69,9 +114,10 @@ const PIPELINES: Readonly<Record<ViewName, readonly Readonly<Record<string, unkn
     },
     // Newest first = the feed indexes' order (see v_pub_special_timings).
     { $sort: { published_at: -1, _id: -1 } },
-    {
-      $unset: ['created_by', 'notify', 'rights_confirmed', 'deleted_at', 'removed_at', 'removed_reason', 'purge_after'],
-    },
+    // An allow-list like `v_pub_ruqyah` (DECISIONS #270): a field added to `items` later, also inside a detail object, is
+    // not public until it is named here. Never: `created_by`, `notify`, `rights_confirmed`, the moderation and retention
+    // fields.
+    { $project: keep(...PUBLIC_ITEM_FIELDS) },
     // Private dua names never leave the database (02 §4.2): drop dua.person_name when name_private is true.
     {
       $set: {

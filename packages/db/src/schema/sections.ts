@@ -26,6 +26,39 @@ const deletedAtRule: BsonSchema = {
   ],
 };
 
+/** A takedown by the Super Admin (04 R14, DECISIONS #270): the reason and time belong to a deleted record only. */
+const removedFields = {
+  removed_at: opt(f.instant()),
+  removed_reason: opt(f.string(40, { minLength: 1 })),
+  /** The Super Admin's private note — never shown to the masjid (policy). */
+  removed_note: opt(f.string(500, { minLength: 1 })),
+};
+const removedRule: BsonSchema = {
+  oneOf: [
+    { ...mode('status', 'deleted'), required: ['removed_at', 'removed_reason'] },
+    absent('removed_at', 'removed_reason', 'removed_note'),
+  ],
+};
+/** The Zod side of `deletedAtRule` and `removedRule`. */
+const endedIssues = (doc: {
+  readonly status: string;
+  readonly deleted_at?: unknown;
+  readonly removed_at?: unknown;
+  readonly removed_reason?: unknown;
+  readonly removed_note?: unknown;
+}): { readonly path: string; readonly message: string }[] => {
+  const removed = doc.removed_at !== undefined;
+  return [
+    ...((doc.status === 'deleted') === (doc.deleted_at !== undefined)
+      ? []
+      : [{ path: 'deleted_at', message: 'deleted_at is set exactly when deleted' }]),
+    ...(removed && doc.status !== 'deleted' ? [{ path: 'removed_at', message: 'a removed record is deleted' }] : []),
+    ...(removed === (doc.removed_reason !== undefined) && (removed || doc.removed_note === undefined)
+      ? []
+      : [{ path: 'removed_reason', message: 'a removal has a time and a reason' }]),
+  ];
+};
+
 const SOURCE_FIELDS = { library: 'library_id', text: 'text', audio: 'audio' } as const;
 const sourceFields = Object.values(SOURCE_FIELDS);
 
@@ -62,6 +95,7 @@ const ruqyahBase = documentSchema(
     created_at: f.instant(),
     updated_at: f.instant(),
     deleted_at: opt(f.instant()),
+    ...removedFields,
   },
   {
     // One source, its own field only; a recording always has a title (it is what lists and screen readers show).
@@ -77,6 +111,7 @@ const ruqyahBase = documentSchema(
       },
       // `deleted_at` exactly when deleted (the retention clock — 02 §6).
       deletedAtRule,
+      removedRule,
     ],
   },
 );
@@ -96,9 +131,7 @@ const ruqyahEntries = {
     if ((doc.instructions === undefined) !== (doc.instructions_locale === undefined)) {
       ctx.addIssue({ code: 'custom', path: ['instructions_locale'], message: 'instructions name their language' });
     }
-    if ((doc.status === 'deleted') !== (doc.deleted_at !== undefined)) {
-      ctx.addIssue({ code: 'custom', path: ['deleted_at'], message: 'deleted_at is set exactly when deleted' });
-    }
+    for (const { path, message } of endedIssues(doc)) ctx.addIssue({ code: 'custom', path: [path], message });
   }),
 };
 
@@ -120,16 +153,15 @@ const contactsBase = documentSchema(
     created_at: f.instant(),
     updated_at: f.instant(),
     deleted_at: opt(f.instant()),
+    ...removedFields,
   },
-  { allOf: [deletedAtRule] },
+  { allOf: [deletedAtRule, removedRule] },
 );
 
 const masjidContacts = {
   jsonSchema: contactsBase.jsonSchema,
   zod: contactsBase.zod.superRefine((doc, ctx) => {
-    if ((doc.status === 'deleted') !== (doc.deleted_at !== undefined)) {
-      ctx.addIssue({ code: 'custom', path: ['deleted_at'], message: 'deleted_at is set exactly when deleted' });
-    }
+    for (const { path, message } of endedIssues(doc)) ctx.addIssue({ code: 'custom', path: [path], message });
   }),
 };
 
@@ -139,7 +171,7 @@ export const SECTION_COLLECTIONS: readonly CollectionSpec[] = [
     ...ruqyahEntries,
     indexes: [
       { name: 'masjid_status_category_sort', key: { masjid_id: 1, status: 1, category: 1, sort: 1 } },
-      // Retention (02 §6): deleted entries are purged 30 days later.
+      // Retention (02 §6): deleted entries are purged 30 days later, removed ones after 180.
       { name: 'deleted_at', key: { deleted_at: 1 }, partialFilterExpression: { deleted_at: { $type: 'date' } } },
     ],
   },
@@ -148,7 +180,7 @@ export const SECTION_COLLECTIONS: readonly CollectionSpec[] = [
     ...masjidContacts,
     indexes: [
       { name: 'masjid_status_audience_sort', key: { masjid_id: 1, status: 1, audience: 1, sort: 1 } },
-      // Retention (02 §6): deleted contacts are purged 30 days later.
+      // Retention (02 §6): deleted contacts are purged 30 days later, removed ones after 180.
       { name: 'deleted_at', key: { deleted_at: 1 }, partialFilterExpression: { deleted_at: { $type: 'date' } } },
     ],
   },

@@ -1881,6 +1881,10 @@ push,alert.report_autohide.title,Post hidden after many reports,کئی رپور�
 push,alert.report_autohide.body,A post was hidden automatically because many people reported it. Review it in Reports.,کئی لوگوں نے ایک پوسٹ کی رپورٹ کی، اس لیے وہ خود بخود چھپ گئی۔ رپورٹس میں دیکھیں۔,no
 push,alert.item_removed.title,A post was removed,ایک پوسٹ ہٹا دی گئی,no
 push,alert.item_removed.body,A post from your masjid was removed by the app team. Open My Posts to see the reason.,ایپ ٹیم نے آپ کی مسجد کی ایک پوسٹ ہٹا دی ہے۔ وجہ دیکھنے کے لیے میری پوسٹس کھولیں۔,no
+push,alert.ruqyah_removed.title,A Ruqyah entry was removed,ایک رقیہ اندراج ہٹا دیا گیا,no
+push,alert.ruqyah_removed.body,A Ruqyah entry of your masjid was removed by the app team. Open Ruqyah to see the reason.,ایپ ٹیم نے آپ کی مسجد کا ایک رقیہ اندراج ہٹا دیا ہے۔ وجہ دیکھنے کے لیے رقیہ کھولیں۔,no
+push,alert.contact_removed.title,A contact was removed,ایک رابطہ ہٹا دیا گیا,no
+push,alert.contact_removed.body,A contact of your masjid was removed by the app team. Open Masjid Profile to see the reason.,ایپ ٹیم نے آپ کی مسجد کا ایک رابطہ ہٹا دیا ہے۔ وجہ دیکھنے کے لیے مسجد پروفائل کھولیں۔,no
 push,alert.sla_50.title,Half the time has passed,آدھا وقت گزر گیا,no
 push,alert.sla_50.body,Something in Reports has used half of the time allowed to handle it. Open the dashboard.,رپورٹس میں کسی چیز کے لیے دیا گیا آدھا وقت گزر چکا ہے۔ ڈیش بورڈ کھولیں۔,no
 push,alert.sla_80.title,Deadline is close,آخری وقت قریب ہے,no

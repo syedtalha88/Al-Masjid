@@ -161,11 +161,14 @@ export const AUDIT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   'ruqyah.create': ['source', 'category', 'rights_confirmed'],
   'ruqyah.update': ['source', 'category', 'rights_confirmed'],
   'ruqyah.delete': [],
+  // DECISIONS #270: removed by the Super Admin — never the private note or whose name it was.
+  'ruqyah.remove': ['category', 'legal_order'],
   'ruqyah.order': ['count'],
   // Never the name or number (personal data of the volunteer — 04 §1).
   'contact.create': ['audience', 'consent_confirmed'],
   'contact.update': ['audience', 'consent_confirmed'],
   'contact.delete': [],
+  'contact.remove': ['category', 'legal_order'],
   // The UPI change-lock (04 R1, T5.2): never the VPA or payee name in meta — the profile documents are the history.
   'payment.request': [],
   'payment.approve': ['hold_minutes'],

@@ -93,8 +93,16 @@ describe('cdn-purge queue (N-M1)', () => {
   it('media checks and retention dry runs are queued under their keys', async () => {
     const cdn = cdnPurgeService(q(), silentLogger());
     expect(await cdn.mediaAccess(MASJID, 'restore.1')).toBe(true);
+    // A recording of a Ruqyah entry the masjid deleted itself (DECISIONS #270): takedowns go first.
+    expect(await cdn.mediaAccess(MASJID, 'r.1', { kind: 'ruqyah', routine: true })).toBe(true);
     expect(await cdn.retentionDryRun?.('29000000')).toBe(true);
-    expect(await q().queue('media-access').getJob('media.restore.1')).toBeDefined();
+    const [takedown, routine] = await Promise.all(
+      ['media.restore.1', 'media.r.1'].map((id) => q().queue('media-access').getJob(id)),
+    );
+    expect(takedown?.data).toEqual({ itemId: MASJID });
+    expect(takedown?.opts.priority ?? 0).toBe(0);
+    expect(routine?.data).toEqual({ ruqyahId: MASJID });
+    expect(routine?.opts.priority).toBe(ROUTINE_PURGE_PRIORITY);
     expect((await q().queue('retention').getJob('retention.dry.29000000'))?.data).toEqual({ dryRun: true });
   });
 });

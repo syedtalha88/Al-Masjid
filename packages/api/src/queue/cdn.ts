@@ -4,6 +4,11 @@ import type { JobQueues } from './queues.ts';
 
 type Logger = ReturnType<typeof createLogger>;
 
+export interface MediaAccessOptions {
+  readonly kind?: 'item' | 'ruqyah';
+  readonly routine?: boolean;
+}
+
 export interface CdnPurgeService {
   /**
    * Enqueues a purge of these cache tags, trying three times. Never throws.
@@ -26,9 +31,11 @@ export interface CdnPurgeService {
    * Enqueues a check of a post's files (F73): restricted while the post is not published, delivered while it is — the
    * worker reads the status (security review M1). Tries three times. Never throws.
    *
+   * @param options.kind - `ruqyah`: the id is a Ruqyah entry's, and the file its recording (DECISIONS #270).
+   * @param options.routine - the masjid deleted it itself: takedowns go first.
    * @returns whether it was enqueued.
    */
-  mediaAccess(itemId: string, key: string): Promise<boolean>;
+  mediaAccess(id: string, key: string, options?: MediaAccessOptions): Promise<boolean>;
   /**
    * Enqueues a retention dry run (PHASE_08 T8.7, ★ Super Admin): the worker counts what is due and audits the summary.
    *
@@ -82,10 +89,14 @@ export function cdnPurgeService(queues: JobQueues | null, logger: Logger): CdnPu
         );
       });
     },
-    mediaAccess: (itemId, key) =>
+    mediaAccess: (id, key, { kind = 'item', routine = false } = {}) =>
       tryThrice(
         'media access',
-        () => queues?.enqueue('media-access', { itemId }, { jobId: `media.${key}`.slice(0, 120) }) ?? Promise.resolve(),
+        () =>
+          queues?.enqueue('media-access', kind === 'ruqyah' ? { ruqyahId: id } : { itemId: id }, {
+            jobId: `media.${key}`.slice(0, 120),
+            ...(routine ? { priority: ROUTINE_PURGE_PRIORITY } : {}),
+          }) ?? Promise.resolve(),
       ),
     retentionDryRun: (key) =>
       tryThrice(
