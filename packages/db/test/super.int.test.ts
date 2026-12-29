@@ -487,6 +487,8 @@ describe('read repositories', () => {
   it('listMasjids: search (literal, case-insensitive), status filter, stable cursor pages', async () => {
     const ids = [];
     for (let i = 0; i < 5; i += 1) ids.push((await masjid(`Searchable Masjid ${String(i)}`, 'Warangal')).id);
+    // Three of them in the same millisecond, over a page's end: the id decides.
+    await raw('masjids').updateMany({ _id: { $in: ids.slice(1, 4) } }, { $set: { created_at: new Date() } });
     const first = await listMasjids(h(), fresh(), { q: 'searchable', limit: 2 });
     expect(first.rows).toHaveLength(2);
     const second = await listMasjids(h(), fresh(), {
@@ -504,9 +506,10 @@ describe('read repositories', () => {
     expect(third.next).toBeUndefined();
     expect((await listMasjids(h(), fresh(), { q: 'Searchable.*' })).rows).toHaveLength(0); // regex is literal
     expect((await listMasjids(h(), fresh(), { q: 'warangal', status: 'active' })).rows).toHaveLength(0);
-    await expect(listMasjids(h(), fresh(), { cursor: 'not-a-cursor' })).rejects.toMatchObject({
-      code: 'INVALID_CURSOR',
-    });
+    const noId = Buffer.from(JSON.stringify([new Date().toISOString(), 'x'])).toString('base64url');
+    for (const cursor of ['not-a-cursor', noId]) {
+      await expect(listMasjids(h(), fresh(), { cursor })).rejects.toMatchObject({ code: 'INVALID_CURSOR' });
+    }
     expect(await code(listMasjids(h(), adminScope({ adminId: newId(), masjids: [] }), {}))).toBe('FORBIDDEN');
   });
 

@@ -20,7 +20,7 @@ function actorTypeOf(value: unknown): (typeof ACTOR_TYPE)[number] {
   return known;
 }
 import { idsWhere } from '../presence.ts';
-import { idText, isId } from '../values.ts';
+import { idText, isId, parseId } from '../values.ts';
 import { removalsSince } from './removed.ts';
 
 const MAX_PAGE = 100;
@@ -86,6 +86,9 @@ export async function listMasjids(
   requireSuperScope(scope);
   const limit = Math.min(Math.max(input.limit ?? 50, 1), MAX_PAGE);
   const after = decodeCursor(input.cursor);
+  // The id decides between masjids created in the same millisecond (an import).
+  const afterId = after ? parseId(after[1]) : undefined;
+  if (after && !afterId) throw new StateError('INVALID_CURSOR');
   const q = input.q?.trim();
   const search = q ? new RegExp(escapeRegex(q.slice(0, 80)), 'i') : undefined;
   const parts: Record<string, unknown>[] = [
@@ -95,7 +98,7 @@ export async function listMasjids(
     ...(search
       ? [{ $or: [{ name: search }, { city: search }, { area: search }, { follow_code: q?.toUpperCase() }] }]
       : []),
-    ...(after ? [{ $or: [{ created_at: { $lt: after[0] } }, { created_at: after[0], _id: { $lt: after[1] } }] }] : []),
+    ...(after ? [{ $or: [{ created_at: { $lt: after[0] } }, { created_at: after[0], _id: { $lt: afterId } }] }] : []),
   ];
   const db = await handle.db();
   const docs = await scoped({ scope, db }, 'masjids').find(parts.length > 0 ? { $and: parts } : {}, {

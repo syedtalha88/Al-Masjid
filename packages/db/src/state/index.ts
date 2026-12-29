@@ -17,7 +17,6 @@ export {
 export {
   addAdminToMasjid,
   changeMasjidRole,
-  consumeInvite,
   createAdmin,
   createAdminForMasjid,
   createInvite,

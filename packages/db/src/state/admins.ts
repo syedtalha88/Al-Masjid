@@ -391,46 +391,6 @@ export async function createInvite(
 }
 
 /**
- * Consumes an invite exactly once (02 §3 `consumeInvite`): open, unused and unexpired, matched by its token hash.
- * Called while registering a passkey, before the invitee has a session (public scope) — the audit names the invitee.
- *
- * @returns the invited admin and the invite's purpose.
- * @throws StateError INVITE_INVALID for every failure (unknown, used, superseded, expired — 04 R3 uniform answers).
- */
-export async function consumeInvite(
-  handle: DbHandle,
-  scope: Scope,
-  input: { tokenHash: Buffer; requestId?: string; now?: Date },
-): Promise<{ adminId: UUID; purpose: InvitePurpose }> {
-  if (scope.kind !== 'public' && scope.kind !== 'system') throw new StateError('FORBIDDEN');
-  return withTransaction(handle, scope, async (ctx) => {
-    const now = input.now ?? new Date();
-    const invite = await ctx.db
-      .collection<{ _id: UUID; admin_id: UUID; purpose: InvitePurpose; token_hash: Binary; open: boolean }>(
-        'admin_invites',
-      )
-      .findOneAndUpdate(
-        { token_hash: new Binary(input.tokenHash), open: true, used_at: { $exists: false }, expires_at: { $gt: now } },
-        { $set: { used_at: now, open: false } },
-        { session: ctx.session, returnDocument: 'after' },
-      );
-    if (!invite) throw new StateError('INVITE_INVALID');
-    await writeAudit(
-      ctx,
-      {
-        action: 'invite.consume',
-        targetType: 'admin',
-        targetId: invite.admin_id.toHexString(),
-        meta: { purpose: invite.purpose },
-        ...(input.requestId ? { requestId: input.requestId } : {}),
-      },
-      { type: 'admin', id: invite.admin_id },
-    );
-    return { adminId: invite.admin_id, purpose: invite.purpose };
-  });
-}
-
-/**
  * ★ Creates a masjid admin, adds them to the masjid and opens their `register` invite — ONE transaction, so a refused
  * addition (limit, unknown masjid) leaves no orphan admin behind (C2 "create admin" → `POST /api/super/admins`).
  *

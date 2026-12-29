@@ -44,6 +44,7 @@ const DUE: Readonly<Record<string, readonly [collection: string, document: Recor
   ],
   deviceAudit: ['audit_log', { at: NOW, actor_type: 'device', action: 'device.follow' }],
   stats: ['stats_snapshots', { created_at: LONG_AGO }],
+  specialDates: ['special_timings', { masjid_id: MASJID, deleted_at: LONG_AGO }],
   contacts: ['masjid_contacts', { masjid_id: MASJID, status: 'deleted', deleted_at: LONG_AGO }],
   ruqyah: ['ruqyah_entries', { masjid_id: MASJID, status: 'deleted', deleted_at: LONG_AGO }],
   // Used as the photo, so that it is settled without a media store.

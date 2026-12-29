@@ -39,7 +39,6 @@ const send = (app: ReturnType<typeof appWith>, device?: string, body: unknown = 
 describe('rate limits (03 §2)', () => {
   it('the bucket table matches 03 §2', () => {
     expect(RATE_LIMITS).toMatchObject({
-      deviceRegister: { points: 5, durationSec: 3600 },
       deviceRegisterIp: { points: 300, durationSec: 3600 },
       codeResolve: { points: 30, durationSec: 60 },
       follow: { points: 60, durationSec: 3600 },

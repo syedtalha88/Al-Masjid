@@ -388,11 +388,18 @@ export async function runRetention(
     options,
   );
 
-  // Stats snapshots 2 years; Ilm contacts deleted 30 days ago or removed 180 days ago (Ruqyah entries go through listExpiredRuqyahAudio).
+  // Stats snapshots 2 years; special dates deleted 30 days ago; Ilm contacts deleted 30 days ago or removed 180 days ago
+  // (Ruqyah entries go through listExpiredRuqyah).
   counts['stats'] = await sweep(
     db,
     'stats_snapshots',
     { created_at: { $lt: before(now, RETENTION.statsMs) } },
+    options,
+  );
+  counts['specialDates'] = await sweep(
+    db,
+    'special_timings',
+    { deleted_at: { $lt: before(now, RETENTION.deletedSectionMs) } },
     options,
   );
   counts['contacts'] = await sweep(db, 'masjid_contacts', endedSections(now), options);

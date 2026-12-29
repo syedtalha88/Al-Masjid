@@ -19,12 +19,10 @@ import { scoped } from '../src/scoped.ts';
 import {
   addAdminToMasjid,
   changeMasjidStatus,
-  consumeInvite,
   createAdmin,
   createInvite,
   createMasjid,
   followMasjid,
-  INVITE_TTL_MS,
   removeAdminFromMasjid,
   revokeAdminPasskeys,
   unfollowMasjid,
@@ -374,7 +372,7 @@ describe('admins (02 §5 admin limit)', () => {
 });
 
 describe('invites (04 R3)', () => {
-  it('a new invite closes the previous one; single use; expiry; uniform failures; one winner under concurrency', async () => {
+  it('a new invite closes the previous one; ★, and the admin must exist', async () => {
     const adminId = await createAdmin(h(), superNow(), { displayName: 'Test Admin Invite', uiLocale: 'hi' });
     const first = randomBytes(32);
     const second = randomBytes(32);
@@ -395,22 +393,7 @@ describe('invites (04 R3)', () => {
         now,
       }),
     ).rejects.toMatchObject({ code: 'ADMIN_NOT_FOUND' });
-    expect(await errorCode(consumeInvite(h(), publicScope(), { tokenHash: first }))).toBe('INVITE_INVALID'); // superseded
-    const later = new Date(now.getTime() + INVITE_TTL_MS + 1000);
-    expect(await errorCode(consumeInvite(h(), publicScope(), { tokenHash: second, now: later }))).toBe(
-      'INVITE_INVALID',
-    );
-    const results = await Promise.all(
-      Array.from({ length: 5 }, () => errorCode(consumeInvite(h(), publicScope(), { tokenHash: second }))),
-    );
-    expect(results.filter((r) => r === 'ok')).toHaveLength(1);
-    expect(results.filter((r) => r === 'INVITE_INVALID')).toHaveLength(4);
-    expect(await errorCode(consumeInvite(h(), publicScope(), { tokenHash: randomBytes(32) }))).toBe('INVITE_INVALID');
-    expect(
-      await t().db.collection('audit_log').findOne({ action: 'invite.consume', target_id: adminId.toHexString() }),
-    ).toMatchObject({ actor_type: 'admin', actor_id: adminId, meta: { purpose: 'register' } });
-    expect(await errorCode(consumeInvite(h(), deviceScope(new UUID()), { tokenHash: second }))).toBe('FORBIDDEN');
-    const stored = await raw('admin_invites').findOne({ admin_id: adminId, open: false, used_at: { $exists: true } });
+    const stored = await raw('admin_invites').findOne({ admin_id: adminId, open: false });
     expect(stored?.['token_hash']).toBeInstanceOf(Binary);
   });
 });

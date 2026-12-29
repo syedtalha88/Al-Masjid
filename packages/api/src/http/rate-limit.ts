@@ -27,7 +27,6 @@ const DAY = 24 * HOUR;
 
 /** 03 §2. "…/IP" buckets are coarse (CGNAT) secondary keys next to a device/session/credential bucket. */
 export const RATE_LIMITS = {
-  deviceRegister: { points: 5, durationSec: HOUR }, // per Turnstile-verified client
   deviceRegisterIp: { points: 300, durationSec: HOUR },
   codeResolve: { points: 30, durationSec: 60 }, // per device, or IP without one
   follow: { points: 60, durationSec: HOUR },

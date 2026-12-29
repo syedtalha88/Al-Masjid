@@ -193,6 +193,11 @@ describe('retention (T8.7)', () => {
       { masjid_id: ALPHA, status: 'deleted', deleted_at: within(RETENTION.deletedSectionMs), mark: 'keep' },
       { masjid_id: ALPHA, status: 'active', mark: 'keep' },
     ]);
+    await plant('special_timings', [
+      { masjid_id: ALPHA, deleted_at: ago(RETENTION.deletedSectionMs), mark: 'old' },
+      { masjid_id: ALPHA, deleted_at: within(RETENTION.deletedSectionMs), mark: 'keep' },
+      { masjid_id: ALPHA, mark: 'keep' },
+    ]);
     // Campaign amount history: a campaign that ended a year ago, and one that ended recently.
     const ended = newId();
     const recent = newId();
@@ -321,6 +326,7 @@ describe('retention (T8.7)', () => {
       'notification_jobs',
       'push_quota_usage',
       'stats_snapshots',
+      'special_timings',
       'masjid_contacts',
       'campaign_amount_history',
     ]) {
