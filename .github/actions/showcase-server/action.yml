@@ -1,0 +1,12 @@
+name: Showcase dev server
+description: Vite dev server for the dev-only showcase spec, warmed before the tests
+runs:
+  using: composite
+  steps:
+    - name: Vite dev server for the dev-only showcase spec (warmed before tests)
+      shell: bash
+      run: |
+        pnpm --filter @mc/app dev --port 5173 --strictPort > vite-dev.log 2>&1 &
+        for _ in $(seq 1 60); do curl -sf http://localhost:5173/ > /dev/null && break; sleep 1; done
+        curl -sf http://localhost:5173/_dev/showcase > /dev/null
+        node -e "const {chromium}=require('@playwright/test');(async()=>{const b=await chromium.launch();const p=await b.newPage();await p.goto('http://localhost:5173/_dev/showcase');await p.waitForSelector('[data-showcase-section=buttons]',{timeout:120000});await b.close()})()"

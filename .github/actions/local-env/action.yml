@@ -1,0 +1,11 @@
+name: Local env
+description: Random local passwords and keys, and *.localhost for every client
+runs:
+  using: composite
+  steps:
+    - name: Local env
+      shell: bash
+      run: pnpm setup:local
+    - name: Resolve *.localhost for every client (Node's resolver included)
+      shell: bash
+      run: echo "127.0.0.1 app.localhost admin.localhost" | sudo tee -a /etc/hosts

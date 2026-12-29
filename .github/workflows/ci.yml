@@ -198,17 +198,14 @@ jobs:
     runs-on: ubuntu-22.04
     # 60: Phase 03 added ~40 e2e specs (4-locale admin screens alone take ~6 min); a green run took 34 min (6 Nov 2026).
     # 75: a green run took 54 min (19 Dec 2026) — one retried spec or a slow download then hit the limit.
-    # 100: green runs took 71 to 74 min (25 Dec 2026), and one on main was cut off in its last step. Better: split the job.
-    timeout-minutes: 100
+    # 100: green runs took 71 to 80 min (25 Dec 2026). Since 29 Dec the iPhone and admin specs are jobs of their own (F115).
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Local env
-        run: pnpm setup:local
-      - name: Resolve *.localhost for every client (Node's resolver included)
-        run: echo "127.0.0.1 app.localhost admin.localhost" | sudo tee -a /etc/hosts
+      - uses: ./.github/actions/local-env
       # Needs the apps' .env.local files from setup:local (the Vite config validates VITE_PUBLIC_* at start).
       - name: Dev proxy wiring — `/api` reaches the local API port, Host + Origin kept (re-review V-29)
         run: pnpm check:dev-proxy
@@ -246,23 +243,12 @@ jobs:
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image \
             --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 mc-caddy:local
 
-      - name: Playwright browsers
-        # A stuck download once held this step until the job's 60-minute limit (20 Dec 2026): 3 tries of 10 minutes.
-        timeout-minutes: 32
-        run: |
-          for attempt in 1 2 3; do
-            timeout 600 pnpm exec playwright install --with-deps chromium webkit && exit 0
-            echo "::warning::playwright install attempt $attempt failed or hung; retrying"
-          done
-          exit 1
-      - name: Vite dev server for the dev-only showcase spec (warmed before tests)
-        run: |
-          pnpm --filter @mc/app dev --port 5173 --strictPort > vite-dev.log 2>&1 &
-          for _ in $(seq 1 60); do curl -sf http://localhost:5173/ > /dev/null && break; sleep 1; done
-          curl -sf http://localhost:5173/_dev/showcase > /dev/null
-          node -e "const {chromium}=require('@playwright/test');(async()=>{const b=await chromium.launch();const p=await b.newPage();await p.goto('http://localhost:5173/_dev/showcase');await p.waitForSelector('[data-showcase-section=buttons]',{timeout:120000});await b.close()})()"
-      - name: E2E (Pixel 7 + iPhone 14) — axe, CSP guard, per-locale screenshots
-        run: pnpm test:e2e
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: chromium
+      - uses: ./.github/actions/showcase-server
+      - name: E2E (Pixel 7 + scan journey) — axe, CSP guard, per-locale screenshots
+        run: pnpm exec playwright test --project=pixel-7 --project=scan
       # Measurements below need a quiet machine: the dev server (showcase only) is no longer needed.
       - name: Stop the Vite dev server
         if: always()
@@ -278,24 +264,6 @@ jobs:
       - name: Lighthouse diagnostics (annotation)
         if: failure() && hashFiles('lhci.log') != ''
         run: node scripts/ci-annotate.mjs 'lighthouse output' tail -n 80 lhci.log
-      # The e2e image: hooks present and working through Caddy.
-      - name: Test stack (runtime-test image) up
-        run: node scripts/compose.mjs stack-test up --build
-      - name: runtime-test image has the hooks (only in test-hooks.mjs)
-        run: pnpm check:image mc-server:test --expect-hooks
-      - name: Test hooks through Caddy + passkey flows, onboarding and push with a virtual authenticator (T1.8, T1.11, T4.9)
-        env:
-          E2E_TEST_HOOKS: '1'
-        run: pnpm exec playwright test e2e/smoke/test-hooks.spec.ts e2e/admin/ --project=pixel-7 --project=push
-      # Pixel comparison only inside the pinned Playwright Linux image the baselines were made in (DECISIONS #103);
-      # the script reseeds the database as of the baselines' fixed instant and the spec pins the API clock to it through
-      # the test hooks (date windows such as "special dates of the last 7 days" follow the server clock — #112), so it
-      # runs on the test stack; today's seed is restored afterwards.
-      - name: Visual baselines (key screens × 4 locales × 2 phones)
-        run: |
-          pnpm test:visual
-          pnpm db:reset
-
       - name: Stack diagnostics (annotations)
         if: failure()
         run: |
@@ -320,10 +288,126 @@ jobs:
           if-no-files-found: ignore
 
   # ------------------------------------------------------------------------------------------------
+  # Beside build-e2e, not after it: one job for everything took 80 minutes (F115).
+  e2e-iphone:
+    name: E2E on iPhone 14 · visual baselines
+    runs-on: ubuntu-22.04 # as build-e2e (F35)
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/local-env
+      - name: Build both PWAs (production)
+        run: pnpm --filter @mc/app --filter @mc/admin build
+      - name: MongoDB users + migrations (db:reset)
+        run: |
+          pnpm db:start
+          pnpm db:reset
+      - name: Shipped stack (runtime image) up
+        run: node scripts/compose.mjs stack up --build
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: chromium webkit # Chromium warms the showcase server
+      - uses: ./.github/actions/showcase-server
+      - name: E2E (iPhone 14) — axe, CSP guard, per-locale screenshots
+        run: pnpm exec playwright test --project=iphone-14
+      - name: Stop the Vite dev server
+        if: always()
+        run: pkill -f 'vite.*--port 5173' || true
+      - name: Test stack (runtime-test image) up
+        run: node scripts/compose.mjs stack-test up --build
+      # Pixel comparison only inside the pinned Playwright Linux image the baselines were made in (DECISIONS #103);
+      # the script reseeds the database as of the baselines' fixed instant and the spec pins the API clock to it through
+      # the test hooks (date windows such as "special dates of the last 7 days" follow the server clock — #112), so it
+      # runs on the test stack; today's seed is restored afterwards.
+      - name: Visual baselines (key screens × 4 locales × 2 phones)
+        run: |
+          pnpm test:visual
+          pnpm db:reset
+
+      - name: Stack diagnostics (annotations)
+        if: failure()
+        run: |
+          node scripts/ci-annotate.mjs 'stack services' node scripts/compose.mjs stack-test ps -a
+          node scripts/ci-annotate.mjs 'stack logs' node scripts/compose.mjs stack-test logs
+          node scripts/ci-annotate.mjs 'mongo logs' node scripts/compose.mjs dev logs mongo
+          node scripts/ci-annotate.mjs 'runner' bash -c "uname -r; docker version --format 'docker {{.Server.Version}}'; echo image ${ImageVersion:-?}"
+      - name: Reports (Playwright, screenshots, Lighthouse)
+        if: always()
+        # Diagnostics only: a failed upload (artifact service hiccup, main a30f9f8) must never fail the job and skip
+        # the release — every gate above already decided.
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-reports-iphone
+          path: |
+            playwright-report/
+            test-results/
+            .lighthouseci/
+            vite-dev.log
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # ------------------------------------------------------------------------------------------------
+  e2e-admin:
+    name: E2E with test hooks · admin app · push
+    runs-on: ubuntu-22.04 # as build-e2e (F35)
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/local-env
+      - name: Build both PWAs (production)
+        run: pnpm --filter @mc/app --filter @mc/admin build
+      - name: MongoDB users + migrations (db:reset)
+        run: |
+          pnpm db:start
+          pnpm db:reset
+      - uses: ./.github/actions/playwright-browsers
+        with:
+          browsers: chromium
+      # The e2e image: hooks present and working through Caddy.
+      - name: Test stack (runtime-test image) up
+        run: node scripts/compose.mjs stack-test up --build
+      - name: runtime-test image has the hooks (only in test-hooks.mjs)
+        run: pnpm check:image mc-server:test --expect-hooks
+      - name: Test hooks through Caddy + passkey flows, onboarding and push with a virtual authenticator (T1.8, T1.11, T4.9)
+        env:
+          E2E_TEST_HOOKS: '1'
+        run: pnpm exec playwright test e2e/smoke/test-hooks.spec.ts e2e/admin/ --project=pixel-7 --project=push
+
+      - name: Stack diagnostics (annotations)
+        if: failure()
+        run: |
+          node scripts/ci-annotate.mjs 'stack services' node scripts/compose.mjs stack-test ps -a
+          node scripts/ci-annotate.mjs 'stack logs' node scripts/compose.mjs stack-test logs
+          node scripts/ci-annotate.mjs 'mongo logs' node scripts/compose.mjs dev logs mongo
+          node scripts/ci-annotate.mjs 'runner' bash -c "uname -r; docker version --format 'docker {{.Server.Version}}'; echo image ${ImageVersion:-?}"
+      - name: Reports (Playwright, screenshots, Lighthouse)
+        if: always()
+        # Diagnostics only: a failed upload (artifact service hiccup, main a30f9f8) must never fail the job and skip
+        # the release — every gate above already decided.
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-reports-admin
+          path: |
+            playwright-report/
+            test-results/
+            .lighthouseci/
+            vite-dev.log
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # ------------------------------------------------------------------------------------------------
   # Pushes to main only, after every job above passed: build + push the release images, write the manifest.
   release-staging:
     name: Release to staging
-    needs: [static, unit, security, integration, build-e2e]
+    needs: [static, unit, security, integration, build-e2e, e2e-iphone, e2e-admin]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'syedtalha88/Al-Masjid'
     permissions:
       contents: write # release assets (DECISIONS #55)
