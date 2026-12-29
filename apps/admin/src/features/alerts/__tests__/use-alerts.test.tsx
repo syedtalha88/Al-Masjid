@@ -213,6 +213,27 @@ describe('refreshAlertSubscription / stopAlertsOnSignOut', () => {
     vi.unstubAllEnvs();
   });
 
+  it('offline while an old key is replaced: the next app open finishes it; after signing out nothing is subscribed', async () => {
+    installBrowser();
+    permission = 'granted';
+    vi.stubEnv('VITE_PUBLIC_VAPID_PUBLIC_KEY', '-_8B');
+    const old = () => subscriptionFor('https://fcm.googleapis.com/fcm/send/old', new Uint8Array([1, 2, 3]).buffer);
+    current = old();
+    pushManager.subscribe.mockRejectedValueOnce(new Error('offline'));
+    await expect(refreshAlertSubscription()).rejects.toThrow('offline');
+    expect(current).toBeNull();
+    await refreshAlertSubscription();
+    expect(savePush).toHaveBeenCalledOnce();
+
+    current = old();
+    pushManager.subscribe.mockRejectedValueOnce(new Error('offline'));
+    await expect(refreshAlertSubscription()).rejects.toThrow('offline');
+    await stopAlertsOnSignOut();
+    await refreshAlertSubscription();
+    expect(current).toBeNull();
+    vi.unstubAllEnvs();
+  });
+
   it('signing out never waits for a service worker that is still installing, nor fails without one', async () => {
     installBrowser();
     const getRegistration = vi.fn<() => Promise<unknown>>().mockResolvedValueOnce(undefined);

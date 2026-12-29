@@ -37,12 +37,40 @@ function madeWithOurKey(subscription: PushSubscription): boolean {
   return text.replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '') === vapidKey().replaceAll('=', '');
 }
 
-/** This phone's subscription, made again when it belongs to an old key. */
+/** Kept on this phone while a subscription is being replaced: the old one is gone, the new one is not there yet. */
+const RENEWING = 'mc.alerts.renewing';
+const isRenewing = (): boolean => {
+  try {
+    return window.localStorage.getItem(RENEWING) !== null;
+  } catch {
+    return false; // storage blocked: alerts can still be turned on by hand
+  }
+};
+const setRenewing = (on: boolean): void => {
+  try {
+    if (on) window.localStorage.setItem(RENEWING, '1');
+    else window.localStorage.removeItem(RENEWING);
+  } catch {
+    // Storage blocked, as above.
+  }
+};
+
+/**
+ * This phone's subscription, made again when it belongs to an old key. The browser allows only one, so the old one ends
+ * first; when the new one then fails (offline), the next app open tries again instead of leaving the alerts off for good.
+ */
 async function currentSubscription(manager: PushManager): Promise<PushSubscription | null> {
   const existing = await manager.getSubscription();
-  if (!existing || madeWithOurKey(existing)) return existing;
-  await existing.unsubscribe();
-  return manager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey() });
+  if (existing && madeWithOurKey(existing)) {
+    setRenewing(false);
+    return existing;
+  }
+  if (!existing && !isRenewing()) return null;
+  setRenewing(true);
+  await existing?.unsubscribe();
+  const fresh = await manager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKey() });
+  setRenewing(false);
+  return fresh;
 }
 
 /** Sends the subscription; another admin's endpoint on this browser → a fresh subscription, sent once. */
@@ -83,6 +111,7 @@ export async function refreshAlertSubscription(): Promise<void> {
  */
 export async function stopAlertsOnSignOut(): Promise<void> {
   if (!supported()) return;
+  setRenewing(false);
   const subscription = await navigator.serviceWorker
     .getRegistration()
     .then((registration) => registration?.pushManager.getSubscription())
@@ -156,6 +185,7 @@ export function useAlerts() {
     enable,
     disable: () =>
       run(async () => {
+        setRenewing(false);
         const subscription = await (await readyPushManager()).getSubscription();
         if (!subscription) return;
         await authApi.removePush(subscription.endpoint);
