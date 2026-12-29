@@ -10,7 +10,7 @@
 
 - [x] ASVS level 2 checklist and abuse tests written, both run on the local stack (24 Dec 2026), findings fixed or accepted — [checklist](security/ASVS_L2_CHECKLIST.md), [abuse tests](security/ABUSE_TESTS.md)
 - [ ] Its open lines (§18) closed: full ZAP scan and the manual abuse tests on staging — waits for: O107 · header grades A+ on production — waits for: O105
-- [ ] Security review of the **whole** code, no HIGH or MEDIUM — waits for: end of Phase 9 (exit criterion)
+- [x] Security review of the **whole** code: no HIGH; every MEDIUM and LOW found is fixed (29 Dec 2026, #265, #266, #269, #270). What is changed after that needs a review of its own
 - [ ] CI completely green on the commit that goes live — run: …
 - [ ] The nightly run on `main` completely green, no open issue "Nightly checks are failing" — F104; it also looks at production — F103
 - [ ] Two-step login on every account of yours — waits for: O109

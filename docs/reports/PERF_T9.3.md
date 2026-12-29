@@ -44,6 +44,21 @@ animation that opens a masjid. A real cheap phone has not been measured yet (O96
 The first of the three last Lighthouse runs missed the musalli app's cold LCP by 127 ms. Other programs then used 28 to 79 % of this PC; the blocking time in that run was three times as long as in the others. The next two
 runs of the same build passed. So the budget is met with a margin of about 80 to 90 ms, and a busy machine uses that up. CI allows 100 ms on top (#136); that is not new.
 
+## Staging, before and after #268 (30 Dec 2026)
+
+#268 names the files of the first visit in `/boot.js`, so that they load in one wave. LCP on staging, median, by the same GitHub nightly job:
+
+| | Before: e9b165b6 (27, 28, 29 Dec) | After: 47f13253 (30 Dec) | Budget |
+| --- | --- | --- | --- |
+| Musalli app, first visit | 3,333 · 3,559 · 3,384 ms | 3,392 ms | 2,500 ms |
+| Admin app, first visit | 3,261 · 6,907 · 3,251 ms | 3,158 ms | 2,500 ms |
+| Musalli app, again | 964 · 1,048 · 1,048 ms | 1,372 ms | 1,000 ms |
+| Admin app, again | 1,330 · 1,412 · 1,361 ms | 1,312 ms | 1,000 ms |
+
+**No gain can be measured, and the first visit on staging stays over the budget.** From the development PC the same day: 3,447 and 3,193 ms (first visit, five runs), 1,173 and 1,314 ms (again). The change is active on staging (34 files named).
+The local stack meets the budget (2,500 and 2,404 ms in CI): there the server answers in about 10 ms, on staging in 150 to 600 ms. These are Lighthouse's calculated values for a slow phone on slow 4G; what the browser really
+needed on this PC's connection was 1.0 to 2.3 s. The next step is the real cheap phone (O96); it decides whether more work here is worth it (F42).
+
 ## Opening a masjid
 
 This animation is no faster than before. Its longest task needs 47 to 48 ms of the allowed 50 when the PC is quiet; the spec fails above 65 ms or 8 % dropped frames. In the evening's last full round of the motion and INP specs 28 of 30 passed:
