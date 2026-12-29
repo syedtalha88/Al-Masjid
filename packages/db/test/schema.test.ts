@@ -8,7 +8,7 @@ import { SCHEMA_AREAS } from '../migrations/areas.ts';
 import { MIGRATIONS } from '../migrations/index.ts';
 import { COLLECTIONS } from '../src/collections.ts';
 import { currentSnapshot, parseSnapshot, snapshotChecksum, snapshotText } from '../src/migrate/index.ts';
-import { f, SCHEMAS, VIEWS } from '../src/schema/index.ts';
+import { f, PUBLIC_ITEM_FIELDS, SCHEMAS, VIEWS } from '../src/schema/index.ts';
 import { VPA_PATTERN } from '../src/schema/platform.ts';
 
 const now = new Date('2026-10-16T05:00:00Z');
@@ -139,6 +139,29 @@ describe('Zod rules mirror the validators', () => {
     for (const value of samples) {
       expect(isValidVpa(value), value).toBe(pattern.test(value) && value.length <= 100);
     }
+  });
+});
+
+describe('v_pub_items (DECISIONS #270)', () => {
+  it('every field of an item is either public or on this list: a new one has to be decided', () => {
+    const neverPublic = [
+      'created_by',
+      'notify',
+      'rights_confirmed',
+      'hidden_at',
+      'deleted_at',
+      'removed_at',
+      'removed_reason',
+      'removed_note',
+      'purge_after',
+    ];
+    type Node = { properties?: Record<string, Node> };
+    const fieldsOf = (node: Node, prefix = ''): string[] =>
+      Object.entries(node.properties ?? {}).flatMap(([name, child]) =>
+        child.properties ? fieldsOf(child, `${prefix}${name}.`) : [`${prefix}${name}`],
+      );
+    const items = currentSnapshot(['items']).collections[0]?.jsonSchema as Node; // a $jsonSchema object
+    expect([...PUBLIC_ITEM_FIELDS, ...neverPublic].sort()).toEqual(fieldsOf(items).sort());
   });
 });
 

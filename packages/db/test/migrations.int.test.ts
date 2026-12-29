@@ -4,14 +4,17 @@
 // views hide what they must; the drift check notices hand edits.
 import { randomBytes } from 'node:crypto';
 
-import { Binary, Double, Int32, Long, MongoClient, MongoServerError, UUID } from 'mongodb';
+import { Binary, BSON, Double, Int32, Long, MongoClient, MongoServerError, UUID } from 'mongodb';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { MIGRATIONS } from '../migrations/index.ts';
 import { indexOptions, MigrationError, runMigrations, schemaDrift } from '../src/migrate/index.ts';
 import { applyLocalRoles, dropLocalRoles } from '../src/roles-local.ts';
+import { ITEM_TYPE } from '../src/schema/enums.ts';
 import { SCHEMAS, VIEWS } from '../src/schema/index.ts';
-import { createTestDatabase, type TestDatabase, testMongoUri } from '../src/testing/index.ts';
+import { systemScope } from '../src/scope.ts';
+import { buildDevSeed, writeDevSeed } from '../src/seed/index.ts';
+import { createTestDatabase, processUserHandle, type TestDatabase, testMongoUri } from '../src/testing/index.ts';
 
 const VALIDATION_FAILED = 121;
 const login = `mc_migrator_m${randomBytes(3).toString('hex')}`;
@@ -423,6 +426,42 @@ describe('views hide what they must (02 §4.2)', () => {
     expect(shown?.['dua']).toHaveProperty('person_name', 'Test Person');
     expect(shown).not.toHaveProperty('created_by');
     expect(shown).not.toHaveProperty('notify');
+  });
+});
+
+describe('v_pub_items is an allow-list (migration 0040)', () => {
+  it('shows exactly what it showed before, for every type of post', async () => {
+    const seed = await createTestDatabase('view-items');
+    const system = await processUserHandle(seed, 'mc_system');
+    try {
+      await runMigrations(seed.db, MIGRATIONS);
+      await writeDevSeed(system.handle, systemScope(), buildDevSeed({ now, today: now.toISOString().slice(0, 10) }));
+      const pipeline = (VIEWS.find((view) => view.name === 'v_pub_items')?.pipeline ?? []).map((stage) =>
+        '$project' in stage
+          ? {
+              $unset: [
+                'created_by',
+                'notify',
+                'rights_confirmed',
+                'deleted_at',
+                'removed_at',
+                'removed_reason',
+                'purge_after',
+              ],
+            }
+          : { ...stage },
+      );
+      const before = await seed.db.collection('items').aggregate(pipeline, { promoteValues: false }).toArray();
+      const after = await seed.db.collection('v_pub_items').find({}, { promoteValues: false }).toArray();
+      expect(BSON.EJSON.stringify(after, { relaxed: false })).toBe(BSON.EJSON.stringify(before, { relaxed: false }));
+      const types = new Set(
+        (await seed.db.collection('v_pub_items').find().toArray()).map((item): unknown => item['type']),
+      );
+      expect([...types].sort()).toEqual([...ITEM_TYPE].sort());
+    } finally {
+      await system.dispose();
+      await seed.dispose();
+    }
   });
 });
 
