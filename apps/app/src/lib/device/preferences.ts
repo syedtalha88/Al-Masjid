@@ -6,6 +6,7 @@ import type { Locale } from '@mc/i18n/locales';
 import { NetworkError, ProblemError } from '@mc/shared/http';
 
 import { isAuthLost } from '../api/client.ts';
+import { closeNotifications } from '../notifications-tray.ts';
 import { PERSONAL_CACHES } from '../sw-protocol.ts';
 import { idbBackend, QUERY_CACHE_DB } from './idb.ts';
 import type { KeyValueBackend } from './store.ts';
@@ -76,23 +77,73 @@ export async function syncPreferences(deps: SyncDeps): Promise<'saved' | 'queued
   return send(deps);
 }
 
+/** Workbox's own list of what its caches hold, with addresses and times (workbox-expiration 7: database, store, index). */
+const CACHE_LIST = { database: 'workbox-expiration', store: 'cache-entries', index: 'cacheName' } as const;
+
+/**
+ * Takes the caches that reveal the follows out of Workbox's list: deleting a cache leaves its addresses there. Only the
+ * records go, because the worker keeps the database open; one that doesn't exist yet is not created (Workbox would find it
+ * without its store).
+ */
+function forgetCacheList(): Promise<void> {
+  if (typeof indexedDB === 'undefined') return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const opening = indexedDB.open(CACHE_LIST.database);
+    opening.onupgradeneeded = () => opening.transaction?.abort();
+    opening.onerror = () => {
+      resolve(); // no such database: nothing to forget
+    };
+    opening.onsuccess = () => {
+      const db = opening.result;
+      const done = (settle: () => void) => {
+        db.close();
+        settle();
+      };
+      if (!db.objectStoreNames.contains(CACHE_LIST.store)) {
+        done(resolve);
+        return;
+      }
+      const transaction = db.transaction(CACHE_LIST.store, 'readwrite');
+      transaction.oncomplete = () => {
+        done(resolve);
+      };
+      transaction.onabort = () => {
+        done(() => {
+          reject(transaction.error ?? new Error('cache list not emptied'));
+        });
+      };
+      const byCache = transaction.objectStore(CACHE_LIST.store).index(CACHE_LIST.index);
+      for (const name of PERSONAL_CACHES) {
+        const cursor = byCache.openCursor(IDBKeyRange.only(name));
+        cursor.onsuccess = () => {
+          cursor.result?.delete();
+          cursor.result?.continue();
+        };
+      }
+    };
+  });
+}
+
 /** Where the phone keeps copies of followed masjids' content, besides the device document. */
 export interface CachedContent {
   /** Cache Storage (`undefined` where unavailable). */
   readonly caches: Pick<CacheStorage, 'delete'> | undefined;
   /** The persisted query cache. */
   readonly queryCache: KeyValueBackend;
+  /** Empties the worker's list of cached addresses. */
+  readonly forgetCacheList?: () => Promise<void>;
 }
 
 const defaultCachedContent = (): CachedContent => ({
   caches: typeof caches === 'undefined' ? undefined : caches,
   queryCache: idbBackend(QUERY_CACHE_DB),
+  forgetCacheList,
 });
 
 /**
  * Empties the copies of followed masjids' content (05 §4 "local wipe"; security review M1): the worker's caches that
- * reveal the follows (feeds, bundles, the versions URL listing the ids, photos) and every persisted query. App code and
- * fonts stay. Never rejects — a cache that cannot be emptied is left as it is.
+ * reveal the follows (feeds, bundles, the versions URL listing the ids, photos), Workbox's list of their addresses, and
+ * every persisted query. App code and fonts stay. Never rejects — a cache that cannot be emptied is left as it is.
  */
 export async function wipeCachedContent(content: CachedContent = defaultCachedContent()): Promise<void> {
   await Promise.all([
@@ -102,6 +153,8 @@ export async function wipeCachedContent(content: CachedContent = defaultCachedCo
       .then((entries) => content.queryCache.delMany(entries.map(([key]) => key)))
       .catch(() => undefined),
   ]);
+  // After the caches: the worker may still have been noting one of their addresses.
+  await content.forgetCacheList?.().catch(() => undefined);
 }
 
 /** Ends this browser's push subscription (best effort: no worker, no subscription or an error is not a failure). */
@@ -120,7 +173,7 @@ const browserPushUnsubscribe: PushUnsubscribe = async () => {
 /**
  * Clear all data (05 §4): deletes this device's server record (its follows and Ameens go with it — 02 §5), then wipes
  * the phone's copy back to a fresh state in the current language (the app shows onboarding), empties the cached
- * content ({@link wipeCachedContent}) and ends the browser's push subscription, so no notification arrives even
+ * content ({@link wipeCachedContent}), closes the notifications still showing and ends the browser's push subscription, so no notification arrives even
  * while an offline deletion waits (security review L9). Offline, the phone is cleared at once and only the old
  * credentials stay, to delete the server record later ({@link finishPendingDeletion}). The caller clears the
  * in-memory query cache.
@@ -145,6 +198,7 @@ export async function clearAllData(
     }
   }
   await unsubscribePush(); // first (it never throws): a wipe that fails must not leave notifications coming
+  await closeNotifications(null);
   await deps.store.clear();
   await wipeCachedContent(cached);
   if (queued && credentials) {

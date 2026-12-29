@@ -198,6 +198,58 @@ test('journey 12: Clear all data deletes the server record and returns to onboar
   expect(device?.['follows'] ?? []).toEqual([]);
 });
 
+// Security review of Phase 9, M1: Workbox lists the address and time of everything it caches in a database of its own.
+test('Clear all data leaves no address of a followed masjid in the list of cached files', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', "Playwright's WebKit does not run service workers reliably");
+  test.slow();
+  const listed = () =>
+    page.evaluate(
+      () =>
+        new Promise<string[]>((resolve, reject) => {
+          const opening = indexedDB.open('workbox-expiration');
+          opening.onupgradeneeded = () => opening.transaction?.abort();
+          opening.onerror = () => {
+            resolve([]);
+          };
+          opening.onsuccess = () => {
+            const all = opening.result.transaction('cache-entries').objectStore('cache-entries').getAll();
+            all.onerror = () => {
+              reject(new Error('list not read'));
+            };
+            all.onsuccess = () => {
+              opening.result.close();
+              const entries = all.result as { url: string; cacheName: string }[];
+              resolve(entries.filter((entry) => !entry.cacheName.startsWith('mc-assets')).map((entry) => entry.url));
+            };
+          };
+        }),
+    );
+  await page.goto(APP_URL);
+  await registerDevice(page);
+  const [alpha] = await followByCode(page, APP_URL, ['TESTA001']);
+  if (alpha === undefined) throw new Error('seed masjid missing');
+  await expect
+    .poll(() => page.evaluate(() => navigator.serviceWorker.controller !== null), { timeout: 20_000 })
+    .toBe(true);
+  await gotoAfterStart(page, `${APP_URL}/masjid/${alpha}`);
+  await expect.poll(async () => (await listed()).some((url) => url.includes(alpha)), { timeout: 20_000 }).toBe(true);
+
+  await gotoAfterStart(page, `${APP_URL}/settings`);
+  await screen(page)
+    .getByRole('button', { name: /^My data/ })
+    .click();
+  await screen(page).getByRole('button', { name: 'Clear all data' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'Clear all data?' })
+    .getByRole('button', { name: 'Clear all data' })
+    .click();
+  await expect(page.getByRole('heading', { name: 'Assalamu Alaikum' })).toBeVisible();
+  expect(await listed()).toEqual([]);
+});
+
 // The Urdu texts begin with the app's name in Latin letters: with `dir="auto"` the whole list was laid out left to right.
 test('A15: the legal texts are laid out right to left in Urdu', async ({ page }) => {
   await page.goto(APP_URL);

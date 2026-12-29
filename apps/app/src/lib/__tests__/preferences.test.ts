@@ -157,8 +157,17 @@ describe('clear all data (05 §4, journey 12)', () => {
     expect(await clearAllData(deps, { caches: cachesLike, queryCache })).toBe('queued');
     expect(deleted.sort()).toEqual(['mc-api-v1', 'mc-audio-v1', 'mc-images-v1', 'mc-versions-v1']);
     expect(await queryCache.entries()).toEqual([]);
-    // A cache that cannot be emptied does not stop the rest.
-    await wipeCachedContent({ caches: { delete: () => Promise.reject(new Error('blocked')) }, queryCache });
+    // A cache or a list that cannot be emptied does not stop the rest.
+    let listAsked = 0;
+    await wipeCachedContent({
+      caches: { delete: () => Promise.reject(new Error('blocked')) },
+      queryCache,
+      forgetCacheList: () => {
+        listAsked += 1;
+        return Promise.reject(new Error('blocked'));
+      },
+    });
+    expect(listAsked).toBe(1);
   });
 
   it('ends the browser push subscription too — online and while the deletion waits offline (review L9, DECISIONS #142)', async () => {
@@ -184,6 +193,21 @@ describe('clear all data (05 §4, journey 12)', () => {
     const broken: SyncDeps = { ...deps, store: { ...store, clear: () => Promise.reject(new Error('quota')) } };
     await expect(clearAllData(broken, undefined, unsubscribe)).rejects.toThrow('quota');
     expect(unsubscribed).toBe(1);
+  });
+
+  it('closes the notifications still showing: they name the masjid', async () => {
+    const closed: string[] = [];
+    const showing = ['/items/a', '/updates'].map((url) => ({ data: { url }, close: () => closed.push(url) }));
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { getRegistration: () => Promise.resolve({ getNotifications: () => Promise.resolve(showing) }) },
+    });
+    try {
+      await clearAllData(deps, undefined, () => Promise.resolve());
+      expect(closed).toEqual(['/items/a', '/updates']);
+    } finally {
+      Reflect.deleteProperty(navigator, 'serviceWorker');
+    }
   });
 
   it('the default unsubscribe is harmless where the browser has no service worker', async () => {
