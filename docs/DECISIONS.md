@@ -5037,7 +5037,7 @@ On staging a first visit took about 3.3 s in Lighthouse (budget 2.5), because fi
 - **`/boot.js` names them all**, so they load beside the main code: language files and motion code on every start, onboarding only while no service worker controls the page. The build finds the file names itself and fails when one is missing.
 - **Still open:** the admin app asks the server who is logged in before it shows anything, one round trip more. Painting the last screen from the phone first would show a masjid's data to somebody whose login has ended. *Rejected.*
 - The nightly run on staging stays report-only; the measured figures are in [PERF_T9.3](reports/PERF_T9.3.md).
-- **Result (30 Dec 2026): no measurable gain on staging** (app 3,384 → 3,392 ms, admin 3,251 → 3,158 ms). It stays in, because it costs nothing and does no harm; the budget is still missed there. F42 stays open and waits for the trace on a cheap phone (O96).
+- **Result (30 Dec 2026): no measurable gain on staging** (app 3,384 → 3,392 ms, admin 3,251 → 3,158 ms). It stays in, because it costs nothing and does no harm; the budget is still missed there. **Owner, 31 Dec 2026: the speed of the first visit is fine as it is.** No more work on it now; the CI gate on the local stack stays. O96 stays for the motion question (F98).
 
 ### #269 — Alerts for CPU, SSH logins and failing notifications (F89) — ACCEPTED (Claude Code, 29 Dec 2026)
 04 §13 names these alerts; they were the ones still missing. Errors (5xx) are Sentry's, late or failing jobs the job monitor's (#229).
